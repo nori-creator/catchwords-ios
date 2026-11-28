@@ -37,7 +37,8 @@ enum NativeReferenceLoader {
 
     static func load(_ word: WordTones) async -> NativeReference? {
         if let hit = cache[word.headword] { return hit }
-        let made = await fromNatives(word) ?? fromAIVoice(word)
+        var made = await fromNatives(word)
+        if made == nil { made = await fromAIVoice(word) }
         if let made { cache[word.headword] = made }
         return made
     }
