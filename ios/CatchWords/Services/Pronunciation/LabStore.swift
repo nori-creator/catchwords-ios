@@ -74,12 +74,18 @@ final class LabStore {
     func remove(_ id: UUID) {
         takes.removeAll { $0.id == id }
         try? FileManager.default.removeItem(at: Self.audioURL(id))
+        NativeFace.remove(id)
+        MuscleTargets.forget()
         save()
     }
 
     /// Every recording of one speaker (they asked to be taken out).
     func removeSpeaker(_ code: String) {
-        for t in takes where t.speaker == code { try? FileManager.default.removeItem(at: Self.audioURL(t.id)) }
+        for t in takes where t.speaker == code {
+            try? FileManager.default.removeItem(at: Self.audioURL(t.id))
+            NativeFace.remove(t.id)
+        }
+        MuscleTargets.forget()
         takes.removeAll { $0.speaker == code }
         save()
     }
@@ -111,6 +117,8 @@ final class LabStore {
             var take: LabTake
             /// 16 kHz mono 16-bit WAV, base64 (absent when exported without audio).
             var wavBase64: String?
+            /// The mouth and jaw numbers while the word was said (absent when the camera was off).
+            var face: [NativeFace.Frame]?
         }
         var format: String
         var exportedAt: Date
@@ -124,7 +132,8 @@ final class LabStore {
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         let entries = takes.map { t in
             ExportFile.Entry(take: t, wavBase64: includeAudio
-                ? (try? Data(contentsOf: Self.audioURL(t.id)))?.base64EncodedString() : nil)
+                ? (try? Data(contentsOf: Self.audioURL(t.id)))?.base64EncodedString() : nil,
+                face: NativeFace.load(t.id))
         }
         let file = ExportFile(format: "catchwords-pronunciation-lab-1", exportedAt: Date(),
                               appVersion: "\(version) (\(build))", takes: entries)

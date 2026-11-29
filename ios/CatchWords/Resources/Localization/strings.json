@@ -14824,5 +14824,54 @@
   "es": "No se vio tu cara, así que los labios muestran la forma del modelo.",
   "ko": "얼굴이 보이지 않아서 입술은 본보기 모양 그대로예요.",
   "vi": "Không thấy mặt bạn nên môi giữ khẩu hình của mẫu."
+ },
+ "{1}% 多い: {2}": {
+  "en": "{1}% too much: {2}",
+  "es": "{1}% de más: {2}",
+  "ko": "{1}% 많음: {2}",
+  "vi": "Nhiều hơn {1}%: {2}",
+  "zh-TW": "多了 {1}%：{2}"
+ },
+ "カメラの絵は残さず、数値だけを録音と一緒に保存します。本人が同意した時だけオンに。": {
+  "en": "No camera image is kept; only the numbers are saved with the recording. Turn on only with the speaker's consent.",
+  "es": "No se guarda ninguna imagen de la cámara; solo los números, junto con la grabación. Actívalo solo con el consentimiento de la persona.",
+  "ko": "카메라 영상은 남기지 않고 수치만 녹음과 함께 저장합니다. 본인이 동의한 경우에만 켜세요.",
+  "vi": "Không lưu hình ảnh từ camera, chỉ lưu các con số cùng bản ghi âm. Chỉ bật khi người nói đã đồng ý.",
+  "zh-TW": "不保留鏡頭畫面，只把數值和錄音一起儲存。只有在本人同意時才開啟。"
+ },
+ "口と顎の動きも記録": {
+  "en": "Also record mouth and jaw movement",
+  "es": "Registrar también el movimiento de la boca y la mandíbula",
+  "ko": "입과 턱의 움직임도 기록",
+  "vi": "Ghi cả chuyển động của miệng và hàm",
+  "zh-TW": "同時記錄嘴巴和下巴的動作"
+ },
+ "口の筋肉（ネイティブ {1}人・{2}音節の実測と比べて）": {
+  "en": "Mouth muscles (compared with {1} native speakers, {2} syllables measured)",
+  "es": "Músculos de la boca (comparados con {1} hablantes nativos, {2} sílabas medidas)",
+  "ko": "입 근육 (원어민 {1}명·{2}음절 실측과 비교)",
+  "vi": "Cơ quanh miệng (so với số đo thực của {1} người bản xứ, {2} âm tiết)",
+  "zh-TW": "嘴部肌肉（與 {1} 位母語者、{2} 個音節的實測相比）"
+ },
+ "口をもっと開けましょう。": {
+  "en": "Open your mouth wider.",
+  "es": "Abre más la boca.",
+  "ko": "입을 더 크게 벌리세요.",
+  "vi": "Hãy mở miệng rộng hơn.",
+  "zh-TW": "嘴巴再張大一點。"
+ },
+ "口を少し閉じましょう。": {
+  "en": "Close your mouth a little.",
+  "es": "Cierra un poco la boca.",
+  "ko": "입을 조금 다무세요.",
+  "vi": "Hãy khép miệng lại một chút.",
+  "zh-TW": "嘴巴稍微合起來一點。"
+ },
+ "顔を前のカメラに向けてください": {
+  "en": "Face the front camera",
+  "es": "Mira a la cámara frontal",
+  "ko": "얼굴을 전면 카메라에 향해 주세요",
+  "vi": "Hãy hướng mặt vào camera trước",
+  "zh-TW": "請把臉對著前鏡頭"
  }
 }

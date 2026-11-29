@@ -28,7 +28,8 @@ final class VoiceRecorder {
     private var noiseFloor: Double = 0
     private var voicedFrames = 0
     private var trailingSilence = 0
-    private var startedAt = Date()
+    /// When the microphone started: the recording's time zero (within one buffer), for the face numbers taken alongside.
+    private(set) var startedAt = Date()
     private var clock: Task<Void, Never>?
     private var previous: (category: AVAudioSession.Category, mode: AVAudioSession.Mode,
                            options: AVAudioSession.CategoryOptions)?

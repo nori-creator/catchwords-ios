@@ -800,4 +800,30 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(r.focus, .consonant)
         XCTAssertEqual(PronunciationSkills.trend(history, now: now).count, 4)
     }
+    func testNativeFaceTargetsPerVowel() {
+        func syl(_ start: Double, _ end: Double) -> SyllableProsody {
+            SyllableProsody(pitch: [], loudness: [], duration: end - start, meanLoudness: 0, start: start, end: end)
+        }
+        let range = SpeakerRange(low: ProsodyAnalyzer.semitones(100), high: ProsodyAnalyzer.semitones(200))
+        func take(_ speaker: String, said: [Int]) -> LabTake {
+            LabTake(id: UUID(), at: Date(), speaker: speaker, gender: "female", headword: "大衣", zhuyin: "ㄉㄚˋ ㄧ",
+                    correctTones: [4, 1], saidTones: said, range: range,
+                    take: ProsodyTake(syllables: [syl(0.1, 0.3), syl(0.35, 0.6)], pitchPercentiles: [0, 5, 10]),
+                    heard: nil, heardBy: nil)
+        }
+        // 大 (a): the jaw wide open; 衣 (i): the lips spread.
+        var frames: [NativeFace.Frame] = []
+        for k in 0..<60 {
+            let t = Double(k) * 0.01
+            frames.append(NativeFace.Frame(t: t, v: t <= 0.3 ? ["jawOpen": 0.6] : ["jawOpen": 0.1, "mouthStretch_L": 0.4,
+                                                                                    "mouthStretch_R": 0.4]))
+        }
+        let targets = NativeFace.targets([(take("A", said: [4, 1]), frames), (take("B", said: [4, 1]), frames),
+                                          (take("A", said: [1, 1]), frames.map { var f = $0; f.v = ["jawOpen": 0]; return f })])
+        XCTAssertEqual(targets[.a]?.muscles[.jawOpeners] ?? 0, 0.6, accuracy: 1e-9, "a wrong reading is not a model")
+        XCTAssertEqual(targets[.a]?.speakers, 2)
+        XCTAssertEqual(targets[.a]?.syllables, 2)
+        XCTAssertEqual(targets[.i]?.muscles[.risorius] ?? 0, 0.4, accuracy: 1e-9)
+        XCTAssertGreaterThan(targets[.i]?.lips.spread ?? 0, targets[.a]?.lips.spread ?? 1)
+    }
 }

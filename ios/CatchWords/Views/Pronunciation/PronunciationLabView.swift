@@ -74,6 +74,10 @@ private struct LabRecordTab: View {
     @State private var reference: NativeReference?
     @State private var message: String?
     @State private var player = LabPlayer()
+    /// The mouth and jaw numbers from the Face ID camera while recording (the natives' lips and muscles for the coach).
+    @State private var face = MouthTracker()
+    @State private var faceOn = false
+    @State private var faceFrames: [NativeFace.Frame] = []
 
     private var code: String { speaker.trimmingCharacters(in: .whitespaces) }
     private var codeValid: Bool { code.range(of: "^[A-Za-z0-9_-]{1,16}$", options: .regularExpression) != nil }
@@ -105,6 +109,15 @@ private struct LabRecordTab: View {
         .onDisappear {
             recorder.cancel()
             player.stop()
+            face.stop()
+        }
+        .onChange(of: faceOn) { _, on in
+            if on { face.start() } else { face.stop() }
+        }
+        .onChange(of: face.blend) { _, values in
+            guard faceOn, recorder.phase == .recording else { return }
+            faceFrames.append(NativeFace.Frame(t: Date().timeIntervalSince(recorder.startedAt),
+                                               v: values.filter { NativeFace.keys.contains($0.key) }))
         }
         .onChange(of: speaker) { _, _ in
             if let current { Task { await loadReference(current) } }
@@ -209,6 +222,20 @@ private struct LabRecordTab: View {
                 Text(L("この単語は、声調を変える読み方がありません"))
                     .scaledFont(size: 13)
                     .foregroundStyle(Theme.muted)
+            }
+            if MouthTracker.isSupported {
+                Toggle(isOn: $faceOn) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("口と顎の動きも記録"))
+                            .scaledFont(size: 13, weight: .semibold)
+                        Text(faceOn && !face.faceFound
+                             ? L("顔を前のカメラに向けてください")
+                             : L("カメラの絵は残さず、数値だけを録音と一緒に保存します。本人が同意した時だけオンに。"))
+                            .scaledFont(size: 11)
+                            .foregroundStyle(faceOn && !face.faceFound ? Theme.destructive : Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
             if recorder.phase == .recording {
                 ProsodyChartView(syllables: prompt.tones.syllables, band: reference?.band,
@@ -361,6 +388,7 @@ private struct LabRecordTab: View {
         take = nil
         takePitch = []
         samples = []
+        faceFrames = []
         message = nil
     }
 
@@ -402,6 +430,7 @@ private struct LabRecordTab: View {
                 return
             }
             let n = prompt.tones.syllables.count
+            faceFrames = []
             do {
                 try recorder.start { recorded in
                     Task {
@@ -427,6 +456,11 @@ private struct LabRecordTab: View {
                             zhuyin: prompt.zhuyin, correctTones: prompt.tones.syllables.map(\.tone),
                             saidTones: said(prompt), range: range, take: take, heard: nil, heardBy: nil)
         store.add(entry, samples: samples)
+        if faceOn, faceFrames.count >= 5 {
+            NativeFace.save(faceFrames, id: entry.id)
+            MuscleTargets.forget()
+        }
+        faceFrames = []
         NativeReferenceLoader.forgetAll()
         Haptics.success()
         message = L("保存しました")

@@ -47,7 +47,7 @@ struct MouthLabView: View {
     }
 
     private var camera: some View {
-        MuscleMirrorView(session: tracker.session, target: targets.count == MouthVowel.allCases.count ? vowel : nil)
+        MuscleMirrorView(session: tracker.session, target: MuscleTargets.current(vowel).muscles)
             .frame(height: 300)
             .clipShape(RoundedRectangle(cornerRadius: 16))
             .overlay(alignment: .topLeading) {
@@ -65,9 +65,10 @@ struct MouthLabView: View {
     /// The muscles the chosen vowel needs: the learner's pull against the guide (green in range, amber short).
     private var muscleBars: some View {
         let pulls = FacialMuscle.activations(tracker.blend)
-        let roles = FacialMuscle.roles(vowel).filter { $0.value > 0.05 }.sorted { $0.value > $1.value }
+        let goal = MuscleTargets.current(vowel)
+        let roles = goal.muscles.filter { $0.value > 0.05 }.sorted { $0.value > $1.value }
         return VStack(alignment: .leading, spacing: 8) {
-            Text(L("口の筋肉（目安の形と比べて）"))
+            Text(MuscleText.basis(MuscleTargets.native(vowel)))
                 .scaledFont(size: 12, weight: .semibold)
                 .foregroundStyle(Theme.muted)
             ForEach(roles, id: \.key) { muscle, want in
