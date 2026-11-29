@@ -246,21 +246,32 @@ enum VowelScore {
 nonisolated enum ConsonantScore {
     /// 0–100 over the word's stops and affricates (right 100, close 70, wrong 35); nil when it has none.
     static func score(_ samples: [Float], take: ProsodyTake, word: WordTones) -> Int? {
-        guard take.syllables.count == word.syllables.count else { return nil }
+        average(perSyllable(samples, take: take, word: word))
+    }
+
+    /// Each syllable's breath score (nil for a syllable without a stop or affricate, or when the syllables don't match).
+    static func perSyllable(_ samples: [Float], take: ProsodyTake, word: WordTones) -> [Int?] {
+        guard take.syllables.count == word.syllables.count else { return [] }
         let kinds = word.syllables.map { PinyinParts.parse($0.pinyin)?.kind ?? .noInitial }
-        guard kinds.contains(where: { $0 == .aspirated || $0 == .unaspirated }) else { return nil }
+        guard kinds.contains(where: { $0 == .aspirated || $0 == .unaspirated }) else {
+            return Array(repeating: nil, count: kinds.count)
+        }
         let onsets = ConsonantMeasure.onsets(samples, take: take)
-        var points: [Double] = []
-        for (kind, onset) in zip(kinds, onsets) {
-            switch ConsonantMeasure.judge(kind, vot: onset.vot) {
-            case .right: points.append(100)
-            case .close: points.append(70)
-            case .tooShort, .tooLong: points.append(35)
-            case nil: break
+        return kinds.indices.map { k -> Int? in
+            guard onsets.indices.contains(k) else { return nil }
+            switch ConsonantMeasure.judge(kinds[k], vot: onsets[k].vot) {
+            case .right: return 100
+            case .close: return 70
+            case .tooShort, .tooLong: return 35
+            case nil: return nil
             }
         }
-        guard !points.isEmpty else { return nil }
-        return Int((points.reduce(0, +) / Double(points.count)).rounded())
+    }
+
+    static func average(_ scores: [Int?]) -> Int? {
+        let v = scores.compactMap { $0 }
+        guard !v.isEmpty else { return nil }
+        return Int((Double(v.reduce(0, +)) / Double(v.count)).rounded())
     }
 }
 

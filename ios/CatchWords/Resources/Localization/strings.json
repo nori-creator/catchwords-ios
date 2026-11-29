@@ -15034,5 +15034,201 @@
   "es": "Umbral que mejor separa a los nativos: {1} ms (ahora {2} ms)",
   "ko": "원어민을 가장 잘 나누는 경계: {1} ms (현재 {2} ms)",
   "vi": "Ngưỡng phân tách người bản xứ tốt nhất: {1} ms (hiện là {2} ms)"
+ },
+ "発音の成長": {
+  "en": "Pronunciation progress",
+  "zh-TW": "發音進步",
+  "es": "Tu progreso en pronunciación",
+  "ko": "발음 성장",
+  "vi": "Tiến bộ phát âm"
+ },
+ "ネイティブ度": {
+  "en": "Native-likeness",
+  "zh-TW": "道地程度",
+  "es": "Cercanía al nativo",
+  "ko": "원어민 근접도",
+  "vi": "Độ giống bản xứ"
+ },
+ "ネイティブ度の推移": {
+  "en": "Native-likeness over time",
+  "zh-TW": "道地程度的變化",
+  "es": "Evolución de tu cercanía al nativo",
+  "ko": "원어민 근접도 변화",
+  "vi": "Độ giống bản xứ theo thời gian"
+ },
+ "先週より +{1}": {
+  "en": "+{1} from last week",
+  "zh-TW": "比上週 +{1}",
+  "es": "+{1} desde la semana pasada",
+  "ko": "지난주보다 +{1}",
+  "vi": "+{1} so với tuần trước"
+ },
+ "先週より −{1}": {
+  "en": "−{1} from last week",
+  "zh-TW": "比上週 −{1}",
+  "es": "−{1} desde la semana pasada",
+  "ko": "지난주보다 −{1}",
+  "vi": "−{1} so với tuần trước"
+ },
+ "変調・軽声": {
+  "en": "Tone changes & neutral tone",
+  "zh-TW": "變調與輕聲",
+  "es": "Cambios de tono y tono neutro",
+  "ko": "변조와 경성",
+  "vi": "Biến điệu và thanh nhẹ"
+ },
+ "1〜4声の高さと動き": {
+  "en": "Pitch and movement of tones 1–4",
+  "zh-TW": "第一到第四聲的高低與變化",
+  "es": "Altura y movimiento de los tonos 1 a 4",
+  "ko": "1~4성의 높낮이와 움직임",
+  "vi": "Độ cao và chuyển động của thanh 1–4"
+ },
+ "3声＋3声・一・不・軽声": {
+  "en": "3rd + 3rd tone, yi, bu, neutral tone",
+  "zh-TW": "三聲＋三聲、一、不、輕聲",
+  "es": "3.er + 3.er tono, yi, bu y tono neutro",
+  "ko": "3성+3성, yi, bu, 경성",
+  "vi": "Thanh 3 + thanh 3, yi, bu, thanh nhẹ"
+ },
+ "息の強さ（有気・無気）": {
+  "en": "Breath (aspirated or not)",
+  "zh-TW": "送氣的強弱（送氣／不送氣）",
+  "es": "Aire (aspirada o no aspirada)",
+  "ko": "숨의 세기 (유기음/무기음)",
+  "vi": "Luồng hơi (bật hơi hay không)"
+ },
+ "ü・e・-n と -ng": {
+  "en": "ü, e, -n and -ng",
+  "zh-TW": "ü、e、-n 與 -ng",
+  "es": "ü, e, -n y -ng",
+  "ko": "ü, e, -n과 -ng",
+  "vi": "ü, e, -n và -ng"
+ },
+ "音節ごとの強さの形": {
+  "en": "How loud each syllable is",
+  "zh-TW": "每個音節的輕重變化",
+  "es": "Intensidad de cada sílaba",
+  "ko": "음절마다의 강약",
+  "vi": "Độ mạnh nhẹ của từng âm tiết"
+ },
+ "音節の長さと速さ": {
+  "en": "Syllable length and speed",
+  "zh-TW": "音節的長短與速度",
+  "es": "Duración de las sílabas y velocidad",
+  "ko": "음절의 길이와 속도",
+  "vi": "Độ dài âm tiết và tốc độ"
+ },
+ "準備中": {
+  "en": "Coming soon",
+  "zh-TW": "準備中",
+  "es": "Próximamente",
+  "ko": "준비 중",
+  "vi": "Sắp có"
+ },
+ "あと {1} 音節": {
+  "en": "{1} more syllables",
+  "zh-TW": "還差 {1} 個音節",
+  "es": "Faltan {1} sílabas",
+  "ko": "{1}음절 더 필요해요",
+  "vi": "Còn {1} âm tiết"
+ },
+ "今週いちばん伸びた": {
+  "en": "Most improved this week",
+  "zh-TW": "本週進步最多",
+  "es": "Lo que más mejoró esta semana",
+  "ko": "이번 주 가장 많이 늘었어요",
+  "vi": "Tiến bộ nhiều nhất tuần này"
+ },
+ "次に伸ばすなら": {
+  "en": "Work on next",
+  "zh-TW": "下一步可以加強",
+  "es": "Lo siguiente para mejorar",
+  "ko": "다음에 늘릴 부분",
+  "vi": "Nên luyện tiếp"
+ },
+ "直近8週": {
+  "en": "Last 8 weeks",
+  "zh-TW": "最近 8 週",
+  "es": "Últimas 8 semanas",
+  "ko": "최근 8주",
+  "vi": "8 tuần gần nhất"
+ },
+ "ネイティブ 約{1}": {
+  "en": "Native ≈{1}",
+  "zh-TW": "母語者 約{1}",
+  "es": "Nativo ≈{1}",
+  "ko": "원어민 약 {1}",
+  "vi": "Người bản xứ ≈{1}"
+ },
+ "1週間に声調を8音節以上言うと、ここに線が出ます。": {
+  "en": "Say at least 8 syllables with full tones in a week and a line appears here.",
+  "zh-TW": "一週內說出 8 個以上有聲調的音節，這裡就會出現折線。",
+  "es": "Di al menos 8 sílabas con tono en una semana y aparecerá una línea aquí.",
+  "ko": "일주일에 성조가 있는 음절을 8개 이상 말하면 여기에 선이 나타나요.",
+  "vi": "Nói từ 8 âm tiết có thanh điệu trở lên trong một tuần, đường biểu đồ sẽ hiện ở đây."
+ },
+ "数字はこの端末で言った語から出しています。声は残しません。": {
+  "en": "These numbers come from the words you said on this device. Your voice isn't saved.",
+  "zh-TW": "數字來自你在這台裝置上說過的詞，不會保留你的聲音。",
+  "es": "Estas cifras salen de las palabras que dijiste en este dispositivo. No guardamos tu voz.",
+  "ko": "숫자는 이 기기에서 말한 단어로 계산해요. 목소리는 저장하지 않아요.",
+  "vi": "Các con số được tính từ những từ bạn đã nói trên thiết bị này. Giọng nói của bạn không được lưu."
+ },
+ "この1週間の練習から。点線は先週です。": {
+  "en": "From this week's practice. The dotted line is last week.",
+  "zh-TW": "根據這一週的練習。虛線是上週。",
+  "es": "De la práctica de esta semana. La línea punteada es la semana pasada.",
+  "ko": "이번 주 연습에서. 점선은 지난주입니다.",
+  "vi": "Từ buổi luyện tuần này. Đường chấm là tuần trước."
+ },
+ "ü・e と、-n と -ng の言い分け。ネイティブの声で確かめて精度が足りるまで、数は出しません。": {
+  "en": "ü and e, and telling -n from -ng. No number is shown until it is accurate enough on native voices.",
+  "zh-TW": "ü、e，以及 -n 和 -ng 的區分。在用母語者的聲音確認精準度足夠之前，不顯示數字。",
+  "es": "La ü y la e, y distinguir -n de -ng. No se muestra ningún número hasta que sea lo bastante preciso con voces nativas.",
+  "ko": "ü·e와 -n과 -ng의 구별. 원어민 목소리로 확인해 정확도가 충분해질 때까지 숫자는 표시하지 않습니다.",
+  "vi": "ü, e và cách phân biệt -n với -ng. Chưa hiện con số cho đến khi đủ chính xác với giọng người bản xứ."
+ },
+ "いまの声の響きからの推定は、ネイティブの声でも直しが出てしまうため使っていません。": {
+  "en": "The current estimate from the voice's resonance is not used, because it corrects even native speakers.",
+  "zh-TW": "目前從聲音共鳴推估的方式，連母語者都會被修正，所以沒有使用。",
+  "es": "La estimación actual a partir de la resonancia de la voz no se usa, porque corrige incluso a hablantes nativos.",
+  "ko": "지금의 목소리 공명에서 추정하는 방법은 원어민에게도 교정이 나오기 때문에 사용하지 않습니다.",
+  "vi": "Cách ước tính hiện tại từ độ cộng hưởng của giọng không được dùng, vì nó sửa cả người bản xứ."
+ },
+ "舌は手本の形だけ（あなたの舌の推定は準備中）、唇と筋肉はカメラ（オンの時）、息は子音の時間から。手本の形は、ネイティブの録音（ラボ）が無い所は教科書の形です。": {
+  "en": "Tongue: the model's shape only (your tongue estimate is in preparation). Lips and muscles: the camera (when on). Breath: the consonant's timing. Where the lab has no native recordings, the model shape is the textbook one.",
+  "zh-TW": "舌頭只顯示示範的形狀（你的舌頭推估準備中），嘴唇和肌肉用相機（開啟時），送氣看子音的時間。實驗室沒有母語者錄音的地方，示範的形狀是教科書的形狀。",
+  "es": "Lengua: solo la forma del modelo (la estimación de tu lengua está en preparación). Labios y músculos: la cámara (si está activada). Aire: el tiempo de la consonante. Donde el laboratorio no tiene grabaciones nativas, el modelo es la forma del libro.",
+  "ko": "혀는 시범 모양만(내 혀의 추정은 준비 중), 입술과 근육은 카메라(켰을 때), 숨은 자음의 시간으로. 실험실에 원어민 녹음이 없는 곳은 교과서의 모양입니다.",
+  "vi": "Lưỡi: chỉ có hình mẫu (ước tính lưỡi của bạn đang chuẩn bị). Môi và cơ: camera (khi bật). Hơi: thời gian của phụ âm. Chỗ phòng thí nghiệm chưa có bản ghi người bản xứ thì hình mẫu là hình trong sách."
+ },
+ "舌の位置の推定は準備中です。ネイティブの声で確かめたところ、いまの推定ではネイティブにも直しが出てしまうため、精度が上がるまで手本の舌（青）だけを見せます。": {
+  "en": "The tongue position estimate is in preparation. Checked on native voices, the current estimate corrects even native speakers, so only the model's tongue (blue) is shown until it is more accurate.",
+  "zh-TW": "舌頭位置的推估還在準備中。用母語者的聲音確認後，目前的推估連母語者都會被修正，所以在精準度提高之前，只顯示示範的舌頭（藍色）。",
+  "es": "La estimación de la posición de la lengua está en preparación. Al comprobarla con voces nativas, corregía incluso a hablantes nativos, así que solo se muestra la lengua del modelo (azul) hasta que sea más precisa.",
+  "ko": "혀 위치의 추정은 준비 중입니다. 원어민 목소리로 확인해 보니 지금의 추정은 원어민에게도 교정이 나오기 때문에, 정확도가 올라갈 때까지 시범 혀(파랑)만 보여 줍니다.",
+  "vi": "Ước tính vị trí lưỡi đang được chuẩn bị. Khi kiểm tra bằng giọng người bản xứ, cách ước tính hiện tại sửa cả người bản xứ, nên chỉ hiện lưỡi mẫu (màu xanh) cho đến khi chính xác hơn."
+ },
+ "今週いちばん伸びた：{1} +{2}": {
+  "en": "Most improved this week: {1} +{2}",
+  "zh-TW": "本週進步最多：{1} +{2}",
+  "es": "Lo que más mejoró esta semana: {1} +{2}",
+  "ko": "이번 주 가장 많이 늘었어요: {1} +{2}",
+  "vi": "Tiến bộ nhiều nhất tuần này: {1} +{2}"
+ },
+ "次に伸ばすなら：{1}": {
+  "en": "Work on next: {1}",
+  "zh-TW": "下一步可以加強：{1}",
+  "es": "Lo siguiente para mejorar: {1}",
+  "ko": "다음에 늘릴 부분: {1}",
+  "vi": "Nên luyện tiếp: {1}"
+ },
+ "前後の音で声調が変わる所（第3声＋第3声、{1}、{2}）と、短く軽く言う軽声。": {
+  "en": "Where the tone changes with the next sound (3rd + 3rd tone, {1}, {2}), and the neutral tone said short and light.",
+  "zh-TW": "因前後的音而改變聲調的地方（第三聲＋第三聲、{1}、{2}），以及說得短而輕的輕聲。",
+  "es": "Donde el tono cambia según el sonido siguiente (3.er + 3.er tono, {1}, {2}) y el tono neutro, corto y suave.",
+  "ko": "앞뒤 소리에 따라 성조가 바뀌는 곳(3성＋3성, {1}, {2})과 짧고 가볍게 말하는 경성.",
+  "vi": "Chỗ thanh điệu thay đổi theo âm đứng sau (thanh 3 + thanh 3, {1}, {2}) và thanh nhẹ nói ngắn và nhẹ."
  }
 }

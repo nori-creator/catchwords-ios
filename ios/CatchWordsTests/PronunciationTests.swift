@@ -780,25 +780,39 @@ final class PronunciationTests: XCTestCase {
         XCTAssertGreaterThan(FacialMuscle.roles(.u)[.orbicularisOris] ?? 0, FacialMuscle.roles(.i)[.orbicularisOris] ?? 1)
     }
 
-    func testSkillReportFromTries() {
+    func testHexagonSplitsTonesFromToneChangesAndCountsSyllables() {
         let now = Date()
-        func a(_ daysAgo: Double, pitch: Int, consonant: Int?, understood: Bool) -> PronunciationHistory.Attempt {
-            PronunciationHistory.Attempt(at: now.addingTimeInterval(-daysAgo * 86_400), score: pitch, understood: understood,
-                                         pitch: pitch, length: 90, loudness: 80, consonant: consonant, vowel: nil)
+        typealias Part = PronunciationHistory.Part
+        func a(_ daysAgo: Double, tones: [Int], parts: [Part]) -> PronunciationHistory.Attempt {
+            PronunciationHistory.Attempt(at: now.addingTimeInterval(-daysAgo * 86_400), score: 80, tones: tones,
+                                         syllables: parts.map(\.pitch), understood: true, parts: parts)
         }
-        let history = ["學校": [a(1, pitch: 70, consonant: nil, understood: true), a(2, pitch: 80, consonant: 60, understood: true),
-                               a(3, pitch: 90, consonant: 40, understood: false)],
-                       "地圖": [a(4, pitch: 60, consonant: 50, understood: true), a(20, pitch: 50, consonant: 30, understood: false),
-                               a(21, pitch: 50, consonant: 30, understood: false), a(22, pitch: 50, consonant: 30, understood: false)]]
+        // 雨傘 (3-3): the first syllable is a tone change (said 2), the second a plain 3rd.
+        let rain = (0..<5).map { _ in a(1, tones: [3, 3], parts: [Part(pitch: 60, length: 90, loudness: 80, consonant: nil),
+                                                                   Part(pitch: 90, length: 90, loudness: 80, consonant: nil)]) }
+        // 桌子 (1-5): 桌 a plain 1st with an unaspirated zh, 子 light.
+        let table = (0..<4).map { _ in a(2, tones: [1, 5], parts: [Part(pitch: 80, length: 70, loudness: 60, consonant: 100),
+                                                                    Part(pitch: 50, length: 70, loudness: 60, consonant: 70)]) }
+        // Last week: tones lower.
+        let old = (0..<8).map { _ in a(9, tones: [3, 3], parts: [Part(pitch: 50, length: 90, loudness: 80, consonant: nil),
+                                                                  Part(pitch: 70, length: 90, loudness: 80, consonant: nil)]) }
+        let history = ["雨傘": rain + old, "桌子": table]
         let r = PronunciationSkills.report(history, now: now)
-        XCTAssertEqual(r.tries, 4)
-        XCTAssertEqual(r.values[.tone], 75)
-        XCTAssertEqual(r.values[.consonant], 50)
-        XCTAssertEqual(r.values[.intelligibility], 75)
-        XCTAssertNil(r.values[.vowel], "not measured")
-        XCTAssertEqual(r.before[.tone], 50)
-        XCTAssertEqual(r.focus, .consonant)
-        XCTAssertEqual(PronunciationSkills.trend(history, now: now).count, 4)
+        XCTAssertEqual(r.values[.tone], 86, "5 × 90 and 4 × 80 over 9 syllables")
+        XCTAssertEqual(r.values[.sandhi], 56, "5 × 60 and 4 × 50")
+        XCTAssertEqual(r.values[.consonant], 85, "8 syllables with a stop: 4 × 100, 4 × 70")
+        XCTAssertNil(r.values[.vowel], "母音 is 準備中")
+        XCTAssertEqual(r.missing(.vowel), 0, "not measured is not 「あと n 音節」")
+        XCTAssertEqual(r.before[.tone], 70)
+        XCTAssertEqual(r.mostImproved, .tone)
+        XCTAssertNotNil(r.overall)
+        XCTAssertEqual(r.tries, 9)
+        // Too few syllables: no number, and how many are still needed.
+        let few = PronunciationSkills.report(["桌子": Array(table.prefix(2))], now: now)
+        XCTAssertNil(few.values[.tone])
+        XCTAssertEqual(few.missing(.tone), 6)
+        XCTAssertNil(few.overall, "ネイティブ度 needs 声調")
+        XCTAssertFalse(PronunciationSkills.trend(history, now: now).isEmpty)
     }
     func testNativeFaceTargetsPerVowel() {
         func syl(_ start: Double, _ end: Double) -> SyllableProsody {

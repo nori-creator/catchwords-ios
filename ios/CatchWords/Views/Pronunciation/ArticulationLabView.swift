@@ -189,7 +189,7 @@ struct ArticulationLabView: View {
                 Label { Text(L("あなた")) } icon: { Circle().fill(Color(red: 0.95, green: 0.55, blue: 0.58)).frame(width: 10, height: 10) }
             }
             .scaledFont(size: 12, weight: .semibold)
-            Text(L("舌は声の響きからの推定、唇と筋肉はカメラ（オンの時）、息は子音の時間から。手本の形は、ネイティブの録音（ラボ）が無い所は教科書の形です。"))
+            Text(L("舌は手本の形だけ（あなたの舌の推定は準備中）、唇と筋肉はカメラ（オンの時）、息は子音の時間から。手本の形は、ネイティブの録音（ラボ）が無い所は教科書の形です。"))
                 .scaledFont(size: 11)
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -203,7 +203,12 @@ struct ArticulationLabView: View {
         let gap = r.gaps[safe: syllable] ?? nil
         let onset = r.onsets[safe: syllable]
         return VStack(alignment: .leading, spacing: 12) {
-            if let gap {
+            if !TongueEstimate.ready, parts?.nucleus != nil {
+                Text(L("舌の位置の推定は準備中です。ネイティブの声で確かめたところ、いまの推定ではネイティブにも直しが出てしまうため、精度が上がるまで手本の舌（青）だけを見せます。"))
+                    .scaledFont(size: 12)
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if let gap {
                 meterRow(L("舌の高さ"), mine: gap.learner.tongueHeight, model: gap.model.tongueHeight)
                 meterRow(L("舌の前後（奥ほど右）"), mine: gap.learner.tongueBack, model: gap.model.tongueBack)
                 Text(tongueAdvice(gap))
@@ -378,7 +383,7 @@ struct ArticulationLabView: View {
                 learner?.airflow = (onset.vot ?? 0) >= ConsonantMeasure.aspirationLine ? .puff(onset.vot ?? 0) : .voice
             }
         }
-        scene.apply(model: model, learner: learner)
+        scene.apply(model: model, learner: learner, learnerTongue: TongueEstimate.ready)
     }
 
     private func record(_ word: WordTones) {

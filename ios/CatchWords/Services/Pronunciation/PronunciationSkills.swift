@@ -1,82 +1,147 @@
 import Foundation
 
-/// 発音の習熟度 — the parts of Mandarin pronunciation, each 0–100 from the learner's own tries on this phone (オーナー
-/// 2026-11-29「中国語の発音の要素をもとにこのそれぞれの数値をグラフ化また数値化して…ユーザーに見えるように」). Each part is the
-/// same measurement the coach scores a try with, so the chart and the cards never disagree:
-/// 声調 = pitch height and movement against the natives' band (`ProsodyScore.pitch`), 子音 = the stops' breath
-/// (`ConsonantScore`), 母音 = the tongue's place against the model (`VowelScore`, an estimate), リズム = syllable length and
-/// the word's speed (`ProsodyScore.length`), 強弱 = loudness and the light neutral tone (`ProsodyScore.loudness`),
-/// 通じる度 = how often the phone's own recognition heard the word.
+/// 発音の成長の六角形 — オーナーが 2026-11-29 に選んだ案 A（模型 https://claude.ai/artifact/K71FBP8rEkXsvEoPPdyAJE）: the six
+/// elements of Taiwan Mandarin pronunciation, from the learner's own judged tries on this phone (no voice kept). The split
+/// follows the national Mandarin test (聲母・韻母・聲調・語流音變) and research's sound / tone / intensity / rhythm:
+/// 声調 = 1–4声 said with their own tone (pitch height and movement against the natives' band), 変調・軽声 = the syllables
+/// whose tone changes (3声＋3声・一・不, `ToneSandhi`) or is light, 子音 = the stops' breath (`ConsonantScore`), 母音 = not
+/// shown until a judge passes on natives (準備中), 強弱 = each syllable's loudness shape, リズム = its length and the word's
+/// speed. The middle number, ネイティブ度, totals the measured elements: how close to a native's pronunciation. 通じる度
+/// (the phone's recognition) is a separate number, not a corner.
 nonisolated enum PronunciationSkill: String, CaseIterable, Sendable, Identifiable {
-    case tone, consonant, vowel, rhythm, stress, intelligibility
+    /// Clockwise from the top.
+    case tone, sandhi, consonant, vowel, stress, rhythm
 
     var id: String { rawValue }
-
-    /// The part's value in one attempt (nil when it was not measured).
-    func value(_ a: PronunciationHistory.Attempt) -> Double? {
-        switch self {
-        case .tone: a.pitch.map(Double.init)
-        case .consonant: a.consonant.map(Double.init)
-        case .vowel: a.vowel.map(Double.init)
-        case .rhythm: a.length.map(Double.init)
-        case .stress: a.loudness.map(Double.init)
-        case .intelligibility: a.understood.map { $0 ? 100 : 0 }
-        }
-    }
 }
 
 nonisolated struct SkillReport: Sendable, Equatable {
-    /// Each part over the period (nil: fewer than `minimumTries` measured tries).
+    /// Each element this period (nil: not measured, or fewer than `PronunciationSkills.minSyllables` syllables).
     var values: [PronunciationSkill: Int]
-    /// The same over the period before (for 「+n」).
+    /// The same, the period before (the dashed outline, 「先週より +n」).
     var before: [PronunciationSkill: Int]
-    /// The mean of the parts that have a value.
+    /// Syllables each element was worked out from this period (for 「あと n 音節」).
+    var counts: [PronunciationSkill: Int]
+    /// ネイティブ度 now and the period before.
     var overall: Int?
+    var overallBefore: Int?
+    /// Judged tries this period.
     var tries: Int
 
-    /// The part with the most room to grow (lowest), when there is one below the natives' range.
+    /// The element that rose most since the period before (by `improvedBy` or more).
+    var mostImproved: PronunciationSkill? {
+        values.compactMap { s, v -> (PronunciationSkill, Int)? in
+            guard let b = before[s], v - b >= PronunciationSkills.improvedBy else { return nil }
+            return (s, v - b)
+        }.max { $0.1 < $1.1 }?.0
+    }
+
+    /// Where practice gains most: the measured element whose distance to the natives, times its weight, is largest.
     var focus: PronunciationSkill? {
-        values.filter { $0.value < ProsodyScore.good }.min { $0.value < $1.value }?.key
+        values.compactMap { s, v -> (PronunciationSkill, Double)? in
+            let gap = Double(PronunciationSkills.nativeLine - v) * (PronunciationSkills.weights[s] ?? 0)
+            return gap > 0 ? (s, gap) : nil
+        }.max { $0.1 < $1.1 }?.0
+    }
+
+    /// Syllables still needed before the element shows (0 when it shows or is not measured at all).
+    func missing(_ s: PronunciationSkill) -> Int {
+        guard values[s] == nil, PronunciationSkills.measured.contains(s) else { return 0 }
+        return max(0, PronunciationSkills.minSyllables - (counts[s] ?? 0))
     }
 }
 
 nonisolated enum PronunciationSkills {
-    static let minimumTries = 3
+    /// The elements that have a measurement good enough to show. 母音 waits for a vowel judge that passes on natives
+    /// (the formant estimate gave 68 % of native syllables a tongue fix on real voices — AISHELL-3, 2026-11-29).
+    static let measured: Set<PronunciationSkill> = [.tone, .sandhi, .consonant, .stress, .rhythm]
+    /// How much each element counts in ネイティブ度: tones first (they carry the meaning and are what listeners hear
+    /// most as a foreign accent), consonants and vowels next, loudness and rhythm least. Only measured elements count,
+    /// their weights scaled to add up to 1. Provisional until the lab's native listeners.
+    static let weights: [PronunciationSkill: Double] = [
+        .tone: 0.25, .sandhi: 0.15, .consonant: 0.20, .vowel: 0.20, .stress: 0.10, .rhythm: 0.10,
+    ]
+    /// Syllables an element needs in a period before it shows a number.
+    static let minSyllables = 8
+    /// Elements (声調 among them) ネイティブ度 needs.
+    static let minElements = 3
+    /// About where natives' own tries land (the trend chart's line).
+    static let nativeLine = 97
+    /// A change smaller than this is not called 「伸びた」.
+    static let improvedBy = 3
 
-    static func report(_ history: [String: [PronunciationHistory.Attempt]], days: Int = 14, now: Date = Date()) -> SkillReport {
-        let all = history.values.flatMap { $0 }
-        let start = now.addingTimeInterval(-Double(days) * 86_400)
-        let earlier = start.addingTimeInterval(-Double(days) * 86_400)
-        let current = all.filter { $0.at > start && $0.at <= now }
-        let previous = all.filter { $0.at > earlier && $0.at <= start }
-        let values = summary(current)
-        let overall = values.isEmpty ? nil : Int((Double(values.values.reduce(0, +)) / Double(values.count)).rounded())
-        return SkillReport(values: values, before: summary(previous), overall: overall, tries: current.count)
-    }
-
-    static func summary(_ attempts: [PronunciationHistory.Attempt]) -> [PronunciationSkill: Int] {
-        var out: [PronunciationSkill: Int] = [:]
-        for skill in PronunciationSkill.allCases {
-            let v = attempts.compactMap { skill.value($0) }
-            guard v.count >= minimumTries else { continue }
-            out[skill] = Int((v.reduce(0, +) / Double(v.count)).rounded())
+    /// Every syllable's numbers said in [from, to), by element. Older tries without syllable parts give their word-level
+    /// numbers (声調 then holds the whole word, 変調・軽声 nothing).
+    static func samples(_ history: [String: [PronunciationHistory.Attempt]], from: Date, to: Date) -> [PronunciationSkill: [Int]] {
+        var out: [PronunciationSkill: [Int]] = [:]
+        for (headword, list) in history {
+            for a in list where a.at >= from && a.at < to {
+                if let parts = a.parts, let written = a.tones, parts.count == written.count, headword.count == written.count {
+                    let surface = ToneSandhi.surface(Array(headword), tones: written)
+                    for (k, p) in parts.enumerated() {
+                        let s = surface[k]
+                        if s.written == 5 || s.change != nil {
+                            out[.sandhi, default: []].append(p.pitch)
+                        } else if (1...4).contains(s.said) {
+                            out[.tone, default: []].append(p.pitch)
+                        }
+                        if let c = p.consonant { out[.consonant, default: []].append(c) }
+                        out[.stress, default: []].append(p.loudness)
+                        out[.rhythm, default: []].append(p.length)
+                    }
+                } else {
+                    if let v = a.pitch { out[.tone, default: []].append(v) }
+                    if let v = a.consonant { out[.consonant, default: []].append(v) }
+                    if let v = a.loudness { out[.stress, default: []].append(v) }
+                    if let v = a.length { out[.rhythm, default: []].append(v) }
+                }
+            }
         }
         return out
     }
 
-    /// One point per day with tries, the last `days` days: the day's overall (or one part's) average — 「直近の練習」.
+    /// Each measured element's mean, when it has `minSyllables` or more.
+    static func summary(_ samples: [PronunciationSkill: [Int]]) -> [PronunciationSkill: Int] {
+        var out: [PronunciationSkill: Int] = [:]
+        for s in PronunciationSkill.allCases where measured.contains(s) {
+            guard let v = samples[s], v.count >= minSyllables else { continue }
+            out[s] = Int((Double(v.reduce(0, +)) / Double(v.count)).rounded())
+        }
+        return out
+    }
+
+    /// ネイティブ度: the measured elements' weighted average; nil without 声調 or with fewer than `minElements`.
+    static func native(_ values: [PronunciationSkill: Int]) -> Int? {
+        guard values[.tone] != nil, values.count >= minElements else { return nil }
+        var sum = 0.0, weight = 0.0
+        for (s, v) in values {
+            let w = weights[s] ?? 0
+            sum += w * Double(v)
+            weight += w
+        }
+        return weight > 0 ? Int((sum / weight).rounded()) : nil
+    }
+
+    /// The `days` up to `now` (this week), against the `days` before them (last week).
+    static func report(_ history: [String: [PronunciationHistory.Attempt]], days: Int = 7, now: Date = Date()) -> SkillReport {
+        let span = Double(days) * 86_400
+        let current = samples(history, from: now.addingTimeInterval(-span), to: now.addingTimeInterval(1))
+        let previous = samples(history, from: now.addingTimeInterval(-2 * span), to: now.addingTimeInterval(-span))
+        let values = summary(current), before = summary(previous)
+        let tries = history.values.flatMap { $0 }.filter { $0.at >= now.addingTimeInterval(-span) && $0.at <= now }.count
+        return SkillReport(values: values, before: before, counts: current.mapValues(\.count),
+                           overall: native(values), overallBefore: native(before), tries: tries)
+    }
+
+    /// One point per week for the last `weeks` weeks with enough syllables: ネイティブ度, or one element's mean.
     static func trend(_ history: [String: [PronunciationHistory.Attempt]], skill: PronunciationSkill? = nil,
-                      days: Int = 14, now: Date = Date(), calendar: Calendar = .current) -> [(day: Date, value: Int)] {
-        let all = history.values.flatMap { $0 }
-        let today = calendar.startOfDay(for: now)
+                      weeks: Int = 8, now: Date = Date()) -> [(day: Date, value: Int)] {
         var out: [(day: Date, value: Int)] = []
-        for back in stride(from: days - 1, through: 0, by: -1) {
-            guard let day = calendar.date(byAdding: .day, value: -back, to: today),
-                  let next = calendar.date(byAdding: .day, value: 1, to: day) else { continue }
-            let those = all.filter { $0.at >= day && $0.at < next }
-            let v: [Double] = skill.map { s in those.compactMap { s.value($0) } } ?? those.map { Double($0.score) }
-            guard !v.isEmpty else { continue }
-            out.append((day, Int((v.reduce(0, +) / Double(v.count)).rounded())))
+        for back in stride(from: weeks - 1, through: 0, by: -1) {
+            let end = now.addingTimeInterval(-Double(back) * 7 * 86_400)
+            let values = summary(samples(history, from: end.addingTimeInterval(-7 * 86_400), to: end.addingTimeInterval(1)))
+            let v = skill.map { values[$0] } ?? native(values)
+            if let v { out.append((end, v)) }
         }
         return out
     }
