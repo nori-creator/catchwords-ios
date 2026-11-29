@@ -719,7 +719,7 @@ struct PronunciationCoachView: View {
                 Haptics.warning()
                 return
             }
-            PronunciationHistory.add(word, score: score, understood: v.understood)
+            PronunciationHistory.add(word, verdict: v)
             history = PronunciationHistory.attempts(word.headword)
             if let focus, let s = score.syllables[safe: focus] {
                 focusScores = Array((focusScores + [s.total]).suffix(Self.focusTries))

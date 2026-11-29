@@ -20,7 +20,12 @@ struct MouthLabView: View {
                     if MouthTracker.isSupported {
                         camera
                         meters
-                        if targets.count == MouthVowel.allCases.count { practice } else { calibrationCard }
+                        if targets.count == MouthVowel.allCases.count {
+                            practice
+                            muscleBars
+                        } else {
+                            calibrationCard
+                        }
                     } else {
                         Text(L("この端末には顔を読むカメラ（TrueDepth）がありません。Face ID のある iPhone・iPad で試してください。"))
                             .scaledFont(size: 15)
@@ -42,8 +47,8 @@ struct MouthLabView: View {
     }
 
     private var camera: some View {
-        FaceCameraView(session: tracker.session)
-            .frame(height: 220)
+        MuscleMirrorView(session: tracker.session, target: targets.count == MouthVowel.allCases.count ? vowel : nil)
+            .frame(height: 300)
             .clipShape(RoundedRectangle(cornerRadius: 16))
             .overlay(alignment: .topLeading) {
                 if !tracker.faceFound {
@@ -55,6 +60,39 @@ struct MouthLabView: View {
                         .padding(8)
                 }
             }
+    }
+
+    /// The muscles the chosen vowel needs: the learner's pull against the guide (green in range, amber short).
+    private var muscleBars: some View {
+        let pulls = FacialMuscle.activations(tracker.blend)
+        let roles = FacialMuscle.roles(vowel).filter { $0.value > 0.05 }.sorted { $0.value > $1.value }
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(L("口の筋肉（目安の形と比べて）"))
+                .scaledFont(size: 12, weight: .semibold)
+                .foregroundStyle(Theme.muted)
+            ForEach(roles, id: \.key) { muscle, want in
+                let mine = pulls[muscle] ?? 0
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text(MuscleText.name(muscle)).scaledFont(size: 12, weight: .semibold)
+                        Spacer()
+                        Text(verbatim: "\(Int((mine * 100).rounded()))% / \(Int((want * 100).rounded()))%")
+                            .scaledFont(size: 12, weight: .bold, monospacedDigit: true)
+                    }
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Theme.surface2)
+                            Capsule().fill(abs(mine - want) <= 0.15 ? Theme.ok : (mine < want ? Theme.gold : Theme.primary))
+                                .frame(width: geo.size.width * min(1, mine))
+                            Rectangle().fill(Theme.foreground).frame(width: 2, height: 14)
+                                .offset(x: geo.size.width * want - 1)
+                        }
+                    }
+                    .frame(height: 10)
+                }
+            }
+        }
+        .coachCard()
     }
 
     private var meters: some View {
@@ -193,21 +231,6 @@ struct MouthLabView: View {
     }
 }
 
-/// The front camera's picture (ARKit draws it; nothing is recorded).
-private struct FaceCameraView: UIViewRepresentable {
-    let session: ARSession
-
-    func makeUIView(context: Context) -> ARSCNView {
-        let view = ARSCNView()
-        view.session = session
-        view.automaticallyUpdatesLighting = false
-        view.scene = SCNScene()
-        return view
-    }
-
-    func updateUIView(_ view: ARSCNView, context: Context) {}
-}
-
 /// The mouth now, smoothed for the meters, and the latest raw reading for calibration.
 @MainActor @Observable
 final class MouthTracker {
@@ -215,18 +238,21 @@ final class MouthTracker {
 
     private(set) var shape = MouthShape.zero
     private(set) var raw = MouthShape.zero
+    /// The latest blend shapes as ARKit gives them (for the muscles, `FacialMuscle.activations`).
+    private(set) var blend: [String: Double] = [:]
     private(set) var faceFound = false
     private let sink = FaceSink()
     var session: ARSession { sink.session }
 
     func start() {
         guard Self.isSupported else { return }
-        sink.onShape = { [weak self] shape, tracked in
+        sink.onShape = { [weak self] shape, tracked, values in
             Task { @MainActor in
                 guard let self else { return }
                 self.faceFound = tracked
                 guard tracked else { return }
                 self.raw = shape
+                self.blend = values
                 self.shape = self.shape.blended(toward: shape)
             }
         }
@@ -242,7 +268,7 @@ final class MouthTracker {
 /// ARKit's delegate, off the main actor (like the microphone's `MicSink`).
 nonisolated final class FaceSink: NSObject, ARSessionDelegate, @unchecked Sendable {
     let session = ARSession()
-    var onShape: (@Sendable (MouthShape, Bool) -> Void)?
+    var onShape: (@Sendable (MouthShape, Bool, [String: Double]) -> Void)?
 
     func start() {
         session.delegate = self
@@ -256,6 +282,6 @@ nonisolated final class FaceSink: NSObject, ARSessionDelegate, @unchecked Sendab
     func session(_ session: ARSession, didUpdate anchors: [ARAnchor]) {
         guard let face = anchors.compactMap({ $0 as? ARFaceAnchor }).first else { return }
         let values = Dictionary(uniqueKeysWithValues: face.blendShapes.map { ($0.key.rawValue, $0.value.doubleValue) })
-        onShape?(MouthShape.from(values), face.isTracked)
+        onShape?(MouthShape.from(values), face.isTracked, values)
     }
 }

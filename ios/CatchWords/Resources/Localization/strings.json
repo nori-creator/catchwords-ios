@@ -14363,82 +14363,61 @@
   "ko": "첫 녹음과 가장 좋은 녹음을 이어서 들려줘요.",
   "vi": "Phát lần thu đầu tiên rồi đến lần tốt nhất."
  },
- "発音の成長（試作）": {
-  "en": "Pronunciation progress (prototype)",
-  "zh-TW": "發音進步（試作）",
-  "es": "Progreso en pronunciación (prototipo)",
-  "ko": "발음 성장 (시제품)",
-  "vi": "Tiến bộ phát âm (bản thử)"
+ "発音の習熟度": {
+  "en": "Pronunciation skills",
+  "zh-TW": "發音熟練度",
+  "es": "Dominio de la pronunciación",
+  "ko": "발음 숙련도",
+  "vi": "Mức thành thạo phát âm"
  },
- "発音の成長": {
-  "en": "Pronunciation progress",
-  "zh-TW": "發音進步",
-  "es": "Tu progreso en pronunciación",
-  "ko": "발음 성장",
-  "vi": "Tiến bộ phát âm"
+ "この2週間の練習から。点線は、その前の2週間です。": {
+  "en": "From your practice over the last 2 weeks. The dotted line is the 2 weeks before.",
+  "zh-TW": "根據這兩週的練習。虛線是再前兩週。",
+  "es": "Según tu práctica de las últimas 2 semanas. La línea punteada son las 2 semanas anteriores.",
+  "ko": "최근 2주의 연습 기준이에요. 점선은 그 전 2주예요.",
+  "vi": "Dựa trên luyện tập 2 tuần qua. Đường chấm là 2 tuần trước đó."
  },
- "あなたの発音": {
-  "en": "Your pronunciation",
-  "zh-TW": "你的發音",
-  "es": "Tu pronunciación",
-  "ko": "내 발음",
-  "vi": "Phát âm của bạn"
+ "いちばん伸ばせる所: {1} {2}%": {
+  "en": "Most room to grow: {1} {2}%",
+  "zh-TW": "最有進步空間：{1} {2}%",
+  "es": "Donde más puedes mejorar: {1} {2} %",
+  "ko": "가장 늘릴 수 있는 부분: {1} {2}%",
+  "vi": "Có thể tiến bộ nhiều nhất: {1} {2}%"
  },
- "今週": {
-  "en": "This week",
-  "zh-TW": "本週",
-  "es": "Esta semana",
-  "ko": "이번 주",
-  "vi": "Tuần này"
+ "3回以上言うと、ここに点が出ます。": {
+  "en": "Say words 3 or more times and your scores appear here.",
+  "zh-TW": "說 3 次以上，分數就會出現在這裡。",
+  "es": "Di palabras 3 veces o más y aquí aparecerán tus puntuaciones.",
+  "ko": "3번 이상 말하면 여기에 점수가 나와요.",
+  "vi": "Nói từ 3 lần trở lên, điểm sẽ hiện ở đây."
  },
- "先週": {
-  "en": "Last week",
-  "zh-TW": "上週",
-  "es": "Semana pasada",
-  "ko": "지난주",
-  "vi": "Tuần trước"
+ "直近の練習": {
+  "en": "Recent practice",
+  "zh-TW": "最近的練習",
+  "es": "Práctica reciente",
+  "ko": "최근 연습",
+  "vi": "Luyện tập gần đây"
  },
- "ネイティブ度": {
-  "en": "Native-likeness",
-  "zh-TW": "道地程度",
-  "es": "Cercanía al nativo",
-  "ko": "원어민 근접도",
-  "vi": "Độ giống bản xứ"
+ "総合": {
+  "en": "Overall",
+  "zh-TW": "綜合",
+  "es": "General",
+  "ko": "종합",
+  "vi": "Tổng thể"
  },
- "ネイティブ度 {1}": {
-  "en": "Native-likeness {1}",
-  "zh-TW": "道地程度 {1}",
-  "es": "Cercanía al nativo: {1}",
-  "ko": "원어민 근접도 {1}",
-  "vi": "Độ giống bản xứ {1}"
+ "練習すると、1日の平均がここに並びます。": {
+  "en": "Practice and each day's average shows up here.",
+  "zh-TW": "練習後，每天的平均會顯示在這裡。",
+  "es": "Practica y aquí aparecerá el promedio de cada día.",
+  "ko": "연습하면 하루 평균이 여기에 나와요.",
+  "vi": "Luyện tập rồi điểm trung bình mỗi ngày sẽ hiện ở đây."
  },
- "ネイティブ度の推移": {
-  "en": "Native-likeness over time",
-  "zh-TW": "道地程度的變化",
-  "es": "Evolución de tu cercanía al nativo",
-  "ko": "원어민 근접도 변화",
-  "vi": "Độ giống bản xứ theo thời gian"
- },
- "6つの要素の総合・ネイティブにどれだけ近いか": {
-  "en": "All six elements combined: how close you are to a native speaker",
-  "zh-TW": "六個要素的總分：你和母語者有多接近",
-  "es": "Los seis elementos en conjunto: qué tan cerca estás de un hablante nativo",
-  "ko": "6가지 요소의 종합: 원어민에 얼마나 가까운지",
-  "vi": "Tổng hợp 6 yếu tố: bạn gần người bản xứ đến mức nào"
- },
- "先週より +{1}": {
-  "en": "+{1} from last week",
-  "zh-TW": "比上週 +{1}",
-  "es": "+{1} desde la semana pasada",
-  "ko": "지난주보다 +{1}",
-  "vi": "+{1} so với tuần trước"
- },
- "先週より −{1}": {
-  "en": "−{1} from last week",
-  "zh-TW": "比上週 −{1}",
-  "es": "−{1} desde la semana pasada",
-  "ko": "지난주보다 −{1}",
-  "vi": "−{1} so với tuần trước"
+ "前の2週間から {1}{2}": {
+  "en": "{1}{2} from the 2 weeks before",
+  "zh-TW": "比前兩週 {1}{2}",
+  "es": "{1}{2} frente a las 2 semanas anteriores",
+  "ko": "이전 2주보다 {1}{2}",
+  "vi": "{1}{2} so với 2 tuần trước"
  },
  "声調": {
   "en": "Tones",
@@ -14447,33 +14426,19 @@
   "ko": "성조",
   "vi": "Thanh điệu"
  },
- "変調・軽声": {
-  "en": "Tone changes & neutral tone",
-  "zh-TW": "變調與輕聲",
-  "es": "Cambios de tono y tono neutro",
-  "ko": "변조와 경성",
-  "vi": "Biến điệu và thanh nhẹ"
- },
  "子音": {
   "en": "Consonants",
-  "zh-TW": "聲母",
+  "zh-TW": "子音",
   "es": "Consonantes",
   "ko": "자음",
   "vi": "Phụ âm"
  },
  "母音": {
   "en": "Vowels",
-  "zh-TW": "韻母",
+  "zh-TW": "母音",
   "es": "Vocales",
   "ko": "모음",
   "vi": "Nguyên âm"
- },
- "強弱": {
-  "en": "Loudness",
-  "zh-TW": "輕重",
-  "es": "Intensidad",
-  "ko": "강약",
-  "vi": "Độ mạnh nhẹ"
  },
  "リズム": {
   "en": "Rhythm",
@@ -14482,116 +14447,382 @@
   "ko": "리듬",
   "vi": "Nhịp điệu"
  },
- "1〜4声の高さと動き": {
-  "en": "Pitch and movement of tones 1–4",
-  "zh-TW": "第一到第四聲的高低與變化",
-  "es": "Altura y movimiento de los tonos 1 a 4",
-  "ko": "1~4성의 높낮이와 움직임",
-  "vi": "Độ cao và chuyển động của thanh 1–4"
+ "強弱": {
+  "en": "Stress",
+  "zh-TW": "輕重",
+  "es": "Intensidad",
+  "ko": "강약",
+  "vi": "Nhấn nhá"
  },
- "3声＋3声・一・不・軽声": {
-  "en": "3rd + 3rd tone, yi, bu, neutral tone",
-  "zh-TW": "三聲＋三聲、一、不、輕聲",
-  "es": "3.er + 3.er tono, yi, bu y tono neutro",
-  "ko": "3성+3성, yi, bu, 경성",
-  "vi": "Thanh 3 + thanh 3, yi, bu, thanh nhẹ"
+ "声の高さと、上がり下がりの形。意味を分ける一番大事な所です。": {
+  "en": "How high your voice is and how it rises and falls — the most important part for meaning.",
+  "zh-TW": "聲音的高低與升降的形狀，是區分意思最重要的部分。",
+  "es": "La altura de la voz y cómo sube y baja: lo más importante para el significado.",
+  "ko": "목소리의 높이와 오르내림의 모양. 뜻을 가르는 가장 중요한 부분이에요.",
+  "vi": "Độ cao của giọng và cách lên xuống — phần quan trọng nhất để phân biệt nghĩa."
  },
- "息の強さ（有気・無気）": {
-  "en": "Breath (aspirated or not)",
-  "zh-TW": "送氣的強弱（送氣／不送氣）",
-  "es": "Aire (aspirada o no aspirada)",
-  "ko": "숨의 세기 (유기음/무기음)",
-  "vi": "Luồng hơi (bật hơi hay không)"
+ "子音の息。p・t・k・q・ch・c は強く息を出し、b・d・g・j・zh・z は息を出さずに言います。": {
+  "en": "The breath of consonants: p, t, k, q, ch and c come with a strong puff of air; b, d, g, j, zh and z have none.",
+  "zh-TW": "子音的送氣。p、t、k、q、ch、c 要用力送氣，b、d、g、j、zh、z 不送氣。",
+  "es": "El aire de las consonantes: p, t, k, q, ch y c llevan un soplo fuerte; b, d, g, j, zh y z no.",
+  "ko": "자음의 숨. p, t, k, q, ch, c는 숨을 세게 내고, b, d, g, j, zh, z는 숨 없이 말해요.",
+  "vi": "Hơi của phụ âm: p, t, k, q, ch, c bật hơi mạnh; b, d, g, j, zh, z không bật hơi."
  },
- "ü・e・-n と -ng": {
-  "en": "ü, e, -n and -ng",
-  "zh-TW": "ü、e、-n 與 -ng",
-  "es": "ü, e, -n y -ng",
-  "ko": "ü, e, -n과 -ng",
-  "vi": "ü, e, -n và -ng"
+ "母音の舌の位置（高さ・前後）。声の響きから推定しています。": {
+  "en": "Where your tongue is for vowels (high/low, front/back), estimated from how your voice resonates.",
+  "zh-TW": "母音的舌頭位置（高低、前後），從聲音的共鳴推估。",
+  "es": "La posición de la lengua en las vocales (alta/baja, delante/atrás), estimada por la resonancia de la voz.",
+  "ko": "모음의 혀 위치(높이·앞뒤). 목소리의 울림으로 추정해요.",
+  "vi": "Vị trí lưỡi khi phát nguyên âm (cao/thấp, trước/sau), ước tính từ độ cộng hưởng của giọng."
  },
- "音節ごとの強さの形": {
-  "en": "How loud each syllable is",
-  "zh-TW": "每個音節的輕重變化",
-  "es": "Intensidad de cada sílaba",
-  "ko": "음절마다의 강약",
-  "vi": "Độ mạnh nhẹ của từng âm tiết"
+ "音節ごとの長さと、言葉全体の速さ。": {
+  "en": "How long each syllable is, and the speed of the whole word.",
+  "zh-TW": "每個音節的長度，以及整個詞的速度。",
+  "es": "La duración de cada sílaba y la velocidad de la palabra entera.",
+  "ko": "음절마다의 길이와 단어 전체의 빠르기.",
+  "vi": "Độ dài từng âm tiết và tốc độ của cả từ."
  },
- "音節の長さと速さ": {
-  "en": "Syllable length and speed",
-  "zh-TW": "音節的長短與速度",
-  "es": "Duración de las sílabas y velocidad",
-  "ko": "음절의 길이와 속도",
-  "vi": "Độ dài âm tiết và tốc độ"
+ "音の強さの形。軽声は短く弱く言います。": {
+  "en": "The pattern of loudness. The neutral tone is said short and light.",
+  "zh-TW": "聲音強弱的形狀。輕聲要說得短而輕。",
+  "es": "El patrón de intensidad. El tono neutro se dice corto y suave.",
+  "ko": "소리 세기의 모양. 경성은 짧고 약하게 말해요.",
+  "vi": "Kiểu mạnh nhẹ của âm. Thanh nhẹ nói ngắn và nhẹ."
  },
- "準備中": {
-  "en": "Coming soon",
-  "zh-TW": "準備中",
-  "es": "Próximamente",
-  "ko": "준비 중",
-  "vi": "Sắp có"
+ "この端末の音声認識に、その言葉として伝わった割合。": {
+  "en": "How often this phone's speech recognition heard the word you meant.",
+  "zh-TW": "這台裝置的語音辨識聽成那個詞的比例。",
+  "es": "Con qué frecuencia el reconocimiento de voz del teléfono entendió la palabra.",
+  "ko": "이 기기의 음성 인식에 그 단어로 전달된 비율.",
+  "vi": "Tỉ lệ nhận dạng giọng nói của máy nghe đúng từ đó."
  },
- "あと {1} 音節": {
-  "en": "{1} more syllables",
-  "zh-TW": "還差 {1} 個音節",
-  "es": "Faltan {1} sílabas",
-  "ko": "{1}음절 더 필요해요",
-  "vi": "Còn {1} âm tiết"
+ "ネイティブの録音の範囲と、あなたの声の高さの幅に合わせて比べています。": {
+  "en": "Compared with the range of native recordings, scaled to your own voice range.",
+  "zh-TW": "配合你的音域，與母語者錄音的範圍比較。",
+  "es": "Se compara con el rango de grabaciones nativas, ajustado a tu propio registro de voz.",
+  "ko": "원어민 녹음의 범위와, 내 목소리 높이의 폭에 맞춰 비교해요.",
+  "vi": "So với phạm vi các bản ghi của người bản xứ, theo quãng giọng của chính bạn."
  },
- "今週いちばん伸びた": {
-  "en": "Most improved this week",
-  "zh-TW": "本週進步最多",
-  "es": "Lo que más mejoró esta semana",
-  "ko": "이번 주 가장 많이 늘었어요",
-  "vi": "Tiến bộ nhiều nhất tuần này"
+ "息が出てから声が出るまでの時間を測っています（0.045 秒が境目の目安）。": {
+  "en": "Measures the time from the puff of air to the voice (about 0.045 s is the dividing line).",
+  "zh-TW": "測量從送氣到發出聲音的時間（約 0.045 秒為分界）。",
+  "es": "Mide el tiempo desde el soplo de aire hasta la voz (unos 0,045 s es el límite).",
+  "ko": "숨이 나온 뒤 목소리가 나올 때까지의 시간을 재요(경계는 약 0.045초).",
+  "vi": "Đo thời gian từ lúc bật hơi đến khi có giọng (khoảng 0,045 giây là ranh giới)."
  },
- "次に伸ばすなら": {
-  "en": "Work on next",
-  "zh-TW": "下一步可以加強",
-  "es": "Lo siguiente para mejorar",
-  "ko": "다음에 늘릴 부분",
-  "vi": "Nên luyện tiếp"
+ "手本の声と同じ音節を、声の響き（フォルマント）の比で比べています。推定なので目安にしてください。": {
+  "en": "Compares the same syllable with the model voice by the ratios of its resonances (formants). It's an estimate, so treat it as a guide.",
+  "zh-TW": "用聲音共鳴（共振峰）的比例，和示範聲音的同一個音節比較。這是推估值，請當作參考。",
+  "es": "Compara la misma sílaba con la voz modelo por la proporción de sus resonancias (formantes). Es una estimación: tómala como guía.",
+  "ko": "본보기 목소리의 같은 음절과 울림(포먼트)의 비율로 비교해요. 추정치이니 참고로 봐 주세요.",
+  "vi": "So sánh cùng âm tiết với giọng mẫu theo tỉ lệ cộng hưởng (formant). Đây là ước tính, hãy xem như tham khảo."
  },
- "直近8週": {
-  "en": "Last 8 weeks",
-  "zh-TW": "最近 8 週",
-  "es": "Últimas 8 semanas",
-  "ko": "최근 8주",
-  "vi": "8 tuần gần nhất"
+ "声は端末の外に出しません。": {
+  "en": "Your voice never leaves this phone.",
+  "zh-TW": "聲音不會傳出這台裝置。",
+  "es": "Tu voz nunca sale de este teléfono.",
+  "ko": "목소리는 기기 밖으로 보내지 않아요.",
+  "vi": "Giọng của bạn không rời khỏi máy này."
  },
- "ネイティブ": {
-  "en": "Native",
-  "zh-TW": "母語者",
-  "es": "Nativo",
-  "ko": "원어민",
-  "vi": "Người bản xứ"
+ "{1}% 強すぎ: {2}": {
+  "en": "{1}% too much: {2}",
+  "zh-TW": "太用力 {1}%：{2}",
+  "es": "{1} % de más: {2}",
+  "ko": "{1}% 과해요: {2}",
+  "vi": "Quá {1}%: {2}"
  },
- "ネイティブ 約{1}": {
-  "en": "Native ≈{1}",
-  "zh-TW": "母語者 約{1}",
-  "es": "Nativo ≈{1}",
-  "ko": "원어민 약 {1}",
-  "vi": "Người bản xứ ≈{1}"
+ "あごをもっと下げて、口を大きく開けましょう。": {
+  "en": "Drop your jaw more and open your mouth wider.",
+  "zh-TW": "下巴再往下，嘴巴張大一點。",
+  "es": "Baja más la mandíbula y abre más la boca.",
+  "ko": "턱을 더 내리고 입을 크게 벌려요.",
+  "vi": "Hạ hàm xuống thêm và mở miệng rộng hơn."
  },
- "1週間に声調を8音節以上言うと、ここに線が出ます。": {
-  "en": "Say at least 8 syllables with full tones in a week and a line appears here.",
-  "zh-TW": "一週內說出 8 個以上有聲調的音節，這裡就會出現折線。",
-  "es": "Di al menos 8 sílabas con tono en una semana y aparecerá una línea aquí.",
-  "ko": "일주일에 성조가 있는 음절을 8개 이상 말하면 여기에 선이 나타나요.",
-  "vi": "Nói từ 8 âm tiết có thanh điệu trở lên trong một tuần, đường biểu đồ sẽ hiện ở đây."
+ "あごを開く筋肉": {
+  "en": "Jaw-opening muscles",
+  "zh-TW": "張開下巴的肌肉",
+  "es": "Músculos que abren la mandíbula",
+  "ko": "턱을 여는 근육",
+  "vi": "Cơ mở hàm"
  },
- "第{1}声": {
-  "en": "Tone {1}",
-  "zh-TW": "第{1}聲",
-  "es": "Tono {1}",
-  "ko": "{1}성",
-  "vi": "Thanh {1}"
+ "あと {1}%: {2}": {
+  "en": "{1}% more: {2}",
+  "zh-TW": "還差 {1}%：{2}",
+  "es": "Falta un {1} %: {2}",
+  "ko": "{1}% 더: {2}",
+  "vi": "Thêm {1}%: {2}"
  },
- "数字はこの端末で言った語から出しています。声は残しません。": {
-  "en": "These numbers come from the words you said on this device. Your voice isn't saved.",
-  "zh-TW": "數字來自你在這台裝置上說過的詞，不會保留你的聲音。",
-  "es": "Estas cifras salen de las palabras que dijiste en este dispositivo. No guardamos tu voz.",
-  "ko": "숫자는 이 기기에서 말한 단어로 계산해요. 목소리는 저장하지 않아요.",
-  "vi": "Các con số được tính từ những từ bạn đã nói trên thiết bị này. Giọng nói của bạn không được lưu."
+ "この筋肉をもう少し使いましょう。": {
+  "en": "Use this muscle a little more.",
+  "zh-TW": "這條肌肉再多用一點力。",
+  "es": "Usa un poco más este músculo.",
+  "ko": "이 근육을 조금 더 써 봐요.",
+  "vi": "Dùng cơ này nhiều hơn một chút."
+ },
+ "この音節の母音は測れませんでした。もう少しはっきり、長めに言ってみてください。": {
+  "en": "Couldn't measure this syllable's vowel. Try saying it a little more clearly and longer.",
+  "zh-TW": "這個音節的母音沒測到。請說得更清楚、稍微長一點。",
+  "es": "No se pudo medir la vocal de esta sílaba. Dila un poco más clara y más larga.",
+  "ko": "이 음절의 모음을 재지 못했어요. 조금 더 또렷하고 길게 말해 보세요.",
+  "vi": "Không đo được nguyên âm của âm tiết này. Hãy nói rõ và dài hơn một chút."
+ },
+ "オトガイ筋（あごを上げる）": {
+  "en": "Mentalis (raises the chin)",
+  "zh-TW": "頦肌（抬起下巴）",
+  "es": "Mentoniano (eleva el mentón)",
+  "ko": "턱끝근(턱을 올림)",
+  "vi": "Cơ cằm (nâng cằm)"
+ },
+ "上唇挙筋（上唇を上げる）": {
+  "en": "Levator labii (lifts the upper lip)",
+  "zh-TW": "提上唇肌（抬起上唇）",
+  "es": "Elevador del labio (sube el labio superior)",
+  "ko": "윗입술올림근(윗입술을 올림)",
+  "vi": "Cơ nâng môi trên"
+ },
+ "下唇下制筋（下唇を下げる）": {
+  "en": "Depressor labii (lowers the lower lip)",
+  "zh-TW": "降下唇肌（拉下下唇）",
+  "es": "Depresor del labio (baja el labio inferior)",
+  "ko": "아랫입술내림근(아랫입술을 내림)",
+  "vi": "Cơ hạ môi dưới"
+ },
+ "口と舌の3D（試作）": {
+  "en": "Mouth and tongue 3D (prototype)",
+  "zh-TW": "嘴巴與舌頭 3D（試作）",
+  "es": "Boca y lengua en 3D (prototipo)",
+  "ko": "입과 혀 3D(시험판)",
+  "vi": "Miệng và lưỡi 3D (bản thử)"
+ },
+ "口の前に手を当てて、息がはっきり当たるくらい強く出してから声を出しましょう。": {
+  "en": "Hold your hand in front of your mouth and push out a puff you can clearly feel, then voice.",
+  "zh-TW": "把手放在嘴前，先用力送出能明顯感覺到的氣，再發出聲音。",
+  "es": "Pon la mano delante de la boca, suelta un soplo que notes claramente y luego la voz.",
+  "ko": "입 앞에 손을 대고, 숨이 확실히 닿을 만큼 세게 낸 뒤 소리를 내요.",
+  "vi": "Đặt tay trước miệng, bật hơi mạnh đến mức cảm nhận rõ rồi mới phát âm."
+ },
+ "口の筋肉（目安の形と比べて）": {
+  "en": "Mouth muscles (against the guide shape)",
+  "zh-TW": "嘴部肌肉（與參考嘴型比較）",
+  "es": "Músculos de la boca (frente a la forma de referencia)",
+  "ko": "입 근육(기준 모양과 비교)",
+  "vi": "Cơ miệng (so với khẩu hình tham khảo)"
+ },
+ "口を開けすぎています。あごを少し閉じましょう。": {
+  "en": "Your mouth is too open. Close your jaw a little.",
+  "zh-TW": "嘴巴張太開了，下巴稍微合起來。",
+  "es": "Abres demasiado la boca. Cierra un poco la mandíbula.",
+  "ko": "입을 너무 벌리고 있어요. 턱을 조금 다물어요.",
+  "vi": "Bạn mở miệng quá rộng. Khép hàm lại một chút."
+ },
+ "口角下制筋（口角を下げる）": {
+  "en": "Depressor anguli (pulls the corners down)",
+  "zh-TW": "降口角肌（拉下嘴角）",
+  "es": "Depresor del ángulo (baja las comisuras)",
+  "ko": "입꼬리내림근(입꼬리를 내림)",
+  "vi": "Cơ hạ khóe miệng"
+ },
+ "口輪筋（唇を丸める）": {
+  "en": "Orbicularis oris (rounds the lips)",
+  "zh-TW": "口輪匝肌（讓嘴唇變圓）",
+  "es": "Orbicular de la boca (redondea los labios)",
+  "ko": "입둘레근(입술을 둥글게)",
+  "vi": "Cơ vòng môi (làm tròn môi)"
+ },
+ "唇と口の筋肉もカメラで見る": {
+  "en": "Also watch lips and mouth muscles with the camera",
+  "zh-TW": "也用相機看嘴唇和嘴部肌肉",
+  "es": "Ver también labios y músculos con la cámara",
+  "ko": "입술과 입 근육도 카메라로 보기",
+  "vi": "Xem cả môi và cơ miệng bằng camera"
+ },
+ "唇の丸めをゆるめましょう。": {
+  "en": "Relax the rounding of your lips.",
+  "zh-TW": "嘴唇放鬆，不要那麼圓。",
+  "es": "Relaja el redondeo de los labios.",
+  "ko": "입술 둥글림을 풀어요.",
+  "vi": "Thả lỏng độ tròn của môi."
+ },
+ "唇をもっと丸く、前へ突き出しましょう。": {
+  "en": "Round your lips more and push them forward.",
+  "zh-TW": "嘴唇再圓一點，往前噘。",
+  "es": "Redondea más los labios y llévalos hacia delante.",
+  "ko": "입술을 더 둥글게, 앞으로 내밀어요.",
+  "vi": "Tròn môi hơn và đưa ra phía trước."
+ },
+ "唇をもっと横に引きましょう。": {
+  "en": "Spread your lips more.",
+  "zh-TW": "嘴唇再往兩側拉。",
+  "es": "Estira más los labios hacia los lados.",
+  "ko": "입술을 더 옆으로 당겨요.",
+  "vi": "Kéo môi sang hai bên nhiều hơn."
+ },
+ "唇を横に引きすぎています。": {
+  "en": "Your lips are spread too much.",
+  "zh-TW": "嘴唇拉得太開了。",
+  "es": "Estás estirando demasiado los labios.",
+  "ko": "입술을 너무 옆으로 당기고 있어요.",
+  "vi": "Bạn đang kéo môi quá rộng."
+ },
+ "図鑑に台湾華語の単語があると、ここで試せます。": {
+  "en": "Once you have Mandarin words in your collection, you can try them here.",
+  "zh-TW": "圖鑑裡有中文單字後，就可以在這裡試試。",
+  "es": "Cuando tengas palabras en chino en tu colección, podrás probarlas aquí.",
+  "ko": "도감에 중국어 단어가 있으면 여기서 해 볼 수 있어요.",
+  "vi": "Khi bộ sưu tập có từ tiếng Trung, bạn có thể thử ở đây."
+ },
+ "大頬骨筋（口角を上げる）": {
+  "en": "Zygomaticus (lifts the corners)",
+  "zh-TW": "顴大肌（提起嘴角）",
+  "es": "Cigomático (eleva las comisuras)",
+  "ko": "큰광대근(입꼬리를 올림)",
+  "vi": "Cơ gò má lớn (nâng khóe miệng)"
+ },
+ "少し力を抜きましょう。": {
+  "en": "Relax a little.",
+  "zh-TW": "稍微放鬆一點。",
+  "es": "Relájate un poco.",
+  "ko": "힘을 조금 빼요.",
+  "vi": "Thả lỏng một chút."
+ },
+ "息から声まで {1} ms（境目 {2} ms）": {
+  "en": "Breath to voice: {1} ms (line {2} ms)",
+  "zh-TW": "從送氣到出聲 {1} 毫秒（分界 {2} 毫秒）",
+  "es": "Del aire a la voz: {1} ms (límite {2} ms)",
+  "ko": "숨에서 목소리까지 {1}ms(경계 {2}ms)",
+  "vi": "Từ hơi đến giọng: {1} ms (ranh giới {2} ms)"
+ },
+ "息の強さは手本どおりです。": {
+  "en": "Your breath is just like the model.",
+  "zh-TW": "送氣的強度和示範一樣。",
+  "es": "Tu soplo es igual que el del modelo.",
+  "ko": "숨의 세기가 본보기와 같아요.",
+  "vi": "Hơi của bạn giống như mẫu."
+ },
+ "息の音が聞こえませんでした": {
+  "en": "No puff of air was heard",
+  "zh-TW": "沒聽到送氣的聲音",
+  "es": "No se oyó el soplo de aire",
+  "ko": "숨소리가 들리지 않았어요",
+  "vi": "Không nghe thấy tiếng bật hơi"
+ },
+ "息を出さずに、すぐ声を出しましょう（濁った音にはしません）。": {
+  "en": "Don't let out a puff — start the voice right away (without making it a voiced sound).",
+  "zh-TW": "不要送氣，直接發聲（但不是濁音）。",
+  "es": "Sin soplo: empieza la voz enseguida (sin hacerla sonora).",
+  "ko": "숨을 내지 말고 바로 소리를 내요(유성음으로 만들지는 않아요).",
+  "vi": "Đừng bật hơi, phát giọng ngay (nhưng không thành âm hữu thanh)."
+ },
+ "息（{1}）": {
+  "en": "Breath ({1})",
+  "zh-TW": "送氣（{1}）",
+  "es": "Aire ({1})",
+  "ko": "숨({1})",
+  "vi": "Hơi ({1})"
+ },
+ "指で回すと、360度どこからでも見られます。": {
+  "en": "Turn it with your finger to see it from any side, 360°.",
+  "zh-TW": "用手指轉動，可從 360 度任何角度觀看。",
+  "es": "Gíralo con el dedo para verlo desde cualquier lado, 360°.",
+  "ko": "손가락으로 돌리면 360도 어디서든 볼 수 있어요.",
+  "vi": "Xoay bằng ngón tay để xem mọi góc 360°."
+ },
+ "斜め": {
+  "en": "Angled",
+  "zh-TW": "斜角",
+  "es": "En ángulo",
+  "ko": "비스듬히",
+  "vi": "Nghiêng"
+ },
+ "横": {
+  "en": "Side",
+  "zh-TW": "側面",
+  "es": "Lateral",
+  "ko": "옆",
+  "vi": "Bên"
+ },
+ "正面": {
+  "en": "Front",
+  "zh-TW": "正面",
+  "es": "Frente",
+  "ko": "정면",
+  "vi": "Chính diện"
+ },
+ "笑筋（唇を横に引く）": {
+  "en": "Risorius (spreads the lips)",
+  "zh-TW": "笑肌（把嘴唇往兩側拉）",
+  "es": "Risorio (estira los labios)",
+  "ko": "입꼬리당김근(입술을 옆으로)",
+  "vi": "Cơ cười (kéo môi sang bên)"
+ },
+ "舌の位置は手本の範囲です。": {
+  "en": "Your tongue is within the model's range.",
+  "zh-TW": "舌頭位置在示範的範圍內。",
+  "es": "La lengua está dentro del rango del modelo.",
+  "ko": "혀의 위치가 본보기 범위 안이에요.",
+  "vi": "Lưỡi của bạn nằm trong phạm vi của mẫu."
+ },
+ "舌の前後（奥ほど右）": {
+  "en": "Tongue front–back (further right = further back)",
+  "zh-TW": "舌頭前後（越右越後面）",
+  "es": "Lengua delante–atrás (más a la derecha = más atrás)",
+  "ko": "혀의 앞뒤(오른쪽일수록 안쪽)",
+  "vi": "Lưỡi trước–sau (càng phải càng lùi sau)"
+ },
+ "舌の高さ": {
+  "en": "Tongue height",
+  "zh-TW": "舌頭高度",
+  "es": "Altura de la lengua",
+  "ko": "혀의 높이",
+  "vi": "Độ cao của lưỡi"
+ },
+ "舌は声の響きからの推定、唇と筋肉はカメラ（オンの時）、息は子音の時間から。手本の形は、ネイティブの録音（ラボ）が無い所は教科書の形です。": {
+  "en": "The tongue is estimated from your voice's resonance, the lips and muscles come from the camera (when on), and the breath from the consonant's timing. Where there's no native recording yet, the model shape is the textbook one.",
+  "zh-TW": "舌頭從聲音的共鳴推估，嘴唇和肌肉來自相機（開啟時），送氣來自子音的時間。沒有母語者錄音的部分，示範是教科書的形狀。",
+  "es": "La lengua se estima por la resonancia de la voz; labios y músculos, por la cámara (si está activa); el aire, por el tiempo de la consonante. Donde aún no hay grabación nativa, el modelo es la forma de manual.",
+  "ko": "혀는 목소리의 울림으로 추정하고, 입술과 근육은 카메라(켰을 때), 숨은 자음의 시간으로 봐요. 원어민 녹음이 아직 없는 부분은 교과서 모양이에요.",
+  "vi": "Lưỡi được ước tính từ độ cộng hưởng của giọng, môi và cơ từ camera (khi bật), hơi từ thời gian của phụ âm. Chỗ chưa có bản ghi người bản xứ thì mẫu là khẩu hình sách giáo khoa."
+ },
+ "舌をあと {1}% 奥へ引きましょう。": {
+  "en": "Pull your tongue {1}% further back.",
+  "zh-TW": "舌頭再往後縮 {1}%。",
+  "es": "Lleva la lengua un {1} % más atrás.",
+  "ko": "혀를 {1}% 더 안쪽으로 당겨요.",
+  "vi": "Kéo lưỡi lùi sau thêm {1}%."
+ },
+ "舌をあと {1}% 上げて、口を少し閉じましょう。": {
+  "en": "Raise your tongue {1}% more and close your mouth a little.",
+  "zh-TW": "舌頭再抬高 {1}%，嘴巴稍微合起來。",
+  "es": "Sube la lengua un {1} % más y cierra un poco la boca.",
+  "ko": "혀를 {1}% 더 올리고 입을 조금 다물어요.",
+  "vi": "Nâng lưỡi lên thêm {1}% và khép miệng lại một chút."
+ },
+ "舌をもう少し前へ出しましょう（舌先を下の歯の裏へ）。": {
+  "en": "Move your tongue a little forward (tip behind the lower teeth).",
+  "zh-TW": "舌頭再往前一點（舌尖抵在下排牙齒後面）。",
+  "es": "Adelanta un poco la lengua (la punta detrás de los dientes inferiores).",
+  "ko": "혀를 조금 더 앞으로(혀끝은 아랫니 뒤로).",
+  "vi": "Đưa lưỡi ra trước một chút (đầu lưỡi chạm sau răng dưới)."
+ },
+ "舌を下げて、口をもう少し大きく開けましょう。": {
+  "en": "Lower your tongue and open your mouth a little wider.",
+  "zh-TW": "舌頭放低，嘴巴再張大一點。",
+  "es": "Baja la lengua y abre un poco más la boca.",
+  "ko": "혀를 내리고 입을 조금 더 크게 벌려요.",
+  "vi": "Hạ lưỡi xuống và mở miệng rộng hơn một chút."
+ },
+ "言ってみる": {
+  "en": "Say it",
+  "zh-TW": "說說看",
+  "es": "Dilo",
+  "ko": "말해 보기",
+  "vi": "Nói thử"
+ },
+ "顔が見えなかったので、唇は手本の形のままです。": {
+  "en": "Your face wasn't visible, so the lips show the model's shape.",
+  "zh-TW": "沒看到臉，所以嘴唇維持示範的形狀。",
+  "es": "No se vio tu cara, así que los labios muestran la forma del modelo.",
+  "ko": "얼굴이 보이지 않아서 입술은 본보기 모양 그대로예요.",
+  "vi": "Không thấy mặt bạn nên môi giữ khẩu hình của mẫu."
  }
 }

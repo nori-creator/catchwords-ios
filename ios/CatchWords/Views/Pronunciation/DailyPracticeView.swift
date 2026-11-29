@@ -96,6 +96,7 @@ struct DailyPracticeView: View {
         let hard = DailyPractice.hardPairs(pairs, own: own)
         let todays = DailyPractice.todaysWords(all, tones: tonesByWord, history: history, hard: hard)
         return VStack(alignment: .leading, spacing: 16) {
+            SkillRadarCard(report: PronunciationSkills.report(history), history: history)
             understoodCard
             todayCard(todays, hard: hard)
             pairTable(pairs, words: byPair)

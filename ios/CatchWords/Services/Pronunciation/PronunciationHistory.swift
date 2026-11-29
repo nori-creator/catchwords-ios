@@ -13,32 +13,14 @@ enum PronunciationHistory {
         var syllables: [Int]? = nil
         /// 通じる度: the phone's own recognition heard the word (false: another word; nil: not checked).
         var understood: Bool? = nil
-        /// Each syllable's parts, 0–100 — what the 発音の成長 hexagon adds up (`PronunciationProfile`). nil on attempts
-        /// saved before 2026-11-29 (the hexagon leaves those out).
-        var parts: [Parts]? = nil
-    }
-
-    /// One syllable of a judged try, split the way the hexagon's elements are: the pitch (height and movement), the
-    /// length and the loudness against the natives' band, and the breath of its stop when that was measured.
-    nonisolated struct Parts: Codable, Sendable, Equatable {
-        var pitch: Int
-        var length: Int
-        var loudness: Int
-        /// 有気・無気 (段6 `ConsonantMeasure`): 100 right, 60 close, 0 wrong; nil when the syllable has no stop or it
-        /// was not measured.
+        /// The parts of the score the skill chart is drawn from (0–100): 声調 (height and movement), リズム (length),
+        /// 強弱 (loudness), 子音 (the stops' breath), 母音 (the vowel's tongue and lips). nil when not measured — attempts
+        /// saved before 2026-11-29 evening, or a word without a stop / without a model to compare the vowels with.
+        var pitch: Int? = nil
+        var length: Int? = nil
+        var loudness: Int? = nil
         var consonant: Int? = nil
-
-        init(pitch: Int, length: Int, loudness: Int, consonant: Int? = nil) {
-            self.pitch = pitch
-            self.length = length
-            self.loudness = loudness
-            self.consonant = consonant
-        }
-
-        init(_ s: ProsodyScore.Syllable) {
-            self.init(pitch: Int((50 * (s.height + s.movement)).rounded()), length: Int((100 * s.length).rounded()),
-                      loudness: Int((100 * s.loudness).rounded()))
-        }
+        var vowel: Int? = nil
     }
 
     private static let perWord = 30
@@ -60,8 +42,16 @@ enum PronunciationHistory {
     /// A judged try: the total, and the tones with each syllable's score.
     static func add(_ word: WordTones, score: ProsodyScore, understood: Bool? = nil) {
         add(word.headword, attempt: Attempt(at: Date(), score: score.total, tones: word.syllables.map(\.tone),
-                                            syllables: score.syllables.map(\.total), understood: understood,
-                                            parts: score.syllables.map { Parts($0) }))
+                                            syllables: score.syllables.map(\.total), understood: understood))
+    }
+
+    /// A judged try with every part the skill chart uses.
+    static func add(_ word: WordTones, verdict: SpeakVerdict) {
+        guard let score = verdict.score else { return }
+        add(word.headword, attempt: Attempt(at: Date(), score: score.total, tones: word.syllables.map(\.tone),
+                                            syllables: score.syllables.map(\.total), understood: verdict.understood,
+                                            pitch: score.pitch, length: score.length, loudness: score.loudness,
+                                            consonant: verdict.consonant, vowel: verdict.vowel))
     }
 
     static func add(_ headword: String, score: Int) {
