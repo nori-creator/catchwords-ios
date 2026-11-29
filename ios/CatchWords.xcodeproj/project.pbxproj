@@ -530,6 +530,8 @@
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "身の回りの物を撮って、学んでいる言語の単語として図鑑に集めるため、また単語に添える自撮りを撮るためにカメラを使います。";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "撮った場所の住所（番地まで）を記録して、思い出と一緒に単語を覚えられるようにします。「場所でリマインド」をオンにすると、単語を撮った場所の近くに来たときに通知でお知らせするためにも使います。";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "発音を練習するとき、声の高さ・長さ・強さを測るためにマイクを使います。声は端末の中だけで分析し、保存も送信もしません。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "発音をチェックするとき、言った単語を聞き分けるために音声認識を使います。認識は端末の中だけで行い、声は送信しません。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "撮った写真をスマホの写真アプリにも保存します。";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "写真アプリの画像から単語を探すために使います。";
 				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
@@ -541,7 +543,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.0.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.nori.catchwords;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -571,6 +573,8 @@
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "身の回りの物を撮って、学んでいる言語の単語として図鑑に集めるため、また単語に添える自撮りを撮るためにカメラを使います。";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "撮った場所の住所（番地まで）を記録して、思い出と一緒に単語を覚えられるようにします。「場所でリマインド」をオンにすると、単語を撮った場所の近くに来たときに通知でお知らせするためにも使います。";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "発音を練習するとき、声の高さ・長さ・強さを測るためにマイクを使います。声は端末の中だけで分析し、保存も送信もしません。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "発音をチェックするとき、言った単語を聞き分けるために音声認識を使います。認識は端末の中だけで行い、声は送信しません。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "撮った写真をスマホの写真アプリにも保存します。";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "写真アプリの画像から単語を探すために使います。";
 				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
@@ -582,7 +586,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.0.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.nori.catchwords;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -604,7 +608,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.0.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.nori.catchwords.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -626,7 +630,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.0.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.nori.catchwords.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -646,7 +650,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.0.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.nori.catchwords.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -666,7 +670,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.0.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.nori.catchwords.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
@@ -696,7 +700,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.0.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.nori.catchwords.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -726,7 +730,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.0.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.nori.catchwords.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
