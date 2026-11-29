@@ -77,15 +77,20 @@ struct ProsodyChartView: View {
         // The natives' band where they say each syllable, then its middle.
         if let band {
             for s in band.syllables where s.end - s.start > 0.005 {
-                let times = (0..<s.levels.count).map { s.start + (0.05 + 0.9 * Double($0) / Double(max(1, s.levels.count - 1))) * (s.end - s.start) }
-                let upper = times.indices.map { CGPoint(x: x(times[$0]), y: y(s.levels[$0] + s.halfWidth($0))) }
-                let lower = times.indices.map { CGPoint(x: x(times[$0]), y: y(s.levels[$0] - s.halfWidth($0))) }
+                let times = Self.momentTimes(start: s.start, end: s.end, count: s.levels.count)
+                let upper: [CGPoint] = times.indices.map { (k: Int) -> CGPoint in
+                    CGPoint(x: x(times[k]), y: y(s.levels[k] + s.halfWidth(k)))
+                }
+                let lower: [CGPoint] = times.indices.map { (k: Int) -> CGPoint in
+                    CGPoint(x: x(times[k]), y: y(s.levels[k] - s.halfWidth(k)))
+                }
                 var area = Self.smooth(upper)
                 if let first = lower.last { area.addLine(to: first) }
                 Self.append(lower.reversed(), to: &area)
                 area.closeSubpath()
                 ctx.fill(area, with: .color(Theme.primary.opacity(0.16)))
-                let middle = Self.smooth(times.indices.map { CGPoint(x: x(times[$0]), y: y(s.levels[$0])) })
+                let centre: [CGPoint] = times.indices.map { (k: Int) -> CGPoint in CGPoint(x: x(times[k]), y: y(s.levels[k])) }
+                let middle = Self.smooth(centre)
                 ctx.stroke(middle, with: .color(Theme.primary.opacity(0.6)),
                            style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 5]))
             }
@@ -93,12 +98,12 @@ struct ProsodyChartView: View {
 
         // The learner's line: every 10 ms of their voice, coloured by the syllable it belongs to.
         if let trace, !trace.isEmpty {
-            let spans = take.map { $0.map { ($0.start, $0.end) } } ?? []
+            let spans: [(Double, Double)] = (take ?? []).map { ($0.start, $0.end) }
+            let half: Double = Self.step / 2
             func colour(_ t: Double) -> Color {
                 if recording { return Theme.primaryInk }
-                guard let i = spans.firstIndex(where: { t >= $0.0 - Self.step / 2 && t <= $0.1 + Self.step / 2 }) else {
-                    return Theme.muted.opacity(0.6)
-                }
+                let inside: ((Double, Double)) -> Bool = { span in t >= span.0 - half && t <= span.1 + half }
+                guard let i = spans.firstIndex(where: inside) else { return Theme.muted.opacity(0.6) }
                 return Self.color(totals?[safe: i])
             }
             var run: [CGPoint] = []
@@ -154,6 +159,16 @@ struct ProsodyChartView: View {
             segment(&ctx, from: x(0), to: x(traceEnd), row: learnerRow, fill: Theme.primaryInk.opacity(0.16), text: nil,
                     ink: Theme.foreground)
             seconds(&ctx, traceEnd, at: x(traceEnd), row: learnerRow)
+        }
+    }
+
+    /// The seconds of a syllable's measured moments: 5 %, 15 %, … 95 % of where it is voiced (`ProsodyAnalyzer.resample`).
+    static func momentTimes(start: Double, end: Double, count: Int) -> [Double] {
+        let length = end - start
+        let last = Double(max(1, count - 1))
+        return (0..<count).map { k -> Double in
+            let fraction: Double = 0.05 + 0.9 * Double(k) / last
+            return start + fraction * length
         }
     }
 

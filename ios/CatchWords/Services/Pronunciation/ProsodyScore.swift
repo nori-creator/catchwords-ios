@@ -92,13 +92,15 @@ nonisolated struct ProsodyBand: Sendable, Equatable {
             let share = shares.reduce(0, +) / Double(n)
             let slope = slopes.reduce(0, +) / Double(n)
             let meanLoud = means.reduce(0, +) / Double(n)
+            let start: Double = col.map(\.start).reduce(0, +) / Double(n)
+            let end: Double = col.map(\.end).reduce(0, +) / Double(n)
             return Syllable(
                 levels: lv, levelSD: lvSD, loudness: ld, loudnessSD: ldSD,
                 share: share, shareSD: max(Self.shareSDFloor, Self.sd(shares, mean: share)),
                 duration: col.map(\.duration).reduce(0, +) / Double(n),
                 meanLoudness: meanLoud, meanLoudnessSD: max(Self.loudnessSDFloor + 1, Self.sd(means, mean: meanLoud)),
                 slope: slope, slopeSD: max(pitchFloor, Self.sd(slopes, mean: slope)),
-                start: col.map(\.start).reduce(0, +) / Double(n), end: col.map(\.end).reduce(0, +) / Double(n)
+                start: start, end: end
             )
         }
         self.takes = n
