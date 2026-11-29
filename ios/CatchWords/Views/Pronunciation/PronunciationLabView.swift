@@ -528,6 +528,7 @@ private struct LabAccuracyTab: View {
     @State private var measuring = false
     @State private var progress = 0
     @State private var reference: LabReference = .otherSpeakers
+    @State private var vowels: VowelLab.Report?
 
     private var headwords: [String] { Array(Set(store.takes.map(\.headword))).sorted() }
 
@@ -552,10 +553,67 @@ private struct LabAccuracyTab: View {
                 .coachCard()
                 ForEach(LabReference.allCases) { ref in summaryCard(ref) }
                 missesCard
+                vowelCard
             }
             .padding(16)
         }
         .task(id: store.takes.count + aiBands.count) { await evaluate() }
+        .task(id: store.takes.count) { await evaluateVowels() }
+    }
+
+    /// The tongue estimate checked on the natives (段6): no fix for natives, and the six vowels told apart.
+    private var vowelCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("母音（舌の位置の推定）"))
+                .scaledFont(size: 15, weight: .bold)
+            Text(L("声の響きから推した舌の位置を、ほかの人のネイティブの読みの真ん中（中央値）と比べます。判定する人の録音は入れません。"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if let v = vowels {
+                metric(L("ネイティブ → 舌の直しが出ない"), v.noFix, v.judged, pass: LabEvaluation.correctPass)
+                metric(L("母音の聞き分け（いちばん近い母音が正しい）"), v.classifiedRight, v.classified, pass: nil)
+                Text(L("\(v.speakers)人・\(v.samples)音節"))
+                    .scaledFont(size: 12, monospacedDigit: true)
+                    .foregroundStyle(Theme.muted)
+                if !v.perVowel.isEmpty {
+                    HStack(spacing: 10) {
+                        ForEach(MouthVowel.allCases, id: \.self) { m in
+                            if let cell = v.perVowel[m], cell[1] > 0 {
+                                VStack(spacing: 2) {
+                                    Text(verbatim: m.rawValue).scaledFont(size: 14, weight: .bold)
+                                    Text(verbatim: "\(Int((Double(cell[0]) / Double(cell[1]) * 100).rounded()))%")
+                                        .scaledFont(size: 12, weight: .semibold, monospacedDigit: true)
+                                        .foregroundStyle(Theme.muted)
+                                }
+                            }
+                        }
+                    }
+                }
+                ForEach(Array(v.confusions.prefix(3).enumerated()), id: \.offset) { _, c in
+                    Text(L("「\(c.said.rawValue)」を「\(c.heard.rawValue)」と推定：\(c.count)回"))
+                        .scaledFont(size: 12)
+                        .foregroundStyle(Theme.destructive)
+                }
+                if v.speakers < 2 {
+                    Text(L("2人以上のネイティブの録音が要ります"))
+                        .scaledFont(size: 12)
+                        .foregroundStyle(Theme.muted)
+                }
+            } else {
+                ProgressView()
+            }
+        }
+        .coachCard()
+    }
+
+    private func evaluateVowels() async {
+        let takes = store.takes
+        vowels = await Task.detached(priority: .utility) {
+            VowelLab.evaluate(VowelLab.samples(takes) { id in
+                (try? Data(contentsOf: LabStore.audioURL(id))).flatMap(AudioSamples.decode)
+            })
+        }.value
     }
 
     private func summaryCard(_ ref: LabReference) -> some View {

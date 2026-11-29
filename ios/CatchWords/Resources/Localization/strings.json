@@ -14873,5 +14873,54 @@
   "ko": "얼굴을 전면 카메라에 향해 주세요",
   "vi": "Hãy hướng mặt vào camera trước",
   "zh-TW": "請把臉對著前鏡頭"
+ },
+ "母音（舌の位置の推定）": {
+  "en": "Vowels (estimated tongue position)",
+  "zh-TW": "母音（推估的舌頭位置）",
+  "es": "Vocales (posición estimada de la lengua)",
+  "ko": "모음 (추정한 혀의 위치)",
+  "vi": "Nguyên âm (vị trí lưỡi ước tính)"
+ },
+ "声の響きから推した舌の位置を、ほかの人のネイティブの読みの真ん中（中央値）と比べます。判定する人の録音は入れません。": {
+  "en": "The tongue position estimated from the voice's resonance is compared with the median of the other native speakers' readings. The speaker being judged is left out.",
+  "zh-TW": "把從聲音共鳴推估的舌頭位置，和其他母語者讀音的中位數相比。被判定者自己的錄音不算進去。",
+  "es": "La posición de la lengua estimada por la resonancia de la voz se compara con la mediana de las lecturas de los otros hablantes nativos. No se incluye a la persona evaluada.",
+  "ko": "목소리의 공명으로 추정한 혀의 위치를 다른 원어민 읽기의 중앙값과 비교합니다. 판정받는 사람의 녹음은 넣지 않습니다.",
+  "vi": "So sánh vị trí lưỡi ước tính từ độ cộng hưởng của giọng với trung vị cách đọc của những người bản xứ khác. Không tính bản ghi của người đang được đánh giá."
+ },
+ "ネイティブ → 舌の直しが出ない": {
+  "en": "Native → no tongue correction",
+  "zh-TW": "母語者 → 不會出現舌頭的修正",
+  "es": "Nativo → sin corrección de la lengua",
+  "ko": "원어민 → 혀 교정이 나오지 않음",
+  "vi": "Người bản xứ → không bị sửa lưỡi"
+ },
+ "母音の聞き分け（いちばん近い母音が正しい）": {
+  "en": "Vowel identification (nearest vowel is right)",
+  "zh-TW": "母音辨別（最接近的母音正確）",
+  "es": "Identificación de vocales (la vocal más cercana es la correcta)",
+  "ko": "모음 구별 (가장 가까운 모음이 정답)",
+  "vi": "Phân biệt nguyên âm (nguyên âm gần nhất là đúng)"
+ },
+ "{1}人・{2}音節": {
+  "en": "{1} speakers, {2} syllables",
+  "zh-TW": "{1} 人、{2} 個音節",
+  "es": "{1} hablantes, {2} sílabas",
+  "ko": "{1}명·{2}음절",
+  "vi": "{1} người, {2} âm tiết"
+ },
+ "「{1}」を「{2}」と推定：{3}回": {
+  "en": "“{1}” estimated as “{2}”: {3} times",
+  "zh-TW": "把「{1}」推估成「{2}」：{3} 次",
+  "es": "«{1}» estimada como «{2}»: {3} veces",
+  "ko": "“{1}”를 “{2}”로 추정: {3}회",
+  "vi": "“{1}” bị ước tính là “{2}”: {3} lần"
+ },
+ "2人以上のネイティブの録音が要ります": {
+  "en": "Recordings from at least two native speakers are needed",
+  "zh-TW": "需要兩位以上母語者的錄音",
+  "es": "Se necesitan grabaciones de al menos dos hablantes nativos",
+  "ko": "2명 이상의 원어민 녹음이 필요합니다",
+  "vi": "Cần bản ghi của ít nhất hai người bản xứ"
  }
 }

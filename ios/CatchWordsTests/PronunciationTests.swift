@@ -826,4 +826,25 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(targets[.i]?.muscles[.risorius] ?? 0, 0.4, accuracy: 1e-9)
         XCTAssertGreaterThan(targets[.i]?.lips.spread ?? 0, targets[.a]?.lips.spread ?? 1)
     }
+    func testVowelLabLeavesTheSpeakerOut() {
+        let places: [MouthVowel: (Double, Double)] = [.a: (1.7, 0.9), .i: (3.6, 0.3), .u: (3.4, 1.9)]
+        var samples: [VowelLab.Sample] = []
+        for (k, speaker) in ["A", "B", "C"].enumerated() {
+            for (v, p) in places {
+                let wobble = Double(k) * 0.05
+                samples.append(VowelLab.Sample(speaker: speaker, vowel: v,
+                                               place: VowelPlace(closeness: p.0 + wobble, backness: p.1 - wobble)))
+            }
+        }
+        // C's 「u」 said like an 「i」 (fronted): no longer in range, and heard as i.
+        samples.append(VowelLab.Sample(speaker: "C", vowel: .u, place: VowelPlace(closeness: 3.6, backness: 0.35)))
+        let r = VowelLab.evaluate(samples)
+        XCTAssertEqual(r.speakers, 3)
+        XCTAssertEqual(r.judged, 10)
+        XCTAssertEqual(r.noFix, 9)
+        XCTAssertEqual(r.classified, 10)
+        XCTAssertEqual(r.classifiedRight, 9)
+        XCTAssertEqual(r.confusions.first, VowelLab.Confusion(said: .u, heard: .i, count: 1))
+        XCTAssertEqual(r.perVowel[.u], [3, 4])
+    }
 }
