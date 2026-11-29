@@ -567,8 +567,11 @@ final class PronunciationTests: XCTestCase {
         let fixedTake = try XCTUnwrap(ProsodyAnalyzer.analyze(golden, syllables: 2))
         let fixed = NormalizedSyllable.make(fixedTake, range: range)
         let after = try XCTUnwrap(ProsodyScore.score(fixed, against: natives))
-        XCTAssertGreaterThan(fixed[0].slope, 1, "the first syllable now rises")
-        XCTAssertLessThan(fixed[1].slope, -2, "the second still falls")
+        // Since the pitch is read by SwiftF0 + YIN the slopes come out a little gentler (0.95 / -1.99 on this take), so
+        // check the direction changed rather than an exact steepness; the band gap below checks the shape itself.
+        XCTAssertLessThan(NormalizedSyllable.make(take, range: range)[0].slope, 0, "the learner's first syllable fell")
+        XCTAssertGreaterThan(fixed[0].slope, 0.5, "the first syllable now rises")
+        XCTAssertLessThan(fixed[1].slope, -1.5, "the second still falls")
         for (k, s) in fixed.enumerated() {
             let gap = zip(s.levels, natives.syllables[k].levels).map { abs($0 - $1) }.reduce(0, +) / Double(s.levels.count)
             XCTAssertLessThan(gap, 0.5, "syllable \(k) lands on the band")

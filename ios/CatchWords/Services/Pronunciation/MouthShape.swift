@@ -58,7 +58,9 @@ nonisolated enum MouthVowel: String, CaseIterable, Codable, Sendable {
         let p = raw.lowercased().folding(options: .diacriticInsensitive, locale: nil)
             .replacingOccurrences(of: "v", with: "ü")
         let toned = raw.lowercased()
-        if toned.contains("ü") || ["ju", "qu", "xu", "yu"].contains(where: { p.hasPrefix($0) }) { return .ü }
+        // ü with a tone mark (ǖ ǘ ǚ ǜ) is its own character, so look for the two dots in the decomposed letters.
+        let umlaut = toned.decomposedStringWithCanonicalMapping.unicodeScalars.contains { $0 == "\u{0308}" }
+        if umlaut || p.contains("ü") || ["ju", "qu", "xu", "yu"].contains(where: { p.hasPrefix($0) }) { return .ü }
         if ["zhi", "chi", "shi", "ri", "zi", "ci", "si"].contains(p) { return nil }
         if p.contains("a") { return .a }
         if p.contains("o") && !p.contains("ou") && !p.hasSuffix("ong") { return .o }
