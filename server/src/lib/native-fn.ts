@@ -54,6 +54,7 @@ const standing = () => import("./standing.functions");
 const dictionary = () => import("./dictionary.functions");
 const pageWords = () => import("./page-words.functions");
 const books = () => import("./books.functions");
+const wordPictures = () => import("./word-pictures.functions");
 
 function from<M>(mod: () => Promise<M>, name: keyof M & string): Loader {
   return async () => (await mod())[name] as unknown as ServerFn;
@@ -78,6 +79,11 @@ export const NATIVE_FNS: Record<string, Loader> = {
   updateBook: from(books, "updateBook"),
   deleteBook: from(books, "deleteBook"),
   removeBookWords: from(books, "removeBookWords"),
+  // 単語の絵（Pro。すべての品詞、語ごとに1回で共有。`word-pictures.functions.ts`）。無料の人には何も返さない。
+  getWordPictures: from(wordPictures, "getWordPictures"),
+  makeWordPicture: from(wordPictures, "makeWordPicture"),
+  adminGetWordPictureModel: from(wordPictures, "adminGetWordPictureModel"),
+  adminSetWordPictureModel: from(wordPictures, "adminSetWordPictureModel"),
   generateCard: from(ai, "generateCard"),
   // アプリの使い方の記録（開いた・画面・質問とチュートリアルの段・上限と広告・通知とウィジェット。
   // 1.0.5 から。種類と許可した小さな情報だけ — `metrics.functions.ts` の APP_EVENTS / AppEventMeta）。
@@ -229,6 +235,9 @@ export const NATIVE_ADMIN_FNS = [
   "adminTestAiModel",
   "adminEstimateAiCost",
   "adminSetAiThinking",
+  // 単語の絵を作る AI（会社とモデル）の読み書き（`word-pictures.functions.ts`、オーナー 2026-11-29）。
+  "adminGetWordPictureModel",
+  "adminSetWordPictureModel",
   "adminSetImageConfig",
   "adminSetTtsVoice",
   "adminTestImage",

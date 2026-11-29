@@ -103,3 +103,23 @@ grant select, insert, update, delete on public.writing_levels to authenticated;
 alter table public.review_history add column if not exists source text not null default 'dex';
 alter table public.review_history drop constraint if exists review_history_source_check;
 alter table public.review_history add constraint review_history_source_check check (source in ('dex', 'book'));
+
+-- 6) word_pictures: 単語の絵（Pro。オーナー 2026-11-29「すべての単語に画像」— すべての品詞）。語ごとに1回作り、全員で共有する
+--    （絵に字は入れない。字と意味はアプリが重ねる）。読むのも書くのもサーバーの鍵だけ（`word-pictures.functions.ts`）— Pro の人に
+--    だけ期限付きの URL を渡す（無料の人には見せない）。絵そのものは stickers の置き場所の shared/word-pictures/ の下。
+create table if not exists public.word_pictures (
+  id uuid primary key default gen_random_uuid(),
+  language text not null,
+  headword text not null check (char_length(headword) between 1 and 20),
+  kind text not null check (kind in ('one', 'panels')),
+  captions jsonb not null default '[]'::jsonb,
+  plan jsonb,
+  path text not null,
+  model text,
+  created_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (language, headword)
+);
+alter table public.word_pictures enable row level security;
+-- 決まり（policy）は作らない: authenticated からは読めも書けもしない。
