@@ -10,6 +10,17 @@ nonisolated struct SpeakVerdict: Sendable, Equatable {
     var take: [NormalizedSyllable]
     /// The pitch every 10 ms from the first voice, as levels (the chart's line).
     var trace: [Double?]
+    /// The try as measured, seconds from the start of the recording (to cut it into syllables for 聞き比べ).
+    var raw: ProsodyTake? = nil
+
+    /// 通じる度 for this try: true = the phone heard the word, false = another word, nil = no recognition here.
+    var understood: Bool? {
+        switch heard {
+        case .word: true
+        case .other: false
+        case .unavailable: nil
+        }
+    }
 
     /// Said the word, at the catch line or above (`PronunciationCatch`).
     var outcome: PronunciationCatch.Outcome? {
@@ -31,7 +42,7 @@ enum SpeakJudge {
         guard let measured else { return SpeakVerdict(score: nil, heard: heard, take: [], trace: []) }
         let take = NormalizedSyllable.make(measured.take, range: range)
         return SpeakVerdict(score: ProsodyScore.score(take, against: band), heard: heard, take: take,
-                            trace: ProsodyChartView.trace(measured.pitch, range: range, from: 0))
+                            trace: ProsodyChartView.trace(measured.pitch, range: range, from: 0), raw: measured.take)
     }
 
     /// The phone's own recognition of the try: the word, another word, or not available on this phone.

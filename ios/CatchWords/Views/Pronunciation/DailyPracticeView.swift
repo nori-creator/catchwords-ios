@@ -74,6 +74,7 @@ struct DailyPracticeView: View {
         let hard = DailyPractice.hardPairs(pairs, own: own)
         let todays = DailyPractice.todaysWords(all, tones: tonesByWord, history: history, hard: hard)
         return VStack(alignment: .leading, spacing: 16) {
+            understoodCard
             todayCard(todays, hard: hard)
             pairTable(pairs, words: byPair)
             toneCard(tones, own: own)
@@ -89,6 +90,34 @@ struct DailyPracticeView: View {
             out["\(t[0])-\(t[1])", default: []].append(w)
         }
         return out
+    }
+
+    /// 通じる度 (design: the headline score): how often the phone's own recognition heard the word, this week and last.
+    private var understoodCard: some View {
+        let week = DailyPractice.understood(history)
+        let before = DailyPractice.understood(history, endingDaysAgo: 7)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(L("通じる度"))
+                    .scaledFont(size: 17, weight: .heavy)
+                    .foregroundStyle(Theme.foreground)
+                Spacer()
+                Text(verbatim: week.map { "\($0.average)%" } ?? "–")
+                    .scaledFont(size: 34, weight: .heavy, monospacedDigit: true)
+                    .foregroundStyle(week.map { ProsodyChartView.color($0.average) } ?? Theme.muted)
+            }
+            Text(week.map { L("この 7 日間、\($0.count) 回のうち音声認識に伝わった割合") } ?? L("言うたびに、端末の音声認識に伝わったかを数えます。"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if let week, let before {
+                let diff = week.average - before.average
+                Text(diff >= 0 ? L("前の 7 日より \(diff) ポイント上がりました") : L("前の 7 日より \(-diff) ポイント下がりました"))
+                    .scaledFont(size: 12, weight: .semibold)
+                    .foregroundStyle(diff >= 0 ? Theme.ok : Theme.destructive)
+            }
+        }
+        .coachCard()
     }
 
     private func todayCard(_ todays: [ReviewSpeak.Source], hard: [String]) -> some View {

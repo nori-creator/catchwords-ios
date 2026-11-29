@@ -11,6 +11,8 @@ enum PronunciationHistory {
         /// finds the tones and tone pairs the learner finds hard from these. nil on attempts saved before 2026-11-29.
         var tones: [Int]? = nil
         var syllables: [Int]? = nil
+        /// 通じる度: the phone's own recognition heard the word (false: another word; nil: not checked).
+        var understood: Bool? = nil
     }
 
     private static let perWord = 30
@@ -30,9 +32,9 @@ enum PronunciationHistory {
     static func everything() -> [String: [Attempt]] { all() }
 
     /// A judged try: the total, and the tones with each syllable's score.
-    static func add(_ word: WordTones, score: ProsodyScore) {
+    static func add(_ word: WordTones, score: ProsodyScore, understood: Bool? = nil) {
         add(word.headword, attempt: Attempt(at: Date(), score: score.total, tones: word.syllables.map(\.tone),
-                                            syllables: score.syllables.map(\.total)))
+                                            syllables: score.syllables.map(\.total), understood: understood))
     }
 
     static func add(_ headword: String, score: Int) {

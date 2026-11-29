@@ -255,6 +255,18 @@ nonisolated struct ProsodyScore: Sendable, Equatable {
             if let first = rows.first, rows.count > 1, first.tempo < 0.6 { return speed(first) }
             return .great
         }
+        return syllableAdvice(rows, i, nativeSeconds: nativeSeconds)
+    }
+
+    /// The one thing to fix in syllable `i` (the word's advice for its weakest syllable; each syllable's card for its own).
+    /// `.great` when that syllable is already in the natives' range.
+    static func advice(forSyllable i: Int, in rows: [Syllable], nativeSeconds: Double = 0) -> Advice {
+        guard rows.indices.contains(i), rows[i].total < good else { return .great }
+        return syllableAdvice(rows, i, nativeSeconds: nativeSeconds)
+    }
+
+    private static func syllableAdvice(_ rows: [Syllable], _ i: Int, nativeSeconds: Double) -> Advice {
+        func speed(_ s: Syllable) -> Advice { s.tempoDiff > 0 ? .faster(nativeSeconds) : .slower(nativeSeconds) }
         let s = rows[i]
         let w = weights
         let losses: [(Double, Int)] = [

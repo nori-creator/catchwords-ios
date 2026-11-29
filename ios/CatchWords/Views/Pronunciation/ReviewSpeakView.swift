@@ -438,7 +438,7 @@ struct ReviewSpeakItem: View {
                 Haptics.warning()
                 return
             }
-            PronunciationHistory.add(tones, score: score)
+            PronunciationHistory.add(tones, score: score, understood: v.understood)
             withAnimation(.easeOut(duration: 0.3)) { verdict = v }
             if (best?.score?.total ?? -1) < score.total || (Self.passed(v) && !(best.map(Self.passed) ?? false)) { best = v }
             if Self.passed(v) { Haptics.success() } else { Haptics.selection() }

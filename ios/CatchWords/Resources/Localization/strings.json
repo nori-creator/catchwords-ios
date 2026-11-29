@@ -13851,5 +13851,110 @@
   "es": "N",
   "ko": "경",
   "vi": "N"
+ },
+ "ゆっくり聞く": {
+  "en": "Listen slowly",
+  "zh-TW": "慢速聽",
+  "es": "Escuchar despacio",
+  "ko": "천천히 듣기",
+  "vi": "Nghe chậm"
+ },
+ "音節ごとに聞き比べる": {
+  "en": "Compare syllable by syllable",
+  "zh-TW": "逐個音節比較",
+  "es": "Comparar sílaba por sílaba",
+  "ko": "음절별로 비교해 듣기",
+  "vi": "So sánh từng âm tiết"
+ },
+ "自分": {
+  "en": "You",
+  "zh-TW": "自己",
+  "es": "Tú",
+  "ko": "나",
+  "vi": "Bạn"
+ },
+ "練習をやめる": {
+  "en": "Stop practicing",
+  "zh-TW": "停止練習",
+  "es": "Dejar de practicar",
+  "ko": "연습 그만하기",
+  "vi": "Dừng luyện"
+ },
+ "この音節を練習": {
+  "en": "Practice this syllable",
+  "zh-TW": "練習這個音節",
+  "es": "Practicar esta sílaba",
+  "ko": "이 음절 연습",
+  "vi": "Luyện âm tiết này"
+ },
+ "「{1}」を練習中：単語ごと言って、この音節の点を見ます": {
+  "en": "Practicing “{1}”: say the whole word and watch this syllable's score.",
+  "zh-TW": "正在練習「{1}」：整個單字說出來，看這個音節的分數。",
+  "es": "Practicando «{1}»: di la palabra completa y mira la puntuación de esta sílaba.",
+  "ko": "‘{1}’ 연습 중: 단어 전체를 말하고 이 음절의 점수를 봐요.",
+  "vi": "Đang luyện “{1}”: nói cả từ và xem điểm của âm tiết này."
+ },
+ "あと {1} 回": {
+  "en": "{1} more tries",
+  "zh-TW": "還有 {1} 次",
+  "es": "{1} intentos más",
+  "ko": "앞으로 {1}번",
+  "vi": "Còn {1} lần"
+ },
+ "{1}（{2} 回中 {3} 回 範囲内）": {
+  "en": "{1} ({3} of {2} in range)",
+  "zh-TW": "{1}（{2} 次中 {3} 次在範圍內）",
+  "es": "{1} ({3} de {2} dentro del rango)",
+  "ko": "{1} ({2}번 중 {3}번 범위 안)",
+  "vi": "{1} ({3}/{2} lần trong phạm vi)"
+ },
+ "音声認識に「{1}」と伝わりました": {
+  "en": "Speech recognition understood “{1}”.",
+  "zh-TW": "語音辨識聽懂了「{1}」。",
+  "es": "El reconocimiento de voz entendió «{1}».",
+  "ko": "음성 인식이 ‘{1}’(으)로 알아들었어요.",
+  "vi": "Nhận dạng giọng nói đã hiểu là “{1}”."
+ },
+ "音声認識には「{1}」と聞こえました": {
+  "en": "Speech recognition heard “{1}”.",
+  "zh-TW": "語音辨識聽成了「{1}」。",
+  "es": "El reconocimiento de voz oyó «{1}».",
+  "ko": "음성 인식에는 ‘{1}’(으)로 들렸어요.",
+  "vi": "Nhận dạng giọng nói nghe thành “{1}”."
+ },
+ "通じる度": {
+  "en": "Understood rate",
+  "zh-TW": "聽懂率",
+  "es": "Índice de comprensión",
+  "ko": "전달률",
+  "vi": "Mức được hiểu"
+ },
+ "この 7 日間、{1} 回のうち音声認識に伝わった割合": {
+  "en": "Share of your {1} tries in the last 7 days that speech recognition understood",
+  "zh-TW": "這 7 天的 {1} 次中，語音辨識聽懂的比例",
+  "es": "Porcentaje de tus {1} intentos de los últimos 7 días que el reconocimiento de voz entendió",
+  "ko": "최근 7일 동안 {1}번 중 음성 인식이 알아들은 비율",
+  "vi": "Tỉ lệ trong {1} lần nói của 7 ngày qua được nhận dạng giọng nói hiểu đúng"
+ },
+ "言うたびに、端末の音声認識に伝わったかを数えます。": {
+  "en": "Each time you speak, we count whether your phone's speech recognition understood you.",
+  "zh-TW": "每次說的時候，都會計算手機上的語音辨識有沒有聽懂。",
+  "es": "Cada vez que hablas, contamos si el reconocimiento de voz de tu teléfono te entendió.",
+  "ko": "말할 때마다 휴대폰의 음성 인식이 알아들었는지 세요.",
+  "vi": "Mỗi lần bạn nói, ứng dụng đếm xem nhận dạng giọng nói trên điện thoại có hiểu đúng không."
+ },
+ "前の 7 日より {1} ポイント上がりました": {
+  "en": "Up {1} points from the previous 7 days",
+  "zh-TW": "比前 7 天提高了 {1} 個百分點",
+  "es": "{1} puntos más que los 7 días anteriores",
+  "ko": "이전 7일보다 {1}포인트 올랐어요",
+  "vi": "Tăng {1} điểm so với 7 ngày trước"
+ },
+ "前の 7 日より {1} ポイント下がりました": {
+  "en": "Down {1} points from the previous 7 days",
+  "zh-TW": "比前 7 天降低了 {1} 個百分點",
+  "es": "{1} puntos menos que los 7 días anteriores",
+  "ko": "이전 7일보다 {1}포인트 내려갔어요",
+  "vi": "Giảm {1} điểm so với 7 ngày trước"
  }
 }

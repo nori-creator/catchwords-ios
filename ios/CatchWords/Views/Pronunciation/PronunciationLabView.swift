@@ -850,9 +850,10 @@ final class LabPlayer {
         play(data: data)
     }
 
-    func play(data: Data) {
+    /// `rate` below 1 plays slower with the same pitch (AVAudioPlayer keeps the pitch from 0.5 to 2).
+    func play(data: Data, rate: Double = 1) {
         stop()
-        _ = start(data)
+        _ = start(data, rate: rate)
     }
 
     /// Plays the clips in order with a short pause between them.
@@ -878,13 +879,18 @@ final class LabPlayer {
     }
 
     /// Starts one clip and says how long it lasts.
-    private func start(_ data: Data) -> Double {
+    private func start(_ data: Data, rate: Double = 1) -> Double {
         player?.stop()
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
         player = try? AVAudioPlayer(data: data)
+        if abs(rate - 1) > 0.001 {
+            player?.enableRate = true
+            player?.rate = Float(min(2, max(0.5, rate)))
+        }
+        player?.prepareToPlay()
         player?.play()
-        return player?.duration ?? 0
+        return (player?.duration ?? 0) / max(0.5, min(2, rate))
     }
 }
 

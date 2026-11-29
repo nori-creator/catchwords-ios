@@ -480,4 +480,49 @@ final class PronunciationTests: XCTestCase {
         let out = DailyPractice.todaysWords(words, tones: tones, history: history, hard: ["3-3"], count: 4, now: now)
         XCTAssertEqual(out.map(\.headword), ["雨傘", "水餃", "老師", "學校"])
     }
+
+    // MARK: Syllable cards, 聞き比べ by syllable, 通じる度
+
+    func testEachSyllableCardSaysItsOwnFix() throws {
+        let natives = try XCTUnwrap(band([2, 4]))
+        let fourFour = try XCTUnwrap(ProsodyScore.score(try XCTUnwrap(learner([4, 4])), against: natives))
+        // The word's advice is the weakest syllable's card.
+        XCTAssertEqual(ProsodyScore.advice(forSyllable: 0, in: fourFour.syllables, nativeSeconds: natives.wordDuration), fourFour.advice)
+        // A syllable already in range has nothing to fix.
+        XCTAssertEqual(ProsodyScore.advice(forSyllable: 1, in: fourFour.syllables), .great)
+        XCTAssertEqual(ProsodyScore.advice(forSyllable: 5, in: fourFour.syllables), .great)
+    }
+
+    func testSyllableClipsCutBetweenVoices() throws {
+        let rate = 16_000.0
+        let samples = [Float](repeating: 0.5, count: Int(rate))
+        func syl(_ start: Double, _ end: Double) -> SyllableProsody {
+            SyllableProsody(pitch: [], loudness: [], duration: end - start, meanLoudness: 0, start: start, end: end)
+        }
+        let take = ProsodyTake(syllables: [syl(0.20, 0.40), syl(0.50, 0.75)], pitchPercentiles: [0, 0, 0])
+        let parts = SyllableClips.slices(samples, take: take, sampleRate: rate)
+        XCTAssertEqual(parts.count, 2)
+        // First: its consonant before the voice, and up to just before the next consonant.
+        XCTAssertEqual(Double(parts[0].count) / rate, (0.45 - 0.08), accuracy: 0.002)
+        // Second: from just after the first voice to a little after its own.
+        XCTAssertEqual(Double(parts[1].count) / rate, (0.81 - 0.41), accuracy: 0.002)
+        // Faded ends, so the cuts do not click.
+        XCTAssertEqual(parts[0].first ?? 1, 0, accuracy: 0.0001)
+        let order = SyllableClips.interleave(model: [[1], [2]], mine: [[3], []])
+        XCTAssertEqual(order, [[1], [3], [2]])
+    }
+
+    func testUnderstoodRateCountsOnlyCheckedTries() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Taipei")!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 29, hour: 12))!
+        func a(_ understood: Bool?, daysAgo: Int) -> PronunciationHistory.Attempt {
+            PronunciationHistory.Attempt(at: calendar.date(byAdding: .day, value: -daysAgo, to: now)!, score: 80, understood: understood)
+        }
+        let history = ["學校": [a(true, daysAgo: 0), a(false, daysAgo: 1), a(nil, daysAgo: 2), a(true, daysAgo: 3), a(false, daysAgo: 9)]]
+        XCTAssertEqual(DailyPractice.understood(history, now: now, calendar: calendar), DailyPractice.Stat(average: 67, count: 3))
+        XCTAssertEqual(DailyPractice.understood(history, now: now, calendar: calendar, endingDaysAgo: 7),
+                       DailyPractice.Stat(average: 0, count: 1))
+        XCTAssertNil(DailyPractice.understood(["x": [a(nil, daysAgo: 0)]], now: now, calendar: calendar))
+    }
 }

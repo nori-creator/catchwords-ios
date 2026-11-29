@@ -24,6 +24,9 @@ struct PronunciationCoachView: View {
     /// The learner's last try, kept in memory only for 「聞き比べ」 (never saved; gone when the screen closes).
     @State private var lastTake: [Float] = []
     @State private var player = LabPlayer()
+    /// 「この音節を練習」: the syllable the learner is working on, and its last scores (3 tries).
+    @State private var focus: Int?
+    @State private var focusScores: [Int] = []
 
     enum ReferenceState { case loading, ready, failed }
     enum Problem: Equatable { case micDenied, noInput, unheard }
@@ -33,7 +36,13 @@ struct PronunciationCoachView: View {
         let score: ProsodyScore
         /// The pitch every 10 ms from the first voice, as levels (the chart's line).
         let trace: [Double?]
+        /// 通じる度: what the phone's own recognition heard.
+        var heard: PronunciationCatch.Heard = .unavailable
+        /// The try as measured, to cut it into syllables for 聞き比べ.
+        var raw: ProsodyTake? = nil
     }
+
+    static let focusTries = 3
 
     init(word: WordTones, zhuyin: String?, pinyin: String?, language: String?) {
         self.word = word
@@ -205,12 +214,14 @@ struct PronunciationCoachView: View {
                 }
                 Spacer(minLength: 0)
             }
+            understoodLine(result.heard)
             VStack(spacing: 8) {
                 meter(L("高さ"), score.pitch)
                 meter(L("長さ"), score.length)
                 meter(L("強さ"), score.loudness)
             }
-            syllableChips(score)
+            if let focus { focusLine(focus) }
+            syllableCards(score)
             adviceLine(score.advice)
             compareRow
             if history.count >= 2 { trend }
@@ -229,9 +240,19 @@ struct PronunciationCoachView: View {
                     if !lastTake.isEmpty { player.play(samples: lastTake) }
                 }
             }
-            compareButton(L("続けて聞き比べる"), icon: "arrow.left.arrow.right", index: nil) {
-                guard let model = await modelAudio(), !lastTake.isEmpty else { return }
-                player.play([model, AudioSamples.wav(lastTake)])
+            HStack(spacing: 8) {
+                compareButton(L("続けて聞き比べる"), icon: "arrow.left.arrow.right", index: nil) {
+                    guard let model = await modelAudio(), !lastTake.isEmpty else { return }
+                    player.play([model, AudioSamples.wav(lastTake)])
+                }
+                compareButton(L("ゆっくり聞く"), icon: "tortoise.fill", index: nil) {
+                    if let model = await modelAudio() { player.play(data: model, rate: Self.slowRate) }
+                }
+            }
+            if word.syllables.count > 1 {
+                compareButton(L("音節ごとに聞き比べる"), icon: "square.split.2x1", index: nil) {
+                    await playBySyllable()
+                }
             }
             Text(L("自分の声はこの画面を閉じると消えます（保存しません）"))
                 .scaledFont(size: 11)
@@ -291,22 +312,113 @@ struct PronunciationCoachView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func syllableChips(_ score: ProsodyScore) -> some View {
-        HStack(spacing: 8) {
+    /// 案 B: one card per syllable — its score in the signal colour, the one thing to fix in it, the model's and your
+    /// own sound of just that syllable, and 「この音節を練習」 (the word is still said whole: a syllable said alone changes
+    /// its tone, 3 before 3 above all — the card follows that syllable's score over the next tries).
+    private func syllableCards(_ score: ProsodyScore) -> some View {
+        VStack(spacing: 8) {
             ForEach(Array(word.syllables.enumerated()), id: \.offset) { i, s in
-                let total = score.syllables[safe: i]?.total ?? 0
-                VStack(spacing: 2) {
-                    Text(verbatim: s.char).scaledFont(size: 18, weight: .bold).foregroundStyle(Theme.foreground)
-                    Text(verbatim: s.pinyin).scaledFont(size: 11).foregroundStyle(Theme.muted)
-                    Image(systemName: total >= ProsodyScore.good ? "checkmark.circle.fill"
-                          : total >= ProsodyScore.close ? "exclamationmark.circle.fill" : "xmark.circle.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(ProsodyChartView.color(total))
-                }
-                .frame(minWidth: 52)
-                .padding(.vertical, 8)
-                .background(ProsodyChartView.color(total).opacity(0.1), in: .rect(cornerRadius: 12, style: .continuous))
+                syllableCard(i, s, score: score)
             }
+        }
+    }
+
+    private func syllableCard(_ i: Int, _ s: WordTones.Syllable, score: ProsodyScore) -> some View {
+        let total = score.syllables[safe: i]?.total ?? 0
+        let colour = ProsodyChartView.color(total)
+        let advice = ProsodyScore.advice(forSyllable: i, in: score.syllables, nativeSeconds: reference?.band.wordDuration ?? 0)
+        let focused = focus == i
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(spacing: 0) {
+                    Text(verbatim: s.char).scaledFont(size: 24, weight: .heavy).foregroundStyle(Theme.foreground)
+                    Text(verbatim: s.pinyin).scaledFont(size: 12).foregroundStyle(Theme.muted)
+                }
+                .frame(minWidth: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ToneLabel.name(s.tone))
+                        .scaledFont(size: 12, weight: .semibold)
+                        .foregroundStyle(Theme.muted)
+                    Text(advice == .great ? L("ネイティブの範囲です") : Self.adviceText(advice, word: word))
+                        .scaledFont(size: 13, weight: .semibold)
+                        .foregroundStyle(Theme.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Text(verbatim: "\(total)")
+                    .scaledFont(size: 22, weight: .heavy, monospacedDigit: true)
+                    .foregroundStyle(colour)
+            }
+            HStack(spacing: 8) {
+                smallButton(L("手本"), icon: "speaker.wave.2.fill") { await playSyllable(i, model: true) }
+                smallButton(L("自分"), icon: "person.wave.2.fill") { await playSyllable(i, model: false) }
+                if word.syllables.count > 1 {
+                    smallButton(focused ? L("練習をやめる") : L("この音節を練習"), icon: focused ? "xmark" : "scope") {
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            focus = focused ? nil : i
+                            focusScores = []
+                        }
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(colour.opacity(0.08), in: .rect(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(focused ? Theme.primary : colour.opacity(0.35), lineWidth: focused ? 2 : 1))
+    }
+
+    private func smallButton(_ title: String, icon: String, action: @escaping () async -> Void) -> some View {
+        Button {
+            Task { await action() }
+        } label: {
+            Label(title, systemImage: icon)
+                .scaledFont(size: 12, weight: .bold)
+                .foregroundStyle(Theme.primaryInk)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 36)
+                .background(Theme.primary.opacity(0.1), in: Capsule())
+        }
+        .buttonStyle(PressableStyle())
+    }
+
+    /// While practising one syllable: its scores over the last tries.
+    private func focusLine(_ i: Int) -> some View {
+        let s = word.syllables[safe: i]
+        let passed = focusScores.filter { $0 >= ProsodyScore.good }.count
+        let list = focusScores.map { "\($0)" }.joined(separator: " → ")
+        let count = focusScores.count
+        return HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "scope").foregroundStyle(Theme.primaryInk)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("「\(s?.char ?? "")」を練習中：単語ごと言って、この音節の点を見ます"))
+                    .scaledFont(size: 13, weight: .semibold)
+                    .foregroundStyle(Theme.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(focusScores.isEmpty ? L("あと \(Self.focusTries) 回") :
+                        L("\(list)（\(count) 回中 \(passed) 回 範囲内）"))
+                    .scaledFont(size: 12, weight: .medium, monospacedDigit: true)
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.inset, in: .rect(cornerRadius: 14, style: .continuous))
+    }
+
+    /// 通じる度: whether the phone's own recognition (on this phone, never sent) heard the word.
+    @ViewBuilder
+    private func understoodLine(_ heard: PronunciationCatch.Heard) -> some View {
+        switch heard {
+        case .word:
+            Label(L("音声認識に「\(word.headword)」と伝わりました"), systemImage: "checkmark.bubble.fill")
+                .scaledFont(size: 13, weight: .bold)
+                .foregroundStyle(Theme.ok)
+        case .other(let text):
+            Label(L("音声認識には「\(text)」と聞こえました"), systemImage: "questionmark.bubble.fill")
+                .scaledFont(size: 13, weight: .bold)
+                .foregroundStyle(Theme.destructive)
+        case .unavailable:
+            EmptyView()
         }
     }
 
@@ -479,28 +591,52 @@ struct PronunciationCoachView: View {
 
     private func analyse(_ samples: [Float]) {
         guard let range, let band = reference?.band else { return }
-        let n = word.syllables.count
         lastTake = samples
         analysing = true
         Task {
-            let measured = await Task.detached(priority: .userInitiated) {
-                ProsodyAnalyzer.analyzeWithTrace(samples, syllables: n)
-            }.value
+            let v = await SpeakJudge.judge(samples, word: word, range: range, band: band)
             analysing = false
-            let normalized = measured.map { NormalizedSyllable.make($0.take, range: range) }
-            guard let measured, let normalized, let score = ProsodyScore.score(normalized, against: band) else {
+            guard let score = v.score else {
                 problem = .unheard
                 Haptics.warning()
                 return
             }
-            PronunciationHistory.add(word, score: score)
+            PronunciationHistory.add(word, score: score, understood: v.understood)
             history = PronunciationHistory.attempts(word.headword)
+            if let focus, let s = score.syllables[safe: focus] {
+                focusScores = Array((focusScores + [s.total]).suffix(Self.focusTries))
+            }
             withAnimation(.easeOut(duration: 0.3)) {
-                result = CoachResult(take: normalized, score: score,
-                                     trace: ProsodyChartView.trace(measured.pitch, range: range, from: 0))
+                result = CoachResult(take: v.take, score: score, trace: v.trace, heard: v.heard, raw: v.raw)
             }
             if score.total >= ProsodyScore.good { Haptics.success() } else { Haptics.selection() }
         }
+    }
+
+    // MARK: - Syllable by syllable
+
+    static let slowRate = 0.6
+
+    /// One syllable: the model's (a native's lab recording, else the AI voice) or the learner's last try.
+    private func playSyllable(_ i: Int, model: Bool) async {
+        if model {
+            guard let clip = await ModelVoice.load(word) else { return }
+            let parts = SyllableClips.slices(clip.samples, take: clip.take)
+            if let part = parts[safe: i], !part.isEmpty { player.play(samples: part) }
+        } else {
+            guard let raw = result?.raw, !lastTake.isEmpty else { return }
+            let parts = SyllableClips.slices(lastTake, take: raw)
+            if let part = parts[safe: i], !part.isEmpty { player.play(samples: part) }
+        }
+    }
+
+    /// 學 (model), 學 (you), 校 (model), 校 (you)…
+    private func playBySyllable() async {
+        guard let clip = await ModelVoice.load(word), let raw = result?.raw, !lastTake.isEmpty else { return }
+        let model = SyllableClips.slices(clip.samples, take: clip.take)
+        let mine = SyllableClips.slices(lastTake, take: raw)
+        let clips = SyllableClips.interleave(model: model, mine: mine).map { AudioSamples.wav($0) }
+        player.play(clips, gap: 0.25)
     }
 }
 

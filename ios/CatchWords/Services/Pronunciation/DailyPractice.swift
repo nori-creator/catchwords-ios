@@ -119,6 +119,19 @@ nonisolated enum DailyPractice {
         return n
     }
 
+    /// 通じる度 over the `days` days ending today: the share of tries the phone's recognition heard as the word. Only
+    /// tries that were checked count (nil when none were).
+    static func understood(_ history: [String: [Attempt]], days: Int = 7, now: Date = Date(),
+                           calendar: Calendar = .current, endingDaysAgo: Int = 0) -> Stat? {
+        let today = calendar.startOfDay(for: now)
+        guard let end = calendar.date(byAdding: .day, value: 1 - endingDaysAgo, to: today),
+              let start = calendar.date(byAdding: .day, value: -days, to: end) else { return nil }
+        let checked = history.values.flatMap { $0 }.filter { $0.at >= start && $0.at < end }.compactMap(\.understood)
+        guard !checked.isEmpty else { return nil }
+        let yes = checked.filter { $0 }.count
+        return Stat(average: Int((Double(yes) * 100 / Double(checked.count)).rounded()), count: checked.count)
+    }
+
     /// Tries made today.
     static func today(_ history: [String: [Attempt]], now: Date = Date(), calendar: Calendar = .current) -> Int {
         history.values.flatMap { $0 }.filter { calendar.isDate($0.at, inSameDayAs: now) }.count

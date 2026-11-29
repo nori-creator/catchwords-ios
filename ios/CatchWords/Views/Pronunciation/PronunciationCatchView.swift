@@ -331,7 +331,7 @@ private struct CatchStage: View {
                 miss(L("うまく聞き取れませんでした。静かな所で、少し大きな声ではっきり言ってみてください。"))
                 return
             }
-            PronunciationHistory.add(word, score: score)
+            PronunciationHistory.add(word, score: score, understood: verdict.understood)
             switch outcome {
             case .caught(let tier):
                 Haptics.success()
