@@ -113,7 +113,23 @@ struct CaptureView: View {
             LocationService.shared.coolDown()
             router.cameraImmersive = true
             router.tabBarHidden = false
+            router.photoInFlight = false
+            router.selfieStep = false
         }
+        #if DEBUG
+        // CI's measured catch (`AutoCatch`): the camera's shutter pressed by itself, the whole catch sampled from here.
+        .task(id: vm.step == .camera && router.tab == .camera) {
+            guard AutoCatch.isOn, vm.step == .camera, router.tab == .camera, let small = demoPhoto else { return }
+            // The camera-sized photo made before the shutter, off the main thread (not part of what is measured).
+            _ = await Task.detached(priority: .utility) { AutoCatch.photo(from: small) }.value
+            try? await Task.sleep(for: .seconds(2.5))
+            guard !Task.isCancelled, vm.step == .camera, router.tab == .camera, let round = AutoCatch.nextRound() else { return }
+            UITestTrace.log("autocatch round \(round) shutter")
+            MainProfiler.begin("catch \(round)")
+            MainProfiler.mark("shutter")
+            shoot()
+        }
+        #endif
         .task(id: vm.step == .selfie) {
             // Each selfie step starts with its words, which give way after a few seconds.
             guard vm.step == .selfie else { return }
@@ -126,10 +142,14 @@ struct CaptureView: View {
         .onChange(of: vm.step) { old, step in
             UITestTrace.log("step \(old) -> \(step)")
             if step != .selfie { selfieCountdown.cancel() }
+            router.photoInFlight = step == .processing
+            router.selfieStep = step == .selfie
             syncChrome()
             if step == .select { router.advanceTour(from: .shoot, to: .pick) }
             if step == .celebrate {
+                MainProfiler.mark("get")
                 router.advanceTour(from: .pick, to: .detail)
+                router.advanceTour(from: .choose, to: .detail)
                 // The dex page the word lands on next: its squares are read into memory now, while the word is
                 // celebrated, so the page never rises blank (owner 2026-10-15).
                 if let w = vm.picked { dex.warmLanding(headword: w.headword, categoryKey: w.categoryKey) }
@@ -454,6 +474,10 @@ struct CaptureView: View {
     private var cameraFailed: Bool { !demoCamera && (camera.state == .denied || camera.state == .unavailable) }
     /// Something to shoot: the live camera, or the demo's sample photo.
     private var canShoot: Bool { cameraLive || demoCamera }
+    /// The guide's 撮る card (the camera and the selfie step) is on screen: the shutter waits until it has gone (4 s, or its
+    /// ✕), so nothing is shot while the card covers the picture (owner 2026-11-08: 「白い解説が閉じる前に、シャッターボタンを
+    /// 押して、画面を確認できないまま、変な画像を撮ってしまった」).
+    private var tourHoldsShutter: Bool { router.tour == .shoot && router.tourCardVisible }
 
     /// 1× 2× 3× 5× (CameraZoomMeter): the lit stop follows pinch zoom too.
     private var zoomPills: some View {
@@ -498,7 +522,7 @@ struct CaptureView: View {
                 .buttonStyle(PressableStyle(scale: 0.9))
             }
             Spacer()
-            ShutterButton(enabled: canShoot, arriving: router.shutterFlying) { shoot() }
+            ShutterButton(enabled: canShoot && !tourHoldsShutter, arriving: router.shutterFlying) { shoot() }
                 .opacity(shooting ? 0 : 1)
                 .allowsHitTesting(!shooting)
                 // The first tour's 撮る step lights the shutter and dims the rest. With the camera denied or
@@ -569,6 +593,9 @@ struct CaptureView: View {
 
     /// The live camera's photo, or `-uiDemo`'s sample.
     private func capturePhoto() async -> UIImage? {
+        #if DEBUG
+        if demoCamera, AutoCatch.isOn, let small = demoPhoto { return AutoCatch.photo(from: small) }
+        #endif
         if demoCamera { return demoPhoto }
         return await camera.capture()
     }
@@ -620,7 +647,7 @@ struct CaptureView: View {
                 vm.photoNotHere = false
                 vm.photoTakenAt = nil
                 DexStore.saveToPhotosIfEnabled(img)
-                beginAnalyze(img, askSelfie: selfieMode)
+                beginAnalyze(img, askSelfie: selfieMode && !AutoCatch.isOn)
             } else {
                 shooting = false
             }
@@ -1079,7 +1106,7 @@ struct PendingListView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 if let word = item.save?.candidate.headword {
                                     // A word whose save failed: it is in the dex already, waiting to be saved.
-                                    Text(L("保存待ち：\(word)"))
+                                    Text(Self.wordRun(L("保存待ち：\(word)"), word: word))
                                         .scaledFont(size: 15, weight: .semibold)
                                         .foregroundStyle(Theme.primaryInk)
                                 }
@@ -1111,5 +1138,14 @@ struct PendingListView: View {
             .navigationTitle(L("解析待ちの写真"))
             .navigationBarTitleDisplayMode(.inline)
         }
+    }
+
+    /// `line` with `word` (the learning language) in the Taiwan shapes, the rest in the display language's.
+    private static func wordRun(_ line: String, word: String) -> AttributedString {
+        var out = AttributedString(line)
+        if TaiwanGlyphs.hasHan(word), let r = out.range(of: word, options: .backwards) {
+            out[r].languageIdentifier = TaiwanGlyphs.identifier
+        }
+        return out
     }
 }

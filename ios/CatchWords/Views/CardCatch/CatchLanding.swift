@@ -40,6 +40,10 @@ final class CatchLandingController {
     var launchAt: Double?
     var impactAt: Double?
     var toastAt: Double?
+    /// The sticker's way, fixed as it sets off (`LandingLayers` hands it to Core Animation then).
+    @ObservationIgnored var plan: LandingPlan?
+    /// The sticker has settled in its square: the square shows its own picture again and the sticker fades over it.
+    var handoffAt: Double?
     /// The sticker's flight: duration (.40 s, film I − launch).
     let flightTime = 0.4
     let star: CatchStar
@@ -67,6 +71,9 @@ final class CatchLandingController {
     /// Set by the gallery once it has been redrawn after the landing and scrolled to the word's new slot.
     @ObservationIgnored var settled = false
     let particles = CCParticles()
+    /// Until when (CCClock) the sparkles are drawn: set as they are thrown, a little past the last one's life. The
+    /// overlay's particle canvas is on screen only until then (`LandingSparks`).
+    var sparksUntil: Double?
     @ObservationIgnored private var trailing = false
 
     init(stickerId: String, alreadyCaught: Bool = false, star: CatchStar, motion: CCMotion, screen: CGSize,
@@ -111,6 +118,9 @@ final class CatchLandingController {
         let tr = target ?? CGRect(x: screen.width / 2 - 40 * star.k, y: 560 * star.k, width: 80 * star.k, height: 80 * star.k)
         let tx = Double(tr.midX), ty = Double(tr.midY)
         phase = .flying
+        UITestTrace.log("landing launch \(stickerId) star room=\(roomReady) target=\(target != nil)")
+        // The trail's sparks live half a second; the burst below sets its own time.
+        if !motion.calm { sparksUntil = CCClock.now + motion.d(720) + 1.2 }
         // No flight sound of its own (owner 2026-10-04): the landing pop and land follow.
         trailing = true
         Task {
@@ -135,6 +145,7 @@ final class CatchLandingController {
         play(.ccPop)
         Haptics.pon(open: true)
         phase = .landed
+        UITestTrace.log("landing impact \(stickerId) star")
         // addEntry + renderDex: the hold is let go (DexView) and the waiting square becomes the word in place — the room
         // was made before the flight, so nothing else moves; the slot fills (`fillIn`) and keeps reporting its frame
         // into `target`.
@@ -149,6 +160,7 @@ final class CatchLandingController {
         let fr = target ?? tr
         particles.burst(Double(fr.midX), Double(fr.midY), n: 44, speed: 6, up: 3)
         particles.glints(fr, n: 8)
+        if !motion.calm { sparksUntil = CCClock.now + Self.sparksLife }
         play(.ccLand)
         await wait(2.6)   // the sparkles die down, then the overlay goes
     }
@@ -163,6 +175,7 @@ extension CatchLandingController {
     /// its breathing ring and the goal toast says how many of the category's five base words are left. A re-encounter
     /// (`alreadyCaught`) lands the same way on its word's square, which is already there, and stops after the impact.
     func runSticker() async {
+        let began = CCClock.now
         play(.c6DexOpen)
         await wait(motion.sleep(300))
         var waited = motion.sleep(300)
@@ -173,31 +186,41 @@ extension CatchLandingController {
         }
         let now = CCClock.now
         let anticip = motion.d(120)
-        anticipAt = now
-        launchAt = now + anticip
-        impactAt = now + anticip + motion.d(flightTime * 1000)
-        phase = .flying
-        // the riser (300 ms) ends 70 ms before the hit
-        let riserAt = (impactAt ?? now) - 0.07 - 0.3
-        if !motion.calm {
-            Task {
-                let left = riserAt - CCClock.now
-                if left > 0 { try? await Task.sleep(for: .seconds(left)) }
-                SoundService.shared.playLayered(.c6Riser)
-            }
-        }
-        await wait((impactAt ?? now) - CCClock.now)
-
-        // impact
+        let launch = now + anticip
+        let impact = launch + motion.d(flightTime * 1000)
+        // Everything the sticker does from here to its settling in the square is handed to Core Animation now, with
+        // its times (`LandingLayers`): set before the times below, which tell the overlay to hand it over.
         let hit = target ?? CGRect(x: screen.width / 2 - 40, y: screen.height * 0.3, width: 80, height: 80)
+        plan = LandingPlan(start: star.center, control: flightControl, target: hit, anticipAt: now, launchAt: launch,
+                           impactAt: impact, arriveScale: arriveScale, settle: motion.calm ? 0 : LandingPlan.settleTime)
+        anticipAt = now
+        launchAt = launch
+        impactAt = impact
+        phase = .flying
+        MainProfiler.mark("launch")
+        UITestTrace.log("landing launch \(stickerId) after \(String(format: "%.2f", now - began)) s room=\(roomReady) target=\(target != nil)")
+        // The haptic engine is started now (it shuts itself down when idle), not on the frame of the hit.
+        HapticPatterns.shared.warm()
+        // The riser (300 ms, ending 70 ms before the hit) and the hit's sound are set off from the sound queue at their
+        // times: the main thread is busy at the hit (the 図鑑 takes the word in), and a sound started from it came late.
+        if !motion.calm { SoundService.shared.playLayered(.c6Riser, at: impact - 0.07 - 0.3) }
+        SoundService.shared.playLayered(.c6LandImpact, at: impact)
+        // The square shows its own picture once the sticker has settled in it (the sticker then fades over it).
+        let settled = impact + (plan?.settle ?? 0)
+        Task {
+            let left = settled - CCClock.now
+            if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+            handoffAt = CCClock.now
+        }
+        await wait(impact - CCClock.now)
+
+        // impact (its picture, ring, rays, rings and sparks play on Core Animation's clock, whatever the main thread does)
         landAt = CGPoint(x: hit.midX, y: hit.midY)
-        impactAt = CCClock.now
-        play(.c6LandImpact)
         HapticPatterns.shared.land()
         phase = .landed
         fillStart = CCClock.now
-        particles.burst(Double(hit.midX), Double(hit.midY), n: 44, speed: 6, up: 3)
-        particles.glints(hit, n: 8)
+        MainProfiler.mark("impact")
+        UITestTrace.log("landing impact \(stickerId) after \(String(format: "%.2f", CCClock.now - began)) s")
         // A re-encounter: the same flight and impact, but the word was caught before — no NEW badge, no counters
         // rolling, no room for the next shadow and no goal toast (owner 2026-10-15).
         if alreadyCaught {
@@ -227,26 +250,18 @@ extension CatchLandingController {
         }
     }
 
-    /// The sticker's place, scale and tilt at `now` during the finale (global), nil once it has landed.
-    func stickerPose(_ now: Double) -> (center: CGPoint, scale: Double, rotation: Double, fly: Double)? {
-        if let i = impactAt, now >= i, phase == .landed { return nil }
-        let p0 = star.center
-        guard let launch = launchAt else { return (p0, 1, 0, 0) }
-        let anticip = anticipAt ?? launch
-        let pulse = 1 + 0.07 * sin(.pi * Film6.seg(now, anticip, launch))
-        let fly = Film6.seg(now, launch, launch + max(0.001, motion.d(flightTime * 1000)))
-        guard fly > 0 else { return (p0, pulse, 0, 0) }
-        let e = Film6.inCubic(fly)
-        let p = flightPoint(e)
-        return (p, Film6.lerp(1, arriveScale, e), -6.9 * e, fly)
-    }
+    /// The burst's and the glints' longest life (the slowest spark fades in 2.8 s), with a little to spare.
+    static let sparksLife: Double = 3.0
 
     /// The flight's curve: from the stage to the square, the control point up and to the right (film `bez2`, +80 / −320).
     func flightPoint(_ e: Double) -> CGPoint {
-        let p0 = star.center
         let t = target.map { CGPoint(x: $0.midX, y: $0.midY) } ?? CGPoint(x: screen.width / 2, y: screen.height * 0.3)
-        let c = CGPoint(x: p0.x + screen.width * 80 / 1080, y: p0.y - screen.height * 320 / 2340)
-        return Film6.bez2(p0, c, t, e)
+        return Film6.bez2(star.center, flightControl, t, e)
+    }
+
+    /// The curve's control point: up and to the right of the stage.
+    var flightControl: CGPoint {
+        CGPoint(x: star.center.x + screen.width * 80 / 1080, y: star.center.y - screen.height * 320 / 2340)
     }
 
     /// The square's picture size over the sticker's: it arrives 1.3× the square's cut-out (the square then settles).
@@ -257,171 +272,100 @@ extension CatchLandingController {
     }
 }
 
-/// The star, its sparkles and `.landpop`, above every screen while the dex opens (`#fly` / `#fx` / `.landpop`).
+/// The sticker (or the star), its sparkles and `.landpop`, above every screen while the dex opens (`#fly` / `#fx` /
+/// `.landpop`). A sticker's landing is drawn by Core Animation (`LandingLayers`, owner 2026-11-27: the add to 図鑑 stood
+/// still at the hit); the star of a landing without a picture and the goal toast are SwiftUI views, each with its own
+/// clock that runs only while it moves.
 struct CatchLandingOverlay: View {
     let controller: CatchLandingController
 
     var body: some View {
         GeometryReader { geo in
             let o = geo.frame(in: .global).origin
-            TimelineView(.animation) { _ in
-                let now = CCClock.now
-                let c = controller
-                ZStack(alignment: .topLeading) {
-                    if let p = c.pop, let v = p.sample(now), v[1] > 0.001 {
-                        // radial-gradient(closest-side, rgba(255,255,255,.95), rgba(190,220,255,.5) 40%, transparent)
-                        let s = 120 * c.star.k
-                        Circle()
-                            .fill(RadialGradient(stops: [.init(color: .rgba(255, 255, 255, 0.95), location: 0),
-                                                         .init(color: .rgba(190, 220, 255, 0.5), location: 0.4),
-                                                         .init(color: .rgba(255, 255, 255, 0), location: 1)],
-                                                 center: .center, startRadius: 0, endRadius: s / 2))
-                            .frame(width: s, height: s)
-                            .scaleEffect(v[0])
-                            .opacity(v[1])
-                            .position(x: c.landAt.x - o.x, y: c.landAt.y - o.y)
-                    }
-                    if c.star.image != nil {
-                        slotRing(now: now, origin: o, width: geo.size.width)
-                        impactFX(now: now, origin: o, width: geo.size.width)
-                        sticker(now: now, origin: o)
-                    } else {
-                        star(now: now, origin: o)
-                    }
-                    Canvas { ctx, _ in
-                        c.particles.advance(to: now)
-                        ctx.translateBy(x: -o.x, y: -o.y)
-                        c.particles.draw(&ctx)
-                    }
-                    if let goal = c.goal, let at = c.toastAt {
-                        CatchGoalToast(goal: goal, start: at, now: now, calm: c.motion.calm)
+            let c = controller
+            ZStack(alignment: .topLeading) {
+                if c.star.image != nil {
+                    // The sticker, the ring, the rays, the rings and the sparks: handed to Core Animation as the sticker
+                    // sets off, so the main thread's work at the hit cannot hold them still (`LandingLayers`).
+                    LandingLayers(controller: c)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                } else {
+                    LandingStar(controller: c, origin: o)
+                    LandingSparks(controller: c, origin: o)
+                }
+                if let goal = c.goal, let at = c.toastAt {
+                    TimelineView(.animation) { _ in
+                        CatchGoalToast(goal: goal, start: at, now: CCClock.now, calm: c.motion.calm)
                             .frame(width: geo.size.width, height: geo.size.height, alignment: .bottom)
                     }
                 }
-                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
     }
+}
 
-    /// Film v6: the sticker itself, waiting on the stage, then flying into the square with three fading ghosts.
-    @ViewBuilder
-    private func sticker(now: Double, origin o: CGPoint) -> some View {
-        let c = controller
-        if let pose = c.stickerPose(now), let image = c.star.image {
-            let box = c.star.box.width > 0 ? c.star.box : CGSize(width: c.star.size, height: c.star.size)
-            let cut = image.size.width > 0 && Self.hasAlpha(image)
-            ForEach([3, 2, 1], id: \.self) { kk in
-                let fk = Film6.clamp(pose.fly - Double(kk) * 0.05)
-                if pose.fly > 0, fk > 0 {
-                    let e = Film6.inCubic(fk)
-                    let p = c.flightPoint(e)
-                    CatchStickerArt(cut: cut ? image : nil, fallback: cut ? nil : image, size: box, border: 1 - e)
-                        .scaleEffect(CGFloat(Film6.lerp(1, c.arriveScale, e)))
-                        .rotationEffect(.degrees(-6.9 * e))
-                        .opacity(0.14 / Double(kk))
-                        .position(x: p.x - o.x, y: p.y - o.y)
+/// `#fx`: the burst, the glints and the star's trail, drawn only while there are any (`sparksUntil`). The canvas covers
+/// the screen: drawn on every frame of the landing, it was a full-screen picture made again each time with nothing in it.
+private struct LandingSparks: View {
+    let controller: CatchLandingController
+    let origin: CGPoint
+    /// The `sparksUntil` that has passed: the canvas goes.
+    @State private var done: Double?
+
+    var body: some View {
+        let c = controller, o = origin
+        if let until = c.sparksUntil, done != until {
+            TimelineView(.animation) { _ in
+                let now = CCClock.now
+                Canvas { ctx, _ in
+                    c.particles.advance(to: now)
+                    ctx.translateBy(x: -o.x, y: -o.y)
+                    c.particles.draw(&ctx)
                 }
             }
-            CatchStickerArt(cut: cut ? image : nil, fallback: cut ? nil : image, size: box, border: 1 - Film6.inCubic(pose.fly))
-                .scaleEffect(CGFloat(pose.scale))
-                .rotationEffect(.degrees(pose.rotation))
-                .shadow(color: .rgba(15, 40, 80, 0.18 * (1 - pose.fly)), radius: 10, y: 6)
-                .position(x: pose.center.x - o.x, y: pose.center.y - o.y)
+            .task(id: until) {
+                let left = until - CCClock.now
+                if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+                if !Task.isCancelled { done = until }
+            }
         }
     }
+}
 
-    private static func hasAlpha(_ image: UIImage) -> Bool {
-        guard let info = image.cgImage?.alphaInfo else { return false }
-        switch info {
-        case .none, .noneSkipFirst, .noneSkipLast: return false
-        default: return true
-        }
-    }
+/// The prototype's star (a landing without a picture) and its `.landpop`.
+private struct LandingStar: View {
+    let controller: CatchLandingController
+    let origin: CGPoint
 
-    /// Film `drawTargetSlot`: while the sticker gathers itself and flies, a dashed blue ring tightens round its square
-    /// (marching); once it has landed, a solid blue ring with a glow is held round it, relaxing after 1.5 s.
-    @ViewBuilder
-    private func slotRing(now: Double, origin o: CGPoint, width: CGFloat) -> some View {
-        let c = controller
-        if !c.motion.calm, let t = c.target, let a0 = c.anticipAt {
-            let k = width / 1080
-            let impact = c.impactAt ?? .infinity
-            let rect = t.offsetBy(dx: -o.x, dy: -o.y)
-            if now < impact || c.phase != .landed {
-                let an = Film6.seg(now, a0, a0 + max(0.05, (c.impactAt ?? a0 + 0.52) - a0))
-                if an > 0 {
-                    let gr = CGFloat(12 * (1 - an)) * k
-                    RoundedRectangle(cornerRadius: 14 + gr, style: .continuous)
-                        .stroke(Theme.primaryBright, style: StrokeStyle(lineWidth: CGFloat(5 + 3 * an) * k,
-                                                                        dash: [16 * k, 12 * k], dashPhase: CGFloat(-now * 160) * k))
-                        .frame(width: rect.width + 2 * gr, height: rect.height + 2 * gr)
-                        .opacity(an)
-                        .position(x: rect.midX, y: rect.midY)
+    var body: some View {
+        let c = controller, o = origin
+        TimelineView(.animation) { _ in
+            let now = CCClock.now
+            ZStack(alignment: .topLeading) {
+                if let p = c.pop, let v = p.sample(now), v[1] > 0.001 {
+                    // radial-gradient(closest-side, rgba(255,255,255,.95), rgba(190,220,255,.5) 40%, transparent)
+                    let s = 120 * c.star.k
+                    Circle()
+                        .fill(RadialGradient(stops: [.init(color: .rgba(255, 255, 255, 0.95), location: 0),
+                                                     .init(color: .rgba(190, 220, 255, 0.5), location: 0.4),
+                                                     .init(color: .rgba(255, 255, 255, 0), location: 1)],
+                                             center: .center, startRadius: 0, endRadius: s / 2))
+                        .frame(width: s, height: s)
+                        .scaleEffect(v[0])
+                        .opacity(v[1])
+                        .position(x: c.landAt.x - o.x, y: c.landAt.y - o.y)
                 }
-            } else {
-                let u = now - impact
-                let ring = Film6.seg(u, 0, 0.08) * (1 - Film6.seg(u, 1.5, 1.9))
-                if ring > 0 {
-                    RoundedRectangle(cornerRadius: 14 + 3.5 * k, style: .continuous)
-                        .stroke(Theme.primaryBright, lineWidth: 7 * k)
-                        .frame(width: rect.width + 7 * k, height: rect.height + 7 * k)
-                        .shadow(color: .rgba(42, 155, 255, 0.6), radius: 20 * k)
-                        .opacity(ring)
-                        .position(x: rect.midX, y: rect.midY)
-                }
+                star(now: now)
             }
         }
     }
 
-    /// Film `dexFx`: light rays turning behind the square and two white rings with a blue glow running out.
     @ViewBuilder
-    private func impactFX(now: Double, origin o: CGPoint, width: CGFloat) -> some View {
-        let c = controller
-        if let at = c.impactAt, c.phase == .landed, now - at < 1.1, !c.motion.calm {
-            let u = now - at
-            let k = width / 1080
-            Canvas { ctx, _ in
-                let center = CGPoint(x: c.landAt.x - o.x, y: c.landAt.y - o.y)
-                let ra = Film6.outCubic(Film6.seg(u, 0, 0.12)) * (1 - Film6.seg(u, 0.45, 1.0))
-                if ra > 0 {
-                    var g = ctx
-                    g.blendMode = .plusLighter
-                    g.opacity = 0.38 * ra
-                    g.translateBy(x: center.x, y: center.y)
-                    g.rotate(by: .radians(u * 0.6))
-                    let L = 330 * k
-                    for _ in 0..<12 {
-                        g.rotate(by: .radians(2 * .pi / 12))
-                        var ray = Path()
-                        ray.move(to: CGPoint(x: -10 * k, y: 0))
-                        ray.addLine(to: CGPoint(x: -34 * k, y: -L))
-                        ray.addLine(to: CGPoint(x: 34 * k, y: -L))
-                        ray.addLine(to: CGPoint(x: 10 * k, y: 0))
-                        ray.closeSubpath()
-                        g.fill(ray, with: .linearGradient(Gradient(colors: [.rgba(120, 190, 255, 0.9), .rgba(120, 190, 255, 0)]),
-                                                          startPoint: .zero, endPoint: CGPoint(x: 0, y: -L)))
-                    }
-                }
-                for (d, a0, w0, R) in [(0.0, 0.75, 12.0, 300.0), (0.07, 0.45, 6.0, 380.0)] {
-                    let p = Film6.seg(u, d, d + 0.5)
-                    guard p > 0, p < 1 else { continue }
-                    var g = ctx
-                    g.opacity = a0 * (1 - p)
-                    g.addFilter(.shadow(color: Theme.primaryBright, radius: 12 * k * 2))
-                    let r = CGFloat(70 + (R - 70) * Film6.outCubic(p)) * k
-                    g.stroke(Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r)),
-                             with: .color(.white), lineWidth: CGFloat(w0 * (1 - p) + 1) * k)
-                }
-            }
-            .allowsHitTesting(false)
-        }
-    }
-
-    @ViewBuilder
-    private func star(now: Double, origin o: CGPoint) -> some View {
-        let c = controller
+    private func star(now: Double) -> some View {
+        let c = controller, o = origin
         let fl = c.flight?.sample(now)
         let fd = c.fade?.sample(now)
         let opacity = fd?[1] ?? 1
@@ -454,6 +398,7 @@ enum CatchLanding {
                                        motion: CCMotion(calm: calm), screen: screen, goal: alreadyCaught ? nil : goal)
         router.landing = c
         UITestTrace.log("landing start \(stickerId) again=\(alreadyCaught)")
+        MainProfiler.begin("landing \(alreadyCaught ? "again" : "new")")
         // However the landing goes, it ends: the tab bar is hidden while a landing is on (`AppRouter.hidesTabBar`).
         Task {
             try? await Task.sleep(for: .seconds(longest))
@@ -466,8 +411,14 @@ enum CatchLanding {
             // One frame first, so the camera screen knows it stays under the rising dex page.
             try? await Task.sleep(for: .milliseconds(16))
             // Film v6: the 図鑑 page rises 140 px with a fade (.4 s, in-out cubic; MainTabView's transition) (calm: no slide)
-            withAnimation(calm ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.4)) { router.tab = .dex }
+            UITestTrace.log("landing switch to dex \(c.stickerId) warm=\(router.dexWarm != nil)")
+            withAnimation(calm ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.4)) {
+                router.tab = .dex
+                // The page built ahead under the camera screen (`AppRouter.dexWarm`) is the 図鑑's page from here on.
+                router.dexWarm = nil
+            }
             await c.run()
+            MainProfiler.end(label: "landing")
             UITestTrace.log("landing end \(c.stickerId) current=\(router.landing === c)")
             if router.landing === c { router.landing = nil }
         }

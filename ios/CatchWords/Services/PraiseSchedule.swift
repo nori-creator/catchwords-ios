@@ -137,6 +137,8 @@ nonisolated struct PraiseMoment: Identifiable, Equatable {
     let note: String
     /// The first catcher: the cut-out of the thing just caught, shown above the words (owner 2026-10-25).
     var image: UIImage? = nil
+    /// The first catcher: the word inside `title`, drawn in the Taiwan shapes (`TaiwanGlyphs`).
+    var word: String? = nil
 
     static func == (a: PraiseMoment, b: PraiseMoment) -> Bool { a.id == b.id }
 
@@ -182,10 +184,10 @@ nonisolated struct PraiseMoment: Identifiable, Equatable {
         if let s = standing {
             if s.firstCatcher, (s.words?.total ?? 0) >= 3, !headword.isEmpty {
                 out.append(PraiseMoment(kind: .firstCatcher, from: 1, to: 1,
-                                        title: L("「\(headword)」を獲得したのは"),
+                                        title: L("「\(headword)」をキャッチしたのは"),
                                         format: { L("\($0)人目") },
                                         caption: L("全ユーザーの中で、あなたが初めてです"),
-                                        note: note, image: image))
+                                        note: note, image: image, word: headword))
             }
             if let w = s.words, flatters(w) {
                 out.append(place(.wordsTop, w, title: L("集めた単語の数は"), note: note))
@@ -250,6 +252,6 @@ nonisolated struct PraiseMoment: Identifiable, Equatable {
     private static func effortNote(_ n: Int) -> String {
         [L("1枚ずつ撮り続けてきた積み重ねです"),
          L("身の回りのものが、少しずつ言葉になっています"),
-         L("毎日の小さな1枚が、ここまで来ました")][abs(n) % 3]
+         L("毎日の1枚が、ここまで積み重なりました")][abs(n) % 3]
     }
 }

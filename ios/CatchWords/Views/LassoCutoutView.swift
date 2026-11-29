@@ -49,7 +49,10 @@ struct LassoCutoutView: View {
             }
         }
         .statusBarTone(.light)
-        .task { await loadPhoto() }
+        .task {
+            AppEvents.feature(.lasso)   // the developer's 分析: that it was opened, nothing of the photo
+            await loadPhoto()
+        }
         .sensoryFeedback(.success, trigger: result != nil)
     }
 
@@ -98,6 +101,8 @@ struct LassoCutoutView: View {
                     Image(uiImage: photo)
                         .resizable()
                         .frame(width: frame.width, height: frame.height)
+                        // While it cuts again (「切り抜いています…」), the light runs round the photo (owner 2026-11-24).
+                        .waitBeam(working, cornerRadius: 6, darkSurface: true)
                         .offset(x: frame.minX, y: frame.minY)
                     loopShape(in: frame)
                 }

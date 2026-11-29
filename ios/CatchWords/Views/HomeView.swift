@@ -123,7 +123,7 @@ struct HomeView: View {
         }
         // Again when the display language changes: the scheduled notification carries its text.
         .task(id: "\(profile.createdAt?.timeIntervalSince1970 ?? 0)|\(LanguageState.shared.lang)") {
-            if let start = profile.createdAt { await Milestone.scheduleNotification(start: start) }
+            if let start = profile.createdAt { await Milestone.scheduleNotification(start: start, dex: dex) }
         }
         .sheet(isPresented: $calendarOpen, onDismiss: {
             // Closed by a swipe down: the same pon back as a word's page closing (owner 2026-10-20), as it ends. × and a
@@ -632,6 +632,7 @@ struct AlbumHiddenTray: View {
                             VStack(spacing: 6) {
                                 AlbumPhoto(sticker: s, width: 84, height: 84)
                                 Text(s.word?.headword ?? "").scaledFont(size: 12, weight: .semibold).lineLimit(1)
+                                    .taiwanGlyphs(for: s.word?.headword ?? "")
                                 // The day it was caught (owner 2026-10-21: 「戻すところの単語のそれぞれに日にちを書いて」).
                                 Text(JPDate.monthDay(s.takenAt))
                                     .scaledFont(size: 11, monospacedDigit: true)

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// After the shot: the photo with each word the AI found as a tag ON its object — deep inside the Vision instance
 /// its outline goes round (`CatchObject.anchor`; owner 2026-10-11 「しっかりもののうえに名前タグをおいて」), the AI's
-/// point only when Vision found no instance for it — and "違う単語を入力" underneath for a word that is not among them.
+/// point only when Vision found no instance for it — and "リストにない言葉を探す" underneath for a word that is not among them.
 /// A tap on a tag goes straight to the celebration (owner 2026-10-09: shoot → words → tap → done).
 /// - One tag per THING, named in the reader's own language (owner 2026-10-14: 「表示するのは母語にして」「表示する
 ///   タグは言い方ではなく、異なるものにして」): 鮮乳 / 牛奶 / 全脂鮮乳 were three tags for one bottle, in Mandarin.
@@ -25,7 +25,9 @@ struct CandidatePickerView: View {
     /// step), so the words stayed on screen and the celebration never opened (the UI tour's 5 of 6, trace 2026-10-11).
     let scanning: Bool
     @State private var appeared: Bool = false
-    @State private var typed: String = ""
+    /// Something is typed in the field under the photo (`PickerTypeField` keeps the text itself: a keystroke redraws only
+    /// the field, never this screen with its photo and tags).
+    @State private var typedHasText = false
     @FocusState private var inputFocused: Bool
     @Environment(\.appReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
@@ -42,6 +44,20 @@ struct CandidatePickerView: View {
     @State private var stageFrame: CGRect = .zero
     /// 囲んで切り抜き直す over the choose screen (owner 2026-11-05).
     @State private var recutting = false
+    /// 「リストにない言葉を探す」 was pressed: the field is out (design A, owner 2026-11-12).
+    @State private var searchOpen = false
+    /// The finger that taps the first tag (design A + C's hand): the photos it has been shown on, the first five only.
+    @AppStorage("coach.tagHand") private var tagHandCount: Int = 0
+    @State private var handPhoto: ObjectIdentifier?
+    /// The tags' names, worked out once per thing (`named`).
+    @State private var tagNames = TagNameCache()
+    /// A lookup started from this screen (the round its words will be, `vm.typedRound`; nil = none): what is listed
+    /// under the photo stays as it was (`heldTyped`) while that lookup's choose screen opens and is up, and takes the
+    /// words found when that screen is closed. Listed the moment they came, they grew the card under the photo with a
+    /// spring, and the photo over it was laid out again on every frame of that — under the choose screen, at the very
+    /// moment it opens (owner 2026-11-25: the screen stood still when a typed word's lookup came back).
+    @State private var heldRound: Int?
+    @State private var heldTyped: [Candidate] = []
     /// DEBUG previews: open the first thing with several ways to say it once the tags are up.
     var autoOpen: Bool = false
     /// DEBUG previews (`-uiPreview choose`): open it once and keep it open (nothing is chosen).
@@ -95,9 +111,27 @@ struct CandidatePickerView: View {
         /// The thing's cut-out; filled in when it is rendered after the choose screen opened (the tags go up first).
         var cut: UIImage?
         let fallback: UIImage?
+        /// What the sticker was before `cut` came (nil: `fallback`) and when it came: the two cross-fade.
+        var swapFrom: UIImage? = nil
+        var swapAt: Double? = nil
         /// The stage's colours: from the cut-out, or from the photo's crop until the cut-out comes.
         var palette: StagePalette
         let dexLabel: String?
+    }
+
+    /// Each thing's ways to say it in their order, and its tag's name, kept per photo and display language. They were
+    /// worked out again every time the stage was laid out — on every frame while the keyboard comes up or goes away —
+    /// and each name goes through the language checks (string work; Sentry's hangs on this screen named it).
+    nonisolated private final class TagNameCache {
+        struct Entry {
+            let lang: String
+            let count: Int
+            let first: String
+            let words: [Candidate]
+            let label: (text: String, isName: Bool)
+        }
+        var photo: ObjectIdentifier?
+        var entries: [Int: Entry] = [:]
     }
 
     /// A tag with its size and its bottom centre in the photo stage.
@@ -134,12 +168,16 @@ struct CandidatePickerView: View {
             if let f = flow {
                 CatchChooseOverlay(words: f.words, subtitle: f.subtitle,
                                    dexLabel: f.dexLabel, cut: f.cut ?? (f.chosenAt != nil ? vm.cutout : nil),
-                                   fallback: f.fallback, palette: f.palette, start: f.start,
+                                   fallback: f.fallback, swapFrom: f.swapFrom, swapAt: f.swapAt,
+                                   palette: f.palette, start: f.start,
                                    tappedAt: f.tappedAt, chosenAt: f.chosenAt, chosen: f.chosen, closingAt: f.closingAt,
                                    calm: reduceMotion, alwaysCard: true, rowsAt: f.rowsAt, searching: vm.isLookingUp,
                                    searchError: vm.searchError, onChoose: pick, onClose: closeChoices,
-                                   onSearch: searchFromChoices, onRecut: { recutting = true })
+                                   onSearch: searchFromChoices, onRecut: { recutting = true },
+                                   onWholePhoto: vm.photo == nil || f.typed ? nil : { takeWholePhoto() },
+                                   tourLit: router.tour == .choose)
                     .zIndex(5)
+                    .onAppear { UITestTrace.log("choose shown typed=\(f.typed)") }
             }
             // The choose screen keeps its sticker floating while the word is checked (no dark wait over it).
             if vm.isCheckingOwned && flow == nil {
@@ -152,15 +190,35 @@ struct CandidatePickerView: View {
         .onChange(of: scanning) { _, _ in
             flow = nil
             melt = false
+            searchOpen = false
+            heldRound = nil
+        }
+        // The thing's finer cut-out (its edge made again on a crop round it) takes over the open choose screen's
+        // sticker by a cross-fade (`CaptureViewModel.takeFinerCuts`).
+        .onChange(of: vm.finerRound) { _, _ in takeFinerCut() }
+        // A lookup that found nothing opens no choose screen: nothing is held back for it.
+        .onChange(of: vm.isLookingUp) { _, looking in
+            if !looking, let held = heldRound, held != vm.typedRound { heldRound = nil }
+        }
+        // The field goes back to its one line when it is left with nothing typed and nothing found.
+        .onChange(of: inputFocused) { _, focused in
+            guard !focused, !typedHasText, vm.typedCandidates.isEmpty,
+                  vm.searchError == nil, !vm.isLookingUp else { return }
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) { searchOpen = false }
         }
         .task(id: autoOpen) { await openForPreview() }
+        #if DEBUG
+        // CI's measured catch (`AutoCatch`): a tag tapped once the tags are up, then the first way to say it chosen.
+        .task(id: AutoCatch.isOn && !scanning && !objects.isEmpty) { await autoCatch() }
+        #endif
         // 囲んで切り抜き直す: the learner's loop on the photo becomes the thing's sticker (the floating one here, the GET
         // moment's, the saved one). The same screen as on the word page, in the scan's light.
         .fullScreenCover(isPresented: $recutting) {
             if let photo = vm.photo {
                 LassoCutoutView(photo: photo) { image, box in
-                    // The sticker's drawn copies, made before it floats (not on the main thread mid-animation).
-                    _ = await Task.detached(priority: .userInitiated) { StickerDisplay.makeBordered(image) }.value
+                    // The sticker's drawn copies and its colours, made before it floats (not on the main thread
+                    // mid-animation).
+                    await Task.detached(priority: .userInitiated) { StickerDisplay.prepare(image) }.value
                     takeLearnerCut(image, box: box)
                 }
             }
@@ -203,60 +261,20 @@ struct CandidatePickerView: View {
         switch vm.scan?.phase {
         case .scanning?: return L("写真をスキャンしています")
         case .naming?: return L("名前を調べています")
-        default: return L("覚えたいことばをタップ")
+        // Design A (owner 2026-11-12: 「覚えたいもののタグをタップって文字を消して」): the tags' 「＋」 and the finger say it.
+        default: return ""
         }
     }
 
+    /// 撮り直す, 囲んで切り抜き直す and the hint in one row (`PickerTopBar`).
     private var topBar: some View {
-        HStack(spacing: 10) {
-            // A photo opened from 「解析待ち」 is not thrown away from here (check 2026-11-03 H2: 撮り直す deleted it with
-            // no question, and it was this screen's only way out): 閉じる leaves it in 「解析待ち」.
-            let fromQueue = vm.restoredPendingId != nil
-            Button { if fromQueue { vm.keepPendingAndReset() } else { vm.reset() } } label: {
-                Label(fromQueue ? L("閉じる") : L("撮り直す"), systemImage: fromQueue ? "xmark" : "arrow.counterclockwise")
-                    .scaledFont(size: 14, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 36)
-                    .background(.white.opacity(0.12), in: Capsule())
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(PressableStyle())
-            .accessibilityIdentifier("picker.retake")
-            // 囲んで切り抜き直す before any tag is tapped (owner 2026-11-06: 「撮り直すボタンのところに切り抜き直す」): the
-            // learner's loop picks the thing it goes round and becomes its sticker, and that thing's words open.
-            if !scanning, flow == nil, !objects.isEmpty {
-                Button { recutting = true } label: {
-                    // The words and the icon; the icon alone where the row is too narrow for both and the hint.
-                    ViewThatFits(in: .horizontal) {
-                        Label(L("囲んで切り抜き直す"), systemImage: "lasso")
-                        Image(systemName: "lasso")
-                    }
-                    .scaledFont(size: 14, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 36)
-                    .background(.white.opacity(0.12), in: Capsule())
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
-                }
-                .accessibilityLabel(L("囲んで切り抜き直す"))
-                .buttonStyle(PressableStyle())
-                .accessibilityIdentifier("picker.recut")
-            }
-            Spacer(minLength: 8)
-            Text(topHint)
-                .scaledFont(size: 14, weight: .semibold)
-                .foregroundStyle(.white.opacity(0.85))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .contentTransition(.opacity)
-                .animation(.easeInOut(duration: 0.25), value: topHint)
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 4)
+        let fromQueue = vm.restoredPendingId != nil
+        return PickerTopBar(fromQueue: fromQueue, showsRecut: !scanning && flow == nil && !objects.isEmpty, hint: topHint,
+                            onRetake: { if fromQueue { vm.keepPendingAndReset() } else { vm.reset() } },
+                            onRecut: { recutting = true })
+            .equatable()
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
     }
 
     // MARK: The photo and its tags
@@ -265,6 +283,7 @@ struct CandidatePickerView: View {
         GeometryReader { geo in
             let size = geo.size
             let placedTags = placed(in: size)
+            let hand = handSpot(placedTags, in: size)
             let _ = UITestTrace.log(traceStage(size, placedTags))
             ZStack(alignment: .topLeading) {
                 if let photo = vm.shownPhoto ?? vm.photo {
@@ -286,7 +305,13 @@ struct CandidatePickerView: View {
                     tagButton(p)
                         .position(x: p.spot.x, y: p.spot.y - p.size.height / 2)
                 }
+                if let spot = hand {
+                    TagTapHand(spot: spot, calm: reduceMotion)
+                        .onAppear(perform: countHand)
+                        .transition(.opacity)
+                }
             }
+            .animation(.easeOut(duration: 0.35), value: hand != nil)
             .frame(width: size.width, height: size.height)
             // The choose screen melts the photo (film: blur 40 px, brightness +6%, scale 1.08 round the thing).
             .blur(radius: melt ? 15 : 0)
@@ -332,10 +357,11 @@ struct CandidatePickerView: View {
         for o in objects {
             // 一般的 → 口語 → より詳しい → 学術的 → 固有名詞, a register on every name (the server orders them too; this
             // keeps the list right with an older answer). Same register keeps the AI's order (likelihood).
-            let words = NameRegister.finalized(o.words)
+            let name = named(o)
+            let words = name.words
             let choices = words.map { Choice(word: $0, object: o) }
             guard !choices.isEmpty else { continue }
-            let tag = Self.tagLabel(words)
+            let tag = name.label
             let key = tag.isName ? Self.mergeKey(tag.text) : nil
             if let key, let at = out.firstIndex(where: { $0.nameKey == key }) {
                 let had = out[at]
@@ -347,6 +373,26 @@ struct CandidatePickerView: View {
             out.append(Tag(id: "\(o.id)", object: o, choices: choices, label: tag.text, nameKey: key, mainIndex: out.count))
         }
         return out
+    }
+
+    /// A thing's ways to say it in their order (`NameRegister.finalized`) and its tag's name (`tagLabel`), worked out
+    /// once for this photo and display language (`TagNameCache`). A thing keeps its id and its words for the photo; the
+    /// cut-outs that come later change neither.
+    private func named(_ o: CatchObject) -> (words: [Candidate], label: (text: String, isName: Bool)) {
+        let photo = vm.photo.map { ObjectIdentifier($0) }
+        if tagNames.photo != photo {
+            tagNames.photo = photo
+            tagNames.entries = [:]
+        }
+        let lang = L10n.lang
+        let first = o.words.first?.headword ?? ""
+        if let e = tagNames.entries[o.id], e.lang == lang, e.count == o.words.count, e.first == first {
+            return (e.words, e.label)
+        }
+        let words = NameRegister.finalized(o.words)
+        let label = Self.tagLabel(words)
+        tagNames.entries[o.id] = TagNameCache.Entry(lang: lang, count: o.words.count, first: first, words: words, label: label)
+        return (words, label)
     }
 
     /// Everyday names before the others; within a register the order they came in.
@@ -395,6 +441,32 @@ struct CandidatePickerView: View {
         return k.isEmpty ? nil : k
     }
 
+    /// Where the finger taps the first tag, or nil: only on the first five photos (owner 2026-11-12), once that tag
+    /// and every other one are up and nothing covers the photo, never in the first-run guide (its card points at the
+    /// same tag), and never over any tag (`TagHandPlacement`: no room beside the first tag, no finger).
+    private func handSpot(_ placedTags: [Placed], in size: CGSize) -> TagHandPlacement.Spot? {
+        guard flow == nil, !scanning, !vm.isCheckingOwned, router.tour == .off, !inputFocused,
+              let first = placedTags.first(where: { $0.tag.mainIndex == 0 }) else { return nil }
+        if let scan = vm.scan, !scan.settled { return nil }
+        let photoId = vm.photo.map { ObjectIdentifier($0) }
+        guard tagHandCount < Self.handPhotos || (photoId != nil && handPhoto == photoId) else { return nil }
+        let frames = placedTags.map { CCPickLayout.frame(bottomCenter: $0.spot, size: $0.size) }
+        let target = CCPickLayout.frame(bottomCenter: first.spot, size: first.size)
+        return TagHandPlacement.spot(target: target, tags: frames, stage: size)
+    }
+
+    /// The finger is shown on this many photos, then never again.
+    static let handPhotos = 5
+
+    /// Counts the photo the finger came up on (once a photo).
+    private func countHand() {
+        guard let photo = vm.photo else { return }
+        let id = ObjectIdentifier(photo)
+        guard handPhoto != id else { return }
+        handPhoto = id
+        tagHandCount += 1
+    }
+
     private func placed(in size: CGSize) -> [Placed] {
         guard let photo = vm.photo, size.width > 0, size.height > 0 else { return [] }
         let list = tags(objects)
@@ -434,9 +506,10 @@ struct CandidatePickerView: View {
             if vm.photo == nil {
                 vm.choose(t.word, object: t.choices[0].object)
             } else {
-                // The first tour (owner 2026-11-07): the tag opens the choose screen like any other time (several ways
-                // to say it are chosen from), and the guide's light goes out until the word is in the dex.
-                router.advanceTour(from: .pick, to: .detail)
+                // The first tour (owner 2026-11-07): the tag opens the choose screen like any other time. Several ways to
+                // say it: the guide lights its rows and says choosing one moves on (owner 2026-11-23, `TourStep.choose`);
+                // one way: the guide's light goes out until the word is in the dex.
+                router.advanceTour(from: .pick, to: t.choices.count > 1 ? .choose : .detail)
                 open(t)
             }
         } label: {
@@ -461,11 +534,19 @@ struct CandidatePickerView: View {
                     .frame(width: CCPickLayout.badgeWidth, height: 18)
                     .background(Color(hex: 0x2A9BFF).opacity(0.14), in: Capsule())
                 }
+                // Design A (owner 2026-11-12): a blue 「＋」 so the tag reads as something to press, not a label on the
+                // photo (a friend trying the app pressed 検索 under the photo instead).
+                Image(systemName: "plus")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundStyle(.white)
+                    .frame(width: CCPickLayout.plusSize, height: CCPickLayout.plusSize)
+                    .background(Color(hex: 0x2A9BFF), in: Circle())
             }
             .padding(.leading, 8)
-            .padding(.trailing, 12)
+            .padding(.trailing, 6)
             .padding(.vertical, 7)
             .background(Color.white.opacity(0.96), in: Capsule())
+            .overlay { if shown && !reduceMotion { TagPulseRing(delay: Double(t.mainIndex ?? 4) * 0.15) } }
             .shadow(color: .black.opacity(0.3), radius: 10, y: 6)
             .contentShape(Capsule().inset(by: -6))
         }
@@ -510,10 +591,15 @@ struct CandidatePickerView: View {
     /// 草莓蛋糕 without the learner seeing the word and its meaning first). The choice goes on to the GET moment.
     private func open(_ t: Tag) {
         guard flow == nil else { return }
+        MainProfiler.mark("tap")
+        UITestTrace.log("open begin \(t.id)")
         let now = CCClock.now
         let o = t.choices[0].object
-        let fallback = o.cut == nil ? StickerCrop.image(vm.photo, box: o.positioned ? o.box : nil) : nil
-        let palette = StagePalette.make(from: o.cut ?? fallback)
+        // Its cut-out when it is made already; else the photo round it stands in (cut from the screen-size copy, never
+        // drawn from the 12 MP photo here), and the cut-out is taken when it comes.
+        let cut = o.cut ?? vm.readyCut(for: o)
+        let fallback = cut == nil ? (vm.readyStandIn(for: o) ?? vm.standIn(box: o.positioned ? o.box : nil)) : nil
+        let palette = StagePalette.make(from: cut ?? fallback)
         let label = t.choices.lazy.compactMap { CatchDexInfo.label(headword: $0.word.headword, stickers: dex.stickers) }.first
         vm.stagePalette = palette
         vm.stageFallback = fallback
@@ -522,8 +608,9 @@ struct CandidatePickerView: View {
         Haptics.selection()
         flow = ChooseFlow(words: t.choices.map(\.word), objects: t.choices.map { $0.object as CatchObject? },
                           subtitle: L("写っている物：\(t.label)"), anchor: o, typed: false, tappedAt: now,
-                          start: startRect(o), cut: o.cut, fallback: fallback, palette: palette, dexLabel: label)
-        if o.cut == nil { takeCut(for: o) }
+                          start: startRect(o), cut: cut, fallback: fallback, palette: palette, dexLabel: label)
+        if cut == nil { takeCut(for: o) }
+        UITestTrace.log("open end cut=\(cut != nil)")
     }
 
     /// A thing the photo's masks gave no cut-out (yet): it is lifted now (`liftedCut`, the same one the GET moment
@@ -536,11 +623,27 @@ struct CandidatePickerView: View {
             let made = await lifting.value
             guard let cut = made.cut, var f = flow, f.cut == nil, f.chosenAt == nil, f.closingAt == nil,
                   f.anchor?.id == object?.id else { return }
+            MainProfiler.mark("cut")
+            f.swapFrom = nil
+            f.swapAt = CCClock.now
             f.cut = cut
             f.palette = StagePalette.make(from: cut)
             vm.stagePalette = f.palette
             flow = f
         }
+    }
+
+    /// The open choose screen's thing got its finer cut-out: it replaces the first one (never a cut-out the learner drew,
+    /// which the finer ones leave alone, nor the stand-in — that one is replaced by `takeCut`).
+    private func takeFinerCut() {
+        guard var f = flow, f.chosenAt == nil, f.closingAt == nil, let old = f.cut,
+              let fresh = vm.current(f.anchor)?.cut, fresh !== old else { return }
+        f.swapFrom = old
+        f.swapAt = CCClock.now
+        f.cut = fresh
+        f.palette = StagePalette.make(from: fresh)
+        vm.stagePalette = f.palette
+        flow = f
     }
 
     /// The cut-out the learner drew (`LassoCutoutView`) is the open choose screen's sticker and the thing's from now on.
@@ -557,11 +660,30 @@ struct CandidatePickerView: View {
         }
         guard f.chosenAt == nil, f.closingAt == nil else { return }
         vm.setLearnerCut(image, box: box, for: f.anchor)
+        f.swapFrom = f.cut
+        f.swapAt = CCClock.now
         f.cut = image
         f.palette = StagePalette.make(from: image)
         vm.stagePalette = f.palette
         flow = f
         Haptics.success()
+    }
+
+    /// 元の写真のまま (owner 2026-11-09: 「切り抜きどうしてもうまくいかない時用に元の画像をそのまま使う」): the whole photo, as a
+    /// rectangle with slightly rounded corners (`StickerCrop.shaped`), is the open choose screen's sticker and the thing's
+    /// from now on — the floating one, the GET moment's, the saved one — the same way as a loop's cut-out.
+    private func takeWholePhoto() {
+        guard let f = flow, f.chosenAt == nil, f.closingAt == nil, let photo = vm.photo else { return }
+        let opened = f.tappedAt
+        Task {
+            // Drawn off the main thread, with the sticker's drawn copies and colours, before it floats (the 12 MP photo
+            // was drawn on the main thread at the press).
+            guard let whole = await StickerCrop.shaped(photo, box: nil) else { return }
+            await Task.detached(priority: .userInitiated) { StickerDisplay.prepare(whole) }.value
+            // Still this choose screen on this photo (it was closed, or another photo taken, meanwhile: nothing).
+            guard flow?.tappedAt == opened, vm.photo === photo else { return }
+            takeLearnerCut(whole, box: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
     }
 
     /// The tag of the thing a loop (`box`, 0–1 of the photo) went round: the tag whose place is inside it, nearest its
@@ -585,9 +707,11 @@ struct CandidatePickerView: View {
     private func openTyped() {
         let words = vm.typedCandidates
         guard !words.isEmpty, vm.photo != nil else { return }
+        UITestTrace.log("openTyped begin words=\(words.count) open=\(flow != nil)")
+        defer { UITestTrace.log("openTyped end") }
         let object = vm.searchObject
         let now = CCClock.now
-        let subtitle = L("「\(vm.typedQuery)」で見つかった言葉")
+        let subtitle = L("「\(vm.typedQuery)」の検索結果")
         let label = words.lazy.compactMap { CatchDexInfo.label(headword: $0.headword, stickers: dex.stickers) }.first
         if let f = flow, f.chosenAt == nil, f.closingAt == nil {
             var next = ChooseFlow(words: words, objects: words.map { _ in object ?? f.anchor }, subtitle: subtitle,
@@ -606,19 +730,21 @@ struct CandidatePickerView: View {
             }
             return
         }
-        let fallback = object?.cut == nil
-            ? (object.map { StickerCrop.image(vm.photo, box: $0.positioned ? $0.box : nil) } ?? vm.photo.map { ImageTools.resized($0, maxSide: 700) })
-            : nil
-        let palette = StagePalette.make(from: object?.cut ?? fallback)
+        // The sticker: the cut-out when it is made already (it is lifted while the word is looked up,
+        // `CaptureViewModel.search`); else the photo stands in — the copies made off the main thread when the photo came
+        // (`standIn`), where the 12 MP photo used to be drawn small right here, holding the screen still as it opened.
+        let cut = object?.cut ?? vm.readyCut(for: object)
+        let fallback = cut == nil ? vm.standIn(box: object.flatMap { $0.positioned ? $0.box : nil }) : nil
+        let palette = StagePalette.make(from: cut ?? fallback)
         vm.stagePalette = palette
         vm.stageFallback = fallback
         vm.lightStage = true
         inputFocused = false
         let start = object.flatMap { startRect($0) } ?? (stageFrame.width > 0 ? stageFrame : nil)
         flow = ChooseFlow(words: words, objects: words.map { _ in object }, subtitle: subtitle, anchor: object, typed: true,
-                          tappedAt: now, start: start, cut: object?.cut, fallback: fallback, palette: palette,
+                          tappedAt: now, start: start, cut: cut, fallback: fallback, palette: palette,
                           dexLabel: label)
-        if object?.cut == nil { takeCut(for: object) }
+        if cut == nil { takeCut(for: object) }
         withAnimation(reduceMotion ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.55)) { melt = true }
         Haptics.selection()
     }
@@ -627,12 +753,17 @@ struct CandidatePickerView: View {
     /// checks the dex meanwhile; the re-encounter and the rest go on as before).
     private func pick(_ i: Int) {
         guard var f = flow, f.chosenAt == nil, f.closingAt == nil, f.words.indices.contains(i) else { return }
+        UITestTrace.log("pick \(i) cut=\(f.cut != nil)")
+        MainProfiler.mark("pick")
         let now = CCClock.now
         f.chosenAt = now
         f.chosen = i
         flow = f
+        // The first tour: the choice moves the guide on (the GET moment and 図鑑に追加 are silent).
+        router.advanceTour(from: .choose, to: .detail)
         SoundService.shared.playLayered(.c6Choose)
-        vm.choose(f.words[i], object: f.objects[i], typed: f.typed, stage: (origin: now, handoffAt: now + Film6.handoff))
+        // The thing as it is now: its cut-out may have been made finer since the choose screen opened.
+        vm.choose(f.words[i], object: vm.current(f.objects[i]), typed: f.typed, stage: (origin: now, handoffAt: now + Film6.handoff))
     }
 
     /// A word typed at the bottom of the choose screen (owner 2026-10-15: in the display language or the learning
@@ -641,8 +772,20 @@ struct CandidatePickerView: View {
     private func searchFromChoices(_ text: String) {
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !vm.isLookingUp, let f = flow, f.chosenAt == nil, f.closingAt == nil else { return }
-        vm.search(text: q, object: f.anchor)
+        search(q, object: f.anchor)
     }
+
+    /// Looks a typed word up (`CaptureViewModel.search`); what is listed under the photo is held as it is until the
+    /// choose screen that opens on the words found is closed (`heldRound`).
+    private func search(_ text: String, object: CatchObject? = nil) {
+        heldTyped = shownTyped
+        heldRound = vm.typedRound + 1
+        vm.search(text: text, object: object)
+    }
+
+    /// The words listed under the photo: the ones found for what was typed — while a lookup started here is held
+    /// (`heldRound`), the ones listed before it.
+    private var shownTyped: [Candidate] { heldRound == nil ? vm.typedCandidates : heldTyped }
 
     /// × : back to the tags (the photo comes back, the sticker goes).
     private func closeChoices() {
@@ -650,10 +793,14 @@ struct CandidatePickerView: View {
         let at = CCClock.now
         f.closingAt = at
         flow = f
+        // The first tour: back to the tags, lit again.
+        router.advanceTour(from: .choose, to: .pick)
         vm.lightStage = false
         vm.stagePalette = nil
         vm.stageFallback = nil
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { melt = false }
+        // The words found come in under the photo as it comes back.
+        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.88)) { heldRound = nil }
         Task {
             try? await Task.sleep(for: .milliseconds(320))
             if flow?.closingAt == at { flow = nil }
@@ -697,21 +844,74 @@ struct CandidatePickerView: View {
         }
     }
 
+    #if DEBUG
+    /// `AutoCatch`: as a learner would — the tags are read for a moment, a tag is tapped (the first with several ways to
+    /// say it, else the first), its ways come in, the first is chosen.
+    private func autoCatch() async {
+        guard AutoCatch.isOn, !scanning, !objects.isEmpty else { return }
+        try? await Task.sleep(for: .seconds(1.2))
+        let all = tags(objects)
+        guard !Task.isCancelled, flow == nil, stageFrame.width > 0,
+              let t = all.first(where: { $0.choices.count > 1 }) ?? all.first else { return }
+        UITestTrace.log("autocatch tap \(t.id)")
+        open(t)
+        try? await Task.sleep(for: .seconds(1.8))
+        guard !Task.isCancelled, flow != nil else { return }
+        UITestTrace.log("autocatch pick")
+        pick(0)
+    }
+    #endif
+
     /// Where a scaledToFill image sits inside `size` (`TagPlacement.displayedRect`, checked by TagPlacementTests).
     static func fillRect(image: CGSize, in size: CGSize) -> CGRect {
         TagPlacement.displayedRect(image: image, in: size, mode: .fill)
     }
 
-    // MARK: "違う単語を入力"
+    // MARK: "リストにない言葉を探す"
 
+    /// 「リストにない言葉を探す」, one small line at the bottom (design A, owner 2026-11-12: the white card with its field
+    /// was the brightest thing on the screen and read as what to do next); pressed, the field comes up as before.
+    @ViewBuilder
     private var bottomPanel: some View {
+        if searchOpen || !shownTyped.isEmpty || vm.searchError != nil || vm.isLookingUp {
+            searchCard
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else {
+            Button {
+                AppEvents.feature(.search)
+                withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) { searchOpen = true }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(280))
+                    inputFocused = true
+                }
+            } label: {
+                Text(L("リストにない言葉を探す"))
+                    .scaledFont(size: 14, weight: .semibold)
+                    .underline()
+                    .foregroundStyle(.white.opacity(0.78))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityIdentifier("picker.searchOpen")
+            .transition(.opacity)
+        }
+    }
+
+    private var searchCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if !vm.typedCandidates.isEmpty { typedList }
-            manualInput
+            if !shownTyped.isEmpty { typedList }
+            PickerTypeField(searching: vm.isLookingUp, searchError: vm.searchError, focus: $inputFocused,
+                            hasText: $typedHasText, onSearch: { search($0) })
         }
         .padding(14)
         .background(Theme.card, in: .rect(cornerRadius: 22, style: .continuous))
-        .animation(.spring(response: 0.42, dampingFraction: 0.88), value: vm.typedCandidates.count)
+        // While the typed word is looked up, the blue-white light runs round the card (owner 2026-11-24).
+        .waitBeam(vm.isLookingUp, cornerRadius: 22)
+        .animation(.spring(response: 0.42, dampingFraction: 0.88), value: shownTyped.count)
     }
 
     /// Several words for what was typed: one row each (never scrolls sideways). More than three scroll in a box about
@@ -719,7 +919,7 @@ struct CandidatePickerView: View {
     /// photo almost nothing).
     @ViewBuilder
     private var typedList: some View {
-        if vm.typedCandidates.count > 3 {
+        if shownTyped.count > 3 {
             ScrollView { typedRows }
                 .frame(height: 230)
                 .scrollBounceBehavior(.basedOnSize)
@@ -731,7 +931,7 @@ struct CandidatePickerView: View {
 
     private var typedRows: some View {
         VStack(spacing: 0) {
-            ForEach(Array(vm.typedCandidates.enumerated()), id: \.offset) { idx, c in
+            ForEach(Array(shownTyped.enumerated()), id: \.offset) { idx, c in
                 Button { vm.choose(c, object: vm.searchObject, typed: true) } label: {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -755,15 +955,31 @@ struct CandidatePickerView: View {
                 }
                 .buttonStyle(PressableStyle(scale: 0.98))
                 .accessibilityIdentifier("typed.\(idx)")
-                if idx < vm.typedCandidates.count - 1 { Divider().overlay(Theme.border) }
+                if idx < shownTyped.count - 1 { Divider().overlay(Theme.border) }
             }
         }
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
+}
 
-    private var manualInput: some View {
+/// 「リストにない言葉を探す」 under the photo: the field and 検索. Its own view with its own text, so a keystroke redraws this
+/// field alone — the text lived in the whole screen, and every keystroke built the photo stage again with its tags
+/// (each tag's name goes through the language checks) and the choose screen over it (owner 2026-11-25: 「入力した文字も
+/// カクカクする」).
+private struct PickerTypeField: View {
+    let searching: Bool
+    let searchError: String?
+    /// The screen's own focus (it closes the field when it is left empty, hides the finger while typing).
+    let focus: FocusState<Bool>.Binding
+    /// Told only when the field goes from empty to typed or back (`CandidatePickerView.typedHasText`).
+    @Binding var hasText: Bool
+    let onSearch: (String) -> Void
+
+    @State private var typed: String = ""
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L("違う単語を入力"))
+            Text(L("リストにない言葉を探す"))
                 .scaledFont(size: 13, weight: .medium)
                 .foregroundStyle(Theme.muted)
             HStack(spacing: 8) {
@@ -772,17 +988,17 @@ struct CandidatePickerView: View {
                 TextField("", text: $typed, prompt: Text(L("例: ティッシュ")).foregroundStyle(Theme.muted.opacity(0.7)))
                     .scaledFont(size: 16)
                     .foregroundStyle(Theme.foreground)
-                    .focused($inputFocused)
+                    .focused(focus)
                     .submitLabel(.search)
                     .onSubmit(submit)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 46)
                     .background(Theme.background, in: .rect(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.primary.opacity(inputFocused ? 0.6 : 0.25), lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.primary.opacity(focus.wrappedValue ? 0.6 : 0.25), lineWidth: 1))
                     .accessibilityIdentifier("picker.field")
                 Button(action: submit) {
                     HStack(spacing: 6) {
-                        if vm.isLookingUp {
+                        if searching {
                             ProgressView().controlSize(.small)
                         } else {
                             Image(systemName: "magnifyingglass")
@@ -796,10 +1012,10 @@ struct CandidatePickerView: View {
                     .background(Theme.secondary, in: .rect(cornerRadius: 12))
                 }
                 .buttonStyle(PressableStyle())
-                .disabled(typed.trimmingCharacters(in: .whitespaces).isEmpty || vm.isLookingUp)
+                .disabled(typed.trimmingCharacters(in: .whitespaces).isEmpty || searching)
                 .accessibilityIdentifier("picker.submit")
             }
-            if let err = vm.searchError {
+            if let err = searchError {
                 Text(err)
                     .scaledFont(size: 13)
                     .foregroundStyle(Theme.destructive)
@@ -808,14 +1024,18 @@ struct CandidatePickerView: View {
                     .transition(.opacity)
             }
         }
+        .onChange(of: typed) { _, t in
+            let has = !t.trimmingCharacters(in: .whitespaces).isEmpty
+            if has != hasText { hasText = has }
+        }
     }
 
     private func submit() {
         let q = typed.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty, !vm.isLookingUp else { return }
-        inputFocused = false
+        guard !q.isEmpty, !searching else { return }
+        focus.wrappedValue = false
         typed = ""
-        vm.search(text: q)
+        onSearch(q)
     }
 }
 
@@ -884,5 +1104,185 @@ struct PronounceCircle: View {
         .accessibilityLabel(L("発音を聞く"))
         // Web `pronounce.prefetch`: fetch the server voice when the button appears, so the tap is instant.
         .task(id: text) { if prefetch { SoundService.shared.prefetch(text) } }
+    }
+}
+
+
+/// A tag's blue ring, three times as it comes up (design A, owner 2026-11-12), then still.
+private struct TagPulseRing: View {
+    let delay: Double
+    @State private var grow: CGFloat = 0
+    @State private var lit = false
+
+    var body: some View {
+        Capsule()
+            .stroke(Color(hex: 0x2A9BFF), lineWidth: 3)
+            .scaleEffect(1 + 0.18 * grow)
+            .opacity(lit ? Double(1 - grow) * 0.85 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .task {
+                try? await Task.sleep(for: .seconds(0.35 + delay))
+                for _ in 0..<3 {
+                    guard !Task.isCancelled else { return }
+                    grow = 0
+                    lit = true
+                    withAnimation(.easeOut(duration: 0.9)) { grow = 1 }
+                    try? await Task.sleep(for: .seconds(1.15))
+                }
+                lit = false
+            }
+    }
+}
+
+/// The finger that taps the first tag (owner 2026-11-12: C's finger on design A, 「名前のタグに決してカーソルがかぶらない
+/// ようにして」). It stands beside the tag (`TagHandPlacement`), moves a few points towards it and back, and a white ring
+/// goes out round the tag as it touches; the ring is outside the tag and the finger never reaches it.
+struct TagTapHand: View {
+    let spot: TagHandPlacement.Spot
+    let calm: Bool
+
+    private struct Pose { var press: CGFloat = 0; var ring: CGFloat = 0 }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if calm {
+                hand(press: 0)
+            } else {
+                KeyframeAnimator(initialValue: Pose(), repeating: true) { pose in
+                    ZStack(alignment: .topLeading) {
+                        Capsule()
+                            .stroke(.white, lineWidth: 2)
+                            .frame(width: spot.target.width + 6 + 14 * pose.ring, height: spot.target.height + 6 + 14 * pose.ring)
+                            .position(x: spot.target.midX, y: spot.target.midY)
+                            .opacity(pose.ring > 0 ? Double(1 - pose.ring) * 0.9 : 0)
+                        hand(press: pose.press)
+                    }
+                } keyframes: { _ in
+                    KeyframeTrack(\.press) {
+                        CubicKeyframe(0, duration: 0.5)
+                        CubicKeyframe(1, duration: 0.22)
+                        CubicKeyframe(0, duration: 0.28)
+                        CubicKeyframe(0, duration: 0.6)
+                    }
+                    KeyframeTrack(\.ring) {
+                        LinearKeyframe(0, duration: 0.7)
+                        LinearKeyframe(1, duration: 0.6)
+                        LinearKeyframe(0, duration: 0.01)
+                        LinearKeyframe(0, duration: 0.29)
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func hand(press: CGFloat) -> some View {
+        Image(systemName: "hand.point.up.left.fill")
+            .font(.system(size: TagHandPlacement.size.height * 0.82))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.45), radius: 4, y: 2)
+            .scaleEffect(x: spot.flipX ? -1 : 1, y: spot.flipY ? -1 : 1)
+            .frame(width: spot.rect.width, height: spot.rect.height)
+            .scaleEffect(1 - 0.06 * press)
+            .position(x: spot.rect.midX + spot.toward.dx * TagHandPlacement.travel * press,
+                      y: spot.rect.midY + spot.toward.dy * TagHandPlacement.travel * press)
+    }
+}
+
+/// 撮り直す, 囲んで切り抜き直す and the hint in one row; where the row is too narrow, the hint goes under the buttons
+/// (owner 2026-11-09: the button was its icon alone there — 「アイコンだけで何の機能がわからないから、切り抜き直すって文字を
+/// つけて」). Its own view, equal while its buttons and hint are: the row tries three layouts (`ViewThatFits`), and it was
+/// measured again every time anything on the tags screen changed — most of the main thread as a tag was tapped (owner
+/// 2026-11-27: 「名前のタグをタップして切り抜くところもカクカクしていて、写真が止まってる」).
+private struct PickerTopBar: View, Equatable {
+    let fromQueue: Bool
+    let showsRecut: Bool
+    let hint: String
+    let onRetake: () -> Void
+    let onRecut: () -> Void
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.fromQueue == b.fromQueue && a.showsRecut == b.showsRecut && a.hint == b.hint
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                retakeButton
+                recutButton
+                Spacer(minLength: 8)
+                hintText
+            }
+            VStack(alignment: .trailing, spacing: 2) {
+                HStack(spacing: 10) {
+                    retakeButton
+                    recutButton
+                    Spacer(minLength: 0)
+                }
+                hintText
+            }
+            // Large text in a long language: one button over the other.
+            VStack(alignment: .leading, spacing: 0) {
+                retakeButton
+                recutButton
+                hintText.frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+    }
+
+    // A photo opened from 「解析待ち」 is not thrown away from here (check 2026-11-03 H2: 撮り直す deleted it with no
+    // question, and it was this screen's only way out): 閉じる leaves it in 「解析待ち」.
+    private var retakeButton: some View {
+        Button(action: onRetake) {
+            Label(fromQueue ? L("閉じる") : L("撮り直す"), systemImage: fromQueue ? "xmark" : "arrow.counterclockwise")
+                .scaledFont(size: 14, weight: .semibold)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .background(.white.opacity(0.12), in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityIdentifier("picker.retake")
+    }
+
+    /// 囲んで切り抜き直す before any tag is tapped (owner 2026-11-06: 「撮り直すボタンのところに切り抜き直す」): the learner's
+    /// loop picks the thing it goes round and becomes its sticker, and that thing's words open.
+    @ViewBuilder
+    private var recutButton: some View {
+        if showsRecut {
+            Button(action: onRecut) {
+                Label(L("囲んで切り抜き直す"), systemImage: "lasso")
+                    .scaledFont(size: 14, weight: .semibold)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 36)
+                    .background(.white.opacity(0.12), in: Capsule())
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityIdentifier("picker.recut")
+        }
+    }
+
+    @ViewBuilder
+    private var hintText: some View {
+        if !hint.isEmpty {
+            Text(hint)
+                .scaledFont(size: 14, weight: .semibold)
+                .foregroundStyle(.white.opacity(0.85))
+                .lineLimit(1)
+                .fixedSize()
+                .contentTransition(.opacity)
+                .animation(.easeInOut(duration: 0.25), value: hint)
+        }
     }
 }

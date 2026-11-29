@@ -148,8 +148,28 @@ nonisolated struct StagePalette: Equatable, Sendable {
     /// Without a picture: the app's own pale blue.
     static let plain = StagePalette(glow: RGB(r: 221, g: 238, b: 255), glow2: RGB(r: 234, g: 244, b: 255))
 
+    /// A picture's colours, kept with the picture itself once worked out (thread-safe): measuring draws the whole
+    /// picture small, so the cut-outs' colours are measured where the cut-outs are made, off the main thread
+    /// (`StickerDisplay.prepare`), and the choose screen and the GET moment only read them (owner 2026-11-25:
+    /// 「可能な限りアニメーションを滑らかにして、また止まらないようにして」).
+    nonisolated private final class Kept: @unchecked Sendable {
+        let palette: StagePalette
+        init(_ palette: StagePalette) { self.palette = palette }
+    }
+
+    /// The key the colours are kept under on a picture (an address of its own).
+    nonisolated(unsafe) private static let keptKey = UnsafeRawPointer(UnsafeMutableRawPointer.allocate(byteCount: 1, alignment: 1))
+
     static func make(from image: UIImage?) -> StagePalette {
-        guard let cg = image?.cgImage, cg.width > 0, cg.height > 0 else { return .plain }
+        guard let image else { return .plain }
+        if let kept = objc_getAssociatedObject(image, keptKey) as? Kept { return kept.palette }
+        let made = measure(image)
+        objc_setAssociatedObject(image, keptKey, Kept(made), .OBJC_ASSOCIATION_RETAIN)
+        return made
+    }
+
+    private static func measure(_ image: UIImage) -> StagePalette {
+        guard let cg = image.cgImage, cg.width > 0, cg.height > 0 else { return .plain }
         let w = 48, h = max(1, min(96, Int((48 * Double(cg.height) / Double(cg.width)).rounded())))
         var data = [UInt8](repeating: 0, count: w * h * 4)
         let drawn: Bool = data.withUnsafeMutableBytes { buf in
@@ -219,7 +239,10 @@ enum StickerCrop {
     /// 場合は、四角でそのまま画像を表示して」): the photo round its box as a rectangle with slightly rounded corners and a
     /// transparent outside, so it is still a sticker (its white border is drawn round it like any cut-out). nil
     /// without a photo. `box`: normalized, top-left origin; nil = the whole photo.
-    static func shaped(_ photo: UIImage?, box: CGRect?) -> UIImage? {
+    /// Drawn off the main thread: the camera's photo is 12 MP, and drawing it here held the main thread for about
+    /// 0.18 s in the middle of the choose screen's animation (owner's recording, 2026-11-25). Only the shape is made
+    /// here (UIKit's rounded rectangle, the same one as before).
+    static func shaped(_ photo: UIImage?, box: CGRect?) async -> UIImage? {
         guard let photo else { return nil }
         let size = photo.size
         var r = CGRect(origin: .zero, size: size)
@@ -228,20 +251,32 @@ enum StickerCrop {
             r = r.insetBy(dx: -r.width * 0.04, dy: -r.height * 0.04).intersection(CGRect(origin: .zero, size: size))
         }
         guard r.width > 4, r.height > 4 else { return nil }
+        let side = min(r.width, 900)
+        let out = CGSize(width: side, height: side * r.height / r.width)
+        let corner = min(out.width, out.height) * 0.06
+        let clip = UIBezierPath(roundedRect: CGRect(origin: .zero, size: out), cornerRadius: corner).cgPath
+        let rect = r
+        return await Task.detached(priority: .userInitiated) { drawShaped(photo, rect: rect, out: out, clip: clip) }.value
+    }
+
+    /// `shaped`'s picture: the photo's `r` (its own points) drawn `out` large inside `clip`. Any thread.
+    nonisolated private static func drawShaped(_ photo: UIImage, rect r: CGRect, out: CGSize, clip: CGPath) -> UIImage {
+        let size = photo.size
         let format = UIGraphicsImageRendererFormat.default()
         format.scale = 1
         format.opaque = false
-        let side = min(r.width, 900)
-        let out = CGSize(width: side, height: side * r.height / r.width)
         let k = out.width / r.width
-        return UIGraphicsImageRenderer(size: out, format: format).image { _ in
-            let corner = min(out.width, out.height) * 0.06
-            UIBezierPath(roundedRect: CGRect(origin: .zero, size: out), cornerRadius: corner).addClip()
+        return UIGraphicsImageRenderer(size: out, format: format).image { ctx in
+            ctx.cgContext.addPath(clip)
+            ctx.cgContext.clip()
             photo.draw(in: CGRect(x: -r.minX * k, y: -r.minY * k, width: size.width * k, height: size.height * k))
         }
     }
 
-    static func image(_ photo: UIImage?, box: CGRect?) -> UIImage? {
+    /// The photo round `box` as a plain picture: the choose screen's stand-in. `photo` is the copy made for the screen
+    /// (`CaptureViewModel.standIn`), never the camera's full-size photo. Any thread: the tags' stand-ins are drawn off the
+    /// main thread when the tags go up (`CaptureViewModel.standIns`).
+    nonisolated static func image(_ photo: UIImage?, box: CGRect?) -> UIImage? {
         guard let photo else { return nil }
         guard let b = box, b.width > 0.01, b.height > 0.01 else { return photo }
         let size = photo.size
@@ -320,6 +355,13 @@ nonisolated enum StickerDisplay {
             }
         }
         return nil
+    }
+
+    /// Everything the catch draws from a cut-out, made ahead where the cut-out is made (off the main thread): the
+    /// bordered sticker and the stage's colours (`StagePalette.make` then only reads them).
+    static func prepare(_ cut: UIImage) {
+        makeBordered(cut)
+        _ = StagePalette.make(from: cut)
     }
 
     /// Makes (once) the bordered sticker: off the main thread.
@@ -484,6 +526,9 @@ nonisolated enum StageBackdrop {
     private static let cache = NSCache<NSString, Pair>()
     private static let lock = NSLock()
     nonisolated(unsafe) private static var making: Set<String> = []
+    /// The last pictures handed out and what they were for: asked for on every frame of the choose screen and the GET
+    /// moment, a hit no longer builds the cache's text key (seven numbers written out) on each of those frames.
+    nonisolated(unsafe) private static var last: (size: CGSize, scale: CGFloat, palette: StagePalette, pair: Pair)?
 
     private static func key(_ size: CGSize, _ scale: CGFloat, _ p: StagePalette) -> String {
         "\(Int(size.width))x\(Int(size.height))@\(scale) \(p.glow.r),\(p.glow.g),\(p.glow.b) \(p.glow2.r),\(p.glow2.g),\(p.glow2.b)"
@@ -492,8 +537,19 @@ nonisolated enum StageBackdrop {
     /// The pictures when made; else nil, and they are made off the main thread (the canvas draws meanwhile).
     static func ifReady(size: CGSize, scale: CGFloat, palette: StagePalette) -> Pair? {
         guard !CatchDrawing.legacy, size.width > 1, size.height > 1 else { return nil }
+        lock.lock()
+        if let l = last, l.size == size, l.scale == scale, l.palette == palette {
+            lock.unlock()
+            return l.pair
+        }
+        lock.unlock()
         let k = key(size, scale, palette)
-        if let hit = cache.object(forKey: k as NSString) { return hit }
+        if let hit = cache.object(forKey: k as NSString) {
+            lock.lock()
+            last = (size, scale, palette, hit)
+            lock.unlock()
+            return hit
+        }
         lock.lock()
         let start = making.insert(k).inserted
         lock.unlock()
@@ -737,10 +793,34 @@ struct CatchStageScene: View {
     var page: Double = 1
     var calm: Bool
     var hideSticker: Bool = false
+    /// The sticker `cut` took over from (nil: `fallback`, the photo round the thing) and when (on `CCClock`): the two
+    /// cross-fade and the sticker's size goes over to the new one's shape (`swapTime`) — the cut-out made after the
+    /// choose screen opened replaced the stand-in in one frame, and a smaller sticker of another shape jumped in (owner
+    /// 2026-11-27: 「名前のタグをタップして切り抜くところもカクカクしていて、写真が止まってる」).
+    var swapFrom: UIImage? = nil
+    var swapAt: Double? = nil
+
+    /// How long the old sticker takes to give way to the new one.
+    static let swapTime = 0.45
+
+    private static func aspect(of image: UIImage?) -> CGFloat {
+        let s = image?.size ?? CGSize(width: 1, height: 1)
+        return s.height > 0 ? s.width / s.height : 1
+    }
+
+    /// 0 → 1 while the old sticker gives way to `cut` (1: no change going on).
+    private var handover: Double {
+        guard let at = swapAt, cut != nil, swapFrom != nil || fallback != nil else { return 1 }
+        let k = Film6.seg(live - at, 0, Self.swapTime)
+        return calm ? k : Film6.inOutCubic(k)
+    }
 
     private var aspect: CGFloat {
-        let s = (cut ?? fallback)?.size ?? CGSize(width: 1, height: 1)
-        return s.height > 0 ? s.width / s.height : 1
+        let to = Self.aspect(of: cut ?? fallback)
+        let k = handover
+        guard k < 1 else { return to }
+        let from = Self.aspect(of: swapFrom ?? fallback)
+        return from + (to - from) * CGFloat(k)
     }
 
     var body: some View {
@@ -759,11 +839,18 @@ struct CatchStageScene: View {
                 RadialGradient(stops: [.init(color: Color(hex: 0xDDEEFF), location: 0),
                                        .init(color: .rgba(234, 244, 255, 0.75), location: 0.55),
                                        .init(color: .rgba(234, 244, 255, 0), location: 1)],
-                               center: UnitPoint(x: p.still.x / max(1, size.width), y: (p.still.y + 20 * k) / max(1, size.height)),
+                               center: UnitPoint(x: Self.half(p.still.x) / max(1, size.width),
+                                                 y: (Self.half(p.still.y) + 20 * k) / max(1, size.height)),
                                startRadius: 0, endRadius: r)
             }
             .opacity(page)
-            CatchStageCanvas(alpha: stageA, cx: p.still.x, tc: tc, live: live, palette: palette, calm: calm)
+            // Before the choice the stage is dark (alpha 0) and draws nothing: its clock is held still then, so the
+            // canvas is left alone on the choose screen's frames instead of being laid out and drawn empty on each
+            // (owner 2026-11-25: the choose screen stuttered while the learner typed). The first call still starts the
+            // backdrop's pictures being made for the catch.
+            let stageOn = stageA > 0.001
+            CatchStageCanvas(alpha: stageOn ? stageA : 0, cx: stageOn ? p.still.x : 0, tc: stageOn ? tc : -10,
+                             live: stageOn ? live : 0, palette: palette, calm: calm)
             if !hideSticker {
                 floorLayer(p, stageA: stageA, tc: tc)
                 sticker(p, tc: tc)
@@ -774,11 +861,25 @@ struct CatchStageScene: View {
         .allowsHitTesting(false)
     }
 
+    /// To the half point. The springs that lift the sticker never stop moving by tiny amounts, so the page's glow and
+    /// the soft shadow under the floating sticker (a blur) were drawn again on every frame of the choose screen while
+    /// nothing visible moved; in half-point steps they stand still once the sticker has risen.
+    private static func half(_ v: CGFloat) -> CGFloat { (v * 2).rounded() / 2 }
+
     private func sticker(_ p: Film6.Pose, tc: Double) -> some View {
         let border = calm ? Film6.seg(tc, Film6.cut, Film6.cut + 0.2) : Film6.outCubic(Film6.seg(tc, Film6.cut, Film6.cut + 0.3))
         let sheen = sinceChoice == nil && !calm ? Film6.seg(sinceTap, 0.6, 1.1) : -1
         let holo = calm ? -1 : Film6.seg(tc, Film6.catchT - 0.05, Film6.catchT + 0.85)
-        return CatchStickerArt(cut: cut, fallback: fallback, size: p.size, border: border, sheen: sheen, holo: holo)
+        let k = handover
+        return ZStack {
+            if k < 1 {
+                CatchStickerArt(cut: swapFrom, fallback: swapFrom == nil ? fallback : nil, size: p.size, border: border,
+                                sheen: sheen, holo: holo)
+                    .opacity(1 - k)
+            }
+            CatchStickerArt(cut: cut, fallback: k < 1 ? nil : fallback, size: p.size, border: border, sheen: sheen, holo: holo)
+                .opacity(k)
+        }
     }
 
     /// The soft shadow under the floating sticker, and on the stage its shadow and faint reflection on the floor
@@ -794,10 +895,10 @@ struct CatchStageScene: View {
         let pose = Film6.clamp(Film6.seg(sinceTap, 0.05, 0.4))
         Ellipse()
             .fill(Color(hex: 0x0F2850))
-            .frame(width: p.size.width * 1.05, height: max(2, p.size.height * 0.09))
+            .frame(width: Self.half(p.size.width * 1.05), height: max(2, Self.half(p.size.height * 0.09)))
             .blur(radius: 16 * k)
             .opacity(0.2 * (sinceChoice == nil ? pose : 1) * (1 - stageA * 0.6))
-            .position(x: p.center.x, y: p.still.y + p.size.height * 0.5 + p.size.height * 0.1)
+            .position(x: Self.half(p.center.x), y: Self.half(p.still.y + p.size.height * 0.5 + p.size.height * 0.1))
         if stageA > 0.001 {
             let sa = stageA * Film6.clamp(1 - lift / 160) * 0.42
             if sa > 0.005 {

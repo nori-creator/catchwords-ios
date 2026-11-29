@@ -68,8 +68,8 @@ final class DexStore {
     var stickers: [Sticker] = [] {
         didSet { stickersVersion &+= 1 }
     }
-    /// Counts every change of `stickers` (the headword index below is rebuilt after one).
-    @ObservationIgnored private var stickersVersion = 0
+    /// Counts every change of `stickers` (the headword index below and the dex gallery's cards are rebuilt after one).
+    @ObservationIgnored private(set) var stickersVersion = 0
     /// The stickers by normalised headword, oldest first, for `dexPictures` — every square of the gallery looked
     /// through every sticker on each update (several a second during a landing, owner 2026-10-20: stutter).
     @ObservationIgnored private var headwordIndex: (version: Int, lang: String, map: [String: [Sticker]])?
@@ -503,9 +503,11 @@ final class DexStore {
         prefetchTask?.cancel()
         let paths = stickers.prefix(limit).compactMap(\.dexImagePath)
         prefetchTask = Task(priority: .utility) { [weak self] in
-            for path in paths {
+            // The files already kept are looked for off the main thread (60 disk look-ups).
+            let missing = await Task.detached(priority: .utility) { paths.filter { !ImageCache.hasFileOnDisk($0) } }.value
+            for path in missing {
                 guard let self, !Task.isCancelled else { return }
-                guard !ImageCache.shared.hasFile(for: path), let url = self.url(for: path, preferThumb: false) else { continue }
+                guard let url = self.url(for: path, preferThumb: false) else { continue }
                 await ImageCache.shared.prefetch(url: url, key: path)
             }
         }
@@ -2063,7 +2065,7 @@ final class DexStore {
     }
 
     /// Reads this reader's explanation and band content of the word again (no generation — `loadExplanation` does that).
-    private func rereadExplanation(wordId: String) async {
+    func rereadExplanation(wordId: String) async {
         struct Res: Decodable { let picked: ReaderLanguage.Explanation?; let level: ReaderLanguage.LevelContent? }
         let lang = L10n.lang
         let target = sharedWords[wordId]?.language ?? language
@@ -2088,6 +2090,12 @@ final class DexStore {
         /// Not fixed on the spot: the server drafts a fix in the background and applies it only when another AI passes
         /// it, and tells the developer (server #187: a free learner's report, or a report without a chosen item).
         let queued: Bool?
+        /// Every item that was fixed (one report can fix the meaning and the Taiwan note together — server 2026-11-24).
+        let items: [String]?
+        /// The headword itself was wrong: this learner's sticker now points at this word (server 2026-11-24).
+        let headword: String?
+        /// The report's row: a queued fix is read back from it (`getMyReportOutcome`).
+        let reportId: String?
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -2096,15 +2104,44 @@ final class DexStore {
             by = (try? c.decodeIfPresent(String.self, forKey: .by)) ?? nil
             aiFailed = (try? c.decodeIfPresent(Bool.self, forKey: .aiFailed)) ?? nil
             queued = (try? c.decodeIfPresent(Bool.self, forKey: .queued)) ?? nil
+            items = (try? c.decodeIfPresent([String].self, forKey: .items)) ?? nil
+            headword = (try? c.decodeIfPresent(String.self, forKey: .headword)) ?? nil
+            reportId = (try? c.decodeIfPresent(String.self, forKey: .reportId)) ?? nil
         }
 
-        private enum CodingKeys: String, CodingKey { case fixed, item, by, aiFailed, queued }
+        private enum CodingKeys: String, CodingKey { case fixed, item, by, aiFailed, queued, items, headword, reportId }
     }
 
     func reportAndFix(wordId: String, item: String = "auto", candidates: [String], note: String) async throws -> ReportFix {
         try await NativeAPI.call("reportAndFixSection", [
             "word_id": wordId, "item": item, "candidates": Array(candidates.prefix(24)), "note": String(note.prefix(500)),
         ], as: ReportFix.self, timeout: 90)
+    }
+
+    /// After a report was fixed: the sticker (its word may have changed) and this reader's explanation and band rows —
+    /// the fix is written to those rows, which `reload(stickerId:)` alone does not read again (owner 2026-11-24: 「ユーザーの
+    /// カードが変更にはなってない」).
+    func refreshAfterReport(stickerId: String, wordId: String) async {
+        await reload(stickerId: stickerId)
+        await rereadExplanation(wordId: wordId)
+        if let now = stickers.first(where: { $0.id == stickerId })?.wordId, now != wordId {
+            await rereadExplanation(wordId: now)
+        }
+    }
+
+    /// A fix done after the answer (a free learner's report, or one without a chosen item): its result read back from the
+    /// report's row every few seconds, up to about a minute and a half. `nil` = still not done (or not readable).
+    func awaitReportOutcome(reportId: String) async -> String? {
+        struct Res: Decodable { let status: String?; let done: Bool? }
+        for _ in 0..<18 {
+            try? await Task.sleep(for: .seconds(5))
+            if Task.isCancelled { return nil }
+            if let r = try? await NativeAPI.call("getMyReportOutcome", ["report_id": reportId], as: Res.self, timeout: 15),
+               r.done == true {
+                return r.status
+            }
+        }
+        return nil
     }
 
     private func replace(_ id: String, _ transform: (Sticker) -> Sticker) {
@@ -2114,6 +2151,26 @@ final class DexStore {
     }
 
     /// Web `deleteSticker`: the row and its photo files (and thumbnails) go together.
+    /// The word page's 削除: the server first, the card leaves this phone's lists only after the page has closed.
+    /// The page zooms back into its tile on close (`DetailZoomSource`); with the tile already gone from the gallery,
+    /// UIKit's zoom has no view to land on and the app stops (Sentry 2026-11-26, TestFlight 1.0.7 (1108):
+    /// `NSInternalInconsistencyException: UIPreviewTarget requires that the container view is in a window` from
+    /// `MatchedTransitionSourceMarkingView`, after deleting 筆袋).
+    func deleteFromServer(_ sticker: Sticker) async throws {
+        guard !sticker.isSample else { return }
+        _ = try await NativeAPI.call("deleteSticker", ["sticker_id": sticker.id])
+    }
+
+    /// The second half of `deleteFromServer`: the card leaves the lists (a sample is also marked as gone for good).
+    func forgetDeleted(_ sticker: Sticker) {
+        stickers.removeAll { $0.id == sticker.id }
+        if sticker.isSample {
+            reviews[sticker.id] = nil
+            SampleSticker.markDeleted(userId: client.userId)
+        }
+        scheduleSnapshot()
+    }
+
     func delete(_ sticker: Sticker) async throws {
         if sticker.isSample {
             // Never on the server: it leaves this phone, and never comes back for this account.

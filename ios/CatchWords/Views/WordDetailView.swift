@@ -9,6 +9,9 @@ struct WordDetailView: View {
     @Environment(ReviewStore.self) private var review: ReviewStore?
     @Environment(\.dismiss) private var dismiss
     private func close() { if let onClose { onClose() } else { dismiss() } }
+    /// How long a deleted card stays in the gallery after its page starts to close: longer than the sheet's zoom back
+    /// into the tile (about 0.5 s), so the tile is still there when the zoom lands.
+    static let closeSettleMs = 700
     @Environment(\.openURL) private var openURL
     @Environment(AppRouter.self) private var router
     @Environment(PlanStore.self) private var plan
@@ -445,17 +448,27 @@ struct WordDetailView: View {
         .confirmationDialog(L("この単語を図鑑から削除しますか？"), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button(L("削除"), role: .destructive) {
                 // A 「保存待ち」 word was never written to the server: it is thrown away here, and the catch is not counted.
-                if let pid = dex.unsaved[current.id] {
-                    dex.discardUnsaved(pendingId: pid)
-                    dex.refreshPending()
-                    plan.undoCatch()
+                // The page closes first and the card leaves the gallery only after the page has gone: the page zooms
+                // back into the card's tile on close, and a tile already removed crashed the app (Sentry 2026-11-26,
+                // `UIPreviewTarget requires that the container view is in a window`, deleting 筆袋).
+                let gone = current
+                let dex = dex
+                if let pid = dex.unsaved[gone.id] {
                     close()
+                    plan.undoCatch()
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(Self.closeSettleMs))
+                        dex.discardUnsaved(pendingId: pid)
+                        dex.refreshPending()
+                    }
                     return
                 }
                 Task {
                     do {
-                        try await dex.delete(current)
+                        try await dex.deleteFromServer(gone)
                         close()
+                        try? await Task.sleep(for: .milliseconds(Self.closeSettleMs))
+                        dex.forgetDeleted(gone)
                     } catch {
                         Haptics.warning()
                         let reason = (error as? LocalizedError)?.errorDescription ?? ""
@@ -474,6 +487,7 @@ struct WordDetailView: View {
             Text(headword)
                 .scaledFont(size: 15, weight: .medium)
                 .foregroundStyle(Theme.muted)
+                .taiwanGlyphs(for: headword)
             if isProvisional {
                 HStack(spacing: 5) {
                     if isUnsaved && !dex.isRetrying(current.id) {
@@ -1092,6 +1106,9 @@ struct WordDetailView: View {
                 }
             }
             .clipShape(.rect(cornerRadius: 28, style: .continuous))
+            // While the catch is being saved (「保存しています…」), the blue-white light runs round the picture itself
+            // (owner 2026-11-24: 「やっぱり危険少ないところも光らせて」). Not while it waits to be saved again (保存待ち).
+            .waitBeam(isProvisional && (!isUnsaved || dex.isRetrying(current.id)), cornerRadius: 28)
             // A plain photo: no foil, glare or tilt over it (owner 2026-10-09).
             .scaleEffect(x: back ? -1 : 1)
             .rotation3DEffect(.degrees(flipAngle), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
@@ -1491,6 +1508,7 @@ struct WordDetailView: View {
         guard !refreshing.contains(s) else { return }
         guard AIConsent.shared.isGranted else { askAIConsent = true; return }
         Haptics.impact(.light)
+        AppEvents.feature(.regenerate)
         let wordId = current.wordId
         withAnimation(.snappy) { _ = refreshing.insert(s) }
         Task {
@@ -1572,16 +1590,18 @@ struct WordDetailView: View {
     private func refineOne(_ r: UsageChunk) -> UsageChunk? {
         guard !r.parts.isEmpty else { return nil }
         let mwords = Set(measures.map(\.word))
+        // The text that stands for the word in this chunk: the word, or the short form the chunk uses (C27, 雨傘 → 傘).
+        let head = r.headForm(headword)
         // docs/chunk-rules.md: one word is one block (C7), a Mandarin adjective gets its degree word (C8).
-        let c = UsageChunk(parts: ChunkRules.tidy(r.parts, headword: headword, target: learningLang, reader: L10n.lang), ja: r.ja,
-                           note: r.note)
+        let c = UsageChunk(parts: ChunkRules.tidy(r.parts, headword: head, target: learningLang, reader: L10n.lang), ja: r.ja,
+                           note: r.note, shortForm: head == headword ? nil : head)
         guard ChunkRules.isPattern(original: r.parts, tidied: c.parts) else { return nil }
         let text = c.text
-        if tooLong(r) || text == headword { return nil }
+        if tooLong(r) || text == headword || text == head { return nil }
         // R20: a chunk that does not contain the word it teaches ("很+甜" for 芒果) is not shown.
-        if !LanguageRules.mentionsHeadword(c.parts.map(\.text).joined(separator: " "), headword: headword, target: learningLang) { return nil }
+        if !LanguageRules.mentionsHeadword(c.parts.map(\.text).joined(separator: " "), headword: head, target: learningLang) { return nil }
         // C15: a pattern with a word cut out (嘴邊肉＋切) or a translation that copies the word (嘴邊肉をする).
-        if ChunkRules.isBroken(c, headword: headword, target: learningLang) { return nil }
+        if ChunkRules.isBroken(c, headword: head, target: learningLang) { return nil }
         if text.contains(where: { "。！？!?".contains($0) }) { return nil }
         if c.parts.contains(where: { $0.pos.uppercased() == "M" || mwords.contains($0.text) }) { return nil }
         if mwords.contains(where: { !$0.isEmpty && text.contains($0) }) { return nil }
@@ -1662,21 +1682,28 @@ struct WordDetailView: View {
         guard AIConsent.shared.isGranted else { askAIConsent = true; return }
         let note = reportNote.trimmingCharacters(in: .whitespacesAndNewlines)
         let wordId = current.wordId
+        let stickerId = current.id
         let candidates = reportItems
         isFixing = true
         Task {
             defer { isFixing = false }
             do {
                 let r = try await dex.reportAndFix(wordId: wordId, item: item, candidates: candidates, note: note)
-                await dex.reload(stickerId: current.id)
+                // The fix is written to this reader's rows (and a wrong headword moves the sticker to another word):
+                // read those again, or the page keeps what it showed (owner 2026-11-24).
+                await dex.refreshAfterReport(stickerId: stickerId, wordId: wordId)
                 Haptics.success()
                 // web ReportButton: fixed / the AI found nothing (kept as a report) / recorded to be checked.
                 let done = r.item ?? (item == "auto" ? nil : item)
-                if r.fixed, let done {
-                    showToast(L("「\(Self.itemTitle(done))」を直しました"))
+                if r.fixed, let head = r.headword {
+                    showToast(L("見出し語を「\(head)」に直しました"))
+                } else if r.fixed, let done {
+                    showToast(L("「\(Self.itemTitles(r.items, or: done))」を直しました"))
                 } else if r.queued == true {
-                    // Fixed in the background once a second AI agrees; the page shows it the next time it opens.
-                    showToast(L("報告を受け付けました。確認して自動で直します（直ったら次に開いたときに反映されます）"))
+                    // Fixed after the answer once a second AI agrees: its result is read back, and the page is read again
+                    // as soon as it is fixed (before 2026-11-24 it showed only the next time the word was opened).
+                    showToast(L("報告を受け付けました。確かめて、正しければ自動で直します"))
+                    if let reportId = r.reportId { Task { await followReport(reportId, stickerId: stickerId, wordId: wordId) } }
                 } else if r.aiFailed == true {
                     showToast(L("報告を受け付けました。AIが応答せず、自動では直せませんでした"))
                 } else if item == "auto" && done == nil {
@@ -1697,8 +1724,29 @@ struct WordDetailView: View {
         }
     }
 
+    /// A report fixed after the answer: when its row says fixed, the page reads the word again and says so; when the
+    /// second AI kept the card as it was, it says that instead (never a silent nothing).
+    private func followReport(_ reportId: String, stickerId: String, wordId: String) async {
+        guard let status = await dex.awaitReportOutcome(reportId: reportId) else { return }
+        if status == "fixed" {
+            await dex.refreshAfterReport(stickerId: stickerId, wordId: wordId)
+            Haptics.success()
+            showToast(L("報告の内容を確かめて、カードを直しました"))
+        } else {
+            showToast(L("確かめた結果、今の内容が正しいと判断しました。報告は開発者が確認します"))
+        }
+    }
+
+    /// The titles of every fixed item, in the display language's list form (one report can fix two items).
+    private static func itemTitles(_ items: [String]?, or one: String) -> String {
+        let list = (items ?? []).filter { !$0.isEmpty }
+        guard list.count > 1 else { return itemTitle(one) }
+        return list.map { itemTitle($0) }.joined(separator: L10n.comma)
+    }
+
     private static func itemTitle(_ item: String?) -> String {
         switch item {
+        case "headword": L("見出し語")
         case "pronunciation": L("発音・読み")
         // No part of speech on iOS (owner 2026-10-20), and an item the app does not know is never shown by its key.
         case let key?: CardSection(rawValue: key)?.title ?? L("項目")
@@ -1744,7 +1792,7 @@ struct WordDetailView: View {
                            supportsLayerEffects: false) {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(chunks.enumerated()), id: \.offset) { i, c in
-                    ChunkLineView(chunk: c, headword: headword, target: learningLang, number: i + 1,
+                    ChunkLineView(chunk: c, headword: c.headForm(headword), target: learningLang, number: i + 1,
                                   onNumber: numberAction(i), showCoach: coach == i,
                                   dismissCoach: { withAnimation(.easeOut(duration: 0.2)) { swapCoachSeen = true } },
                                   reviewKey: "chunk-\(i)")
@@ -1753,6 +1801,15 @@ struct WordDetailView: View {
                         .padding(.leading, 8)
                         .padding(.trailing, 12)
                         .background(Theme.secondary, in: .rect(cornerRadius: 18, style: .continuous))
+                }
+                if let short = shortFormNote {
+                    Text(short)
+                        .scaledFont(size: 13)
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 4)
+                        .accessibilityIdentifier("chunks.shortForm")
                 }
                 chunkLegend
             }
@@ -1764,11 +1821,28 @@ struct WordDetailView: View {
         // Never while the first tour runs (owner 2026-10-28: its black tip overlapped the tour's card).
         guard !swapCoachSeen, router.tour == .off else { return nil }
         return chunks.firstIndex { c in
-            c.parts.contains { p in
-                ChunkRules.role(p, headword: headword, target: learningLang) != .head
-                    && ChunkRules.isSwappable(p, headword: headword, target: learningLang)
+            let head = c.headForm(headword)
+            return c.parts.contains { p in
+                ChunkRules.role(p, headword: head, target: learningLang) != .head
+                    && ChunkRules.isSwappable(p, headword: head, target: learningLang)
             }
         }
+    }
+
+    /// The note under the chunks when one of them uses the word's short form (owner 2026-11-21, docs/chunk-rules.md C27):
+    /// 「会話では「雨傘」を「傘」と短く言うのが自然です」. nil when every chunk uses the word itself.
+    private var shortFormNote: AttributedString? {
+        guard let short = chunks.lazy.map({ $0.headForm(headword) }).first(where: { $0 != headword }) else { return nil }
+        // The two Mandarin words in the reader's sentence are drawn in Taiwan's glyphs (PR #58), the rest as the display language.
+        var note = AttributedString(L("会話では「\(headword)」を「\(short)」と短く言うのが自然です"))
+        for word in [headword, short] {
+            var from = note.startIndex
+            while from < note.endIndex, let r = note[from...].range(of: word) {
+                note[r].languageIdentifier = TaiwanGlyphs.identifier
+                from = r.upperBound
+            }
+        }
+        return note
     }
 
     /// What a chunk's number does: go to the first example that uses that chunk and make its box glow (§3). nil when no
@@ -1792,8 +1866,9 @@ struct WordDetailView: View {
     private var chunkLegend: some View {
         // 名詞 always (版25): the word itself is a noun (every word in the app is — owner 2026-10-20) and is blue in the
         // examples; then the parts of speech of the words used with it.
-        let kinds = Set(chunks.flatMap(\.parts).filter { ChunkRules.role($0, headword: headword, target: learningLang) == .partner }
-            .map { ChunkKind(pos: $0.pos) }).union([.noun])
+        let kinds = Set(chunks.flatMap { c in
+            c.parts.filter { ChunkRules.role($0, headword: c.headForm(headword), target: learningLang) == .partner }
+        }.map { ChunkKind(pos: $0.pos) }).union([.noun])
         let shown = ChunkKind.allCases.filter { kinds.contains($0) }
         return HStack(spacing: 12) {
             ForEach(shown, id: \.self) { k in
@@ -1827,7 +1902,7 @@ struct WordDetailView: View {
                                 measureLine(said, reading: reading, pinyin: pinyin, size: 15 * scale)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            DetailSpeakButton(text: said + headword)
+                            DetailSpeakButton(text: said + measuredNoun.noun)
                         }
                         if let n = m.note?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty {
                             Text(n)
@@ -1848,13 +1923,24 @@ struct WordDetailView: View {
         }
     }
 
+    /// The thing the measure words count: the headword, or — for an old word saved with a number and measure word in
+    /// front (一杯咖啡, typed as 「一杯のコーヒー」 before 2026-11-23) — the thing's own name, so 一杯 + 咖啡 never reads
+    /// 「一杯 一杯咖啡」 (`MeasureCount`).
+    private var measuredNoun: (noun: String, zhuyin: String?, pinyin: String?) {
+        let cut = MeasureCount.noun(of: headword)
+        guard cut.dropped > 0 else { return (headword, word?.readingZhuyin, word?.pinyin) }
+        return (cut.noun, MeasureCount.dropSyllables(word?.readingZhuyin, cut.dropped),
+                MeasureCount.dropSyllables(word?.pinyin, cut.dropped))
+    }
+
     /// 「一份」 and the word it counts, side by side on one line, each with its reading as the headword draws it.
     private func measureLine(_ said: String, reading: String?, pinyin: String?, size: CGFloat) -> some View {
         // Both at one size, so the characters and their readings stand on the same lines (owner 2026-10-20); weight and
         // colour tell them apart.
-        HStack(alignment: .bottom, spacing: size * 0.25) {
+        let counted = measuredNoun
+        return HStack(alignment: .bottom, spacing: size * 0.25) {
             RubyWord(text: said, zhuyin: reading, pinyin: pinyin, size: size, weight: .heavy)
-            RubyWord(text: headword, zhuyin: word?.readingZhuyin, pinyin: word?.pinyin, size: size, weight: .regular,
+            RubyWord(text: counted.noun, zhuyin: counted.zhuyin, pinyin: counted.pinyin, size: size, weight: .regular,
                      color: Theme.muted)
         }
         .fixedSize()
@@ -2159,7 +2245,7 @@ struct WordDetailView: View {
         case "en":
             return [
                 UsageLink(icon: .youtube, label: L("YouTubeで聞く"), url: "https://www.youtube.com/results?search_query=\(q)&sp=EgIQAQ%253D%253D&gl=US&hl=en"),
-                UsageLink(icon: .youglish, label: L("YouGlishで発音例"), url: "https://youglish.com/pronounce/\(path)/english/us"),
+                UsageLink(icon: .youglish, label: L("YouGlishで聞く"), url: "https://youglish.com/pronounce/\(path)/english/us"),
                 UsageLink(icon: .generic("💬"), label: L("Redditで見る"), url: "https://www.reddit.com/search/?q=\(q)"),
                 UsageLink(icon: .generic("📷"), label: L("Instagram で見る"), url: "https://www.instagram.com/explore/tags/\(path)/"),
                 UsageLink(icon: .google, label: L("英語のサイトで検索"), url: "https://www.google.com/search?q=\(q)&hl=en&gl=US&cr=countryUS&lr=lang_en"),
@@ -2168,7 +2254,7 @@ struct WordDetailView: View {
         case "ja":
             return [
                 UsageLink(icon: .youtube, label: L("YouTubeで聞く"), url: "https://www.youtube.com/results?search_query=\(q)&sp=EgIQAQ%253D%253D&gl=JP&hl=ja"),
-                UsageLink(icon: .youglish, label: L("YouGlishで発音例"), url: "https://youglish.com/pronounce/\(path)/japanese"),
+                UsageLink(icon: .youglish, label: L("YouGlishで聞く"), url: "https://youglish.com/pronounce/\(path)/japanese"),
                 UsageLink(icon: .generic("💬"), label: L("Xで見る"), url: "https://x.com/search?q=\(q)&lang=ja"),
                 UsageLink(icon: .generic("🙋"), label: L("Yahoo!知恵袋で見る"), url: "https://chiebukuro.yahoo.co.jp/search?p=\(q)"),
                 UsageLink(icon: .google, label: L("日本のサイトで検索"), url: "https://www.google.com/search?q=\(q)&hl=ja&gl=JP&cr=countryJP&lr=lang_ja"),
@@ -2181,10 +2267,10 @@ struct WordDetailView: View {
             return [
                 UsageLink(icon: .youtube, label: L("YouTubeで聞く"), url: "https://www.youtube.com/results?search_query=\(q)&sp=EgIQAQ%253D%253D&gl=TW&hl=zh-TW"),
                 UsageLink(icon: .google, label: L("Google検索"), url: "https://www.google.com/search?q=\(q)&hl=zh-TW&gl=TW&cr=countryTW&lr=lang_zh-TW"),
-                UsageLink(icon: .threads, label: L("Threads で見る"), url: "https://www.threads.com/search?q=\(q)"),
+                UsageLink(icon: .threads, label: L("Threadsで見る"), url: "https://www.threads.com/search?q=\(q)"),
                 UsageLink(icon: .dcard, label: L("Dcardで見る"), url: "https://www.dcard.tw/search?query=\(q)"),
-                UsageLink(icon: .youglish, label: L("YouGlishで発音例"), url: "https://youglish.com/pronounce/\(path)/chinese/tw"),
-                UsageLink(icon: .moe, label: L("教育部國語辭典簡編本"), url: "https://dict.concised.moe.edu.tw/search.jsp?word=\(q)"),
+                UsageLink(icon: .youglish, label: L("YouGlishで聞く"), url: "https://youglish.com/pronounce/\(path)/chinese/tw"),
+                UsageLink(icon: .moe, label: L("教育部の国語辞典"), url: "https://dict.concised.moe.edu.tw/search.jsp?word=\(q)"),
             ]
         }
     }
@@ -2496,6 +2582,8 @@ struct SectionCard<Content: View>: View {
     var supportsLayerEffects: Bool = true
     /// A small control at the heading's right, before 「作り直す」.
     var accessory: AnyView? = nil
+    /// The section is still being written (`SectionSkeleton`): the blue-white light runs round it (`waitBeam`).
+    var waiting: Bool = false
     @ViewBuilder let content: Content
     @Environment(\.sectionRefresh) private var refresh
 
@@ -2547,6 +2635,8 @@ struct SectionCard<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card, in: .rect(cornerRadius: 24, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Theme.border, lineWidth: 1))
+        // While it is written — the first time or again with ↻ — the light runs round the card (owner 2026-11-24).
+        .waitBeam(waiting || refresh?.running == true, cornerRadius: 24)
         .shadow(color: .black.opacity(0.04), radius: 8, y: 2)
     }
 }
@@ -2604,7 +2694,7 @@ struct SectionSkeleton: View {
     @Environment(\.appReduceMotion) private var reduceMotion
 
     var body: some View {
-        SectionCard(title: title, icon: icon) {
+        SectionCard(title: title, icon: icon, waiting: true) {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach([0.92, 0.7, 0.8], id: \.self) { w in
                     RoundedRectangle(cornerRadius: 6).fill(Theme.secondary)

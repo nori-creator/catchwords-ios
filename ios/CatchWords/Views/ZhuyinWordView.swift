@@ -26,9 +26,26 @@ nonisolated enum ZhuyinLayout {
 
     /// A reading as zhuyin: the character 一 written for the letter ㄧ (cards say 「一 ㄎㄜ」 for 一棵 — owner 2026-10-21:
     /// the reading then fell under the characters instead of beside them) becomes the letter.
+    ///
+    /// The tone marks written the way Taiwan writes them (owner 2026-11-27: 環保杯 came as 「ㄏㄨㄢˊ ㄅㄠˇ ㄅㄟˉ」 and its
+    /// reading fell under the word on the choose screen, the GET moment and the album, and was gone from its dex square):
+    /// the first tone has no mark (ˉ dropped), and the look-alikes — the acute and grave accents, the middle dots — are
+    /// the zhuyin marks ˊ ˋ ˙.
     static func normalized(_ zhuyin: String?) -> String? {
-        zhuyin.map { $0.replacingOccurrences(of: "一", with: "ㄧ") }  // l10n-ignore (target word)
+        zhuyin.map { z in
+            var s = z.replacingOccurrences(of: "一", with: "ㄧ")  // l10n-ignore (target word)
+            for (from, to) in toneMarks { s = s.replacingOccurrences(of: from, with: to) }
+            return s
+        }
     }
+
+    /// Marks written for the zhuyin tone marks: ˉ (U+02C9) and the macron ¯ (the first tone, never written in Taiwan),
+    /// ´ (U+00B4) for ˊ, ` (U+0060) for ˋ, · ・ ‧ (U+00B7, U+30FB, U+2027) for the neutral tone's ˙.
+    private static let toneMarks: [(String, String)] = [
+        ("\u{02C9}", ""), ("\u{00AF}", ""),
+        ("\u{00B4}", "\u{02CA}"), ("\u{0060}", "\u{02CB}"),
+        ("\u{00B7}", "\u{02D9}"), ("\u{30FB}", "\u{02D9}"), ("\u{2027}", "\u{02D9}"),
+    ]
 
     static func pair(_ headword: String, _ zhuyin: String?) -> [ZhuyinUnit]? {
         let word = headword.trimmingCharacters(in: .whitespaces)
@@ -118,6 +135,7 @@ struct PinyinRubyLine: View {
         .alignmentGuide(.hanCenter) { d in d[.bottom] - size * 0.6 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(units.map(\.char).joined())
+        .taiwanGlyphs()
     }
 }
 
@@ -142,6 +160,10 @@ struct ZhuyinWordView: View {
     /// The zhuyin symbols' size as a proportion of the character (0.3 like the headword; the formula blocks of
     /// 「使い方パターン」 use 0.36 — owner 2026-10-23 evening's review: 「注音が小さすぎて漢字との対応が追いにくい」).
     var zhuyinScale: CGFloat = 0.3
+    /// Steps down in size to fit the width (`mandarinWord`). Off where the word is laid out on every frame of an
+    /// animation and never runs out of room (one character of the GET moment, owner 2026-11-27): trying three sizes
+    /// typeset the word three times a frame, most of the main thread through the GET moment.
+    var fits: Bool = true
     @AppStorage("reading.pref") private var readingPref: String = "zhuyin"
     /// Japanese reading: "kana" (furigana, default) or "romaji". Kept apart from the Mandarin choice.
     @AppStorage("reading.ja") private var readingJa: String = "kana"
@@ -205,10 +227,16 @@ struct ZhuyinWordView: View {
     /// The ruby cannot wrap, so a long word (珍珠奶茶 at 38 pt beside the edit and sound buttons) steps down
     /// in size instead of pushing its row — and the whole word page — wider than the screen.
     @ViewBuilder private var mandarinWord: some View {
-        ViewThatFits(in: .horizontal) {
+        if fits {
+            ViewThatFits(in: .horizontal) {
+                mandarinRuby(size: size)
+                mandarinRuby(size: size * 0.82)
+                mandarinRuby(size: size * 0.68)
+            }
+            .taiwanGlyphs()
+        } else {
             mandarinRuby(size: size)
-            mandarinRuby(size: size * 0.82)
-            mandarinRuby(size: size * 0.68)
+                .taiwanGlyphs()
         }
     }
 
@@ -329,6 +357,7 @@ struct SentenceRuby: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(units.map(\.char).joined())
+        .taiwanGlyphs()
     }
 
     /// The runs of characters that stay on one line: each occurrence of each of `words` (longest first, so 馬桶刷 is kept

@@ -119,15 +119,26 @@ struct UIPreviewRoot: View {
             case "analytics-keep": AnalyticsPreview(tab: .retention)
             case "analytics-users": AnalyticsPreview(tab: .users)
             case "analytics-quality": AnalyticsPreview(tab: .quality)
+            // One person's page (owner 2026-11-13): numbers, areas, hours, the tutorial and features — a made-up person.
+            case "analytics-person": AnalyticsPersonPreview()
             case "map": MapPreview()
             case "reward": CelebrationPreview()
             case "variants": PickerPreview(autoOpen: true)
             case "choose": PickerPreview(autoOpen: true, holdOpen: true)
             case "typed": PickerPreview(typed: true)
+            // The blue-white light round what the learner waits for (`waitBeam`, owner 2026-11-24).
+            case "waitsearch": PickerPreview(lookingUp: true)
+            case "waitsearch-choose": PickerPreview(autoOpen: true, holdOpen: true, lookingUp: true)
+            case "waitword": WaitWordPreview()
+            case "waitsave": UnsavedWordPreview(saving: true)
+            case "waithero": HeroPickerPreview(saving: "object")
             case "get": CelebrationPreview(replay: 4.6)
             case "get-again": CelebrationPreview(replay: 4.6, again: true)
             case "landing": LandingPreview()
             case "landing-again": LandingPreview(again: true)
+            // The same landing into a dex the size of the owner's (about 230 words, owner 2026-11-27: the add to 図鑑
+            // stopped as the sticker hit its square), its cut-out as large as a camera's.
+            case "landing-many": LandingPreview(many: true)
             case "analyzing": ScanPreview(namesAfter: 2.4).uiReady("preview")
             case "scanslow": ScanPreview(namesAfter: 6.0).uiReady("preview")
             case "hero": HeroPickerPreview()
@@ -172,6 +183,9 @@ struct UIPreviewRoot: View {
             case "word25-review": Word25Preview(variant: "review")
             case "word25-reviewzh": Word25Preview(variant: "reviewzh")
             case "word25-panel": Word25Preview(variant: "panel")
+            // A word whose chunks use its short form (雨傘 → 帶傘・撐傘・收傘, owner 2026-11-21): the note under the chunks.
+            case "shortform": ShortFormPreview(focus: .usageChunks)
+            case "shortform-examples": ShortFormPreview(focus: .example)
             case "jadetail": LanguageCardPreview(kind: .ja)
             case "quiz": ReviewPreview(learning: "zh-TW", answered: false)
             case "answer": ReviewPreview(learning: "zh-TW", answered: true)
@@ -182,6 +196,8 @@ struct UIPreviewRoot: View {
             case "aisettings": AdminAiSettingsPreview()
             case "aistats": AdminAiStatsPreview()
             case "aicosts": AdminAiCostsPreview()
+            // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
+            case "aipicker": AdminAiPickerPreview()
             case "auth": AuthView()
             // The same page (owner 2026-10-29): the sign-in side, and each side with its mail fields open.
             case "signin": AuthView(startSignIn: true)
@@ -202,15 +218,20 @@ struct UIPreviewRoot: View {
                 .overlayPreferenceValue(TourAnchorKey.self) { anchors in
                     TourLayer(step: .homeAdded, anchors: anchors, onNext: {}, onSkip: {})
                 }
+            // The choose screen of a thing with several ways to say it (owner 2026-11-23): its rows lit, the card saying that
+            // choosing one moves on.
+            case "tour-choose", "tour-choose-pill": PickerPreview(autoOpen: true, holdOpen: true)
+                .overlayPreferenceValue(TourAnchorKey.self) { anchors in
+                    TourLayer(step: .choose, anchors: anchors, onNext: {}, onSkip: {})
+                }
+                .onAppear { router.tour = .choose }
             case "tour-dextab": TourPreview(step: .dexTab)
-            case "tour-dexmap": DexView()
-                .overlayPreferenceValue(TourAnchorKey.self) { anchors in
-                    TourLayer(step: .dexMap, anchors: anchors, onNext: {}, onSkip: {})
-                }
-            case "tour-shadow": DexView(startInGallery: true)
-                .overlayPreferenceValue(TourAnchorKey.self) { anchors in
-                    TourLayer(step: .dexShadow, anchors: anchors, onNext: {}, onSkip: {})
-                }
+            // The 図鑑's views (owner 2026-11-24): the small bar over the tab bar; its 次へ and the next view's lit button
+            // from the start (owner 2026-11-25). The "-touched" names are kept for the CI's lists (the same screen now).
+            case "tour-dexcover", "tour-dexcover-touched": DexTourPreview(step: .dexCover)
+            case "tour-dexmap", "tour-dexmap-touched": DexTourPreview(step: .dexMap)
+            case "tour-dexgrid", "tour-dexgrid-touched": DexTourPreview(step: .dexGrid)
+            case "tour-shadow": DexTourPreview(step: .dexShadow)
             case "tour-word": DetailPreview()
                 .overlayPreferenceValue(TourAnchorKey.self) { anchors in
                     TourLayer(step: .wordSection, anchors: anchors, onNext: {}, onSkip: {}, bottomClearance: 12,
@@ -277,7 +298,7 @@ struct UIPreviewRoot: View {
     }
 
     private static let marksOwnElement: Set<String> = ["analyzing", "scanslow", "quiz", "answer", "jaquiz", "enanswer",
-                                                       "variants", "choose", "landing", "landing-again", "typed"]
+                                                       "variants", "choose", "landing", "landing-again", "landing-many", "typed"]
 }
 
 /// The catch scan's photo for the simulator (Vision's cut-out does not run there): a mango on a plate and a cup,
@@ -488,6 +509,9 @@ private struct PickerPreview: View {
     /// `-uiPreview typed`: ボクサーパンツ typed under the photo — the choose screen opens on the names found (never straight
     /// on to the catch), each with its register tag, the everyday 內褲 first.
     var typed: Bool = false
+    /// `-uiPreview waitsearch` / `waitsearch-choose`: a word typed under the photo (or on the choose screen) is being
+    /// looked up — the box's light runs round it (`waitBeam`, owner 2026-11-24).
+    var lookingUp: Bool = false
     /// `-uiPreview picker4` / `picker4-nopos`: the owner's desk with four things (2026-10-15), with the AI's boxes
     /// (`placed`: every tag on its own thing) or without any position (`unplaced`: the tags spread over the photo
     /// instead of one pile in the middle, and the developer log notes it).
@@ -586,6 +610,14 @@ private struct PickerPreview: View {
                 vm.step = .select
             }
             .task {
+                if lookingUp {
+                    // The lookup never answers here: the light keeps running for the screenshots.
+                    try? await Task.sleep(for: .milliseconds(holdOpen ? 1600 : 400))
+                    vm.isLookingUp = true
+                    try? await Task.sleep(for: .seconds(1))
+                    UIReady.mark("preview")
+                    return
+                }
                 guard typed else { return }
                 // As a lookup does when its words come (`CaptureViewModel.search`): the choose screen opens on them.
                 try? await Task.sleep(for: .milliseconds(500))
@@ -644,6 +676,8 @@ private struct CelebrationPreview: View {
 /// without NEW, counters or toast. Replayed every 6.5 s.
 private struct LandingPreview: View {
     var again: Bool = false
+    /// A dex of about 230 words, as the owner's (`-uiPreview landing-many`).
+    var many: Bool = false
     @Environment(DexStore.self) private var dex
     @Environment(AppRouter.self) private var router
     @State private var round = 0
@@ -677,6 +711,49 @@ private struct LandingPreview: View {
 
     private static let coffee = cutout(UIColor(red: 0.35, green: 0.22, blue: 0.15, alpha: 1), .white)
 
+    /// The juice cut-out at a camera cut-out's size (the landing preview's own is 300 × 420).
+    private static let bigJuice: UIImage = {
+        let small = juice
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: 900, height: 1260), format: format).image { _ in
+            small.draw(in: CGRect(x: 0, y: 0, width: 900, height: 1260))
+        }
+    }()
+
+    /// About 230 words caught across the catalog's categories (every third catalog word), each with a cut-out.
+    private static let manyCaught: [Sticker] = {
+        let colors: [(UIColor, UIColor)] = [
+            (UIColor(red: 0.2, green: 0.5, blue: 0.8, alpha: 1), .white),
+            (UIColor(red: 0.85, green: 0.3, blue: 0.3, alpha: 1), UIColor(white: 0.9, alpha: 1)),
+            (UIColor(red: 0.3, green: 0.7, blue: 0.4, alpha: 1), UIColor(white: 0.3, alpha: 1)),
+            (UIColor(red: 0.6, green: 0.45, blue: 0.8, alpha: 1), .white),
+            (UIColor(red: 0.95, green: 0.75, blue: 0.2, alpha: 1), UIColor(white: 0.2, alpha: 1)),
+            (UIColor(red: 0.5, green: 0.5, blue: 0.55, alpha: 1), .white),
+        ]
+        // Small, as the dex's squares draw their copies decoded at the square's size (`ImageCache.kept`): 230 full ones
+        // would not fit in the picture cache and the squares would stand empty.
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        format.scale = 1
+        let images = colors.map { c in
+            let big = cutout(c.0, c.1)
+            return UIGraphicsImageRenderer(size: CGSize(width: 180, height: 252), format: format).image { _ in
+                big.draw(in: CGRect(x: 0, y: 0, width: 180, height: 252))
+            }
+        }
+        let items = DexCatalog.allItems.filter { $0.zh != "果汁" && $0.zh != "茶" && $0.zh != "咖啡" && $0.zh != "珍珠奶茶" }
+        var out: [Sticker] = []
+        for (i, item) in items.enumerated() where i % 3 == 0 && out.count < 228 {
+            let zy = Array(item.zh).map { ZhuyinLayout.isHan($0) ? "ㄇㄚˇ" : "" }.filter { !$0.isEmpty }.joined(separator: " ")
+            if let s = sticker("l-many-\(i)", item.zh, zy, item.en, image: images[i % images.count], ago: 5000 + Double(i) * 600) {
+                out.append(s)
+            }
+        }
+        return out
+    }()
+
     private static let caught: [Sticker] = [
         sticker("l-tea", "茶", "ㄔㄚˊ", "tea", image: cutout(UIColor(red: 0.78, green: 0.45, blue: 0.2, alpha: 1), .white), ago: 3000),
         sticker("l-coffee", "咖啡", "ㄎㄚ ㄈㄟ", "coffee", image: coffee, ago: 2000),
@@ -702,14 +779,15 @@ private struct LandingPreview: View {
             await playAgain()
             return
         }
-        guard let new = Self.sticker("local-preview-\(round)", "果汁", "ㄍㄨㄛˇ ㄓ", "juice", image: Self.juice, ago: 0) else { return }
-        dex.stickers = [new] + Self.caught
+        let image = many ? Self.bigJuice : Self.juice
+        guard let new = Self.sticker("local-preview-\(round)", "果汁", "ㄍㄨㄛˇ ㄓ", "juice", image: image, ago: 0) else { return }
+        dex.stickers = [new] + Self.caught + (many ? Self.manyCaught : [])
         dex.hasLoaded = true
         try? await Task.sleep(for: .milliseconds(200))
         let screen = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.bounds.size ?? CGSize(width: 393, height: 852)
-        let box = Film6.stickerSize(aspect: Self.juice.size.width / Self.juice.size.height, screen: screen, get: true)
+        let box = Film6.stickerSize(aspect: image.size.width / image.size.height, screen: screen, get: true)
         router.catchStar = CatchStar(center: CGPoint(x: screen.width / 2, y: Film6.y(Film6.getPosY, screen.height)),
-                                     size: box.width, k: 1, image: Self.juice, box: box)
+                                     size: box.width, k: 1, image: image, box: box)
         CatchLanding.land(stickerId: new.id, router: router, calm: false,
                           goal: CatchGoal.make(headword: "果汁", stickers: dex.stickers, lang: "zh-TW"))
         UIReady.mark("preview")
@@ -746,6 +824,28 @@ private struct TourPreview: View {
         .overlayPreferenceValue(TourAnchorKey.self) { anchors in
             TourLayer(step: step, anchors: anchors, onNext: {}, onSkip: {})
         }
+    }
+}
+
+/// One of the 図鑑's view steps of the first tour over the real dex: its bar with 次へ, and the next view's button lit.
+private struct DexTourPreview: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(DexStore.self) private var dex
+    let step: TourStep
+
+    var body: some View {
+        DexView(start: step == .dexMap ? .map : step == .dexCover ? .cover : .grid)
+            .overlayPreferenceValue(TourAnchorKey.self) { anchors in
+                TourLayer(step: step, anchors: anchors, onNext: {}, onSkip: {}, onEnd: {}, onBack: {})
+            }
+            .onAppear { router.tour = step }
+            .task {
+                // A few words to look at (the cards' photo row, the map's day with its pins and timeline).
+                dex.stickers = step == .dexMap ? MapPreview.stickers : CarouselPreview.stickers
+                dex.hasLoaded = true
+                try? await Task.sleep(for: .milliseconds(800))
+                UIReady.mark("preview")
+            }
     }
 }
 
@@ -830,8 +930,11 @@ private struct HeroPickerPreview: View {
         return s
     }()
 
+    /// `-uiPreview waithero`: this tile is being set as the page's photo (the light runs round it, owner 2026-11-24).
+    var saving: String? = nil
+
     var body: some View {
-        HeroPhotoPickerSheet(sticker: Self.sticker) { _ in }
+        HeroPhotoPickerSheet(sticker: Self.sticker, onPick: { _ in }, previewSaving: saving)
             .padding(.top, 60)
     }
 }
@@ -890,7 +993,7 @@ private struct ReviewAskPreview: View {
 
 /// The dex slide view (white cards on a ring in the pale blue room), opened on the second card.
 private struct CarouselPreview: View {
-    private static let stickers: [Sticker] = {
+    fileprivate static let stickers: [Sticker] = {
         let words = [("芒果", "マンゴー"), ("咖啡", "コーヒー"), ("雨傘", "傘"), ("盤子", "お皿"), ("花", "花"), ("麵包", "パン")]
         return words.enumerated().compactMap { i, w -> Sticker? in
             let json = #"{"id":"cw\#(i)","headword":"\#(w.0)","meaning_ja":"\#(w.1)"}"#
@@ -1128,6 +1231,9 @@ private struct SunscreenExamplesPreview: View {
 /// A catch whose save failed (`-uiPreview unsaved`): its word page says why (a connection that dropped, not 「offline」),
 /// that the word stays in the dex as 「保存待ち」, and offers 「もう一度保存」 (nothing is sent in the preview).
 private struct UnsavedWordPreview: View {
+    /// `-uiPreview waitsave`: the catch is still being saved (「保存しています…」, the light round the photo) instead of
+    /// waiting to be saved again.
+    var saving: Bool = false
     @Environment(DexStore.self) private var dex
 
     private var sticker: Sticker {
@@ -1150,6 +1256,7 @@ private struct UnsavedWordPreview: View {
             .onAppear {
                 dex.stickers = [s]
                 dex.hasLoaded = true
+                guard !saving else { return }
                 let reason = SaveFailure.message(for: CatchSaveError(stage: .save, underlying: APIError.connectionLost(-1005), uploads: nil))
                 if let item = PendingQueue.shared.add(image: PreviewFixtures.photo, reason: reason, lat: nil, lng: nil) {
                     dex.previewUnsaved(s.id, pendingId: item.id)
@@ -1438,6 +1545,17 @@ private struct AdminAiCostsPreview: View {
     }
 }
 
+/// 「AI を選ぶ」 for every use (the sheet of the AI settings), with the same made-up settings.
+private struct AdminAiPickerPreview: View {
+    var body: some View {
+        if let settings = AdminAiSettingsPreview.settings {
+            AdminAiModelPicker(settings: settings, target: .all, previewOnly: true) {}
+        } else {
+            Text("AdminAiSettings mock did not decode")
+        }
+    }
+}
+
 /// The speed and accuracy card of the AI settings on its own (the whole screen is taller than one screenshot).
 private struct AdminAiStatsPreview: View {
     var body: some View {
@@ -1462,6 +1580,30 @@ private struct AdminAiSettingsPreview: View {
     {
       "isAdmin": true,
       "status": { "ok": true, "provider": "google", "error": null },
+      "main": { "value": "google:gemini-4-hydrogen", "provider": "google", "model": "gemini-4-hydrogen",
+                "name": "Gemini 4 Hydrogen", "price": { "inUsd": 1.5, "outUsd": 7.5, "custom": true }, "derived": false },
+      "backup": "auto",
+      "backupAuto": { "provider": "anthropic", "model": "claude-sonnet-5-5", "resolved": "claude-sonnet-5-5" },
+      "recent": { "ok": 12, "failed": 0, "avgMs": 4100 },
+      "cost30": { "usd": 7.95, "jpy": 1240, "unpricedCalls": 0, "usdJpy": 156 },
+      "undoAvailable": true,
+      "catalog": [
+        { "id": "google", "name": "Google Gemini", "hasKey": true, "error": null, "models": [
+          { "id": "gemini-4-hydrogen", "name": "Gemini 4 Hydrogen", "vision": true, "price": { "inUsd": 1.5, "outUsd": 7.5, "custom": true },
+            "inUse": true, "isNew": true, "folded": false },
+          { "id": "gemini-4-carbon", "name": "Gemini 4 Carbon", "vision": true, "price": null, "inUse": false, "isNew": true, "folded": false },
+          { "id": "gemini-4-argon", "name": "Gemini 4 Argon", "vision": true, "price": null, "inUse": false, "isNew": false, "folded": false },
+          { "id": "gemini-3.8-flash", "name": "Gemini 3.8 Flash", "vision": true, "price": { "inUsd": 0.75, "outUsd": 3.75, "custom": false },
+            "inUse": false, "isNew": false, "folded": false },
+          { "id": "gemini-3.5-flash-lite", "name": "Gemini 3.5 Flash-Lite", "vision": true, "price": { "inUsd": 0.3, "outUsd": 2.5, "custom": false },
+            "inUse": false, "isNew": false, "folded": false },
+          { "id": "gemini-3.1-pro-preview", "name": "Gemini 3.1 Pro Preview", "vision": true, "price": null, "inUse": false, "isNew": false, "folded": true }
+        ] },
+        { "id": "openai", "name": "OpenAI (ChatGPT)", "hasKey": false, "error": null, "models": [] },
+        { "id": "openrouter", "name": "OpenRouter", "hasKey": true, "error": null, "models": [
+          { "id": "anthropic/claude-sonnet-4.5", "name": "anthropic/claude-sonnet-4.5", "vision": true, "price": null, "inUse": true, "isNew": false, "folded": false }
+        ] }
+      ],
       "features": [
         { "id": "scan", "tier": "flash-lite", "needsVision": true, "labelKey": "aiSet.feature.scan",
           "label": { "ja": "スキャン", "en": "Scan", "zh-TW": "掃描" },
@@ -1487,23 +1629,23 @@ private struct AdminAiSettingsPreview: View {
           "label": { "ja": "新しい機能" }, "value": "auto", "provider": null, "model": null, "resolved": null, "error": null }
       ],
       "tasks": [
-        { "id": "photo_candidates", "feature": "scan", "needsVision": true, "ios": true,
+        { "id": "photo_candidates", "feature": "scan", "group": "photo", "sameAsMain": true, "needsVision": true, "ios": true,
           "label": { "ja": "写真の単語の候補", "en": "Words from a photo", "zh-TW": "照片的單字候選" },
           "description": { "ja": "撮った写真から単語の候補を出す（写真を読む）", "en": "Suggests words for the photo just taken (reads the photo)", "zh-TW": "從剛拍的照片提出單字候選（讀取照片）" },
           "value": "auto", "backup": "auto", "provider": "google", "model": "latest-flash-lite", "resolved": "gemini-3.8-flash-lite",
           "backupProvider": "lovable", "backupModel": "google/gemini-2.5-flash", "backupResolved": "google/gemini-2.5-flash", "error": null },
-        { "id": "card", "feature": "card", "needsVision": false, "ios": true,
+        { "id": "card", "feature": "card", "group": "card", "sameAsMain": false, "needsVision": false, "ios": true,
           "label": { "ja": "単語カード", "en": "Word card", "zh-TW": "單字卡" },
           "description": { "ja": "解説・例文・分類など、カードの中身を作る", "en": "Writes the card: explanation, examples, category", "zh-TW": "產生單字卡的內容：解說、例句、分類" },
           "value": "openrouter:anthropic/claude-sonnet-4.5", "backup": "auto", "provider": "openrouter", "model": "anthropic/claude-sonnet-4.5",
           "resolved": "anthropic/claude-sonnet-4.5", "backupProvider": "lovable", "backupModel": "google/gemini-2.5-flash",
           "backupResolved": "google/gemini-2.5-flash", "error": null },
-        { "id": "section_regen", "feature": "card", "needsVision": false, "ios": true,
+        { "id": "section_regen", "feature": "card", "group": "card", "sameAsMain": true, "needsVision": false, "ios": true,
           "label": { "ja": "項目の作り直し", "en": "Section rewrite", "zh-TW": "重新產生項目" },
           "description": { "ja": "単語ページの項目の作り直し・空欄の補完・報告での直しの案", "en": "Rewrites a section of the word page, fills blanks, drafts fixes for reports", "zh-TW": "重新產生單字頁的項目、補上空白、回報時的修正案" },
           "value": "auto", "backup": "off", "provider": "google", "model": "latest-flash", "resolved": "gemini-3.8-flash",
           "backupProvider": null, "backupModel": null, "backupResolved": null, "error": null },
-        { "id": "report_locate", "feature": "audit", "needsVision": false, "ios": true,
+        { "id": "report_locate", "feature": "audit", "group": "report", "sameAsMain": true, "needsVision": false, "ios": true,
           "label": { "ja": "報告: 間違った項目を探す", "en": "Report: find the wrong part", "zh-TW": "回報：找出錯誤的項目" },
           "description": { "ja": "項目を選ばずに報告された時、どの項目が違うかを探す", "en": "Finds which section is wrong when a report names none", "zh-TW": "回報沒選項目時，找出哪個項目有錯" },
           "value": "openai:gpt-5-mini", "backup": "auto", "provider": "google", "model": "latest-flash", "resolved": "gemini-3.8-flash",
@@ -1515,8 +1657,8 @@ private struct AdminAiSettingsPreview: View {
       ],
       "providers": [
         { "id": "google", "name": "Google Gemini", "hasKey": true,
-          "models": ["latest-flash-lite", "latest-flash", "latest-pro", "gemini-3.8-flash", "gemini-3.8-flash-lite"],
-          "visionModels": ["latest-flash-lite", "latest-flash", "latest-pro", "gemini-3.8-flash", "gemini-3.8-flash-lite"], "error": null },
+          "models": ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
+          "visionModels": ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"], "error": null },
         { "id": "openai", "name": "OpenAI (ChatGPT)", "hasKey": false, "models": [], "visionModels": [], "error": null },
         { "id": "openrouter", "name": "OpenRouter", "hasKey": true,
           "models": ["anthropic/claude-sonnet-4.5", "openai/gpt-5-mini"], "visionModels": ["anthropic/claude-sonnet-4.5"], "error": null },
@@ -1632,6 +1774,35 @@ private struct AdminAiSettingsPreview: View {
                 Text("AdminAiSettings mock did not decode")
             }
         }
+    }
+}
+
+/// The word page while its sections are written (`-uiPreview waitword`, owner 2026-11-24): 意味 is in, 使い方 and 例文 are
+/// still being written (`SectionSkeleton`) and 台湾メモ is written again with ↻ — the blue-white light runs round each of the
+/// three (`waitBeam`), not round 意味.
+private struct WaitWordPreview: View {
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                SectionCard(title: CardSection.meaning.title, icon: CardSection.meaning.icon) {
+                    Text(L10n.lang == "en" ? "teppan noodles" : L10n.lang == "zh-TW" ? "鐵板上淋醬的麵" : "鉄板焼きそば")
+                        .scaledFont(size: 20, weight: .bold)
+                        .foregroundStyle(Theme.foreground)
+                }
+                SectionSkeleton(title: CardSection.usageChunks.title, icon: CardSection.usageChunks.icon)
+                SectionSkeleton(title: CardSection.example.title, icon: CardSection.example.icon)
+                SectionCard(title: CardSection.taiwanNote.title, icon: CardSection.taiwanNote.icon) {
+                    SentenceRows(text: L10n.lang == "en"
+                                 ? "Teppan noodles are a breakfast-shop classic. The sauce sizzles on the hot plate."
+                                 : L10n.lang == "zh-TW" ? "鐵板麵是早餐店的經典。醬汁淋在熱鐵板上滋滋作響。"
+                                 : "鐵板麵は朝食店の定番です。熱い鉄板の上でソースがジュッと音を立てます。", ruled: false)
+                }
+                .environment(\.sectionRefresh, SectionRefresh(running: true) {})
+            }
+            .padding(16)
+            .uiReady("preview")
+        }
+        .background(Theme.background)
     }
 }
 
@@ -2014,12 +2185,63 @@ private struct AdminReportsPreview: View {
 private struct AnalyticsPreview: View {
     let tab: AnalyticsTab
     private static let json = #"""
-{"generated_at":"2026-11-05T04:00:00Z","today":"2026-11-05","range":30,"window":{"from":"2026-10-07","to":"2026-11-05","prev_from":"2026-09-07","prev_to":"2026-10-06"},"counted":20,"excluded":1,"app_events_since":null,"overview":{"learners":{"value":18,"prev":13,"users":["u01","u02","u03","u04","u05","u06","u07","u08","u09","u10","u11","u12","u13","u14","u15","u16","u17","u18"]},"new_users":{"value":9,"prev":7,"users":["u01","u02","u03","u04","u05","u06","u07","u08","u09"]},"catches":{"value":214,"prev":160},"reviews":{"value":1306,"prev":1490},"first_day_catch":{"value":55.6,"prev":71.4,"n":9,"prev_n":7,"users":["u01","u02","u03","u04","u05"]},"week_return":{"value":42.9,"prev":37.5,"n":7,"prev_n":8,"users":["u01","u02","u03"]}},"daily":[{"day":"2026-10-07","learners":["u05","u13","u02","u03","u04"],"catches":10,"reviews":51,"signups":["u19"]},{"day":"2026-10-08","learners":["u02","u03","u14","u18"],"catches":8,"reviews":35,"signups":[]},{"day":"2026-10-09","learners":["u18","u14","u02"],"catches":12,"reviews":39,"signups":[]},{"day":"2026-10-10","learners":["u08","u19","u02"],"catches":6,"reviews":38,"signups":["u02","u08"]},{"day":"2026-10-11","learners":["u05","u10","u14","u20","u04","u19","u17","u09","u11"],"catches":19,"reviews":66,"signups":[]},{"day":"2026-10-12","learners":["u19","u07","u12","u04","u03","u10","u01"],"catches":18,"reviews":55,"signups":[]},{"day":"2026-10-13","learners":["u18","u14","u11","u15","u17","u06","u05"],"catches":20,"reviews":54,"signups":[]},{"day":"2026-10-14","learners":["u08","u03","u10","u17","u16","u15","u06","u12","u20"],"catches":20,"reviews":82,"signups":[]},{"day":"2026-10-15","learners":["u04","u17","u14","u06"],"catches":14,"reviews":38,"signups":[]},{"day":"2026-10-16","learners":["u16","u14","u02","u03","u11"],"catches":14,"reviews":50,"signups":["u12"]},{"day":"2026-10-17","learners":["u15","u03","u19","u09","u16","u12","u11","u02"],"catches":16,"reviews":65,"signups":[]},{"day":"2026-10-18","learners":["u19","u15","u10","u13","u12","u01","u08","u06","u03"],"catches":22,"reviews":66,"signups":[]},{"day":"2026-10-19","learners":["u02","u07","u10","u05","u08","u19","u15","u16"],"catches":17,"reviews":70,"signups":[]},{"day":"2026-10-20","learners":["u18","u09","u05","u14","u19","u12","u07","u06"],"catches":21,"reviews":68,"signups":[]},{"day":"2026-10-21","learners":["u05","u03","u06","u20","u08","u11"],"catches":13,"reviews":42,"signups":[]},{"day":"2026-10-22","learners":["u19","u06","u09","u10","u01","u03","u07","u18"],"catches":20,"reviews":66,"signups":["u20"]},{"day":"2026-10-23","learners":["u17","u02","u15","u13","u20","u07"],"catches":15,"reviews":45,"signups":[]},{"day":"2026-10-24","learners":["u13","u02","u07","u03","u18","u08","u17","u19"],"catches":18,"reviews":75,"signups":[]},{"day":"2026-10-25","learners":["u04","u01","u05","u20","u12","u10"],"catches":12,"reviews":48,"signups":[]},{"day":"2026-10-26","learners":["u13","u05","u09","u12","u17","u08","u02","u14","u15","u16"],"catches":23,"reviews":85,"signups":[]},{"day":"2026-10-27","learners":["u03","u05","u04","u11","u09","u08","u14","u12"],"catches":17,"reviews":72,"signups":[]},{"day":"2026-10-28","learners":["u07","u17","u12","u05","u01","u13"],"catches":17,"reviews":50,"signups":["u03"]},{"day":"2026-10-29","learners":["u12","u06","u20","u08","u11","u16","u04","u10","u14","u18"],"catches":26,"reviews":82,"signups":[]},{"day":"2026-10-30","learners":["u08","u07","u17","u16","u12","u18","u01","u14","u05","u20","u15"],"catches":23,"reviews":96,"signups":[]},{"day":"2026-10-31","learners":["u15","u12","u19","u03","u08","u02","u04","u16","u14"],"catches":21,"reviews":82,"signups":["u07"]},{"day":"2026-11-01","learners":["u01","u16","u12","u03","u04","u15","u07","u13","u18","u19","u08"],"catches":23,"reviews":90,"signups":[]},{"day":"2026-11-02","learners":["u11","u03","u13","u15","u18","u12","u02","u17","u19","u16","u20","u01","u10"],"catches":30,"reviews":105,"signups":[]},{"day":"2026-11-03","learners":["u05","u16","u12","u20","u17","u01","u15","u13","u18","u11","u02","u09","u03"],"catches":26,"reviews":99,"signups":["u07","u20"]},{"day":"2026-11-04","learners":["u10","u17","u08","u11","u09","u16","u07","u03"],"catches":16,"reviews":67,"signups":[]},{"day":"2026-11-05","learners":["u19","u17","u14","u20","u05","u09","u03","u15","u13","u01"],"catches":26,"reviews":84,"signups":[]}],"funnel":{"cohort":9,"steps":[{"key":"signup","users":["u01","u02","u03","u04","u05","u06","u07","u08","u09"]},{"key":"onboarded","users":["u01","u02","u03","u04","u05","u06","u07","u08"]},{"key":"first_catch","users":["u01","u02","u03","u04","u05"]},{"key":"first_review","users":["u01","u02","u03","u04"]},{"key":"came_back","users":["u01","u02","u03"]}]},"cohorts":[{"week":"2026-09-14","size":3,"cells":[{"pct":60,"users":["u01"]},{"pct":35,"users":["u01"]},{"pct":29,"users":["u01"]},{"pct":25,"users":["u01"]},{"pct":23,"users":["u01"]},{"pct":26,"users":["u01"]},{"pct":18,"users":["u01"]},{"pct":21,"users":["u01"]}]},{"week":"2026-09-21","size":8,"cells":[{"pct":59,"users":["u01","u02","u03","u04"]},{"pct":39,"users":["u01","u02","u03"]},{"pct":34,"users":["u01","u02"]},{"pct":30,"users":["u01","u02"]},{"pct":29,"users":["u01","u02"]},{"pct":18,"users":["u01"]},{"pct":18,"users":["u01"]}]},{"week":"2026-09-28","size":4,"cells":[{"pct":68,"users":["u01","u02"]},{"pct":35,"users":["u01"]},{"pct":31,"users":["u01"]},{"pct":22,"users":["u01"]},{"pct":19,"users":["u01"]},{"pct":16,"users":["u01"]}]},{"week":"2026-10-05","size":7,"cells":[{"pct":64,"users":["u01","u02","u03","u04"]},{"pct":43,"users":["u01","u02","u03"]},{"pct":30,"users":["u01","u02"]},{"pct":30,"users":["u01","u02"]},{"pct":26,"users":["u01"]}]},{"week":"2026-10-12","size":3,"cells":[{"pct":63,"users":["u01"]},{"pct":36,"users":["u01"]},{"pct":37,"users":["u01"]},{"pct":32,"users":["u01"]}]},{"week":"2026-10-19","size":5,"cells":[{"pct":66,"users":["u01","u02","u03"]},{"pct":42,"users":["u01","u02"]},{"pct":35,"users":["u01"]}]},{"week":"2026-10-26","size":8,"cells":[{"pct":62,"users":["u01","u02","u03","u04"]},{"pct":43,"users":["u01","u02","u03"]}]},{"week":"2026-11-02","size":4,"cells":[{"pct":67,"users":["u01","u02"]}]}],"users":[{"id":"u01","name":"見本 A","avatar_url":null,"created_at":"2026-11-02T02:00:00Z","provider":"email","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"new","stopped_at":null,"catches":50,"catches_in_range":4,"reviews":93,"reviews_in_range":22,"accuracy":64,"learning_days":16,"last_active":"2026-11-05","excluded":null},{"id":"u02","name":"見本 B","avatar_url":null,"created_at":"2026-10-29T02:00:00Z","provider":"email","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"new","stopped_at":null,"catches":40,"catches_in_range":10,"reviews":61,"reviews_in_range":61,"accuracy":88,"learning_days":17,"last_active":"2026-11-05","excluded":null},{"id":"u03","name":"見本 C","avatar_url":null,"created_at":"2026-10-25T02:00:00Z","provider":"apple","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"new","stopped_at":null,"catches":36,"catches_in_range":7,"reviews":247,"reviews_in_range":24,"accuracy":72,"learning_days":2,"last_active":"2026-11-05","excluded":null},{"id":"u04","name":"見本 D","avatar_url":null,"created_at":"2026-10-21T02:00:00Z","provider":"email","ui_language":"zh-TW","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":50,"catches_in_range":17,"reviews":50,"reviews_in_range":3,"accuracy":59,"learning_days":15,"last_active":"2026-11-03","excluded":null},{"id":"u05","name":"見本 E","avatar_url":null,"created_at":"2026-10-17T02:00:00Z","provider":"email","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":21,"catches_in_range":8,"reviews":258,"reviews_in_range":57,"accuracy":87,"learning_days":18,"last_active":"2026-11-03","excluded":null},{"id":"u06","name":"見本 F","avatar_url":null,"created_at":"2026-10-13T02:00:00Z","provider":"email","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":52,"catches_in_range":16,"reviews":244,"reviews_in_range":33,"accuracy":90,"learning_days":29,"last_active":"2026-11-03","excluded":null},{"id":"u07","name":"見本 G","avatar_url":null,"created_at":"2026-10-09T02:00:00Z","provider":"apple","ui_language":"zh-TW","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":13,"catches_in_range":3,"reviews":229,"reviews_in_range":50,"accuracy":83,"learning_days":11,"last_active":"2026-11-03","excluded":null},{"id":"u08","name":"見本 H","avatar_url":null,"created_at":"2026-10-05T02:00:00Z","provider":"google","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":5,"catches_in_range":5,"reviews":123,"reviews_in_range":85,"accuracy":74,"learning_days":26,"last_active":"2026-11-03","excluded":null},{"id":"u09","name":"見本 I","avatar_url":null,"created_at":"2026-10-01T02:00:00Z","provider":"email","ui_language":"en","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":8,"catches_in_range":4,"reviews":79,"reviews_in_range":32,"accuracy":63,"learning_days":15,"last_active":"2026-11-03","excluded":null},{"id":"u10","name":"見本 J","avatar_url":null,"created_at":"2026-09-27T02:00:00Z","provider":"google","ui_language":"zh-TW","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":15,"catches_in_range":5,"reviews":48,"reviews_in_range":48,"accuracy":69,"learning_days":6,"last_active":"2026-11-03","excluded":null},{"id":"u11","name":"見本 K","avatar_url":null,"created_at":"2026-09-23T02:00:00Z","provider":"email","ui_language":"zh-TW","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"at_risk","stopped_at":null,"catches":46,"catches_in_range":10,"reviews":220,"reviews_in_range":53,"accuracy":67,"learning_days":12,"last_active":"2026-10-24","excluded":null},{"id":"u12","name":"見本 L","avatar_url":null,"created_at":"2026-09-19T02:00:00Z","provider":"email","ui_language":"en","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"at_risk","stopped_at":null,"catches":21,"catches_in_range":0,"reviews":47,"reviews_in_range":43,"accuracy":90,"learning_days":15,"last_active":"2026-10-24","excluded":null},{"id":"u13","name":"見本 M","avatar_url":null,"created_at":"2026-09-15T02:00:00Z","provider":"google","ui_language":"en","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"at_risk","stopped_at":null,"catches":29,"catches_in_range":16,"reviews":9,"reviews_in_range":9,"accuracy":73,"learning_days":17,"last_active":"2026-10-24","excluded":null},{"id":"u14","name":"見本 N","avatar_url":null,"created_at":"2026-09-11T02:00:00Z","provider":"apple","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"lapsed","stopped_at":null,"catches":5,"catches_in_range":2,"reviews":57,"reviews_in_range":33,"accuracy":72,"learning_days":2,"last_active":"2026-10-06","excluded":null},{"id":"u15","name":"見本 O","avatar_url":null,"created_at":"2026-09-07T02:00:00Z","provider":"google","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"lapsed","stopped_at":null,"catches":58,"catches_in_range":13,"reviews":92,"reviews_in_range":86,"accuracy":71,"learning_days":13,"last_active":"2026-10-06","excluded":null},{"id":"u16","name":"見本 P","avatar_url":null,"created_at":"2026-09-03T02:00:00Z","provider":"apple","ui_language":"zh-TW","level_now":null,"level_goal":"TOCFL-2","onboarded":false,"status":"never","stopped_at":"onboarding","catches":0,"catches_in_range":0,"reviews":0,"reviews_in_range":0,"accuracy":null,"learning_days":0,"last_active":"2026-10-27","excluded":null},{"id":"u17","name":"見本 Q","avatar_url":null,"created_at":"2026-08-30T02:00:00Z","provider":"google","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"never","stopped_at":"first_catch","catches":0,"catches_in_range":0,"reviews":0,"reviews_in_range":0,"accuracy":null,"learning_days":0,"last_active":"2026-10-27","excluded":null},{"id":"u18","name":"見本 R","avatar_url":null,"created_at":"2026-08-26T02:00:00Z","provider":"google","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":58,"catches_in_range":20,"reviews":37,"reviews_in_range":11,"accuracy":71,"learning_days":3,"last_active":"2026-11-03","excluded":null},{"id":"u19","name":"見本 S","avatar_url":null,"created_at":"2026-08-22T02:00:00Z","provider":"apple","ui_language":"en","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":39,"catches_in_range":3,"reviews":113,"reviews_in_range":58,"accuracy":55,"learning_days":11,"last_active":"2026-11-03","excluded":null},{"id":"u20","name":"見本 T","avatar_url":null,"created_at":"2026-08-18T02:00:00Z","provider":"google","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"new","stopped_at":null,"catches":36,"catches_in_range":1,"reviews":213,"reviews_in_range":67,"accuracy":70,"learning_days":4,"last_active":"2026-11-05","excluded":null},{"id":"owner","name":"開発者","avatar_url":null,"created_at":"2026-06-22T02:00:00Z","provider":"google","ui_language":"ja","level_now":"TOCFL-4","level_goal":"TOCFL-6","onboarded":true,"status":"active","stopped_at":null,"catches":233,"catches_in_range":40,"reviews":898,"reviews_in_range":120,"accuracy":88,"learning_days":90,"last_active":"2026-11-05","excluded":"admin"}],"quality":{"suggest_s":{"p50":2.1,"p90":4.8,"n":186,"prev_p50":2.4},"card_s":{"p50":9.6,"p90":24.3,"n":71},"first_pick":{"pct":68.2,"n":170},"ai_errors":{"pct":1.8,"n":512},"backup_refused":3,"ai_cost_usd":{"total":1.284,"per_learner":0.071,"unpriced":12},"failures":0,"places":[{"name":"台北市 大安區","n":84},{"name":"台北市 中正區","n":52},{"name":"東京都 新宿区","n":34},{"name":"新北市 板橋區","n":21},{"name":"台北市 信義區","n":12}]},"ads":{"limit_hit":0,"offered":0,"watched":0,"failed":0},"insights":[{"chart":"learners","code":"learners_up","tone":"good","values":{"now":18,"prev":13,"diff":5,"days":30}},{"chart":"kpis","code":"first_day_catch","tone":"warn","values":{"pct":55.6,"n":9}},{"chart":"funnel","code":"funnel_drop","tone":"warn","values":{"from":"onboarded","to":"first_catch","lost":3,"of":8,"pct":38}},{"chart":"cohorts","code":"cohort_week1","tone":"good","values":{"pct":41,"n":34}},{"chart":"users","code":"users_at_risk","tone":"warn","values":{"n":3}},{"chart":"users","code":"users_never","tone":"bad","values":{"n":2,"first":1,"onboarding":1}},{"chart":"speed","code":"speed_ok","tone":"good","values":{"p50":2.1,"p90":4.8,"target":2.5,"n":186}},{"chart":"ai","code":"ai_backup_refused","tone":"bad","values":{"n":3}},{"chart":"pick","code":"first_pick","tone":"good","values":{"pct":68.2,"n":170}},{"chart":"places","code":"places_top","tone":"info","values":{"name":"台北市 大安區","n":84,"areas":5}},{"chart":"ads","code":"ads_no_data","tone":"info","values":{}}]}
+{"generated_at":"2026-11-05T04:00:00Z","today":"2026-11-05","range":30,"window":{"from":"2026-10-07","to":"2026-11-05","prev_from":"2026-09-07","prev_to":"2026-10-06"},"counted":20,"excluded":1,"app_events_since":null,"overview":{"learners":{"value":18,"prev":13,"users":["u01","u02","u03","u04","u05","u06","u07","u08","u09","u10","u11","u12","u13","u14","u15","u16","u17","u18"]},"new_users":{"value":9,"prev":7,"users":["u01","u02","u03","u04","u05","u06","u07","u08","u09"]},"catches":{"value":214,"prev":160},"reviews":{"value":1306,"prev":1490},"first_day_catch":{"value":55.6,"prev":71.4,"n":9,"prev_n":7,"users":["u01","u02","u03","u04","u05"]},"week_return":{"value":42.9,"prev":37.5,"n":7,"prev_n":8,"users":["u01","u02","u03"]}},"daily":[{"day":"2026-10-07","learners":["u05","u13","u02","u03","u04"],"catches":10,"reviews":51,"signups":["u19"]},{"day":"2026-10-08","learners":["u02","u03","u14","u18"],"catches":8,"reviews":35,"signups":[]},{"day":"2026-10-09","learners":["u18","u14","u02"],"catches":12,"reviews":39,"signups":[]},{"day":"2026-10-10","learners":["u08","u19","u02"],"catches":6,"reviews":38,"signups":["u02","u08"]},{"day":"2026-10-11","learners":["u05","u10","u14","u20","u04","u19","u17","u09","u11"],"catches":19,"reviews":66,"signups":[]},{"day":"2026-10-12","learners":["u19","u07","u12","u04","u03","u10","u01"],"catches":18,"reviews":55,"signups":[]},{"day":"2026-10-13","learners":["u18","u14","u11","u15","u17","u06","u05"],"catches":20,"reviews":54,"signups":[]},{"day":"2026-10-14","learners":["u08","u03","u10","u17","u16","u15","u06","u12","u20"],"catches":20,"reviews":82,"signups":[]},{"day":"2026-10-15","learners":["u04","u17","u14","u06"],"catches":14,"reviews":38,"signups":[]},{"day":"2026-10-16","learners":["u16","u14","u02","u03","u11"],"catches":14,"reviews":50,"signups":["u12"]},{"day":"2026-10-17","learners":["u15","u03","u19","u09","u16","u12","u11","u02"],"catches":16,"reviews":65,"signups":[]},{"day":"2026-10-18","learners":["u19","u15","u10","u13","u12","u01","u08","u06","u03"],"catches":22,"reviews":66,"signups":[]},{"day":"2026-10-19","learners":["u02","u07","u10","u05","u08","u19","u15","u16"],"catches":17,"reviews":70,"signups":[]},{"day":"2026-10-20","learners":["u18","u09","u05","u14","u19","u12","u07","u06"],"catches":21,"reviews":68,"signups":[]},{"day":"2026-10-21","learners":["u05","u03","u06","u20","u08","u11"],"catches":13,"reviews":42,"signups":[]},{"day":"2026-10-22","learners":["u19","u06","u09","u10","u01","u03","u07","u18"],"catches":20,"reviews":66,"signups":["u20"]},{"day":"2026-10-23","learners":["u17","u02","u15","u13","u20","u07"],"catches":15,"reviews":45,"signups":[]},{"day":"2026-10-24","learners":["u13","u02","u07","u03","u18","u08","u17","u19"],"catches":18,"reviews":75,"signups":[]},{"day":"2026-10-25","learners":["u04","u01","u05","u20","u12","u10"],"catches":12,"reviews":48,"signups":[]},{"day":"2026-10-26","learners":["u13","u05","u09","u12","u17","u08","u02","u14","u15","u16"],"catches":23,"reviews":85,"signups":[]},{"day":"2026-10-27","learners":["u03","u05","u04","u11","u09","u08","u14","u12"],"catches":17,"reviews":72,"signups":[]},{"day":"2026-10-28","learners":["u07","u17","u12","u05","u01","u13"],"catches":17,"reviews":50,"signups":["u03"]},{"day":"2026-10-29","learners":["u12","u06","u20","u08","u11","u16","u04","u10","u14","u18"],"catches":26,"reviews":82,"signups":[]},{"day":"2026-10-30","learners":["u08","u07","u17","u16","u12","u18","u01","u14","u05","u20","u15"],"catches":23,"reviews":96,"signups":[]},{"day":"2026-10-31","learners":["u15","u12","u19","u03","u08","u02","u04","u16","u14"],"catches":21,"reviews":82,"signups":["u07"]},{"day":"2026-11-01","learners":["u01","u16","u12","u03","u04","u15","u07","u13","u18","u19","u08"],"catches":23,"reviews":90,"signups":[]},{"day":"2026-11-02","learners":["u11","u03","u13","u15","u18","u12","u02","u17","u19","u16","u20","u01","u10"],"catches":30,"reviews":105,"signups":[]},{"day":"2026-11-03","learners":["u05","u16","u12","u20","u17","u01","u15","u13","u18","u11","u02","u09","u03"],"catches":26,"reviews":99,"signups":["u07","u20"]},{"day":"2026-11-04","learners":["u10","u17","u08","u11","u09","u16","u07","u03"],"catches":16,"reviews":67,"signups":[]},{"day":"2026-11-05","learners":["u19","u17","u14","u20","u05","u09","u03","u15","u13","u01"],"catches":26,"reviews":84,"signups":[]}],"funnel":{"worst":2,"cohort":9,"steps":[{"key":"signup","users":["u01","u02","u03","u04","u05","u06","u07","u08","u09"]},{"key":"onboarded","users":["u01","u02","u03","u04","u05","u06","u07","u08"]},{"key":"first_catch","users":["u01","u02","u03","u04","u05"]},{"key":"first_review","users":["u01","u02","u03","u04"]},{"key":"came_back","users":["u01","u02","u03"]}]},"cohorts":[{"week":"2026-09-14","size":3,"cells":[{"pct":60,"users":["u01"]},{"pct":35,"users":["u01"]},{"pct":29,"users":["u01"]},{"pct":25,"users":["u01"]},{"pct":23,"users":["u01"]},{"pct":26,"users":["u01"]},{"pct":18,"users":["u01"]},{"pct":21,"users":["u01"]}]},{"week":"2026-09-21","size":8,"cells":[{"pct":59,"users":["u01","u02","u03","u04"]},{"pct":39,"users":["u01","u02","u03"]},{"pct":34,"users":["u01","u02"]},{"pct":30,"users":["u01","u02"]},{"pct":29,"users":["u01","u02"]},{"pct":18,"users":["u01"]},{"pct":18,"users":["u01"]}]},{"week":"2026-09-28","size":4,"cells":[{"pct":68,"users":["u01","u02"]},{"pct":35,"users":["u01"]},{"pct":31,"users":["u01"]},{"pct":22,"users":["u01"]},{"pct":19,"users":["u01"]},{"pct":16,"users":["u01"]}]},{"week":"2026-10-05","size":7,"cells":[{"pct":64,"users":["u01","u02","u03","u04"]},{"pct":43,"users":["u01","u02","u03"]},{"pct":30,"users":["u01","u02"]},{"pct":30,"users":["u01","u02"]},{"pct":26,"users":["u01"]}]},{"week":"2026-10-12","size":3,"cells":[{"pct":63,"users":["u01"]},{"pct":36,"users":["u01"]},{"pct":37,"users":["u01"]},{"pct":32,"users":["u01"]}]},{"week":"2026-10-19","size":5,"cells":[{"pct":66,"users":["u01","u02","u03"]},{"pct":42,"users":["u01","u02"]},{"pct":35,"users":["u01"]}]},{"week":"2026-10-26","size":8,"cells":[{"pct":62,"users":["u01","u02","u03","u04"]},{"pct":43,"users":["u01","u02","u03"]}]},{"week":"2026-11-02","size":4,"cells":[{"pct":67,"users":["u01","u02"]}]}],"users":[{"id":"u01","name":"見本 A","avatar_url":null,"created_at":"2026-11-02T02:00:00Z","provider":"email","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"new","stopped_at":null,"catches":50,"catches_in_range":4,"reviews":93,"reviews_in_range":22,"accuracy":64,"learning_days":16,"last_active":"2026-11-05","excluded":null,"recent":[0,1,0,2,0,0,3,1,0,0,2,1,0,4]},{"id":"u02","name":"見本 B","avatar_url":null,"created_at":"2026-10-29T02:00:00Z","provider":"email","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"new","stopped_at":null,"catches":40,"catches_in_range":10,"reviews":61,"reviews_in_range":61,"accuracy":88,"learning_days":17,"last_active":"2026-11-05","excluded":null,"recent":[1,0,0,0,2,1,0,0,1,3,0,0,2,1]},{"id":"u03","name":"見本 C","avatar_url":null,"created_at":"2026-10-25T02:00:00Z","provider":"apple","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"new","stopped_at":null,"catches":36,"catches_in_range":7,"reviews":247,"reviews_in_range":24,"accuracy":72,"learning_days":2,"last_active":"2026-11-05","excluded":null,"recent":[0,0,0,1,0,0,0,2,0,0,1,0,0,0]},{"id":"u04","name":"見本 D","avatar_url":null,"created_at":"2026-10-21T02:00:00Z","provider":"email","ui_language":"zh-TW","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":50,"catches_in_range":17,"reviews":50,"reviews_in_range":3,"accuracy":59,"learning_days":15,"last_active":"2026-11-03","excluded":null,"recent":[3,2,4,1,0,2,3,1,2,0,4,2,1,3]},{"id":"u05","name":"見本 E","avatar_url":null,"created_at":"2026-10-17T02:00:00Z","provider":"email","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":21,"catches_in_range":8,"reviews":258,"reviews_in_range":57,"accuracy":87,"learning_days":18,"last_active":"2026-11-03","excluded":null,"recent":[0,1,0,2,0,0,3,1,0,0,2,1,0,4]},{"id":"u06","name":"見本 F","avatar_url":null,"created_at":"2026-10-13T02:00:00Z","provider":"email","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":52,"catches_in_range":16,"reviews":244,"reviews_in_range":33,"accuracy":90,"learning_days":29,"last_active":"2026-11-03","excluded":null,"recent":[1,0,0,0,2,1,0,0,1,3,0,0,2,1]},{"id":"u07","name":"見本 G","avatar_url":null,"created_at":"2026-10-09T02:00:00Z","provider":"apple","ui_language":"zh-TW","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":13,"catches_in_range":3,"reviews":229,"reviews_in_range":50,"accuracy":83,"learning_days":11,"last_active":"2026-11-03","excluded":null,"recent":[0,0,0,1,0,0,0,2,0,0,1,0,0,0]},{"id":"u08","name":"見本 H","avatar_url":null,"created_at":"2026-10-05T02:00:00Z","provider":"google","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":5,"catches_in_range":5,"reviews":123,"reviews_in_range":85,"accuracy":74,"learning_days":26,"last_active":"2026-11-03","excluded":null,"recent":[3,2,4,1,0,2,3,1,2,0,4,2,1,3]},{"id":"u09","name":"見本 I","avatar_url":null,"created_at":"2026-10-01T02:00:00Z","provider":"email","ui_language":"en","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":8,"catches_in_range":4,"reviews":79,"reviews_in_range":32,"accuracy":63,"learning_days":15,"last_active":"2026-11-03","excluded":null,"recent":[0,1,0,2,0,0,3,1,0,0,2,1,0,4]},{"id":"u10","name":"見本 J","avatar_url":null,"created_at":"2026-09-27T02:00:00Z","provider":"google","ui_language":"zh-TW","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":15,"catches_in_range":5,"reviews":48,"reviews_in_range":48,"accuracy":69,"learning_days":6,"last_active":"2026-11-03","excluded":null,"recent":[1,0,0,0,2,1,0,0,1,3,0,0,2,1]},{"id":"u11","name":"見本 K","avatar_url":null,"created_at":"2026-09-23T02:00:00Z","provider":"email","ui_language":"zh-TW","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"at_risk","stopped_at":null,"catches":46,"catches_in_range":10,"reviews":220,"reviews_in_range":53,"accuracy":67,"learning_days":12,"last_active":"2026-10-24","excluded":null,"recent":[0,0,0,1,0,0,0,2,0,0,1,0,0,0]},{"id":"u12","name":"見本 L","avatar_url":null,"created_at":"2026-09-19T02:00:00Z","provider":"email","ui_language":"en","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"at_risk","stopped_at":null,"catches":21,"catches_in_range":0,"reviews":47,"reviews_in_range":43,"accuracy":90,"learning_days":15,"last_active":"2026-10-24","excluded":null,"recent":[3,2,4,1,0,2,3,1,2,0,4,2,1,3]},{"id":"u13","name":"見本 M","avatar_url":null,"created_at":"2026-09-15T02:00:00Z","provider":"google","ui_language":"en","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"at_risk","stopped_at":null,"catches":29,"catches_in_range":16,"reviews":9,"reviews_in_range":9,"accuracy":73,"learning_days":17,"last_active":"2026-10-24","excluded":null,"recent":[0,1,0,2,0,0,3,1,0,0,2,1,0,4]},{"id":"u14","name":"見本 N","avatar_url":null,"created_at":"2026-09-11T02:00:00Z","provider":"apple","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"lapsed","stopped_at":null,"catches":5,"catches_in_range":2,"reviews":57,"reviews_in_range":33,"accuracy":72,"learning_days":2,"last_active":"2026-10-06","excluded":null,"recent":[1,0,0,0,2,1,0,0,1,3,0,0,2,1]},{"id":"u15","name":"見本 O","avatar_url":null,"created_at":"2026-09-07T02:00:00Z","provider":"google","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"lapsed","stopped_at":null,"catches":58,"catches_in_range":13,"reviews":92,"reviews_in_range":86,"accuracy":71,"learning_days":13,"last_active":"2026-10-06","excluded":null,"recent":[0,0,0,1,0,0,0,2,0,0,1,0,0,0]},{"id":"u16","name":"見本 P","avatar_url":null,"created_at":"2026-09-03T02:00:00Z","provider":"apple","ui_language":"zh-TW","level_now":null,"level_goal":"TOCFL-2","onboarded":false,"status":"never","stopped_at":"onboarding","catches":0,"catches_in_range":0,"reviews":0,"reviews_in_range":0,"accuracy":null,"learning_days":0,"last_active":"2026-10-27","excluded":null,"recent":[3,2,4,1,0,2,3,1,2,0,4,2,1,3]},{"id":"u17","name":"見本 Q","avatar_url":null,"created_at":"2026-08-30T02:00:00Z","provider":"google","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"never","stopped_at":"first_catch","catches":0,"catches_in_range":0,"reviews":0,"reviews_in_range":0,"accuracy":null,"learning_days":0,"last_active":"2026-10-27","excluded":null,"recent":[0,1,0,2,0,0,3,1,0,0,2,1,0,4]},{"id":"u18","name":"見本 R","avatar_url":null,"created_at":"2026-08-26T02:00:00Z","provider":"google","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":58,"catches_in_range":20,"reviews":37,"reviews_in_range":11,"accuracy":71,"learning_days":3,"last_active":"2026-11-03","excluded":null,"recent":[1,0,0,0,2,1,0,0,1,3,0,0,2,1]},{"id":"u19","name":"見本 S","avatar_url":null,"created_at":"2026-08-22T02:00:00Z","provider":"apple","ui_language":"en","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"active","stopped_at":null,"catches":39,"catches_in_range":3,"reviews":113,"reviews_in_range":58,"accuracy":55,"learning_days":11,"last_active":"2026-11-03","excluded":null,"recent":[0,0,0,1,0,0,0,2,0,0,1,0,0,0]},{"id":"u20","name":"見本 T","avatar_url":null,"created_at":"2026-08-18T02:00:00Z","provider":"google","ui_language":"ja","level_now":null,"level_goal":"TOCFL-2","onboarded":true,"status":"new","stopped_at":null,"catches":36,"catches_in_range":1,"reviews":213,"reviews_in_range":67,"accuracy":70,"learning_days":4,"last_active":"2026-11-05","excluded":null,"recent":[3,2,4,1,0,2,3,1,2,0,4,2,1,3]},{"id":"owner","name":"開発者","avatar_url":null,"created_at":"2026-06-22T02:00:00Z","provider":"google","ui_language":"ja","level_now":"TOCFL-4","level_goal":"TOCFL-6","onboarded":true,"status":"active","stopped_at":null,"catches":233,"catches_in_range":40,"reviews":898,"reviews_in_range":120,"accuracy":88,"learning_days":90,"last_active":"2026-11-05","excluded":"admin"}],"quality":{"suggest_s":{"p50":2.1,"p90":4.8,"n":186,"prev_p50":2.4},"card_s":{"p50":9.6,"p90":24.3,"n":71},"first_pick":{"pct":68.2,"n":170},"ai_errors":{"pct":1.8,"n":512},"backup_refused":3,"ai_cost_usd":{"total":1.284,"per_learner":0.071,"unpriced":12},"failures":0,"places":[{"name":"台北市 大安區","n":84},{"name":"台北市 中正區","n":52},{"name":"東京都 新宿区","n":34},{"name":"新北市 板橋區","n":21},{"name":"台北市 信義區","n":12}]},"ads":{"limit_hit":0,"offered":0,"watched":0,"failed":0},"highlights":[{"chart":"users","code":"users_never","tone":"bad","values":{"n":2,"first":1,"onboarding":1}},{"chart":"funnel","code":"funnel_drop","tone":"warn","values":{"from":"onboarded","to":"first_catch","lost":3,"of":8,"pct":38}},{"chart":"learners","code":"learners_up","tone":"good","values":{"now":18,"prev":13,"diff":5,"days":30}}],"insights":[{"chart":"learners","code":"learners_up","tone":"good","values":{"now":18,"prev":13,"diff":5,"days":30}},{"chart":"kpis","code":"first_day_catch","tone":"warn","values":{"pct":55.6,"n":9}},{"chart":"funnel","code":"funnel_drop","tone":"warn","values":{"from":"onboarded","to":"first_catch","lost":3,"of":8,"pct":38}},{"chart":"cohorts","code":"cohort_week1","tone":"good","values":{"pct":41,"n":34}},{"chart":"users","code":"users_at_risk","tone":"warn","values":{"n":3}},{"chart":"users","code":"users_never","tone":"bad","values":{"n":2,"first":1,"onboarding":1}},{"chart":"speed","code":"speed_ok","tone":"good","values":{"p50":2.1,"p90":4.8,"target":2.5,"n":186}},{"chart":"ai","code":"ai_backup_refused","tone":"bad","values":{"n":3}},{"chart":"pick","code":"first_pick","tone":"good","values":{"pct":68.2,"n":170}},{"chart":"places","code":"places_top","tone":"info","values":{"name":"台北市 大安區","n":84,"areas":5}},{"chart":"ads","code":"ads_no_data","tone":"info","values":{}}]}
 """#
 
     var body: some View {
         NavigationStack {
             AdminAnalyticsView(fixture: try? AnalyticsReport.decode(Data(Self.json.utf8)), startTab: tab)
+        }
+    }
+}
+
+/// 分析 › one person (`-uiPreview analytics-person`): a made-up learner, numbers only (no words, photos or streets).
+private struct AnalyticsPersonPreview: View {
+    private static let json = #"""
+{"profile":{"id":"p1","display_name":"見本 L","avatar_url":null,"created_at":"2026-09-25T02:00:00+00:00","ui_language":"es","target_language":"zh-TW","level_goal":"TOCFL-5","current_level":"TOCFL-3","review_daily_limit":20,"plan":"free","onboarded":true},
+"provider":"google","lastActive":"2026-11-13T05:00:00Z","status":"active","dayNumber":50,
+"daily":[DAILY],
+"weekly":[{"from":"2026-08-18","to":"2026-08-24","reviews":0,"accuracy":null},{"from":"2026-09-22","to":"2026-09-28","reviews":12,"accuracy":61},{"from":"2026-09-29","to":"2026-10-05","reviews":20,"accuracy":64},{"from":"2026-10-06","to":"2026-10-12","reviews":18,"accuracy":63},{"from":"2026-10-13","to":"2026-10-19","reviews":25,"accuracy":68},{"from":"2026-10-20","to":"2026-10-26","reviews":30,"accuracy":70},{"from":"2026-10-27","to":"2026-11-02","reviews":28,"accuracy":72},{"from":"2026-11-03","to":"2026-11-09","reviews":31,"accuracy":76},{"from":"2026-11-10","to":"2026-11-16","reviews":14,"accuracy":78}],
+"memory":{"levels":[8,14,19,22,15,8]},
+"catches":{"total":86,"last30":21,"again":9},
+"streak":{"current":6,"best":11},
+"review":{"total180":178,"last30":64,"correctPct":78,"cards":86,"dueNow":4,"matured":23},
+"usage":{"sessions":{"sessions":74,"medianMin":9,"totalMin":690},"openDays":31},
+"areas":[{"name":"台北市 大安區","n":34,"morning":12,"day":14,"night":8},{"name":"台北市 中正區","n":21,"morning":9,"day":8,"night":4},{"name":"台北市 信義區","n":12,"morning":1,"day":5,"night":6},{"name":"新北市 板橋區","n":5,"morning":0,"day":2,"night":3}],
+"categories":[{"key":"drink","n":14},{"key":"food","n":12},{"key":"vehicle","n":9},{"key":"fruit","n":8},{"key":"stationery","n":7},{"key":"other","n":5}],
+"heat":[[0,0,0,0,0,0,1,4,6,2,0,0,1,0,0,0,0,1,1,0,2,5,3,0],[0,0,0,0,0,0,1,5,5,1,0,0,0,1,0,0,0,0,1,1,1,4,2,0],[0,0,0,0,0,0,0,3,4,1,0,1,1,0,0,0,1,0,0,1,2,3,1,0],[0,0,0,0,0,0,1,4,6,1,0,0,1,1,0,0,0,1,0,1,3,4,2,1],[0,0,0,0,0,0,1,3,5,2,0,0,0,0,0,1,1,1,2,2,2,3,1,0],[0,0,0,0,0,0,0,0,1,2,3,4,3,2,2,3,2,1,1,2,1,1,0,0],[0,0,0,0,0,0,0,0,0,1,2,3,4,3,2,1,1,1,1,1,2,2,1,0]],
+"app":{"device":{"appVersion":"1.0.7 (44)","device":"iphone","os":"26.1","lang":"es","at":"2026-11-13T05:00:00Z"},
+ "tutorial":{"parts":["camera","home","dex","review","word"],"lastStep":"word_settings","lastAt":"2026-09-25T03:10:00Z","ended":1},
+ "screens30":[{"key":"review","n":41},{"key":"home","n":33},{"key":"camera","n":24},{"key":"word","n":19},{"key":"dex","n":11},{"key":"settings","n":2}],
+ "features30":[{"key":"pronounce","n":18},{"key":"selfie","n":8},{"key":"lasso","n":3},{"key":"search","n":2},{"key":"whole_photo","n":1}],
+ "lastScreens":[{"key":"review","n":12},{"key":"home","n":7},{"key":"camera","n":3}]},
+"trouble":{"aiCalls30":64,"aiFailures30":2,"aiUsd30":0.118,"failures30":0,"reports30":1}}
+"""#
+
+    /// 91 days ending 2026-11-13: quiet at first, then most days.
+    private static var daily: String {
+        var rows: [String] = []
+        let cal = Calendar(identifier: .gregorian)
+        let end = DateComponents(calendar: cal, timeZone: TimeZone(identifier: "UTC"), year: 2026, month: 11, day: 13, hour: 12).date ?? Date()
+        let f = DateFormatter()
+        f.calendar = cal
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        for i in 0..<91 {
+            let d = end.addingTimeInterval(Double(i - 90) * 86_400)
+            let busy: Bool = i >= 42 && (i * 7 % 10) < (i > 70 ? 8 : 6)
+            let catches = busy ? (i * 3 % 4) + 1 : 0
+            let reviews = busy ? (i * 5 % 9) + 2 : 0
+            rows.append(#"{"day":"\#(f.string(from: d))","catches":\#(catches),"reviews":\#(reviews),"correct":\#(reviews * 3 / 4),"opens":\#(busy ? 2 : 0),"minutes":\#(busy ? 8 : 0)}"#)
+        }
+        return rows.joined(separator: ",")
+    }
+
+    var body: some View {
+        NavigationStack {
+            AdminUserDetailView(userId: "p1", name: "見本 L",  // l10n-ignore: a made-up person's name
+                                fixture: try? AdminUserDetail.decode(Data(Self.json.replacingOccurrences(of: "DAILY", with: Self.daily).utf8)))
         }
     }
 }
@@ -2032,7 +2254,7 @@ private struct MapPreview: View {
         return (try? JSONSerialization.data(withJSONObject: obj)).flatMap { try? JSONDecoder().decode(Word.self, from: $0) }
     }
 
-    private static var stickers: [Sticker] {
+    fileprivate static var stickers: [Sticker] {
         let day = Calendar.current.startOfDay(for: Date())
         let rows: [(String, String, Double, Double, Double, String)] = [
             ("珍珠奶茶", "タピオカミルクティー", 9.5, 25.0339, 121.5645, "信義區"),
@@ -2346,6 +2568,86 @@ private struct DuoCanvas<Content: View>: View {
 }
 
 #if DEBUG
+/// A word whose chunks use its short form (`-uiPreview shortform…`, owner 2026-11-21, docs/chunk-rules.md C27): 雨傘 with
+/// 帶＋傘・撐＋傘・收＋傘 (`short_form` 傘). The short block is blue like the word, the note under the chunks says natives
+/// shorten it, and each example is numbered under its chunk with 傘 in blue.
+struct ShortFormPreview: View {
+    let focus: CardSection
+
+    private static func pick(_ ja: String, en: String, zh: String, es: String, ko: String, vi: String) -> String {
+        switch L10n.lang {
+        case "en": en
+        case "zh-TW": zh
+        case "es": es
+        case "ko": ko
+        case "vi": vi
+        default: ja
+        }
+    }
+
+    private static let readings: [Character: (String, String)] = [
+        "帶": ("dài", "ㄉㄞˋ"), "撐": ("chēng", "ㄔㄥ"), "收": ("shōu", "ㄕㄡ"), "傘": ("sǎn", "ㄙㄢˇ"), "雨": ("yǔ", "ㄩˇ"),
+    ]
+
+    private static func part(_ text: String, _ pos: String, ja: String = "") -> [String: Any] {
+        var p: [String: Any] = ["text": text, "pos": pos,
+                                "pinyin": text.map { readings[$0]?.0 ?? "" }.joined(separator: " "),
+                                "zhuyin": text.map { readings[$0]?.1 ?? "" }.joined(separator: " ")]
+        if !ja.isEmpty { p["ja"] = ja }
+        return p
+    }
+
+    private static var sticker: Sticker {
+        let short = part("傘", "N")
+        let chunks: [[String: Any]] = [
+            ["parts": [part("帶", "V", ja: pick("持っていく", en: "take", zh: "帶", es: "llevar", ko: "챙기다", vi: "mang")), short],
+             "ja": pick("傘を持っていく", en: "take an umbrella", zh: "帶傘", es: "llevar paraguas", ko: "우산을 챙기다", vi: "mang ô"),
+             "short_form": "傘"],
+            ["parts": [part("撐", "V", ja: pick("さす", en: "hold up", zh: "撐", es: "abrir", ko: "쓰다", vi: "che")), short],
+             "ja": pick("傘をさす", en: "hold up an umbrella", zh: "撐傘", es: "abrir el paraguas", ko: "우산을 쓰다", vi: "che ô"),
+             "short_form": "傘"],
+            ["parts": [part("收", "V", ja: pick("たたむ", en: "close", zh: "收", es: "cerrar", ko: "접다", vi: "gập")), short],
+             "ja": pick("傘をたたむ", en: "close an umbrella", zh: "收傘", es: "cerrar el paraguas", ko: "우산을 접다", vi: "gập ô"),
+             "short_form": "傘"],
+        ]
+        let main = "外面在下雨，出門記得帶傘喔！"
+        let words1 = ["外面", "在", "下雨", "，", "出門", "記得", "帶", "傘", "喔", "！"]
+        let words2 = ["雨", "好", "大", "，", "我們", "一起", "撐", "傘", "走", "吧", "。"]
+        let words3 = ["進去", "之前", "先", "收", "傘", "，", "不要", "滴", "到", "地上", "。"]
+        let extra: [[String: Any]] = [
+            ["zh": words2.joined(), "chunks": words2.map { ["text": $0, "pos": ""] },
+             "ja": pick("雨がすごいね、一緒に傘に入って行こう。", en: "It's pouring. Let's share the umbrella.", zh: "",
+                        es: "Está lloviendo mucho. Vamos juntos bajo el paraguas.", ko: "비가 많이 오네. 같이 우산 쓰고 가자.",
+                        vi: "Mưa to quá, mình che ô đi chung nhé.")],
+            ["zh": words3.joined(), "chunks": words3.map { ["text": $0, "pos": ""] },
+             "ja": pick("入る前に傘をたたんで。床に垂れないように。", en: "Close your umbrella before going in so it doesn't drip on the floor.",
+                        zh: "", es: "Cierra el paraguas antes de entrar, que no gotee en el suelo.",
+                        ko: "들어가기 전에 우산 접어. 바닥에 물 떨어지지 않게.", vi: "Gập ô lại trước khi vào nhé, kẻo nhỏ nước xuống sàn.")],
+        ]
+        var extras: [String: Any] = ["explain_lang": L10n.lang]
+        extras["usage_chunks"] = chunks
+        extras["example_chunks"] = words1.map { ["text": $0, "pos": ""] }
+        extras["examples_extra"] = extra
+        var obj: [String: Any] = ["id": "w-umbrella", "headword": "雨傘", "language": "zh-TW", "reading_zhuyin": "ㄩˇ ㄙㄢˇ",
+                                  "pinyin": "yǔsǎn", "part_of_speech": "N"]
+        obj["meaning_ja"] = pick("傘", en: "umbrella", zh: "下雨時撐的傘", es: "paraguas", ko: "우산", vi: "ô")
+        obj["example_sentence"] = main
+        obj["example_translation"] = pick("外は雨だよ。出かけるなら傘を忘れないでね！", en: "It's raining out. Don't forget your umbrella!",
+                                          zh: "", es: "Está lloviendo. ¡No olvides el paraguas al salir!",
+                                          ko: "밖에 비 와. 나갈 때 우산 꼭 챙겨!", vi: "Ngoài trời đang mưa, ra ngoài nhớ mang ô nhé!")
+        obj["extras"] = extras
+        let data = (try? JSONSerialization.data(withJSONObject: obj)) ?? Data()
+        let word = (try? JSONDecoder().decode(Word.self, from: data))
+            .map { ReaderLanguage.resolve($0, explanation: nil, readerMeaning: nil, reader: L10n.lang) }
+        return Sticker(id: "shortform", wordId: "w-umbrella", objectImageUrl: nil, cutoutImageUrl: nil, selfieImageUrl: nil,
+                       caption: nil, locationName: nil, takenAt: Date(), captureType: "photo", word: word)
+    }
+
+    var body: some View {
+        WordDetailView(sticker: Self.sticker, previewFocus: focus)
+    }
+}
+
 /// The word page of 版25 with the mock's own word (`-uiPreview word25…`, docs/word-detail-design.md §12): 水晶手鍊 with
 /// five chunks (notes, two swappable), three examples that use chunks 1, 2 and 5, a measure word, related words with their
 /// short meanings, and a Taiwan memo — in each display language's own words, through the same reader-language filter as

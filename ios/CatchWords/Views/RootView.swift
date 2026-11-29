@@ -140,11 +140,11 @@ struct RootView: View {
                         if (UserDefaults.standard.string(forKey: ReminderService.modeKey) ?? "off") != "off" {
                             _ = await ReminderService.requestPermission()
                         }
-                        await ReminderService.refresh(due: dex.upcomingDueTimes)
+                        await ReminderService.refresh(dex: dex)
                         // Place reminders are this account's (cleared on sign-out): set them again from its
                         // own catches when the setting is on.
                         if UserDefaults.standard.bool(forKey: ReminderService.placeKey), dex.hasLoaded {
-                            await ReminderService.applyPlaces(enabled: true, stickers: dex.stickers)
+                            await ReminderService.applyPlaces(enabled: true, stickers: dex.stickers, dex: dex)
                         }
                     }
             case .failed(let reason):
@@ -170,6 +170,8 @@ struct RootView: View {
             await auth.bootstrap()
         }
         .onChange(of: auth.phase) { _, phase in
+            // A cold launch is active before the account is known: its visit starts once signed in.
+            if phase == .signedIn, scenePhase == .active { AppEvents.opened() }
             if phase == .signedOut {
                 // Nothing of the account that just left may stay for the next one: the stores, the
                 // pictures in memory, the widgets' snapshot, the review Live Activity and the reminders
@@ -200,20 +202,23 @@ struct RootView: View {
             // sign-out (the language goes back to the iPhone's): that account's reminders were just cleared.
             guard auth.phase == .signedIn else { return }
             Task {
-                await ReminderService.refresh(due: dex.upcomingDueTimes)
+                await ReminderService.refresh(dex: dex)
                 // Place reminders carry their text too (only from a loaded dex: an empty one would clear them).
                 if UserDefaults.standard.bool(forKey: ReminderService.placeKey), dex.hasLoaded {
-                    await ReminderService.applyPlaces(enabled: true, stickers: dex.stickers)
+                    await ReminderService.applyPlaces(enabled: true, stickers: dex.stickers, dex: dex)
                 }
             }
         }
         .onChange(of: scenePhase) { _, phase in
+            // The developer's 分析: one visit from the front to the back (`AppEvents`, numbers only).
+            if phase == .background, auth.phase == .signedIn { AppEvents.left() }
             // おまかせ reminders follow yesterday's first open and the cards coming due.
             guard phase == .active, auth.phase == .signedIn else { return }
+            AppEvents.opened()
             if profile.loadFailed { Task { await profile.load() } }
             ReminderService.recordAppOpen()
             PendingRetry.shared.kick()   // waiting photos that are due (a no-op until sign-in has finished)
-            Task { await ReminderService.refresh(due: dex.upcomingDueTimes) }
+            Task { await ReminderService.refresh(dex: dex) }
             // Back after a while: picture links older than 5 hours are made again, and the review is made ready.
             dex.refreshStaleLinks()
             if dex.hasLoaded { Task { await review.preload(dex: dex, limit: profile.effectiveReviewLimit) } }

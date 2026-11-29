@@ -16,7 +16,7 @@ private enum DexInk {
 /// The landing slot's state in the gallery: its `.sart` is reported to the landing (global coordinates), and once
 /// filled its picture runs `fillIn`. No blue ring or fill around it (owner 2026-10-11: 「単語をキャッチしたてのとき、
 /// 青表示しないで、普通に切り抜きの画像だけでいい」), and the focus goes once the landing is over (DexView).
-struct DexGalleryFocus: Equatable {
+nonisolated struct DexGalleryFocus: Equatable, Sendable {
     var id: String
     /// `.slot.fill` started (CCClock time); nil = not filled yet.
     var fillStart: Double?
@@ -26,11 +26,14 @@ struct DexGalleryFocus: Equatable {
     /// Film v6: the sticker's anticipation started (CCClock) and when it hits: the waiting silhouette tints blue.
     var anticipAt: Double? = nil
     var impactAt: Double? = nil
+    /// The landing sticker is settling over this square (`LandingLayers`): its own picture is not shown until the
+    /// sticker hands over (`CatchLandingController.handoffAt`), then the sticker fades over it.
+    var hidden: Bool = false
 }
 
 /// Film v6's marks after a catch has landed: the NEW badge on its square (until the 図鑑 is left), the category's
 /// count held back until it rolls, and the breathing ring round the category's next shadow.
-struct DexLandingMarks: Equatable {
+nonisolated struct DexLandingMarks: Equatable, Sendable {
     var newId: String
     var category: Int
     /// The impact (CCClock time).
@@ -44,20 +47,39 @@ struct DexLandingMarks: Equatable {
 
 struct DexGallery: View {
     let sections: [DexSection]
+    /// Category no → a number that changes when that card's squares do (`DexGalleryMemo.stamps`). A card whose number,
+    /// focus, marks and size are what they were is not drawn again: a catch's landing redraws this page at every step
+    /// (the hold, the room, the anticipation, the hit, each rolling count, the save coming back), and each time all
+    /// twenty cards and every square on screen were built anew for a change in one square (owner 2026-11-25:
+    /// 「タップした後の図鑑のアニメーションカクカクしてる」). Empty (the default): every card is drawn every time.
+    var stamps: [Int: Int] = [:]
     let focus: DexGalleryFocus?
+    /// The card the focused square is in (nil: every card is told the focus, as before).
+    var focusCategory: Int? = nil
     let calm: Bool
     /// Film v6's marks after a landing (nil = none).
     var marks: DexLandingMarks? = nil
+    /// False while the page is built ahead of a catch's landing, unseen (`AppRouter.dexWarm`): the cards stand at their
+    /// heights without their squares, until the page is where the word will land.
+    var squares: Bool = true
     /// The landing slot's `.sart` frame in global coordinates, as it lays out.
     var onTargetFrame: ((CGRect) -> Void)? = nil
     let onOpen: (Sticker) -> Void
 
     @AppStorage("reading.pref") private var readingPref: String = "zhuyin"
-    /// The gallery's width once laid out: every square's height follows from it (`DexSlotSize`).
-    @State private var width: CGFloat = 0
+    @Environment(\.displayScale) private var displayScale
+    /// The gallery's width once laid out: every square's height follows from it (`DexSlotSize`). It starts at the
+    /// width the gallery last had (`DexGalleryMetrics`): starting at 0, the first pass laid every card out without
+    /// its height and the second built them all again — in the frames a catch's page rises.
+    @State private var width: CGFloat = DexGalleryMetrics.width
+    /// For the very first gallery of a run, before any has been measured: the screen's width less the page's margins
+    /// (18 each side, `DexView.gallery`) — the measured width takes over as soon as there is one.
+    @Environment(AppRouter.self) private var router: AppRouter?
 
     var body: some View {
-        let size = DexSlotSize(galleryWidth: width, pinyin: readingPref == "pinyin")
+        let guessed = max(0, (router?.screenWidth ?? 0) - 36 - (router?.railOverhang ?? 0))
+        let size = DexSlotSize(galleryWidth: width > 0 ? width : guessed, pinyin: readingPref == "pinyin",
+                               scale: displayScale, mandarin: CCZhuyinWord.isMandarin)
         // Every card is laid out from the start (only its squares are lazy), each at the height its rows give: the
         // page's height never changes while it scrolls. The cards were in a LazyVStack and their squares changed
         // height after a frame (a reading line or not, a long word shrunk): a card built for the first time — above
@@ -65,22 +87,65 @@ struct DexGallery: View {
         // jumped (owner 2026-11-01: 「図鑑をスクロールしてたら、図鑑が飛ぶ、滑らかにスクロールされず、変なところに飛ぶ」).
         VStack(spacing: 0) {
             ForEach(sections) { sec in
-                DexCategoryCard(section: sec, focus: focus, calm: calm,
+                DexCategoryCard(section: sec, stamp: stamps[sec.category.no],
+                                focus: focusCategory == nil || focusCategory == sec.category.no ? focus : nil, calm: calm,
                                 marks: marks?.category == sec.category.no ? marks : nil,
-                                size: size, onTargetFrame: onTargetFrame, onOpen: onOpen)
+                                size: size, squares: squares, onTargetFrame: onTargetFrame, onOpen: onOpen)
+                    .equatable()
                     .padding(.top, 12)
                     .id("dexcat-\(sec.category.no)")
             }
         }
+        // Every caught word's name drawn ahead, off the main thread (`DexNameArt`): a scroll then builds squares that
+        // only show a picture.
+        .task(id: NameWarmKey(words: caughtCount, pinyin: size.pinyin, scale: size.scale, mandarin: size.mandarin)) {
+            guard size.mandarin else { return }
+            let keys = sections.flatMap { sec in
+                sec.slots.compactMap { slot -> DexNameArt.Key? in
+                    guard case .caught(let s) = slot.kind else { return nil }
+                    return DexNameArt.Key(headword: s.word?.headword ?? "", zhuyin: s.word?.readingZhuyin ?? "",
+                                          pinyin: s.word?.pinyin ?? "", pinyinFirst: size.pinyin, size: 13, scale: size.scale)
+                }
+            }
+            await Task.detached(priority: .utility) { DexNameArt.warm(keys) }.value
+        }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
-            if abs(w - width) > 0.5 { width = w }
+            guard w > 1, abs(w - width) > 0.5 else { return }
+            DexGalleryMetrics.width = w
+            // A measurement, never a movement: inside the animation that opened the page (the landing's rise) every
+            // card's and square's height would glide to its value, a layout of the whole page on each frame of it.
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { width = w }
         }
     }
 }
 
+/// When the names are drawn again (`DexNameArt.warm`): the words caught and how they are drawn.
+private struct NameWarmKey: Equatable {
+    let words: Int
+    let pinyin: Bool
+    let scale: CGFloat
+    let mandarin: Bool
+}
+
+extension DexGallery {
+    /// The caught squares on the page.
+    fileprivate var caughtCount: Int { sections.reduce(0) { $0 + $1.caughtCount } }
+}
+
+/// What the gallery measured last, for the next one's first pass (the 図鑑's page is built anew each time its tab opens).
+/// Only read and written on the main thread (views' bodies and their geometry reports).
+nonisolated enum DexGalleryMetrics {
+    /// The gallery's width (0: not laid out yet in this run).
+    nonisolated(unsafe) static var width: CGFloat = 0
+    /// The 図鑑's header's height (`DexView.headerHeight`).
+    nonisolated(unsafe) static var headerHeight: CGFloat = 120
+}
+
 /// The gallery's squares, all one height: the picture (as wide as its column), 「No.」 and the name under it in boxes
 /// of their own height. A card's grid is then exactly its rows' height before any square is built.
-struct DexSlotSize: Equatable {
+nonisolated struct DexSlotSize: Equatable, Sendable {
     /// The card's padding (12 each side) and the grid's three gaps (9).
     static let cardInset: CGFloat = 24
     static let gap: CGFloat = 9
@@ -91,11 +156,20 @@ struct DexSlotSize: Equatable {
     let column: CGFloat?
     /// The name's box: the pinyin line over the characters, or the characters with zhuyin beside them.
     let name: CGFloat
+    /// 設定 › 発音表記 = ピンイン.
+    var pinyin: Bool = false
+    /// The screen's scale, for the names drawn as pictures (`DexNameArt`).
+    var scale: CGFloat = 2
+    /// The learning language is 台湾華語 (the names are drawn as pictures; another language keeps its own reading view).
+    var mandarin: Bool = true
 
-    init(galleryWidth: CGFloat, pinyin: Bool) {
+    init(galleryWidth: CGFloat, pinyin: Bool, scale: CGFloat = 2, mandarin: Bool = true) {
         let w = (galleryWidth - Self.cardInset - 3 * Self.gap) / 4
         column = galleryWidth > 0 && w > 0 ? w : nil
         name = pinyin ? 30 : 22
+        self.pinyin = pinyin
+        self.scale = scale
+        self.mandarin = mandarin
     }
 
     var slot: CGFloat? { column.map { $0 + 2 * Self.spacing + Self.noHeight + name } }
@@ -109,15 +183,27 @@ struct DexSlotSize: Equatable {
 }
 
 /// `.dcat`: white, radius 22, padding 12 12 14, a 1 pt #E6ECF3 ring and a soft shadow underneath.
-private struct DexCategoryCard: View {
+private struct DexCategoryCard: View, Equatable {
     let section: DexSection
+    /// Changes when `section`'s squares do (`DexGalleryMemo.stamps`); nil: not known, the card is always drawn again.
+    let stamp: Int?
     let focus: DexGalleryFocus?
     let calm: Bool
     /// This category's marks after a landing.
     let marks: DexLandingMarks?
     let size: DexSlotSize
+    /// False: the card at its height, without its squares (`DexGallery.squares`).
+    let squares: Bool
     let onTargetFrame: ((CGRect) -> Void)?
     let onOpen: (Sticker) -> Void
+
+    /// The same card drawn the same way. The two closures are not compared: they only ever reach the router (the
+    /// landing's target, the word's page), whichever pass of the 図鑑 made them. What a square reads from the dex and the
+    /// router itself (its pictures, 「保存待ち」, the tour's light) still redraws that square when it changes.
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        guard let stamp = a.stamp, stamp == b.stamp else { return false }
+        return a.focus == b.focus && a.calm == b.calm && a.marks == b.marks && a.size == b.size && a.squares == b.squares
+    }
 
     /// The next shadow to find after a landing in this category (its ring breathes).
     private var goalSlot: String? {
@@ -131,14 +217,17 @@ private struct DexCategoryCard: View {
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 9, alignment: .top), count: 4)
 
     var body: some View {
+        // Looked up once for the card (it was looked up again for every square).
+        let goal = goalSlot
         VStack(alignment: .leading, spacing: 0) {
             // .cat-t: 14 pt 800, "n / m" in 12 pt 600 #5C646F, baseline-aligned, margin 2 2 10
             HStack(alignment: .firstTextBaseline) {
-                Text("\(section.category.emoji) \(section.category.label)")
+                // Verbatim: the label is already in the display language (a localized key was looked up again).
+                Text(verbatim: "\(section.category.emoji) \(section.category.label)")
                     .font(.system(size: 14, weight: .heavy))
                     .foregroundStyle(Theme.foreground)
                 Spacer(minLength: 8)
-                Text("\(section.caughtCount - (marks?.countLag ?? 0)) / \(section.slots.count)")
+                Text(verbatim: "\(section.caughtCount - (marks?.countLag ?? 0)) / \(section.slots.count)")
                     .font(.system(size: 12, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(marks == nil || marks?.again == true ? Theme.muted : Theme.primary)
@@ -147,18 +236,27 @@ private struct DexCategoryCard: View {
             .padding(.horizontal, 2)
             .padding(.top, 2)
             .padding(.bottom, 10)
-            LazyVGrid(columns: columns, spacing: 9) {
-                ForEach(Array(section.slots.enumerated()), id: \.element.id) { index, slot in
-                    DexSlotView(slot: slot, index: index, focus: focus?.id == slot.id ? focus : nil, calm: calm,
-                                isNew: marks?.again != true && marks?.newId == slot.id,
-                                isAgain: marks?.again == true && marks?.newId == slot.id,
-                                goalSince: goalSlot == slot.id ? marks?.impact : nil, size: size,
-                                onTargetFrame: focus?.id == slot.id ? onTargetFrame : nil, onOpen: onOpen)
-                        .frame(height: size.slot, alignment: .top)
-                        .id(slot.id)
+            if squares {
+                LazyVGrid(columns: columns, spacing: 9) {
+                    ForEach(Array(section.slots.enumerated()), id: \.element.id) { index, slot in
+                        DexSlotView(slot: slot, index: index, focus: focus?.id == slot.id ? focus : nil, calm: calm,
+                                    isNew: marks?.again != true && marks?.newId == slot.id,
+                                    isAgain: marks?.again == true && marks?.newId == slot.id,
+                                    goalSince: goal == slot.id ? marks?.impact : nil, size: size,
+                                    onTargetFrame: focus?.id == slot.id ? onTargetFrame : nil, onOpen: onOpen)
+                            // Only the squares whose own inputs changed are drawn again: a landing's hit, its count
+                            // rolling and its NEW badge each redrew every square of the card (owner 2026-11-27).
+                            .equatable()
+                            .frame(height: size.slot, alignment: .top)
+                            .id(slot.id)
+                    }
                 }
+                .frame(height: size.grid(count: section.slots.count), alignment: .top)
+            } else {
+                // Built ahead, unseen: the card as tall as its rows, so the page can be put where the word will land
+                // before any square is built.
+                Color.clear.frame(height: size.grid(count: section.slots.count) ?? 0)
             }
-            .frame(height: size.grid(count: section.slots.count), alignment: .top)
         }
         .padding(.horizontal, 12)
         .padding(.top, 12)
@@ -206,7 +304,7 @@ enum DexCardShadow {
 }
 
 /// `.slot`: the square `.sart` (radius 16), `.no` (9.5 pt 700) and `.nm` (13 pt 800; `.nm.q` for shadows).
-private struct DexSlotView: View {
+private struct DexSlotView: View, Equatable {
     @Environment(DexStore.self) private var dex
     let slot: DexSlot
     /// Its place in the category (the photo cycling is staggered by it, web `DexCyclingPhoto`).
@@ -227,6 +325,20 @@ private struct DexSlotView: View {
     @Environment(AppRouter.self) private var router: AppRouter?
 
     private var lang: String { NativeAPI.targetLanguage }
+
+    /// The same square drawn the same way (the closures only reach the router: the landing's target and the word's
+    /// page). What it reads from the dex and the router itself still redraws it when that changes.
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        guard a.slot.id == b.slot.id, a.slot.no == b.slot.no, a.index == b.index, a.focus == b.focus, a.calm == b.calm,
+              a.isNew == b.isNew, a.isAgain == b.isAgain, a.goalSince == b.goalSince, a.size == b.size,
+              (a.onTargetFrame == nil) == (b.onTargetFrame == nil) else { return false }
+        switch (a.slot.kind, b.slot.kind) {
+        case (.caught(let x), .caught(let y)): return x == y
+        case (.shadow(let x), .shadow(let y)): return x == y
+        case (.pending, .pending): return true
+        default: return false
+        }
+    }
 
     var body: some View {
         switch slot.kind {
@@ -263,8 +375,12 @@ private struct DexSlotView: View {
     }
 
     private var noText: some View {
-        // "No." and "NEW" are common notation, the same on every display language (owner 2026-10-20).
-        Text(slot.no.map { "No.\(String(format: "%03d", $0))" } ?? "No.---")
+        // "No." and "NEW" are common notation, the same on every display language (owner 2026-10-20). Verbatim: as a
+        // localized key every square's number was looked up in the strings tables.
+        Text(verbatim: slot.no.map { n in
+            let digits = String(n)
+            return "No." + String(repeating: "0", count: max(0, 3 - digits.count)) + digits
+        } ?? "No.---")
             .font(.system(size: 9.5, weight: .bold))
             .tracking(0.38)
             .foregroundStyle(DexInk.no)
@@ -277,7 +393,7 @@ private struct DexSlotView: View {
 
     private func column(caught s: Sticker) -> some View {
         VStack(spacing: 3) {
-            sart(caught: true) { picture(s) }
+            sart(caught: true) { picture(s).opacity(focus?.hidden == true ? 0 : 1) }
                 .overlay(alignment: .bottomTrailing) {
                     // Its save failed and it waits to be saved again (owner 2026-10-15: never removed from the dex).
                     if dex.isUnsaved(s.id) { DexUnsavedMark() }
@@ -287,11 +403,8 @@ private struct DexSlotView: View {
                 }
                 .detailZoomSource(s.id)   // the word sheet zooms out of this square
             noText
-            // A long word (冷氣遙控器) shrinks to its own column instead of running over the next one.
-            DexFitWidth(minScale: 0.4, alignment: .center) {
-                CCZhuyinWord(headword: s.word?.headword ?? "", zhuyin: s.word?.readingZhuyin ?? "", pinyin: s.word?.pinyin ?? "",
-                             size: 13, weight: .heavy, color: Theme.foreground)
-            }
+            DexSquareName(headword: s.word?.headword ?? "", zhuyin: s.word?.readingZhuyin ?? "", pinyin: s.word?.pinyin ?? "",
+                          size: size)
             .frame(height: nameHeight, alignment: .top)
         }
         .contentShape(Rectangle())
@@ -317,6 +430,7 @@ private struct DexSlotView: View {
                 .frame(minWidth: 0, maxWidth: .infinity)
                 .clipped()
                 .frame(height: nameHeight, alignment: .top)
+                .taiwanGlyphs(lang.hasPrefix("zh"))
         }
     }
 
@@ -324,7 +438,7 @@ private struct DexSlotView: View {
         VStack(spacing: 3) {
             sart(caught: false) { Color.clear }
             noText
-            Text(" ").font(.system(size: 13, weight: .bold))
+            Text(verbatim: " ").font(.system(size: 13, weight: .bold))
                 .frame(height: nameHeight, alignment: .top)
         }
     }
@@ -355,10 +469,41 @@ private struct DexSlotView: View {
     /// The word's pictures: the cut-out whole (a soft shadow along its outline), a photo still without one rounded —
     /// with no white ring or frame — and, when the word was photographed more than once, each picture in turn.
     private func picture(_ s: Sticker) -> some View {
+        // The square is drawn again whenever the dex changes, whichever card it is in: its pictures come from every
+        // catch of its word (`dexPictures`), and its card is only drawn again when the card's own squares change.
+        _ = dex.stickers.count
         let pictures = dex.dexPictures(for: s)
         return DexCyclingPicture(pictures: pictures, stagger: index, calm: calm, headword: s.word?.headword)
             // No picture at all: its internet stand-in is fetched (the square shows the word until then).
             .task(id: s.id) { if pictures.isEmpty { dex.autoHeroSoon(s) } }
+    }
+}
+
+/// A caught word's name in its square: the picture `DexNameArt` draws (shrunk to the column for a long word such as
+/// 冷氣遙控器, never enlarged), or the reading view for a learning language other than 台湾華語.
+private struct DexSquareName: View {
+    let headword: String
+    let zhuyin: String
+    let pinyin: String
+    let size: DexSlotSize?
+
+    var body: some View {
+        if let size, size.mandarin,
+           let art = DexNameArt.image(DexNameArt.Key(headword: headword, zhuyin: zhuyin, pinyin: pinyin,
+                                                     pinyinFirst: size.pinyin, size: 13, scale: size.scale)) {
+            Image(uiImage: art)
+                .renderingMode(.template)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(maxWidth: art.size.width, maxHeight: art.size.height)
+                .foregroundStyle(Theme.foreground)
+                .frame(minWidth: 0, maxWidth: .infinity)
+                .accessibilityHidden(true)
+        } else {
+            DexFitWidth(minScale: 0.4, alignment: .center) {
+                CCZhuyinWord(headword: headword, zhuyin: zhuyin, pinyin: pinyin, size: 13, weight: .heavy, color: Theme.foreground)
+            }
+        }
     }
 }
 
@@ -403,6 +548,7 @@ struct DexCyclingPicture: View {
                                 .minimumScaleFactor(0.4)
                                 .multilineTextAlignment(.center)
                                 .padding(6)
+                                .taiwanGlyphs(for: headword)
                         }
                 }
                 ForEach(frames, id: \.self) { i in
@@ -751,7 +897,9 @@ private struct DexGoalRing: View {
     let calm: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: calm)) { _ in
+        // Thirty times a second: the ring breathes and marches slowly, and it stays for as long as the 図鑑 is open
+        // after a catch — at the screen's own rate it kept the whole page being put on screen again on every refresh.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: calm)) { _ in
             let u = CCClock.now - since
             let gp = Film6.seg(u, 1.0, 1.2)
             RoundedRectangle(cornerRadius: 12, style: .continuous)

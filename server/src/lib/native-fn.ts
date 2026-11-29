@@ -79,6 +79,8 @@ export const NATIVE_FNS: Record<string, Loader> = {
   readSentences: from(sentenceReadings, "readSentences"),
   regenerateCardSection: from(ai, "regenerateCardSection"),
   reportAndFixSection: from(ai, "reportAndFixSection"),
+  // 入力 { report_id } → { status, done, item }（自分の報告だけ。裏で直す報告の結果を画面が読みに来る — 2026-11-24）
+  getMyReportOutcome: from(reports, "getMyReportOutcome"),
   // スキャン
   detectScan: from(scan, "detectScan"),
   getScanContext: from(scan, "getScanContext"),
@@ -157,6 +159,14 @@ export const NATIVE_FNS: Record<string, Loader> = {
   adminSetAiTask: from(adminAi, "adminSetAiTask"),
   adminGetAiCosts: from(adminAi, "adminGetAiCosts"),
   adminSetAiPrice: from(adminAi, "adminSetAiPrice"),
+  // 使う AI を1つ選ぶ・戻す・全部の控え・試しに1回・費用の見積もり（2026-11-13〜）
+  adminSetAiAll: from(adminAi, "adminSetAiAll"),
+  adminUndoAiModels: from(adminAi, "adminUndoAiModels"),
+  adminSetAiBackup: from(adminAi, "adminSetAiBackup"),
+  adminTestAiModel: from(adminAi, "adminTestAiModel"),
+  adminEstimateAiCost: from(adminAi, "adminEstimateAiCost"),
+  // モデルの「考える深さ」（Google の Gemini だけ。2026-11-27〜）
+  adminSetAiThinking: from(adminAi, "adminSetAiThinking"),
   // 保存済みの語のチャンクの点検し直し（20 語ずつ）
   adminSetImageConfig: from(adminAi, "adminSetImageConfig"),
   adminSetTtsVoice: from(adminAi, "adminSetTtsVoice"),
@@ -184,6 +194,8 @@ export const NATIVE_FNS: Record<string, Loader> = {
   adminListEntryReports: from(reports, "listEntryReports"),
   // 入力 { id, status: "open" | "resolved" | "dismissed" } → { ok: true }
   adminSetEntryReportStatus: from(reports, "resolveEntryReport"),
+  // 入力 { id } → { ok, queued }（報告をもう一度、今の直す道で直す。結果は報告の行に — 2026-11-24）
+  adminRetryEntryReport: from(reports, "retryEntryReport"),
 };
 
 /** 管理者だけが使える口（名前は必ず `admin` で始める）。試験が一覧と突き合わせる。 */
@@ -193,6 +205,12 @@ export const NATIVE_ADMIN_FNS = [
   "adminSetAiTask",
   "adminGetAiCosts",
   "adminSetAiPrice",
+  "adminSetAiAll",
+  "adminUndoAiModels",
+  "adminSetAiBackup",
+  "adminTestAiModel",
+  "adminEstimateAiCost",
+  "adminSetAiThinking",
   "adminSetImageConfig",
   "adminSetTtsVoice",
   "adminTestImage",
@@ -210,6 +228,7 @@ export const NATIVE_ADMIN_FNS = [
   "adminSetAnalyticsExcluded",
   "adminListEntryReports",
   "adminSetEntryReportStatus",
+  "adminRetryEntryReport",
 ] as const;
 
 /** 失敗の中身から、iOS に返す状態コードを決める。 */

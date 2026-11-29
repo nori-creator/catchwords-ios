@@ -1,17 +1,26 @@
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { meaningRule, distinctionRule, shortMeaning, withShortMeaning } from "@/lib/meaning-rule";
+import { readerStyleRule } from "@/lib/reader-style";
 import { DEFAULT_TARGET_LANGUAGE } from "./target-lang";
 import {
   hasSection as profileHasSection,
   readingPromptNames,
   targetProfile,
+  ZH_TW_PROFILE,
 } from "./target-profile";
 import { resolveLevel } from "./level-source";
 import { JLPT_SCALE, LEVEL_INDEXES, parseLevelStep } from "./level-scale";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateText, type LanguageModelUsage } from "ai";
 import { z } from "zod";
-import { pickReportedItem, reportContext } from "@/lib/report-locate";
+import {
+  HEADWORD_ITEM,
+  pickCorrectHeadword,
+  pickReportedItems,
+  readerViewOfWord,
+  reportContext,
+  reportGuidance,
+} from "@/lib/report-locate";
 import {
   CATEGORY_CHOICE_RULES_JA,
   CATEGORY_KEYS,
@@ -39,8 +48,10 @@ import {
   type UsageChunk,
 } from "./extras";
 import { chunkVerifyMode, describeChunkGate, gateUsageChunks } from "./chunk-quality";
+import { chunkShortFormRule } from "./short-form";
 import { allowsSimplePartners } from "./generic-chunks";
 import { normalizeTargetLanguage } from "./target-lang";
+import { assertTargetHeadword } from "./target-language";
 import {
   readerMeaning,
   readerText,
@@ -64,8 +75,8 @@ import {
   sameSentence,
   examplePatternsRule,
   pickExamplePatterns,
-  coverChunks,
   chunkExamplesRule,
+  chunksWithoutExample,
   applyFixedMainExample,
   checkMainExampleLabel,
   chunksMatchSentence,
@@ -111,6 +122,7 @@ import {
   testPhotoRank,
 } from "./ai-test-photos";
 import { claude5ThinkingOff } from "./claude-thinking";
+import { chunkExamplesTimeout, fillChunkExamples } from "./chunk-example-fill";
 import {
   locateInstruction,
   objectsNeedingBoxes,
@@ -165,6 +177,7 @@ import {
 } from "./correction-judge";
 import { choice as jevChoice, choiceProb } from "./jev";
 import { reportMayRegenerate } from "./plan-limits";
+import { TYPED_HEAD_NOUN_RULE, toHeadNoun, typedNounText } from "./typed-head-noun";
 import {
   DICTIONARY_SELECT,
   resolveDictionaryFields,
@@ -656,7 +669,7 @@ ${langRule}
 ${CATEGORY_CHOICE_RULES_JA}
 
 ${distinctionRule(profile.promptName, profile.capture.distinctionExamples)}
-- **distinction は15文字以内**。meaning_ja も**短く**（言い換え1つ。説明文にしない）。
+- **distinction は15文字以内**。meaning_ja も**短く**（言い換え1つ。説明文にしない。同格を付けない — ✗「MRT, the metro」→ ○「MRT」）。
   候補の画面は横に動かないので、長い文は読まれない（オーナー指示 2026-09-28
   「単語の説明が長すぎて、横にスクロールしないと見れないことがある。長すぎる文はなしで」）。`;
 
@@ -666,8 +679,6 @@ ${distinctionRule(profile.promptName, profile.capture.distinctionExamples)}
 
 /** 枠だけを聞き直す1回の締め切り（答えは短いので、1番手の候補より短く）。 */
 const LOCATE_TIMEOUT_MS = 8_000;
-/** 型の例文を足す小さな呼び出しの締め切り（`coverChunks`）。過ぎたらカードはそのまま返す。 */
-const CHUNK_EXAMPLES_TIMEOUT_MS = 8_000;
 
 type SuggestionItem = z.infer<typeof SuggestionSchema>["suggestions"][number];
 
@@ -1155,13 +1166,7 @@ ${levelRule}
 ${langRule}
 
 守ること:
-- **品詞を選ばない。** 書かれた物が動詞なら動詞、形容詞なら形容詞で答える
-  (「走る」→ 跑步 / 跑、「速い」→ 快)。
-  ここは**写真に写った物の候補ではなく、人が打ち込んだ言葉**なので、
-  名詞に絞ると動詞や形容詞を打った人に候補が1つも返らない。
-  返らないと母語のまま次へ渡り、最後に「学んでいる言語の単語ではありません」
-  とだけ出る — 打った人には**機能が壊れているようにしか見えない**
-  (オーナー指摘 2026-08-20「単語の文字入力がエラーが出て、機能してない」)。
+${TYPED_HEAD_NOUN_RULE}
 - **一対一なら1つだけ。** 母語の語と${candProfile.promptName}の語がほぼ一対一に対応するなら、
   候補は1つだけ返す。**候補を水増ししない**（同じ物の言い換え・ほとんど使わない語・作った語を足さない）。
 - **1文字の語・単独では使いにくい字は、単独で言う形に直す。** 学習者が1文字（「桃」「杯」「桌」）を
@@ -1192,14 +1197,14 @@ ${langRule}
   花・花束・草木は flower / plant、ケーキ・お菓子・パンは dessert、料理は food、飲み物は drink。物でない語（動詞・形容詞・抽象語）は other。
 - それぞれの image_query に、その物を写真で探すための**短い英語**（2〜4語。例: "lotus root"）を書く。
   物の形が無い語（動詞・形容詞・抽象語）でも、その意味が伝わる場面を短く。
-- meaning_ja は一行の短い訳だけ（その語の意味が分かる程度。使い方・場面・違いはここに書かない）。
+- meaning_ja は一行の短い訳だけ（その語の意味が分かる程度。使い方・場面・違いはここに書かない。同格を付けない — ✗「MRT, the metro」→ ○「MRT」）。
 - **headword は必ず${candProfile.promptName}の語だけ**（学習者が打った母語の文字・かな・ローマ字を入れない。
   打った語が母語なら、${candProfile.promptName}でいちばんよく使う語に訳して1つ目に置く）。
 - 実際に${candProfile.promptName}で使われている語だけ。${candProfile.capture.scriptRule}。
   中国大陸でしか使わない言い方は出さない。
 - **確かなものだけ**。
 
-出力の形: {"query_is_target":true/false,"candidates":[{"headword":"…","reading_zhuyin":"…","pinyin":"…","meaning_ja":"…","register":"common","style":"spoken","scene":"…","distinction":"…","category_key":"…","image_query":"…"}]}`;
+出力の形: {"query_is_target":true/false,"query_noun":"…","candidates":[{"headword":"…","reading_zhuyin":"…","pinyin":"…","meaning_ja":"…","register":"common","style":"spoken","scene":"…","distinction":"…","category_key":"…","image_query":"…"}]}`;
 
     const ask = (extra = "") =>
       generateStructured({
@@ -1223,7 +1228,7 @@ ${langRule}
      */
     if (raw.candidates.length === 0) {
       raw = await ask(
-        `\n\n出力の形: {"query_is_target":true/false,"candidates":[{"headword":"…","reading_zhuyin":"…","pinyin":"…","meaning_ja":"…","register":"common","style":"spoken","scene":"…","distinction":"…","category_key":"…","image_query":"…"}]} のJSONだけを返す。前後に説明を書かない。headword は${candProfile.promptName}の語だけにし、括弧やローマ字の注釈を付けない。`,
+        `\n\n出力の形: {"query_is_target":true/false,"query_noun":"…","candidates":[{"headword":"…","reading_zhuyin":"…","pinyin":"…","meaning_ja":"…","register":"common","style":"spoken","scene":"…","distinction":"…","category_key":"…","image_query":"…"}]} のJSONだけを返す。前後に説明を書かない。headword は${candProfile.promptName}の語だけにし、括弧やローマ字の注釈を付けない。`,
       );
     }
 
@@ -1239,6 +1244,8 @@ ${langRule}
         headword: coerceTargetHeadword(c.headword, data.targetLanguage) ?? "",
         meaning_ja: shortMeaning(c.meaning_ja),
       }))
+      // 句（一杯咖啡・這杯咖啡）が返ったら、頭の数・量詞を外して物の名前だけにする（2026-11-23、`typed-head-noun.ts`）。
+      .map((c) => (candProfile.code === ZH_TW_PROFILE.code ? toHeadNoun(c) : c))
       .filter((c) => c.headword && isTargetHeadword(c.headword, data.targetLanguage))
       .filter((c) => {
         if (seen.has(c.headword)) return false;
@@ -1271,11 +1278,14 @@ ${langRule}
       c.scene && !fitsReaderNote(c.scene, reader, data.targetLanguage) ? { ...c, scene: "" } : c,
     );
     const registered = finalizeNameRegisters(fitted);
+    // 打った物の名前（「一杯のコーヒー」→「コーヒー」、AI の `query_noun`）。表の基本の語と表示言語の名前はこれで引く
+    // — 打った文のまま名前の札にしない（2026-11-23）。
+    const nounText = typedNounText(data.query, raw.query_noun);
     // 表の基本の語の意味は、その語の物の意味だけ（写真の候補と同じ確かめ。貓 に「犬」を出さない）。
     const ranked = alignRowMeanings(
       ensureTypedBasic(
         mode === "learning" ? registered : preferEverydayCommon(registered),
-        data.query,
+        nounText,
         mode,
         reader,
         data.targetLanguage,
@@ -1285,7 +1295,7 @@ ${langRule}
     );
     // 打った物の表示言語の名前（写真のタグと同じ `object_label`）と、候補ごとの短い意味（`gloss`）。
     const objectLabel = typedObjectLabel(
-      data.query,
+      nounText,
       mode,
       ranked[0],
       (text, headword) => isReaderTagText(text, reader, headword),
@@ -1502,11 +1512,24 @@ export const generateCard = createServerFn({ method: "POST" })
             `headword_zh が「${data.headword}」と違う語になった時だけ、その語のメインの例文として使う（その時は headword_zh の語を入れた文にする）。` +
             `同じなら使わないので短くてよいが、必ず書く。`,
         ].join("\n")
-      : examplePatternsRule({ ...patternBase, max: maxPatterns });
+      : examplePatternsRule({
+          ...patternBase,
+          max: maxPatterns,
+          // 型も同じ返事で書かせる時は、例文を型と対にする（型1つにつき例文1つ、型の順）。
+          ...(want("usage_chunks") ? { pairChunks: "same_reply" as const } : {}),
+        });
+    // 訳・解説を読む人の言語で自然に（直訳・混ぜ書き・訳語の揺れ・文体の混ざり・例文の文法の確かめ — `reader-style.ts`）。
+    const styleRule = readerStyleRule({
+      explainLang,
+      targetCode: cardLanguage,
+      targetName: cardProfile.promptName,
+      nl: NL,
+    });
     const prompt = `「${data.headword}」について、${cardProfile.promptName}の語彙カードを生成してください。
 
 ${langRule}
 ${levelRule}
+${styleRule}
 
 入力語の扱い:
 - 入力が${cardProfile.promptName}なら headword_zh にそのまま入れる。
@@ -1536,18 +1559,19 @@ extras 項目（**すべて具体的な内容で必ず埋めること**。空文
 
 チャンク分解の共通ルール: parts/chunks は {text: ${cardProfile.promptName}のパーツ, pos: 品詞} の配列。
 ${cardProfile.chunkPrompt.posRule}
-「${data.headword}」自体は必ずどれかのパーツとして含める。${NO_PLUS_PART_RULE}
+「${data.headword}」自体は必ずどれかのパーツとして含める（使い方の型の「見出し語の短い形」の例外は usage_chunks に書いたとおり）。${NO_PLUS_PART_RULE}
 
 ${
   want("usage_chunks")
     ? `- usage_chunks: ${chunkHardRules(data.headword, NL, levelGoal)}
-  ${chunkCountRule(data.headword)} 各 {parts:[{text,pos,slot,ja,pinyin,zhuyin,alts}], ja:その型の自然な訳だけ(${NL}。説明・注釈・括弧書きは書かない), note, fits, why}。
+  ${chunkShortFormRule(data.headword, cardProfile.code)}
+  ${chunkCountRule(data.headword)} 各 {parts:[{text,pos,slot,ja,pinyin,zhuyin,alts}], ja:その型の自然な訳だけ(${NL}。説明・注釈・括弧書きは書かない), note, short_form?, fits, why}。
   ${chunkNoteRule(NL)}
   ${chunkSenseRule(data.headword, "上の meaning_ja に書いた意味")}
   ${formulaChunkRule(cardProfile.code)}
   ${specificChunkRule(data.headword, levelGoal)}
   **短くする**: ${cardProfile.chunkPrompt.lengthRule} それを超えるものは型ではなく例文なので、例文の欄に任せる。
-  そのまま声に出せる形にする。「${data.headword}」自体を必ず**1つのパーツとして**含める（別の語の中に埋めない）。
+  そのまま声に出せる形にする。「${data.headword}」自体を必ず**1つのパーツとして**含める（別の語の中に埋めない。短い形の例外は上のとおり）。
   ${cardProfile.chunkPrompt.styleRule}
   **${learnerL1}が崩しやすい型を優先する**（ただし ja は訳だけ — 注意書きを混ぜない）。
   ${CHUNK_SELF_CHECK_RULE}
@@ -1612,7 +1636,7 @@ ${data.hintCategory && data.hintCategory !== "other" ? `カテゴリのヒント
       `extras{ ` +
       [
         want("usage_chunks") &&
-          "usage_chunks[{parts:[{text,pos,slot,ja?,pinyin?,zhuyin?,alts?:[{text,ja,pinyin?,zhuyin?}]}],ja,note,fits,why}]",
+          "usage_chunks[{parts:[{text,pos,slot,ja?,pinyin?,zhuyin?,alts?:[{text,ja,pinyin?,zhuyin?}]}],ja,note,short_form?,fits,why}]",
         // 口語/書面の札（register_tag / register_scale）はもう頼まない（オーナー決定 2026-10-15）。
         "usage_context, frequency_level, encounter_labels[{kind,label}]",
         "scene_weights, season_months, region_scope, region_scope_kind, image_query, image_avoid[]",
@@ -2007,40 +2031,26 @@ ${data.hintCategory && data.hintCategory !== "other" ? `カテゴリのヒント
         readerLang: explainLang,
         withExtra: want("examples_extra"),
       };
-      const covered = coverChunks(card, { ...coverOpts, patterns: card.example_patterns });
-      card = covered.card;
-      if (covered.missing.length > 0 && coverOpts.withExtra) {
-        const started = Date.now();
-        const missing = covered.missing.map((i) => keptChunks[i]);
-        try {
-          const reply = await cardTargets[0].generate(
-            chunkExamplesRule({
-              ...patternBase,
-              headword: resolvedHead,
-              chunks: missing,
-            }),
-            AbortSignal.timeout(CHUNK_EXAMPLES_TIMEOUT_MS),
-          );
-          const parsed = z
-            .object({ example_patterns: z.array(ExamplePatternSchema).catch([]) })
-            .catch({ example_patterns: [] })
-            .parse(parseJsonFromAiText(reply.text ?? ""));
-          const again = coverChunks(card, { ...coverOpts, patterns: parsed.example_patterns });
-          card = again.card;
-          console.info("generateCard: 型の例文を足した", {
-            headword: resolvedHead,
-            asked: missing.length,
-            still: again.missing.length,
-            ms: Date.now() - started,
-          });
-        } catch (e) {
-          console.warn("generateCard: 型の例文を足せなかった", {
-            headword: resolvedHead,
-            asked: missing.length,
-            ms: Date.now() - started,
-            error: e instanceof Error ? e.message.slice(0, 120) : "failed",
-          });
-        }
+      // 締め切りは残り時間から（iOS は 60 秒で切る）。前の 8 秒は 28 回中 27 回時間切れだった（`chunk-example-fill.ts`）。
+      const fill = await fillChunkExamples(card, {
+        ...coverOpts,
+        patterns: card.example_patterns,
+        rule: (missing) =>
+          chunkExamplesRule({ ...patternBase, headword: resolvedHead, chunks: missing, styleRule }),
+        generate: (p, signal) => cardTargets[0].generate(p, signal),
+        parse: parseJsonFromAiText,
+        timeoutMs: chunkExamplesTimeout(Date.now() - cardStartedAt),
+      });
+      card = fill.card;
+      if (fill.asked > 0 || fill.missing.length > 0) {
+        (fill.missing.length > 0 ? console.warn : console.info)("generateCard: 型の例文", {
+          headword: resolvedHead,
+          chunks: keptChunks.length,
+          asked: fill.asked,
+          still: fill.missing.length,
+          ms: fill.ms,
+          ...(fill.error ? { error: fill.error } : {}),
+        });
       }
     }
 
@@ -2508,7 +2518,8 @@ function chunkHardRules(headword: string, nl: string, levelGoal: string): string
   const simpleOk = allowsSimplePartners(levelGoal);
   return [
     `【使い方チャンクの絶対ルール — 1つでも破った型は配列に入れない】`,
-    `1. 「${headword}」をそのまま1つのパーツとして必ず入れる（slot にしない・別の語の中に埋めない）。`,
+    `1. 「${headword}」をそのまま1つのパーツとして必ず入れる（slot にしない・別の語の中に埋めない）。` +
+      `例外は下の「見出し語の短い形」だけ（台湾華語）。`,
     `2. パーツは2〜4個、字は合計8字以内。主語・句点（。！？）・量詞（一個/一杯/一條…）を入れない。`,
     `3. パーツを左から続けて読むと、台湾のネイティブがそのまま言う正しい句になる。` +
       `✗ 跌倒＋膝蓋 / ✗ 擦＋手帕＋汗水 / ✗ 站＋在＋手扶梯 → ○ 撞到＋膝蓋 / ○ 用＋手帕＋擦汗 / ○ 站＋在＋手扶梯＋上。`,
@@ -2666,7 +2677,7 @@ const JA_SECTION_RULES = {
 function specificChunkRule(headword: string, levelGoal: string): string {
   return (
     // オーナー報告 2026-10-01「チャンクに学ぶべき単語の芒果がない」— 「芒果」の型に「很+甜」だけが来た。
-    `**どの型にも「${headword}」自身（日本語・英語は活用形でもよい）を必ず1つのパーツとして入れる。**` +
+    `**どの型にも「${headword}」自身（日本語・英語は活用形でもよい）を必ず1つのパーツとして入れる**（台湾華語の「見出し語の短い形」の例外だけは別）。` +
     `✗「很甜」（「${headword}」が無い — 周りの語だけでは、その語の使い方を教えていない）。\n` +
     `**どの語にも付く組み合わせを書かない。**\n` +
     `✗「買${headword}」「喜歡${headword}」「有${headword}」のように、買う・好き・持っている だけを` +
@@ -2733,8 +2744,14 @@ async function runSectionRegen(
   context: { supabase: any; userId: string },
   data: SectionRegenData,
   mode: "write" | "propose",
+  /**
+   * **学習者の報告**（2026-11-24）。報告からの直し（propose）で、今の内容（学習者の画面に出ている物）と報告の一言を
+   * 指示文に足す。前は報告を渡さずに作り直していたので、指摘（「鮮乳は台湾人はあまり言わない」）が案に入らなかった。
+   */
+  report?: { note: string },
 ): Promise<{ ok: true; section: RegenSection; filled: boolean; proposal?: SectionProposal }> {
   const { supabase, userId } = context;
+  const regenStartedAt = Date.now();
   /**
    * **発音のコツ・覚え方・語源と部首はもう作らない**（オーナー決定 2026-10-15、`NOT_GENERATED_SECTIONS`）。
    * iOS 1.0.0 など古い版が空の節を埋めに来ても、AI・枠・Pro の確認なしにすぐ空で返す。
@@ -2853,9 +2870,20 @@ async function runSectionRegen(
         extras: normalizeExtras(bandRow?.extras ?? {}),
         source: "ai",
       }
-    : mode === "write"
+    : mode === "write" || report
       ? await readReaderExplanation(supabaseAdmin, data.word_id, readerKey)
       : null;
+  /**
+   * **学習者の画面に出ている語**（報告の時だけ）。画面は共有の行に、その人の言語の行（と帯の行 — 上の `word` に
+   * もう重ねてある）を重ねて出す。直す前の比べ（`before`）と AI に見せる「今の内容」はこちら。
+   */
+  const readerView = report
+    ? readerViewOfWord(
+        word as Record<string, unknown>,
+        levelBand ? null : (readerRow as Parameters<typeof readerViewOfWord>[1]),
+        null,
+      )
+    : null;
   /**
    * **共有の行に書くのは、その行の言語の人だけ**（2026-10-20「決して言語が混ざらないようにして」、
    * `mayWriteSharedReaderText`）。別の言語の人が作り直した意味・例文・解説を共有の行に書くと、行の
@@ -2905,7 +2933,14 @@ async function runSectionRegen(
   const regenProfile = targetProfile(word.language as string | null);
   const targetName = regenProfile.promptName;
   const regenReadingNames = readingPromptNames(regenProfile);
-  const base = `${targetName}の単語「${head}」(意味: ${word.meaning_ja})について、カードの一項目だけを作り直します。${langRule} ${levelRule} 出力はJSONオブジェクト1つだけ(前置き不要)。`;
+  // 訳・解説の自然さ（生成と同じ指示 — `reader-style.ts`）。
+  const styleRule = readerStyleRule({
+    explainLang: regenLang,
+    targetCode: regenProfile.code,
+    targetName,
+    nl: NL,
+  });
+  const base = `${targetName}の単語「${head}」(意味: ${word.meaning_ja})について、カードの一項目だけを作り直します。${langRule} ${levelRule} 出力はJSONオブジェクト1つだけ(前置き不要)。\n${styleRule}`;
   // 例文の2つの節に共通の材料（生成と同じ指示・同じ確かめ方）。
   const regenLevels = await getUserLevels(userId);
   const regenPatternBase = {
@@ -2921,6 +2956,8 @@ async function runSectionRegen(
     headword: head,
     language: regenProfile.code,
     readerLang: regenLang,
+    // 短い形を使う型（雨傘 → 帶傘）の例文は、見出し語の代わりに短い形を含んでいてよい（`sentenceHoldsHeadword`）。
+    shortFormChunks: (normalizeExtras(word.extras)?.usage_chunks ?? []) as UsageChunk[],
   };
   /**
    * メインの例文と、**その文のために書かれた札**（画面が見ている読む人の行 → 共有の行の順）。
@@ -2950,6 +2987,14 @@ async function runSectionRegen(
       : "";
   // 帯の行の札は、その文を作った時に一緒に書く（ここで後から付けない）。
   const needMainLabel = !levelBand && mainUsable && !readerMainScene && !sharedSceneForReader;
+  /**
+   * **型と例文は対**（2026-11-20、`chunk-example-fill.ts`）。帯の行（画面が出す例文・チャンクの行）で、片方だけを
+   * 作り直す時も対を保つ: 例文を作り直す時は今の型を指示文に書き、使い方を作り直した時は新しい型の例文を足す。
+   * 帯の付かない古い語の行は今までどおり（↻ を押すと帯の行になり、ここを通る）。
+   */
+  const pairChunksOnRow: UsageChunk[] = levelBand
+    ? ((normalizeExtras(word.extras)?.usage_chunks ?? []) as UsageChunk[])
+    : [];
   /** 人が確かめた語（verified）の例文は書き換えないので、例文を作り直す時もその文を決まった文として扱う。 */
   const fixedExampleMain = data.section === "example" && word.source === "verified" && mainUsable;
   const mainLabelRule = (extraOpts: { translation: boolean }) =>
@@ -3036,13 +3081,15 @@ async function runSectionRegen(
             }),
         }
       : {
-          prompt: `${base}\n${examplePatternsRule({ ...regenPatternBase, max: MAX_EXAMPLE_PATTERNS })}\n${chunkRule(word.language as string | null)}\n${EXAMPLE_PATTERNS_JSON(targetName, NL)}`,
+          // 今の型を書いて、型1つにつき例文1つを頼む（型を知らせないと、型を含まない例文が返る）。
+          prompt: `${base}\n${examplePatternsRule({ ...regenPatternBase, max: MAX_EXAMPLE_PATTERNS, ...(pairChunksOnRow.length > 0 ? { pairChunks: pairChunksOnRow } : {}) })}\n${chunkRule(word.language as string | null)}\n${EXAMPLE_PATTERNS_JSON(targetName, NL)}`,
           schema: z
             .object({ example_patterns: z.array(ExamplePatternSchema).min(1) })
             .transform((r, ctx) => {
               const picked = pickExamplePatterns(r.example_patterns, {
                 ...regenPickBase,
                 max: MAX_EXAMPLE_PATTERNS,
+                ...(pairChunksOnRow.length > 0 ? { chunks: pairChunksOnRow } : {}),
               });
               const [main, ...rest] = picked;
               if (!main) {
@@ -3122,7 +3169,7 @@ async function runSectionRegen(
         }),
     },
     usage_chunks: {
-      prompt: `${base}\n${chunkHardRules(head, NL, regenLevelGoal)}\n${chunkCountRule(head)}\n${chunkSenseRule(head, String(word.meaning_ja ?? ""))}\n${formulaChunkRule(regenProfile.code)}\n${specificChunkRule(head, regenLevelGoal)}\n**短くする**: ${regenProfile.chunkPrompt.lengthRule}\nそのまま声に出せる形にする。${regenProfile.chunkPrompt.styleRule}\n${learnerL1}が崩しやすい型を優先する（ja は訳だけ）。\n${l1Gram}\n${chunkRule(word.language as string | null)}\nja はその型の自然な訳だけ（説明・注釈・括弧書きは書かない）。\n${chunkNoteRule(NL)}\n${CHUNK_SELF_CHECK_RULE}\n{"usage_chunks":[{"parts":[{"text":"","pos":"","slot":false,"ja":"","pinyin":"","zhuyin":"","alts":[{"text":"","ja":"","pinyin":"","zhuyin":""}]}],"ja":"訳","note":"ひと言解説","fits":true,"why":""}]}`,
+      prompt: `${base}\n${chunkHardRules(head, NL, regenLevelGoal)}\n${chunkShortFormRule(head, regenProfile.code)}\n${chunkCountRule(head)}\n${chunkSenseRule(head, String(word.meaning_ja ?? ""))}\n${formulaChunkRule(regenProfile.code)}\n${specificChunkRule(head, regenLevelGoal)}\n**短くする**: ${regenProfile.chunkPrompt.lengthRule}\nそのまま声に出せる形にする。${regenProfile.chunkPrompt.styleRule}\n${learnerL1}が崩しやすい型を優先する（ja は訳だけ）。\n${l1Gram}\n${chunkRule(word.language as string | null)}\nja はその型の自然な訳だけ（説明・注釈・括弧書きは書かない）。\n${chunkNoteRule(NL)}\n${CHUNK_SELF_CHECK_RULE}\n{"usage_chunks":[{"parts":[{"text":"","pos":"","slot":false,"ja":"","pinyin":"","zhuyin":"","alts":[{"text":"","ja":"","pinyin":"","zhuyin":""}]}],"ja":"訳","note":"ひと言解説","short_form":"(短い形を使う型だけ)","fits":true,"why":""}]}`,
       // 部品の形は `extras.ts` の1つ（`ja`・`alts` を落とさない）。返ってきた型は生成と同じ門を通す
       // （`chunk-quality.ts`）。1つも残らなければ「作れなかった」— 崩れた型を書くより、空のまま次に任せる。
       schema: RegenUsageChunksSchema.transform((r, ctx) => {
@@ -3270,7 +3317,11 @@ async function runSectionRegen(
     },
   };
 
-  const { prompt, schema } = spec[data.section];
+  const { prompt: specPrompt, schema } = spec[data.section];
+  const prompt =
+    report && readerView && specPrompt
+      ? specPrompt + reportGuidance(report.note, reportContext([data.section], readerView))
+      : specPrompt;
   const ai = await getAiFor("card", "section_regen");
   // **高性能なモデルは Pro の中身**(オーナーが挙げた有料機能の1つ)。
   // 無料の人にも項目は埋まる — 書き手が変わるだけ。
@@ -3289,6 +3340,86 @@ async function runSectionRegen(
     const { withChunkReadings } = await import("./chunk-readings.server");
     out.usage_chunks = withChunkReadings(out.usage_chunks as UsageChunk[], regenProfile.code);
   }
+  /**
+   * **型と例文を対に保つ**（帯の行だけ。`chunk-example-fill.ts`）。
+   * - 例文を作り直した: 今の型のうち、新しい例文に入っていない物の例文を足す（同じ返事の生のパターン → 小さな呼び出し）。
+   * - 使い方を作り直した・穴埋めした: 新しい型のうち、今の例文に入っていない物の例文を足す（今の例文は変えない）。
+   * 足す分は `pairExtras`（使い方の節の時。例文の節の時は `out` に入れる）。書けなければそのまま。
+   */
+  let pairExtras: Record<string, unknown> = {};
+  let pairMain: { sentence: string; translation: string } | null = null;
+  if (levelBand && (data.section === "usage_chunks" || data.section === "example")) {
+    const rowExtras = (normalizeExtras(word.extras) ?? {}) as Record<string, unknown>;
+    const forChunks = data.section === "usage_chunks";
+    const chunks = forChunks ? ((out.usage_chunks ?? []) as UsageChunk[]) : pairChunksOnRow;
+    const before = forChunks
+      ? {
+          example_sentence: ((word.example_sentence as string | null) ?? "").trim(),
+          example_translation: ((word.example_translation as string | null) ?? "").trim(),
+          extras: { examples_extra: (rowExtras.examples_extra as unknown[] | undefined) ?? [] } as Record<string, unknown>,
+        }
+      : {
+          example_sentence: String(out.example_sentence ?? mainSentence).trim(),
+          example_translation: String(out.example_translation ?? "").trim(),
+          extras: out,
+        };
+    const sentencesBefore = [
+      before.example_sentence,
+      ...((before.extras.examples_extra as Array<{ zh?: string }> | undefined) ?? []).map((e) => e?.zh ?? ""),
+    ].filter((t) => t.trim());
+    if (chunks.length > 0 && chunksWithoutExample(chunks, sentencesBefore).length > 0) {
+      const raw = z
+        .object({ example_patterns: z.array(ExamplePatternSchema).catch([]) })
+        .catch({ example_patterns: [] })
+        .parse(forChunks ? {} : parseJsonFromAiText(result.text));
+      const fill = await fillChunkExamples(before, {
+        chunks,
+        headword: head,
+        language: regenProfile.code,
+        readerLang: regenLang,
+        withExtra: true,
+        patterns: raw.example_patterns,
+        rule: (missing) =>
+          chunkExamplesRule({ ...regenPatternBase, chunks: missing, styleRule }),
+        generate: (p, signal) =>
+          withModelFallback(ai, model, (m) =>
+            generateText({ model: ai.gateway(m), prompt: p, abortSignal: signal, maxRetries: 0 }),
+          ),
+        parse: parseJsonFromAiText,
+        timeoutMs: chunkExamplesTimeout(Date.now() - regenStartedAt),
+      });
+      (fill.missing.length > 0 ? console.warn : console.info)("regenerateCardSection: 型の例文", {
+        headword: head,
+        section: data.section,
+        chunks: chunks.length,
+        asked: fill.asked,
+        still: fill.missing.length,
+        ms: fill.ms,
+        ...(fill.error ? { error: fill.error } : {}),
+      });
+      const after = (fill.card.extras ?? {}) as Record<string, unknown>;
+      if (forChunks) {
+        const { withChunkReadingsInExtras } = await import("./chunk-readings.server");
+        const added: Record<string, unknown> = {};
+        const extraAfter = (after.examples_extra as unknown[] | undefined) ?? [];
+        if (extraAfter.length > ((before.extras.examples_extra as unknown[] | undefined) ?? []).length) {
+          added.examples_extra = extraAfter;
+          added.example_pattern_count = after.example_pattern_count;
+        }
+        // メインの例文が無かった行は、足した1つ目がメインになる（札・パーツも）。
+        const mainAfter = String(fill.card.example_sentence ?? "").trim();
+        if (!before.example_sentence && mainAfter) {
+          pairMain = { sentence: mainAfter, translation: String(fill.card.example_translation ?? "") };
+          for (const k of ["example_scene", "example_chunks", "example_scene_for", "example_v", "example_pattern_count"]) {
+            if (after[k] != null) added[k] = after[k];
+          }
+        }
+        pairExtras = withChunkReadingsInExtras(added as never, regenProfile.code) as Record<string, unknown>;
+      } else {
+        out = { ...out, examples_extra: after.examples_extra, example_pattern_count: after.example_pattern_count };
+      }
+    }
+  }
   // 例文の札にも（`example_chunks`・追加の例文の `chunks`）。
   if (data.section === "example" || data.section === "examples_extra") {
     const { withChunkReadingsInExtras } = await import("./chunk-readings.server");
@@ -3305,7 +3436,16 @@ async function runSectionRegen(
       scrubForeignNotes(out as Parameters<typeof scrubForeignNotes>[0], regenLang),
       regenLang,
     ),
+    // 使い方を作り直した時に足した例文（同じ掃除を通す）。
+    ...scrubExtrasForReader(
+      scrubForeignNotes(pairExtras as Parameters<typeof scrubForeignNotes>[0], regenLang),
+      regenLang,
+    ),
   };
+  if (pairMain) {
+    baseUpdate.example_sentence = pairMain.sentence;
+    baseUpdate.example_translation = readerText(pairMain.translation, regenLang, pairMain.sentence);
+  }
   /**
    * 作り直した意味。**読む人の言語でない意味は使わない**。指示文は共有の意味（別の言語のことがある）を
    * 「(意味: …)」として渡すので、それを写しただけの答えも使わない（共有の行がこの人の言語の行でない時）。
@@ -3395,7 +3535,7 @@ async function runSectionRegen(
         section: data.section,
         baseUpdate,
         merged,
-        before: sectionSnapshot(Object.keys(out), word),
+        before: sectionSnapshot(Object.keys(out), readerView ?? word),
         after: out,
         headword: word.headword as string,
         language: (word.language as string | null) ?? null,
@@ -3521,6 +3661,8 @@ const ReportItemSchema = z.union([
   z.enum(REGEN_SECTIONS),
   z.literal("pronunciation"),
   z.literal("pos"),
+  // 見出し語そのものが、写っている物の名前として違う（2026-11-24 — 札を正しい語に付け替える）。
+  z.literal("headword"),
 ]);
 type ReportItemId = z.infer<typeof ReportItemSchema>;
 const ReportFixInput = z.object({
@@ -3538,6 +3680,12 @@ const ReportFixInput = z.object({
 export type ReportFixResult = {
   /** 直して語に書いたか。 */
   fixed: boolean;
+  /** 見出し語を付け替えた時の新しい見出し語（`item` は `headword`）。 */
+  headword?: string;
+  /** 直した項目すべて（1回の報告で意味と台湾メモの両方など）。 */
+  items?: ReportItemId[];
+  /** 報告の行（裏で直す時に、画面が結果を読みに来る — `getMyReportOutcome`）。 */
+  reportId?: string | null;
   /** 直した（または見つけた）項目。`auto` で見つからなければ null。 */
   item?: ReportItemId | null;
   /** 誰が確かめたか（`dictionary` は辞書と照らした）。 */
@@ -3652,6 +3800,8 @@ async function fixReportedWordItemImpl(
   }
 
   if (!allowAi) return { fixed: false, by: "none", item };
+  // 見出し語そのものが違う … 札を正しい語に付け替える（共有の語の行は書き換えない）。
+  if (item === HEADWORD_ITEM) return fixReportedHeadword(context, { wordId: p.wordId, note: p.note });
   // それ以外 … その項目だけの案を作る（まだ書かない）。
   // **AI が答えない時に 500 にしない**（2026-10-11〜14、Google の残高切れで「意味」の報告が
   // 毎回サーバエラーになった）。報告はもう記録してあるので、「直せなかった」と返す。
@@ -3660,8 +3810,9 @@ async function fixReportedWordItemImpl(
   try {
     r = await runSectionRegen(
       context,
-      { word_id: p.wordId, section: item, only_if_empty: false },
+      { word_id: p.wordId, section: item as RegenSection, only_if_empty: false },
       "propose",
+      { note: p.note },
     );
   } catch (e) {
     const { statusForError } = await import("./native-fn");
@@ -3701,15 +3852,20 @@ async function fixReportedWordItemImpl(
     );
     return { fixed, by: verdict.by, item };
   }
-  if (!proposal.sharedWritable) {
-    const fixed = await mergeIntoReaderExplanation(
-      supabaseAdmin,
-      p.wordId,
-      proposal.readerKey,
-      proposal.readerPatch,
-    );
-    return { fixed, by: verdict.by, item };
-  }
+  /**
+   * **画面が出しているその人の言語の行にも書く**（2026-11-24、オーナー「ユーザーのカードが変更にはなってない」）。
+   * 前は共有の行がその人の言語の行なら共有の行だけに書いていた。ところが画面は、その人の言語の解説の行
+   * （`word_explanations`）があればそちらを出す — 鮮乳の台湾メモも玉米片の意味も、直した文は共有の行に入り、
+   * 画面は古い行（台湾では「鮮乳」が一般的／コーンフレーク）を出し続けた。行が無ければ何もしない（false）。
+   * この行は同じ言語・母語で読む全員の行（`docs/sharing-rules.md`）なので、同じ人たちに直りが届く。
+   */
+  const readerFixed = await mergeIntoReaderExplanation(
+    supabaseAdmin,
+    p.wordId,
+    proposal.readerKey,
+    proposal.readerPatch,
+  );
+  if (!proposal.sharedWritable) return { fixed: readerFixed, by: verdict.by, item };
   const { error: upErr } = await supabaseAdmin
     .from("words")
     .update(
@@ -3724,22 +3880,74 @@ async function fixReportedWordItemImpl(
   return { fixed: true, by: verdict.by, item };
 }
 
-/** 裏の道（`entry-report.server.ts`）から呼ぶ、項目の特定。見つからなければ null。 */
-async function locateReportedItemForReportImpl(
-  wordId: string,
-  headword: string,
-  language: string | null,
-  note: string,
-): Promise<ReportItemId | null> {
-  return locateReportedItem(wordId, headword, language, note, DEFAULT_REPORT_CANDIDATES);
+/**
+ * **報告を直す1本の道**（その場の道と裏の道の両方 — 2026-11-24）。項目が決まっていなければ探し（複数の項目、見出し語）、
+ * 見つかった項目を順に直す（`fixReportedWordItemImpl`）。見出し語を付け替えたら、それで終わり（古い語の中身は
+ * もうその人の札に出ない）。
+ */
+async function fixReportAllImpl(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  context: { supabase: any; userId: string },
+  p: {
+    wordId: string;
+    headword: string;
+    language: string | null;
+    note: string;
+    item: ReportItemId | null;
+    /** もう決まっている項目（その場の道で探した物）。あれば探し直さない。 */
+    items?: ReportItemId[];
+    candidates?: ReportItemId[];
+    allowAi?: boolean;
+  },
+): Promise<ReportFixResult> {
+  const items: ReportItemId[] = p.items?.length
+    ? p.items
+    : p.item
+      ? [p.item]
+      : await locateReportedItems(
+        context.userId,
+        p.wordId,
+        p.headword,
+        p.language,
+        p.note,
+        p.candidates?.length ? p.candidates : DEFAULT_REPORT_CANDIDATES,
+      );
+  if (items.length === 0) return { fixed: false, by: "none", item: null, items: [] };
+  const results: ReportFixResult[] = [];
+  for (const it of items) {
+    const r = await fixReportedWordItemImpl(context, {
+      wordId: p.wordId,
+      item: it,
+      note: p.note,
+      allowAi: p.allowAi,
+    });
+    results.push(r);
+    if (r.fixed && it === HEADWORD_ITEM) break;
+  }
+  return combineReportResults(items, results);
+}
+
+/** 1つずつ直した結果を1つの返事に（どれか直れば fixed。直した項目の一覧・見出し語の付け替え）。 */
+function combineReportResults(items: ReportItemId[], results: ReportFixResult[]): ReportFixResult {
+  const fixedOnes = results.filter((r) => r.fixed);
+  const first = fixedOnes[0] ?? results[results.length - 1];
+  return {
+    fixed: fixedOnes.length > 0,
+    by: first?.by ?? "none",
+    item: (first?.item as ReportItemId | null | undefined) ?? items[0] ?? null,
+    items: fixedOnes.map((r) => r.item).filter((x): x is ReportItemId => !!x),
+    ...(fixedOnes.find((r) => r.headword)?.headword
+      ? { headword: fixedOnes.find((r) => r.headword)!.headword }
+      : {}),
+    ...(results.length > 0 && results.every((r) => r.aiFailed) ? { aiFailed: true } : {}),
+  };
 }
 
 /**
  * 裏の道（`entry-report.server.ts`）から呼ぶ口。**サーバだけ**（`createServerOnlyFn`）— 素の関数で外に出すと、
  * 画面の束にこのファイルの裏の処理（返事の後の仕事 → サーバの要求）まで残り、ビルドが止まる。
  */
-export const fixReportedWordItem = createServerOnlyFn(fixReportedWordItemImpl);
-export const locateReportedItemForReport = createServerOnlyFn(locateReportedItemForReportImpl);
+export const fixReportAll = createServerOnlyFn(fixReportAllImpl);
 
 export const reportAndFixSection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -3777,16 +3985,17 @@ export const reportAndFixSection = createServerFn({ method: "POST" })
       it === "pronunciation" || it === "pos" || it === "meaning" ? it : "other";
 
     /**
-     * **項目を決める。** Pro の人の `auto` はその場で AI に探させる（見つからなければ確認待ち）。
+     * **項目を決める。** Pro の人の `auto` はその場で AI に探させる（複数の項目・見出し語も — `locateReportedItems`）。
      * 無料の人の `auto` は裏の道で探す（その場では AI を呼ばない）。
      */
-    let item: ReportItemId | null = data.item === "auto" ? null : data.item;
+    let items: ReportItemId[] = data.item === "auto" ? [] : [data.item];
     if (data.item === "auto" && pro) {
       const candidates = (
         data.candidates?.length ? data.candidates : ["meaning"]
       ) as ReportItemId[];
-      item = await locateReportedItem(data.word_id, w.headword, w.language, data.note, candidates);
+      items = await locateReportedItems(userId, data.word_id, w.headword, w.language, data.note, candidates);
     }
+    const item: ReportItemId | null = items[0] ?? null;
 
     // 1. 報告を残す。**直せても直せなくても残す** — 結果も行に残し、開発者に知らせる。
     //    種類の列は4つしか取れない（`entry_reports` の制約）ので、どの項目かは本文の頭にも書く。
@@ -3815,32 +4024,36 @@ export const reportAndFixSection = createServerFn({ method: "POST" })
      * 2. **その場で直すか、裏で直すか**（オーナー決定 2026-09-28「無料の人の報告で作り直しの裏道を作らない」を守る）。
      * - Pro の人・辞書と照らすだけの項目（読み・品詞）… その場で直す（今までどおり）。
      * - 無料の人の AI の直し・項目の分からない報告 … **裏で**直す。結果はその場で返さず（作り直しを好きに
-     *   呼べる道にしない）、別の目が通した時だけ共有の語に書く。1日の上限は作り直しと同じ枠（`card`）。
+     *   呼べる道にしない）、別の目が通した時だけ書く。画面は報告の行（`reportId`）の結果を読みに来て
+     *   （`getMyReportOutcome`）、直ったらその語を読み直す（2026-11-24 — 前は「次に開いた時」まで出なかった）。
      */
     const inline = item !== null && reportMayRegenerate({ isPro: pro, item }) !== "record_only";
     if (!inline || (data.item === "auto" && item === null && !pro)) {
       void runAfterResponse("reportAndFixSection: background fix", () =>
         reports.fixReportInBackground(context, reportCtx),
       );
-      return { fixed: false, by: "none", item, queued: true };
+      return { fixed: false, by: "none", item, queued: true, reportId };
     }
     if (item === null) {
-      // Pro の `auto` で項目が見つからなかった。確認待ちにして知らせる。
+      // Pro の `auto` で項目が見つからなかった（AI は全部正しいと判断）。確認待ちにして知らせる。
       void runAfterResponse("reportAndFixSection: notify", () =>
         reports.finishEntryReport(supabaseAdmin, reportCtx, {
           status: "needs_review",
-          outcome: "間違っている項目を特定できなかった",
+          outcome: "間違っている項目を特定できなかった（AI は全部正しいと判断）",
         }),
       );
-      return { fixed: false, by: "none", item: null };
+      return { fixed: false, by: "none", item: null, reportId };
     }
 
     let r: ReportFixResult;
     try {
-      r = await fixReportedWordItemImpl(context, {
+      r = await fixReportAllImpl(context, {
         wordId: data.word_id,
-        item,
+        headword: w.headword,
+        language: w.language,
         note: data.note,
+        item,
+        items,
         allowAi: pro,
       });
     } catch (e) {
@@ -3858,50 +4071,164 @@ export const reportAndFixSection = createServerFn({ method: "POST" })
       void runAfterResponse("reportAndFixSection: background fix", () =>
         reports.fixReportInBackground(context, reportCtx),
       );
-      return { ...r, queued: true };
+      return { ...r, queued: true, reportId };
     }
     const { outcomeFromFix } = await import("./entry-report");
     void runAfterResponse("reportAndFixSection: notify", () =>
-      reports.finishEntryReport(supabaseAdmin, reportCtx, outcomeFromFix(r)),
+      reports.finishEntryReport(supabaseAdmin, { ...reportCtx, item: r.item ?? item }, outcomeFromFix(r)),
     );
-    return r;
+    return { ...r, reportId };
   });
 
+
 /**
- * **報告された語で、間違っている項目を1つ探す**（`auto`）。
- * 見せる範囲は画面に出ている項目だけ。答えは `pickReportedItem` を通し、
- * 範囲の外の名前や「なし」は null（直さない側）。
+ * **学習者の画面に出ている語**（共有の行 ＋ その人の言語の行 ＋ 例文・チャンクの帯の行 — `readerViewOfWord`）。
+ * 報告の項目探しと見出し語の判定はこちらを見る（2026-11-24）。読めない所は共有の行のまま。
  */
-async function locateReportedItem(
+async function readerWordView(
+  userId: string,
+  wordId: string,
+): Promise<Record<string, unknown> | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: full } = await supabaseAdmin.from("words").select("*").eq("id", wordId).maybeSingle();
+  if (!full) return null;
+  try {
+    const key = explanationKey(
+      await getExplanationLanguage(userId),
+      (await getLearnerL1(userId)).code,
+    );
+    const reader = await readReaderExplanation(supabaseAdmin, wordId, key);
+    const levelMod = await import("./level-content.server");
+    const band = await levelMod.callerLevelBand(supabaseAdmin, userId, wordId);
+    const bandRow = band
+      ? await levelMod.readLevelContent(supabaseAdmin, wordId, key, band, { exact: true })
+      : null;
+    return readerViewOfWord(
+      full as Record<string, unknown>,
+      reader as Parameters<typeof readerViewOfWord>[1],
+      bandRow as Parameters<typeof readerViewOfWord>[2],
+    );
+  } catch {
+    return full as Record<string, unknown>;
+  }
+}
+
+/**
+ * **報告された語で、間違っている項目を探す**（`auto`）。1回の報告で複数の項目が違うこともある（玉米片: 意味も
+ * 台湾メモもシリアルの話）ので上限（`MAX_REPORTED_ITEMS`）まで返す。見出し語そのものが写っている物の名前として
+ * 違う時は `headword` だけ。見せるのは**学習者の画面に出ている中身**（`readerWordView`）— 前は共有の行を見せて
+ * いたので、画面と違う（もう直っている）中身を「正しい」と判じた。答えは `pickReportedItems` を通す。
+ */
+async function locateReportedItems(
+  userId: string,
   wordId: string,
   headword: string,
   language: string | null,
   note: string,
   candidates: ReportItemId[],
-): Promise<ReportItemId | null> {
+): Promise<ReportItemId[]> {
   try {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: full } = await supabaseAdmin
-      .from("words")
-      .select("*")
-      .eq("id", wordId)
-      .maybeSingle();
-    if (!full) return null;
+    const view = await readerWordView(userId, wordId);
+    if (!view) return [];
+    const withHead = [...candidates.filter((c) => c !== HEADWORD_ITEM), HEADWORD_ITEM as ReportItemId];
     const ai = await getAiFor("audit", "report_locate");
     const prompt =
       `語学カードについて、学習者から「どこかが間違っている」と報告がありました。\n` +
       `語: ${headword}（${language ?? ""}）\n報告の一言: ${note || "(なし)"}\n` +
-      `カードの項目（[項目名] 内容）:\n${reportContext(candidates, full as Record<string, unknown>)}\n\n` +
-      `報告の一言とカードの内容から、**間違っている可能性がいちばん高い項目を1つ**選んでください。` +
-      `一言が無ければ、事実として誤っている・不自然な項目を探してください。どれも正しければ none。\n` +
-      `出力はJSONだけ: {"item":"${candidates.join('"|"')}"|"none","reason":"短く"}`;
+      `カードの項目（[項目名] 内容）。学習者の画面に出ている物:\n${reportContext(withHead, view)}\n\n` +
+      `報告の一言とカードの内容から、**間違っている項目を全部**（多くても${3}つ、可能性の高い順）選んでください。` +
+      `例: 写っている物と意味が違えば meaning。その物の話でない解説（taiwan_note など）も選ぶ。` +
+      `見出し語そのものが、学習者の写した物の名前として台湾華語で通じない・別の物を指す時だけ headword（その時は headword だけ）。` +
+      `見出し語がその物の言い方の1つとして正しければ headword は選ばない。` +
+      `一言が無ければ、事実として誤っている・不自然な項目を探してください。どれも正しければ空の配列。\n` +
+      `出力はJSONだけ: {"items":["${withHead.join('"|"')}"],"reason":"短く"}`;
     const res = await withModelFallback(ai, ai.modelRich, (m) =>
       generateText({ model: ai.gateway(m), prompt }),
     );
-    return pickReportedItem(parseJsonFromAiText(res.text), candidates);
+    return pickReportedItems(parseJsonFromAiText(res.text), withHead);
   } catch {
-    return null;
+    return [];
   }
+}
+
+/**
+ * **見出し語そのものが違う報告**（2026-11-24、オーナー「写真に写ってるのはトルティーヤチップス」）。
+ * AI が学習者の画面の中身と報告から、写っている物の台湾華語の自然な名前を答え、別の目（`judgeCorrection`）が通した
+ * 時だけ、**報告した人の札**をその語に付け替える（`setStickerHeadword` と同じ道: 共有の `words` の行は書き換えない
+ * — 同じ語の他の人の札は本当にその物かもしれない）。新しい語の中身は、単語の詳細の自動生成が埋める。
+ * 復習の進み具合は札の行にあるので、そのまま残る。
+ */
+async function fixReportedHeadword(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  context: { supabase: any; userId: string },
+  p: { wordId: string; note: string },
+): Promise<ReportFixResult> {
+  const item = HEADWORD_ITEM as ReportItemId;
+  const view = await readerWordView(context.userId, p.wordId);
+  if (!view) return { fixed: false, by: "none", item };
+  const headword = String(view.headword ?? "");
+  const language = normalizeTargetLanguage(view.language as string | null);
+  let next: string | null = null;
+  try {
+    const ai = await getAiFor("audit", "report_locate");
+    const prompt =
+      `語学カードの見出し語が、学習者の写した物の名前として違うと報告がありました。\n` +
+      `学習言語: ${targetProfile(language).promptName}\n見出し語: ${headword}\n` +
+      `カードの意味: ${String(view.meaning_ja ?? "")}\n報告: 「${p.note || "(なし)"}」\n` +
+      `報告が事実として正しく、見出し語がその物の名前として通じない・別の物を指すなら wrong=true にし、` +
+      `その物を${targetProfile(language).promptName}のネイティブが最も自然に呼ぶ名詞を1つ headword に書く（説明を付けない、量詞を付けない）。` +
+      `見出し語がその物の言い方の1つとして正しければ wrong=false。迷ったら wrong=false。\n` +
+      `出力はJSONだけ: {"wrong":true|false,"headword":"","reason":"短く"}`;
+    const res = await withModelFallback(ai, ai.modelRich, (m) =>
+      generateText({ model: ai.gateway(m), prompt }),
+    );
+    next = pickCorrectHeadword(parseJsonFromAiText(res.text), headword);
+  } catch (e) {
+    const { statusForError } = await import("./native-fn");
+    if (statusForError(e) !== 500) throw e;
+    return { fixed: false, by: "none", item, aiFailed: true };
+  }
+  if (!next) return { fixed: false, by: "none", item };
+  try {
+    assertTargetHeadword(next, language);
+  } catch {
+    return { fixed: false, by: "none", item };
+  }
+  const verdict = await judgeCorrection({
+    headword,
+    language,
+    item: "headword (the word the learner photographed)",
+    before: { headword, meaning: view.meaning_ja ?? "" },
+    after: { headword: next },
+    note: p.note,
+  });
+  if (!shouldApplyCorrection(verdict)) return { fixed: false, by: verdict.by, item };
+  const { upsertWord } = await import("./stickers.functions");
+  const newId = await upsertWord(
+    context.supabase,
+    context.userId,
+    {
+      headword: next,
+      reading_zhuyin: "",
+      pinyin: "",
+      meaning_ja: "",
+      part_of_speech: "",
+      level: "",
+      category_key: String(view.category_key ?? "other"),
+      example_sentence: "",
+      example_translation: "",
+      extras: {},
+    } as Parameters<typeof upsertWord>[2],
+    language,
+  );
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin
+    .from("stickers")
+    .update({ word_id: newId } as never)
+    .eq("user_id", context.userId)
+    .eq("word_id", p.wordId);
+  if (error) throw new Error(error.message);
+  return { fixed: true, by: verdict.by, item, headword: next };
 }
 
 /**

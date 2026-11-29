@@ -10,7 +10,7 @@ import SwiftUI
 /// 「スキップ」。「〜をタップ」とは書かない（同日「そこだけ光らしたらユーザーもそこわかる」）。
 enum TourStep: String, Equatable {
     case off
-    case tapCamera, shoot, pick, detail, peel
+    case tapCamera, shoot, pick, choose, detail, peel
     case homeAdded
     case dexTab, dexCover, dexMap, dexGrid, dexShadow, dexOpen
     case wordSection, wordSettings
@@ -22,6 +22,7 @@ enum TourStep: String, Equatable {
         case .tapCamera: .cameraTab
         case .shoot: .shutter
         case .pick: .pick
+        case .choose: .choose
         case .detail: .headword
         case .peel: .peel
         case .homeAdded: .album
@@ -43,7 +44,7 @@ enum TourStep: String, Equatable {
     /// Which of the steps the card counts this one as.
     var phase: TourPhase? {
         switch self {
-        case .tapCamera, .shoot, .pick, .detail, .peel: .shoot
+        case .tapCamera, .shoot, .pick, .choose, .detail, .peel: .shoot
         case .homeAdded: .home
         case .dexTab, .dexCover, .dexMap, .dexGrid, .dexShadow, .dexOpen: .dex
         case .wordSection, .wordSettings: .word
@@ -62,6 +63,7 @@ enum TourStep: String, Equatable {
         case .tapCamera: L("目の前にある物を1枚撮ってみよう")
         case .shoot: L("撮りたい物を画面に入れて、シャッターを押してください")
         case .pick: L("AIが、写真の中の物を分析しました")
+        case .choose: L("覚えたい言い方を選びましょう")
         case .detail: L("発音を聞いてみましょう")
         case .peel: L("図鑑に追加しましょう")
         case .homeAdded: L("図鑑に追加されました")
@@ -86,6 +88,7 @@ enum TourStep: String, Equatable {
         switch self {
         case .shoot: L("名前を知らない物でも大丈夫です。アプリが調べます。")
         case .pick: L("覚えたい単語を1つ選んでください。")
+        case .choose: L("言い方がいくつかあります。1つ選ぶと次に進みます。")
         case .detail: L("声に出して言ってみると、覚えやすくなります。")
         case .peel: L("これで最初の単語が保存されます。")
         case .homeAdded: L("撮った写真は、ホームのアルバムにも貼られます。")
@@ -140,6 +143,8 @@ enum TourStep: String, Equatable {
         switch self {
         case .shoot: 0.2
         case .pick: 0.3
+        // The choose screen's own light stage stays readable around its rows (the floating sticker, the header).
+        case .choose: 0.25
         // The 図鑑's views are for looking at and touching, never darkened (owner 2026-11-08: 「マップとか暗くせずにユーザーが
         // そのまま触れるように…図鑑は色を暗くしなくていい」); only the next view's button is lit blue.
         case .dexCover, .dexMap, .dexGrid, .dexShadow: 0
@@ -148,12 +153,33 @@ enum TourStep: String, Equatable {
     }
 
     var isReview: Bool { self == .reviewPick || self == .reviewNext || self == .memoryCurve }
-    /// The catch between the tag and the dex (the choose screen, the GET moment, 図鑑に追加): no card and no dim
-    /// (owner 2026-11-07: 「その間にチュートリアルの解説を入れる必要はない」); the next card says the word was added.
+    /// The catch between the choice and the dex (the GET moment, 図鑑に追加): no card and no dim (owner 2026-11-07:
+    /// 「その間にチュートリアルの解説を入れる必要はない」); the next card says the word was added.
+    /// The choose screen of a thing with several ways to say it is no longer silent (`choose`, owner 2026-11-23: a
+    /// classmate trying the app did not see that choosing one of them moves on): its rows are lit and a card says so.
+    /// A thing with one way to say it goes straight to `detail`, its choose screen silent as before.
     var isSilent: Bool { self == .detail || self == .peel }
-    var isCapture: Bool { self == .shoot || self == .pick || self == .detail || self == .peel }
+    var isCapture: Bool { self == .shoot || self == .pick || self == .choose || self == .detail || self == .peel }
     /// The steps shown over the word's page (its sheet has a guide layer of its own).
     var isWord: Bool { self == .wordSection || self == .wordSettings }
+    /// The 図鑑's view steps: its view buttons sit at the top, so the pill goes above the tab bar there.
+    /// They show no card but a small bar above the tab bar (`TourDexBar`, owner 2026-11-24: 「この解説が大きすぎて、実際の
+    /// そのカードが見えてなかったり、地図などもがかぶって見にくい」 — 「下の小さな帯」).
+    /// Each of them shows its 次へ on the bar and lights the next view's button from the start, either moving on (owner
+    /// 2026-11-25: 「図鑑の種類のチュートリアルの時、何をしたら次に進むのかわからないから…必ず次へボタンを表示して」 — the
+    /// 2026-11-24 「触ってから光る」, nothing lit and no 次へ until the view was touched, is gone).
+    var isDexView: Bool { self == .dexCover || self == .dexMap || self == .dexGrid || self == .dexShadow }
+    /// The steps whose lit place starts at the top of the screen, right under the screen's own header, and runs far
+    /// down: the home's album (under 「CatchWords」 and the avatar, the newest photo at its top) and the word page's
+    /// section (scrolled up under the jump chips). A lit place near the top already sends the pill above the tab bar,
+    /// but these are tall, so their middle is low and the pill stayed at the top — on the header (owner 2026-11-16,
+    /// the screenshots: STEP 2 sat on 「CatchWords」 and the avatar, STEP 5 on the word page's title). Under the header
+    /// it would sit on the newest photo and on the lit section's title instead, so these go above the tab bar too.
+    var litFromTop: Bool { self == .homeAdded || self == .wordSection }
+    /// The choose screen (`choose`): its top row holds 囲んで切り抜き直す・元の写真のまま and ✕, its title and 「写っている物」
+    /// sit right above the rows, its bottom the field to type a word — so the pill goes between the lit rows and that
+    /// field, in place of the line under the rows (owner 2026-11-23: 「案内を見るを被らない位置に配置して」).
+    var pillUnderLit: Bool { self == .choose }
 
     /// The old device-wide flag "the first tour is still to run". Now only a hand-over: kept per account
     /// (`tour.pending.<userId>`, R6-05) like `OnboardingState`, so one account's unfinished tour never opens
@@ -212,8 +238,10 @@ enum TourPhase: Int, CaseIterable {
 }
 
 enum TourAnchor: Hashable {
-    case cameraTab, shutter, pick, headword, peel, album
+    case cameraTab, shutter, pick, choose, chooseField, headword, peel, album
     case dexTab, dexMap, dexGrid, dexWord
+    /// The top of the map's timeline and day bar: the 図鑑's tour bar stays above it (never on the day bar).
+    case dexFoot
     case wordJump, wordSection, wordSections
     case quiz, reviewNext, memoryCurve
 }
@@ -273,8 +301,16 @@ struct TourLayer: View {
     var onBack: (() -> Void)? = nil
     /// The 撮る step with the camera facing the learner: the card says to shoot themselves with the thing.
     var selfie: Bool = false
+    /// No スキップ on the card (the selfie step after the shutter: the screen's own スキップ keeps the photo).
+    var hidesSkip: Bool = false
+    /// Told whether the card is on screen (the camera's shutter waits for it to go, `AppRouter.tourCardVisible`).
+    var onCardShown: ((Bool) -> Void)? = nil
     /// Room kept under a card at the bottom: the tab bar's (84) over the tabs, little over the word's page (a sheet).
     var bottomClearance: CGFloat = 84
+    /// The pill's middle above `bottomClearance` when it sits at the bottom.
+    static let pillLift: CGFloat = 26
+    /// The page-coloured strip behind the pill at the bottom.
+    static let pillBackdrop: CGFloat = 78
     /// `.wordSection`: the word page's section the light is on (its card names it).
     var section: CardSection? = nil
 
@@ -292,6 +328,12 @@ struct TourLayer: View {
     /// すべてで4秒間ぐらい経ったら白い解説が消えるように」). Its ✕ closes it at once. A small pill then stands in for it and
     /// brings it back, and carries 「終了」.
     @State private var cardHidden = false
+    /// The pill's height, measured (`pillUnderLit`: whether it fits between the lit place and the field under it).
+    @State private var pillHeight: CGFloat = 44
+    /// The 図鑑's bar's height, measured (`TourDexBar`).
+    @State private var barHeight: CGFloat = 64
+    /// The bar's height at the usual text sizes (two lines of title at most).
+    private static let compactBar: CGFloat = 76
     @State private var hideToken = 0
     private static let cardStays: Duration = .seconds(4)
 
@@ -328,7 +370,24 @@ struct TourLayer: View {
                         ring(hole, radius: settled)
                             .opacity(Double(max(0, 1 - iris * 3)))
                     }
-                    if showsCard, !cardHidden {
+                    if step.isDexView {
+                        // The 図鑑's views: a small bar above the tab bar (and above the map's day bar) instead of the
+                        // card, kept on screen — it covers no card, map or gallery (owner 2026-11-24, 「下の小さな帯」).
+                        // Its 次へ always, from the start (owner 2026-11-25), beside the next view's lit button.
+                        let footY = geo.size.height - max(insets.bottom, 12) - bottomClearance
+                        // Above the cards' photo row / the map's timeline only while the bar is small: at a large text
+                        // size it would climb over the card's word and the filters (CI 2026-11-24), so it stays just
+                        // above the tab bar then, over the photo row or the day bar.
+                        let foot = anchors[.dexFoot].map { geo[$0].minY - 8 } ?? footY
+                        let barBottom = barHeight <= Self.compactBar ? min(footY, foot) : footY
+                        let barWidth = Self.cardWidth(in: geo.size)
+                        TourDexBar(step: step, nextLabel: step.nextLabel, onNext: onNext, onBack: onBack, onEnd: onEnd)
+                            .padding(.horizontal, barWidth == nil ? 16 : 0)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
+                            .frame(width: barWidth ?? geo.size.width)
+                            .position(x: geo.size.width / 2, y: barBottom - barHeight / 2)
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    } else if showsCard, !cardHidden {
                         // Right beside the lit place, pointing at it (owner 2026-10-28: 「次操作する場所の近くにその解説を
                         // 書いて」 — the camera's card sat at the top of the screen, its button at the bottom).
                         let place = Self.cardPlace(hole: hole, size: geo.size, insets: insets, height: cardHeight,
@@ -339,17 +398,48 @@ struct TourLayer: View {
                         // A new card per step (its lines come in again, `shown`), the old one fading out.
                         let cardWidth = Self.cardWidth(in: geo.size)
                         TourCoachCard(step: step, section: section, selfie: selfie,
-                                      onNext: onNext, onSkip: onSkip, onClose: closeCard, onBack: onBack)
+                                      onNext: onNext, onSkip: hidesSkip ? nil : onSkip, onClose: closeCard, onBack: onBack)
                             .id("\(step.rawValue)-\(section?.rawValue ?? "")-\(selfie)")
                             .padding(.horizontal, cardWidth == nil ? 16 : 0)
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
                             .frame(width: cardWidth ?? geo.size.width)
                             .position(x: Self.cardX(hole: hole, width: cardWidth, in: geo.size), y: place.midY)
                     }
-                    if showsCard, cardHidden {
-                        // The card's stand-in while it is away: the step and a short word, out of the picture's way.
-                        TourCardPill(step: step, onEnd: onEnd) { showCard(again: true, fades: fades(hasPlace)) }
-                            .position(x: geo.size.width / 2, y: insets.top + 24)
+                    if showsCard, cardHidden, !step.isDexView {
+                        // The card's stand-in while it is away: at the top as it always was, the screens keeping their
+                        // own layout (owner 2026-11-08: a band kept free above the tab bar moved the shutter and the
+                        // rest — 「アプリ本来の配置を変更してるからそれはしないで元のように」). Above the tab bar where the
+                        // top is what the learner presses: the 図鑑's view buttons (「終了」 sat on them) and a lit place
+                        // near the top; a page-coloured strip behind it there, so it never sits on the page's words.
+                        // A step that nothing on the screen moves on keeps its 次へ here (owner 2026-11-08 「白い案内が
+                        // 消えるとどうやって次に進めばいいかわからない…そのような箇所がない場合は、白い案内が消えても次へ
+                        // ボタンが表示されるように」): the learner taps the blue-lined place, or this 次へ.
+                        // The lit place near the top — and one that starts under the screen's header (`litFromTop`).
+                        // No room there (a small iPhone at a large text size): under the screen's top buttons instead,
+                        // over the top of the floating sticker — never on the title, the rows or the field.
+                        let underLit: CGFloat? = step.pillUnderLit ? hole.map { h in
+                            let field = anchors[.chooseField].map { geo[$0].minY } ?? (h.maxY + pillHeight + 12)
+                            guard field - h.maxY >= pillHeight + 6 else { return insets.top + 56 + pillHeight / 2 }
+                            return (h.maxY + field) / 2
+                        } : nil
+                        let low = underLit == nil
+                            && (step.isDexView || step.litFromTop || (hole.map { $0.midY < geo.size.height * 0.4 } ?? false))
+                        let footY = geo.size.height - max(insets.bottom, 12) - bottomClearance
+                        if low {
+                            LinearGradient(stops: [.init(color: Theme.background.opacity(0), location: 0),
+                                                   .init(color: Theme.background.opacity(0.97), location: 0.32)],
+                                           startPoint: .top, endPoint: .bottom)
+                                .frame(width: geo.size.width, height: Self.pillBackdrop)
+                                .position(x: geo.size.width / 2, y: footY - Self.pillBackdrop / 2)
+                                .allowsHitTesting(false)
+                                .transition(.opacity)
+                        }
+                        TourCardPill(step: step, nextLabel: step.nextLabel, onNext: onNext, onEnd: onEnd) {
+                            showCard(again: true, fades: fades(hasPlace))
+                        }
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pillHeight = $0 }
+                            .position(x: geo.size.width / 2,
+                                      y: underLit ?? (low ? footY - Self.pillLift : insets.top + 24))
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
@@ -358,6 +448,8 @@ struct TourLayer: View {
             }
             .ignoresSafeArea()
         }
+        .onChange(of: cardHidden, initial: true) { _, hidden in onCardShown?(!hidden && !step.isDexView) }
+        .onDisappear { onCardShown?(false) }
         .onAppear {
             arrive(hasPlace)
             showCard(again: false, fades: fades(hasPlace))
@@ -503,17 +595,185 @@ struct TourLayer: View {
     }
 }
 
+/// The 図鑑's view steps' guide (owner 2026-11-24: 「チュートリアルの図鑑の一覧を見るときに、この解説が大きすぎて、実際のそのカードが
+/// 見えてなかったり、地図などもがかぶって見にくい」 — 「下の小さな帯」): one small bar just above the tab bar with 「STEP n」 and the
+/// title only (no grey line), staying on screen (it covers none of the view, so it does not go away like the card). At most
+/// three controls as on the card: ‹ (back), 次へ (on every step from the start, owner 2026-11-25), and 「終了」.
+struct TourDexBar: View {
+    let step: TourStep
+    var nextLabel: String? = nil
+    let onNext: () -> Void
+    var onBack: (() -> Void)? = nil
+    var onEnd: (() -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// At a large text size the words get the bar's whole width and the buttons go on a row under them: beside 次へ and
+    /// 終了 the title had a few letters a line and 「STEP 3」 broke in two (CI axl shots, 2026-11-25, once every dex step
+    /// showed 次へ).
+    private var stacked: Bool { typeSize >= .xxLarge }
+
+    var body: some View {
+        Group {
+            if stacked {
+                VStack(alignment: .leading, spacing: 2) {
+                    words
+                        .padding(.leading, 8)
+                        .padding(.top, 6)
+                    HStack(spacing: 10) {
+                        back
+                        Spacer(minLength: 0)
+                        next
+                        end
+                    }
+                }
+            } else {
+                HStack(spacing: 10) {
+                    back
+                    words
+                    next
+                    end
+                }
+            }
+        }
+        .padding(.leading, onBack == nil || stacked ? 14 : 6)
+        .padding(.trailing, 10)
+        .padding(.vertical, 4)
+        .background(Theme.card.opacity(0.97), in: .rect(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Theme.primary.opacity(0.14), lineWidth: 1))
+        .shadow(color: .black.opacity(0.18), radius: 14, y: 5)
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: nextLabel)
+    }
+
+    @ViewBuilder private var back: some View {
+        if let onBack {
+            Button {
+                Haptics.impact(.light)
+                onBack()
+            } label: {
+                Image(systemName: "chevron.left")
+                    .scaledFont(size: 12, weight: .bold)
+                    .foregroundStyle(Theme.foreground)
+                    .frame(width: 32, height: 32)
+                    .background(Theme.muted.opacity(0.12), in: Circle())
+                    .frame(width: 40, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableStyle(scale: 0.92))
+            .accessibilityLabel(L("戻る"))
+            .accessibilityHint(L("前の段へ"))
+            .accessibilityIdentifier("tour.back")
+        }
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if let phase = step.phase {
+                Text(verbatim: "STEP \(phase.rawValue + 1)")  // l10n-ignore (common notation)
+                    .scaledFont(size: 10, weight: .heavy)
+                    .tracking(0.6)
+                    .foregroundStyle(Theme.primaryInk)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            if let title = step.title {
+                Text(title)
+                    .scaledFont(size: 14, weight: .bold)
+                    .foregroundStyle(Theme.foreground)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("tour.bar")
+    }
+
+    @ViewBuilder private var next: some View {
+        if let nextLabel {
+            Button {
+                Haptics.impact(.light)
+                onNext()
+            } label: {
+                HStack(spacing: 5) {
+                    Text(nextLabel).lineLimit(1)
+                    Image(systemName: "arrow.right").scaledFont(size: 11, weight: .bold)
+                }
+                .scaledFont(size: 14, weight: .bold)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .background(Theme.brandGradient, in: Capsule())
+                .shadow(color: Theme.primary.opacity(0.35), radius: 8, y: 3)
+                .frame(minHeight: 44)
+                .contentShape(Capsule())
+            }
+            .buttonStyle(PressableStyle(scale: 0.95))
+            .fixedSize()
+            .accessibilityIdentifier("tour.next")
+            .transition(.scale(scale: 0.8).combined(with: .opacity))
+        }
+    }
+
+    @ViewBuilder private var end: some View {
+        if let onEnd {
+            Button(action: onEnd) {
+                Text(L("終了"))
+                    .scaledFont(size: 12, weight: .semibold)
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                    .frame(minWidth: 32, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableStyle(scale: 0.95))
+            .fixedSize()
+            .accessibilityHint(L("案内を終える"))
+            .accessibilityIdentifier("tour.end")
+        }
+    }
+}
+
 /// The card's stand-in while it has gone away: 「STEP n」 and 「案内を見る」 (a tap brings the card back for a few
 /// seconds), and beside it 「終了」, which ends the guide (owner 2026-11-08: the card's ✕ only closes the card, so the way
 /// out of the guide is here).
 struct TourCardPill: View {
     let step: TourStep
+    /// The card's 次へ (or 完了), kept here while the card is away on a step nothing on the screen moves on.
+    var nextLabel: String? = nil
+    var onNext: (() -> Void)? = nil
     var onEnd: (() -> Void)? = nil
     let onTap: () -> Void
 
     var body: some View {
+        // On a narrow screen with 次へ the 「案内を見る」 words go and the step and ? stay.
+        ViewThatFits(in: .horizontal) {
+            row(full: true)
+            row(full: false)
+        }
+    }
+
+    private func row(full: Bool) -> some View {
         HStack(spacing: 8) {
-            show
+            show(full: full)
+            if let nextLabel, let onNext {
+                Button(action: onNext) {
+                    HStack(spacing: 6) {
+                        Text(nextLabel)
+                            .scaledFont(size: 14, weight: .bold)
+                        Image(systemName: "arrow.right")
+                            .scaledFont(size: 12, weight: .bold)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 36)
+                    .background(Theme.primary, in: Capsule())
+                    .shadow(color: Theme.primary.opacity(0.35), radius: 10, y: 4)
+                    .frame(minHeight: 44)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(PressableStyle(scale: 0.95))
+                .accessibilityIdentifier("tour.pill.next")
+            }
             if let onEnd {
                 Button(action: onEnd) {
                     Text(L("終了"))
@@ -534,7 +794,7 @@ struct TourCardPill: View {
         }
     }
 
-    private var show: some View {
+    private func show(full: Bool) -> some View {
         Button(action: onTap) {
             HStack(spacing: 8) {
                 if let phase = step.phase {
@@ -542,9 +802,11 @@ struct TourCardPill: View {
                         .scaledFont(size: 12, weight: .heavy)
                         .foregroundStyle(Theme.primaryInk)
                 }
-                Text(L("案内を見る"))
-                    .scaledFont(size: 13, weight: .semibold)
-                    .foregroundStyle(Theme.foreground)
+                if full {
+                    Text(L("案内を見る"))
+                        .scaledFont(size: 13, weight: .semibold)
+                        .foregroundStyle(Theme.foreground)
+                }
                 Image(systemName: "questionmark.circle")
                     .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.muted)
@@ -558,6 +820,7 @@ struct TourCardPill: View {
             .contentShape(Capsule())
         }
         .buttonStyle(PressableStyle(scale: 0.95))
+        .accessibilityLabel(L("案内を見る"))
         .accessibilityIdentifier("tour.pill")
     }
 }
@@ -568,7 +831,8 @@ struct TourCoachCard: View {
     /// The 撮る step with the front camera on (`TourLayer.selfie`).
     var selfie: Bool = false
     let onNext: () -> Void
-    let onSkip: () -> Void
+    /// nil: no スキップ (the selfie step after the shutter).
+    let onSkip: (() -> Void)?
     /// The ✕: the card closes and the guide goes on (owner 2026-11-08: 「×を押すと白い部分の解説が閉じる…チュートリアルは
     /// 続くように」 — it used to end the guide, over the camera by accident).
     var onClose: (() -> Void)? = nil
@@ -671,7 +935,7 @@ struct TourCoachCard: View {
                     }
                     .buttonStyle(PressableStyle(scale: 0.95))
                     .accessibilityIdentifier("tour.next")
-                } else {
+                } else if let onSkip {
                     // A step the learner acts on: the quiet way past it (owner 2026-11-07: skip = this step only).
                     Button(L("スキップ"), action: onSkip)
                         .scaledFont(size: 15, weight: .medium)

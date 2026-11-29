@@ -27,6 +27,15 @@ enum AppTab: Int, CaseIterable, Identifiable {
     }
 }
 
+/// The word a catch is about to land in the 図鑑 (`AppRouter.dexWarm`).
+nonisolated struct DexWarm: Equatable, Sendable {
+    var headword: String
+    /// The candidate's category, for a word outside the catalog.
+    var categoryKey: String?
+    /// A re-encounter: the sticker of the word already in the dex (it lands on that word's own square).
+    var ownedStickerId: String?
+}
+
 /// Shared navigation state so the reward flight can open the dex and target the new cell.
 @Observable
 final class AppRouter {
@@ -61,6 +70,11 @@ final class AppRouter {
     var catchStar: CatchStar?
     /// A catch landing in progress: the dex opens in ギャラリー and the star flies into the slot.
     var landing: CatchLandingController?
+    /// A catch's GET moment is playing and its word is about to land: the 図鑑's page is built now, unseen under the
+    /// camera screen, and put where the word will land (`MainTabView`'s pages, `DexView.warm`). Set by the GET moment
+    /// once its headline has settled (`CatchCelebrationView.warmDex`); gone when the landing opens the 図鑑, when the GET
+    /// moment is left without one, and on any other tab.
+    var dexWarm: DexWarm?
     var detailSticker: Sticker?
     /// しらべる (the dictionary) is open over the tabs (the magnifier at the top of the home screen).
     var lookupOpen: Bool = false
@@ -97,6 +111,16 @@ final class AppRouter {
     /// The camera screen's camera faces the learner (切替): the tour's 撮る card then says to shoot themselves with the
     /// thing (owner 2026-11-07: 「自撮りモードで何を撮ればいいかわからない。物と一緒に撮ってみようというふうな解説文」).
     var cameraFront = false
+    /// A photo has been taken and is being analysed: the 撮る card is not shown then.
+    var photoInFlight = false
+    /// The selfie step after the shutter: the 撮る card says to shoot themselves with the thing, without its スキップ
+    /// and ‹ (owner 2026-11-08: the card's スキップ there left the catch and the photo was never saved — the selfie
+    /// screen's own スキップ goes on with the catch; then 「自撮りの時のものと一緒に撮ってみようっていう案内が出なかった」
+    /// when the card was hidden over the whole step).
+    var selfieStep = false
+    /// The guide's card is on screen (not yet gone away): the 撮る step's shutter waits for it (owner 2026-11-08: a learner
+    /// pressed the shutter while the card covered the picture and took a picture they had not seen).
+    var tourCardVisible = false
     /// The word caught during the tour (used by the Dex / word / review steps).
     var tourStickerId: String?
     /// `.wordSection`: the word page's section the guide is on, and the page's sections in order (the page tells).
@@ -221,6 +245,7 @@ struct MainTabView: View {
     @Environment(ProfileStore.self) private var profile
     /// The system's App Store rating sheet (App Review Guideline 5.6.1: no custom review prompts).
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.displayScale) private var displayScale
 
     /// `-uiStoreSection` (DEBUG, StoreShot): the word page opens scrolled to this section.
     private var storeFocus: CardSection? {
@@ -288,24 +313,42 @@ struct MainTabView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             Group {
-                switch router.tab {
-                case .home: HomeView().environment(\.colorScheme, .light).statusBarTone(.dark)  // the paper album stays paper
-                case .dex:
-                    // A catch landing: the dex page rises over the camera screen (film v6: 140 px with a fade, .4 s).
-                    DexView(startInGallery: router.landing != nil || router.landingStickerId != nil)
+                // The 図鑑's page stands beside the other tabs' pages rather than among them, so that the page a catch's GET
+                // moment builds ahead (`AppRouter.dexWarm`: unseen, under the camera screen) is the very page that
+                // rises when the word lands. Built at the landing, it stalled the frames in which the GET screen
+                // faded and the page rose (owner 2026-11-25: 「タップした後の図鑑のアニメーションカクカクしてる…止まらない
+                // ようにして」).
+                if router.tab == .dex || router.dexWarm != nil {
+                    let shown = router.tab == .dex
+                    DexView(startInGallery: router.landing != nil || router.landingStickerId != nil || router.dexWarm != nil,
+                            warming: !shown && router.landing == nil)
+                        // Built ahead: there, not seen, not touched, not read out. A catch landing: the page rises over
+                        // the camera screen (film v6: 140 px with a fade, .4 s) — these two when it was built ahead, the
+                        // transition below when it is built now.
+                        .opacity(shown ? 1 : 0)
+                        .offset(y: shown ? 0 : 52)
+                        .allowsHitTesting(shown)
+                        .accessibilityHidden(!shown)
                         .transition(router.landing != nil
                                     ? AnyTransition.asymmetric(insertion: AnyTransition.offset(y: 52).combined(with: .opacity),
                                                                removal: .opacity)
                                     : AnyTransition.opacity)
                         .zIndex(router.landing != nil ? 1 : 0)
+                }
+                switch router.tab {
+                case .home: HomeView().environment(\.colorScheme, .light).statusBarTone(.dark)  // the paper album stays paper
+                case .dex: EmptyView()   // its page is above
                 case .camera:
                     // Without the AI consent the camera stays off: its photos would go to AI (AIConsentGateView).
                     Group {
                         if AIConsent.shared.isGranted { CaptureView() } else { AIConsentGateView() }
                     }
+                        // It stays under the rising page until the page covers it (.4 s), and is gone before the
+                        // camera is put back (`CaptureView.addToDex` resets it .7 s after the tap: still here then, the
+                        // whole camera screen was built again under the page, in the middle of the landing).
                         .transition(router.landing != nil
                                     ? AnyTransition.asymmetric(insertion: .opacity,
-                                                               removal: AnyTransition.opacity.animation(.linear(duration: 0.01).delay(0.6)))
+                                                               removal: AnyTransition.opacity.animation(.linear(duration: 0.01).delay(0.45)))
                                     : AnyTransition.opacity)
                 case .review: ReviewView()
                 case .settings: SettingsView()
@@ -368,9 +411,14 @@ struct MainTabView: View {
             // The catch hides the tab bar for its whole flow; its capture steps still need the guide. Never over a
             // word landing in the dex: the card waits until the word has landed (it used to darken the landing).
             if router.tour != .off, !router.tour.isWord, !router.tour.isSilent, router.tour != .complete, router.landing == nil,
+               !(router.tour == .shoot && router.photoInFlight),
                !router.cameraFullScreen || (router.tab == .camera && router.tour.isCapture) {
+                let selfieShot = router.tour == .shoot && router.selfieStep
                 TourLayer(step: router.tour, anchors: anchors, onNext: tourNext, onSkip: tourSkip, onEnd: endTour,
-                          onBack: tourBackAction, selfie: router.tour == .shoot && router.cameraFront,
+                          onBack: selfieShot ? nil : tourBackAction,
+                          selfie: router.tour == .shoot && (router.cameraFront || router.selfieStep),
+                          hidesSkip: selfieShot,
+                          onCardShown: { router.tourCardVisible = $0 },
                           bottomClearance: router.barRoom(84, rail: 12))
                     .transition(.opacity)
             }
@@ -395,7 +443,11 @@ struct MainTabView: View {
         .overlay {
             if router.tour == .complete {
                 // The catch's picture; the sample word's when the catch is gone (never the bare logo while a word exists).
-                TourCompleteView(sticker: router.tourStickerId.flatMap { dex.sticker(id: $0) } ?? dex.stickers.first { $0.isSample },
+                // Owner 2026-11-08: the picture the learner took, wherever there is one — the guide's catch, else their
+                // newest own word — and the sample only when they have none.
+                TourCompleteView(sticker: router.tourStickerId.flatMap { dex.sticker(id: $0) }
+                                    ?? dex.stickers.filter { !$0.isSample }.max { $0.takenAt < $1.takenAt }
+                                    ?? dex.stickers.first { $0.isSample },
                                  onDone: { endTour() }, onAgain: { restartTour() })
                     .transition(.opacity.combined(with: .scale(scale: 1.02)))
                     .zIndex(3)
@@ -434,11 +486,52 @@ struct MainTabView: View {
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { _ in measureFold() }
         .onAppear {
             router.detailZoom = detailZoom
+            AppEvents.screen(AppEvents.Screen(router.tab))
             beginTourIfPending()
             openNotification(NotificationRouter.shared.pending)
         }
+        // Every caught word's 図鑑 name drawn ahead as soon as the dex is read, off the main thread (`DexNameArt`): the
+        // 図鑑's page built during a catch's GET moment (`AppRouter.dexWarm`) then only shows pictures. Drawn when the
+        // 図鑑 first opened, a page built before that typeset every name with its reading three ways (owner 2026-11-27:
+        // 「カメラ撮ってから、図鑑に追加されるまでの全てのアニメーション　限界まで滑らかにして」).
+        .task(id: dex.hasLoaded ? dex.stickers.count : -1) {
+            guard dex.hasLoaded, CCZhuyinWord.isMandarin else { return }
+            let pinyin = UserDefaults.standard.string(forKey: "reading.pref") == "pinyin"
+            let scale = displayScale
+            let keys = dex.stickers.compactMap { s -> DexNameArt.Key? in
+                guard let w = s.word, !w.headword.isEmpty else { return nil }
+                return DexNameArt.Key(headword: w.headword, zhuyin: w.readingZhuyin ?? "", pinyin: w.pinyin ?? "",
+                                      pinyinFirst: pinyin, size: 13, scale: scale)
+            }
+            await Task.detached(priority: .utility) { DexNameArt.warm(keys) }.value
+        }
         #if DEBUG
         .task { await openStoreShot() }
+        // CI's measured catch (`AutoCatch`): the AI consent given, then the camera tab, after the home screen settled.
+        .task {
+            guard AutoCatch.isOn else { return }
+            for _ in 0..<120 where !AIConsent.shared.isLoaded { try? await Task.sleep(for: .milliseconds(250)) }
+            if !AIConsent.shared.isGranted { AIConsent.shared.grant() }
+            for _ in 0..<60 where !dex.hasLoaded { try? await Task.sleep(for: .milliseconds(250)) }
+            try? await Task.sleep(for: .seconds(3))
+            router.tab = .camera
+        }
+        // … and after each landing, back to the camera for the next round.
+        .onChange(of: router.landing == nil) { _, done in
+            guard AutoCatch.isOn, done, AutoCatch.round < AutoCatch.rounds else { return }
+            Task {
+                try? await Task.sleep(for: .seconds(3))
+                router.tab = .camera
+            }
+        }
+        // UI test (`WordOpenTests.test_catchLimitSheet`): the day's-limit sheet opened as the shutter opens it.
+        .task {
+            guard UserDefaults.standard.bool(forKey: "uiCatchLimitSheet") else { return }
+            // After the AI consent (shown over this screen first), as on a phone.
+            for _ in 0..<120 where !AIConsent.shared.isGranted { try? await Task.sleep(for: .milliseconds(500)) }
+            try? await Task.sleep(for: .seconds(2))
+            router.showLimitReached()
+        }
         #endif
         .onChange(of: NotificationRouter.shared.pending) { _, route in openNotification(route) }
         // A word's reminder or widget tapped at launch waits for the dex to know that word.
@@ -450,13 +543,19 @@ struct MainTabView: View {
         // 設定) starts the waiting guide.
         .onChange(of: AIConsent.shared.isGranted) { _, granted in if granted { beginTourIfPending() } }
         // The guide is over once its end is on screen: a relaunch before 「はじめる」 must not start it again (A7).
-        .onChange(of: router.tour) { _, step in if step == .complete { tourPending = false } }
+        .onChange(of: router.tour) { _, step in
+            if step == .complete { tourPending = false }
+            AppEvents.tourStep(step.rawValue)
+        }
         .onChange(of: router.tab) { _, tab in
+            AppEvents.screen(AppEvents.Screen(tab))
             if tab == .camera { router.advanceTour(from: .tapCamera, to: .shoot) }
             if tab == .dex { router.advanceTour(from: .dexTab, to: .dexCover) }
             // The camera screen's full-screen catch is over once another tab shows: coming back to the camera starts
             // from its own setting (`CaptureView.syncChrome` on appear), never from one it left behind.
             if tab != .camera { router.tabBarHidden = false }
+            // A page built ahead for a catch (`dexWarm`) belongs to the camera's GET moment only.
+            if tab != .camera, router.dexWarm != nil { router.dexWarm = nil }
         }
         .onChange(of: router.detailSticker) { old, s in
             if s != nil, router.tour == .dexOpen {
@@ -464,6 +563,8 @@ struct MainTabView: View {
                 router.advanceTour(from: .dexOpen, to: .wordSection)
             }
             if old == nil, s != nil { UITestTrace.log("word page asked") }
+            if old == nil, s != nil { AppEvents.screen(.word) }
+            if old != nil, s == nil { AppEvents.screen(AppEvents.Screen(router.tab)) }
             // Every way into a word (dex, home, review, a reminder) pons open; closing it pons back.
             if old == nil, s != nil { SoundService.shared.pon(open: true) }
             if old != nil, s == nil { SoundService.shared.pon(open: false) }
@@ -476,6 +577,10 @@ struct MainTabView: View {
         }
         .sheet(isPresented: $router.showCatchLimit) {
             CatchLimitSheet()
+                // The sheet is presented from outside `.environment(router)` above, so it gets the router here: without
+                // it the sheet's `@Environment(AppRouter.self)` stopped the app the moment the day's last free catch was
+                // used and the shutter was pressed again (TestFlight 1.0.5 (1089), 2026-11-08 21:07).
+                .environment(router)
                 // Half the screen held it on most iPhones; on a small one (SE) or with large text the ad's button was
                 // cut off (check 2026-11-03 B6): it can be pulled up to the whole screen.
                 .presentationDetents([.medium, .large])
@@ -496,11 +601,12 @@ struct MainTabView: View {
         }
     }
 
-    /// A tapped reminder: the review tab, or the word a place reminder was about.
+    /// A tapped reminder: the review tab (a picture quiz: with its word's question first), or a widget's word.
     private func openNotification(_ route: NotificationRoute?) {
         guard let route else { return }
         // Cold launch: the dex isn't read yet, so the word can't be found — keep the route until it is.
         if case .sticker(_) = route, !dex.hasLoaded { return }
+        if case .quiz(_) = route, !dex.hasLoaded { return }
         NotificationRouter.shared.pending = nil
         switch route {
         case .review:
@@ -516,6 +622,12 @@ struct MainTabView: View {
             } else {
                 router.tab = .review
             }
+        case .quiz(let id):
+            // The word the picture asked about comes first (ReviewView `applyReviewNow`, as 「いま復習する」);
+            // a word deleted since: the round as it is.
+            router.detailSticker = nil
+            router.tab = .review
+            if dex.sticker(id: id) != nil { router.reviewNow = id }
         case .pendingPhotos:
             // Like the home banner: the camera opens its 「解析待ち」 list.
             router.detailSticker = nil
@@ -586,7 +698,7 @@ struct MainTabView: View {
     private func tourSkip() {
         Haptics.impact(.light)
         switch router.tour {
-        case .tapCamera, .shoot, .pick, .detail, .peel, .homeAdded:
+        case .tapCamera, .shoot, .pick, .choose, .detail, .peel, .homeAdded:
             withAnimation(.spring(response: 0.4, dampingFraction: 0.88)) {
                 router.tab = .home
                 router.tour = .dexTab
@@ -615,7 +727,7 @@ struct MainTabView: View {
     /// 「図鑑に追加されました」 has nothing before it to redo).
     private var tourBackAction: (() -> Void)? {
         switch router.tour {
-        case .off, .complete, .tapCamera, .pick, .detail, .peel, .homeAdded: return nil
+        case .off, .complete, .tapCamera, .pick, .choose, .detail, .peel, .homeAdded: return nil
         default: return { tourBack() }
         }
     }
@@ -667,7 +779,7 @@ struct MainTabView: View {
                 router.tourSection = router.tourSections.last
                 router.tour = .wordSection
             }
-        case .off, .complete, .tapCamera, .pick, .detail, .peel, .homeAdded: break
+        case .off, .complete, .tapCamera, .pick, .choose, .detail, .peel, .homeAdded: break
         }
     }
 
@@ -684,6 +796,8 @@ struct MainTabView: View {
     }
 
     private func endTour() {
+        // Ended before its last screen (「終了」): counted for the developer's 分析 (`AppEvents`).
+        if router.tour != .off, router.tour != .complete { AppEvents.tourEnded() }
         tourPending = false
         router.detailSticker = nil
         router.tourSection = nil
