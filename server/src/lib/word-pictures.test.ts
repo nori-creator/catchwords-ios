@@ -12,7 +12,7 @@ import {
 describe("word pictures: the plan", () => {
   it("reads one picture and a row of panels, with code fences around", () => {
     const one = parsePicturePlan('```json\n{"kind":"one","panels":[{"caption":"狗","scene":"A golden retriever sitting."}]}\n```');
-    expect(one).toEqual({ kind: "one", panels: [{ caption: "狗", scene: "A golden retriever sitting." }] });
+    expect(one).toEqual({ kind: "one", style: "photo", panels: [{ caption: "狗", scene: "A golden retriever sitting." }] });
     const three = parsePicturePlan(
       '{"kind":"panels","panels":[{"caption":"慢慢地跑","scene":"a"},{"caption":"正常地跑","scene":"b"},{"caption":"非常快地跑","scene":"c"},{"caption":"x","scene":"d"}]}',
     );
@@ -26,21 +26,34 @@ describe("word pictures: the plan", () => {
     expect(parsePicturePlan('{"kind":"one","panels":[]}')).toBeNull();
   });
 
-  it("asks for every part of speech as in the owner's sheets", () => {
-    const p = buildPicturePlanPrompt({ headword: "在", meaning: "〜に（ある）", sentence: "貓在箱子上。" });
-    for (const part of ["名詞", "動詞", "形容詞", "副詞", "助動詞", "限定詞", "量詞", "介詞", "連詞", "助詞", "感嘆詞"]) {
-      expect(p).toContain(part);
-    }
-    expect(p).toContain("貓在箱子上");
+  it("asks for the clearest picture of the word, the parts of speech only a guide", () => {
+    const p = buildPicturePlanPrompt({ headword: "減少", meaning: "減る", sentence: "我們要減少垃圾。" });
+    // The owner's example (2026-11-29): 減少 is a falling bar chart with a downward arrow, not a scene of the sentence.
+    expect(p).toContain("右下がりの矢印");
+    expect(p).toContain("品詞で形を決めつけない");
+    expect(p).toContain("絵は例文の場面でなく、語そのものを表す");
+    for (const part of ["慢慢地", "在…上", "一瓶", "連詞"]) expect(p).toContain(part);
+  });
+
+  it("reads the style, a photo when it is missing", () => {
+    expect(parsePicturePlan('{"kind":"one","style":"illustration","panels":[{"caption":"減少","scene":"Falling bars."}]}')?.style).toBe(
+      "illustration",
+    );
+    expect(parsePicturePlan('{"kind":"one","panels":[{"caption":"狗","scene":"A dog."}]}')?.style).toBe("photo");
   });
 });
 
 describe("word pictures: what the image AI is asked", () => {
   it("never asks for text, and keeps panels the same but for the difference", () => {
-    const one = picturePrompt({ kind: "one", panels: [{ caption: "狗", scene: "A dog." }] });
+    const one = picturePrompt({ kind: "one", style: "photo", panels: [{ caption: "狗", scene: "A dog." }] });
     expect(one).toMatch(/No text, no letters/);
+    expect(one).toMatch(/photo-realistic/);
+    const chart = picturePrompt({ kind: "one", style: "illustration", panels: [{ caption: "減少", scene: "Falling bars." }] });
+    expect(chart).toMatch(/flat vector illustration/);
+    expect(chart).not.toMatch(/photo-realistic/);
     const row = picturePrompt({
       kind: "panels",
+      style: "photo",
       panels: [
         { caption: "在桌子上", scene: "A cat on a wooden table." },
         { caption: "在桌子下", scene: "The cat under the table." },
@@ -52,10 +65,10 @@ describe("word pictures: what the image AI is asked", () => {
   });
 
   it("is square for one picture and wide for a row", () => {
-    expect(pictureAspect({ kind: "one", panels: [{ caption: "", scene: "x" }] })).toBe("1:1");
-    expect(pictureAspect({ kind: "panels", panels: [{ caption: "", scene: "x" }, { caption: "", scene: "y" }] })).toBe("21:9");
+    expect(pictureAspect({ kind: "one", style: "photo", panels: [{ caption: "", scene: "x" }] })).toBe("1:1");
+    expect(pictureAspect({ kind: "panels", style: "photo", panels: [{ caption: "", scene: "x" }, { caption: "", scene: "y" }] })).toBe("21:9");
     const three = { caption: "", scene: "x" };
-    expect(pictureAspect({ kind: "panels", panels: [three, three, three] })).toBe("4:1");
+    expect(pictureAspect({ kind: "panels", style: "photo", panels: [three, three, three] })).toBe("4:1");
   });
 });
 

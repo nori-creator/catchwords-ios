@@ -168,6 +168,7 @@ export const makeWordPicture = createServerFn({ method: "POST" })
       });
       const plan: PicturePlan = parsePicturePlan(text) ?? {
         kind: "one",
+        style: "photo",
         panels: [{ caption: data.headword, scene: `${data.meaning} (the meaning of the Taiwanese Mandarin word ${data.headword})` }],
       };
       const cfgRow = await db.from("app_config").select("value").eq("key", "word_pictures").maybeSingle();
