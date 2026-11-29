@@ -76,7 +76,7 @@ def evaluate(rows, metric):
                     mistakes[(target, said)].append(np.abs(t["v"] - m["v"]))
     nat = np.array([d.max() for d in natives])
     tol = float(np.quantile(nat, 1 - FALSE_ALARM))      # the tolerance that flags 5 % of natives
-    det = {k: float(np.mean([d.max() > tol for d in v])) for k, v in mistakes.items()}
+    det = {f"{k[0]}←{k[1]}": float(np.mean([d.max() > tol for d in v])) for k, v in mistakes.items()}
     flag_at_03 = float(np.mean(nat > 0.3))
     return dict(tolerance=tol, natives_flagged_at_0_3=flag_at_03, detect=det, mean_detect=float(np.mean(list(det.values()))))
 
@@ -93,7 +93,7 @@ def main():
             print(f"{name:13s} {metric:8s} tolerance for ≤5 % natives flagged: {e['tolerance']:.2f}  "
                   f"(natives flagged at the app's 0.3: {e['natives_flagged_at_0_3'] * 100:4.1f}%)  "
                   f"wrong vowel caught: mean {e['mean_detect'] * 100:4.1f}%  "
-                  + "  ".join(f"{t}←{s} {v * 100:.0f}%" for (t, s), v in e["detect"].items()))
+                  + "  ".join(f"{k} {v * 100:.0f}%" for k, v in e["detect"].items()))
     (HERE / "results" / "vowel_metrics.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
 
 
