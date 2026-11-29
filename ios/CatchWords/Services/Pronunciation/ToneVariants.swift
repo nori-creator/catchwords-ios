@@ -10,8 +10,9 @@ import Foundation
 /// tone and nothing else (the same voice, sounds and length) — a minimal pair for any word, not only for the few real
 /// words that happen to differ by one tone.
 nonisolated enum ToneVariants {
-    /// Each tone's melody in levels 1–5 (five points through the syllable), as Taiwan Mandarin says them: the third
-    /// tone low and falling without the rise of textbooks (Fon & Chiang 1999), the second a low start and a late rise.
+    /// Each tone's melody in levels 1–5 (five points through the syllable), as Taiwan Mandarin says them: the second a
+    /// slight dip and a late rise ("mid dipping"), the third low and falling, its usual Taiwan form, without the
+    /// textbook rise (Fon, Chiang & Cheung 2004, J. Chinese Linguistics; Fon 2025 shows both the low fall and the dip).
     static let templates: [Int: [Double]] = [
         1: [4.5, 4.5, 4.5, 4.5, 4.5],
         2: [2.9, 2.7, 3.0, 3.8, 4.6],
