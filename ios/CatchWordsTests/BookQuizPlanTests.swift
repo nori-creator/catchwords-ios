@@ -108,6 +108,15 @@ final class BookQuizPlanTests: XCTestCase {
         XCTAssertLessThanOrEqual(pieces.count, 6)
     }
 
+    func testOrderIgnoresEveryPunctuationMark() {
+        // 《》 and the full stop are not pieces; the answer is compared on letters only, so the right order is right.
+        let sentence = "我在看《紅樓夢》。"
+        let pieces = OrderPieces.split(sentence, keeping: "紅樓夢")
+        XCTAssertTrue(pieces.contains("紅樓夢"))
+        XCTAssertEqual(OrderPieces.bare(pieces.joined()), OrderPieces.bare(sentence))
+        XCTAssertEqual(OrderPieces.bare("百分之50%…——‧"), "百分之50")
+    }
+
     func testDistractorsNeverTheAnswer() {
         let d = BookQuizPlan.distractors(answer: "垃圾", pool: ["垃圾", "音樂", "生活", "城市", "減少", "車"], seed: 3)
         XCTAssertEqual(d.count, 3)

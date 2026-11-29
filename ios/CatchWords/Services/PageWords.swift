@@ -110,9 +110,15 @@ extension NativeAPI {
 /// The text-scan wordbook's calls (`server/src/lib/page-words.functions.ts`).
 enum PageWordsAPI {
     /// The page's words, one by one, from `from` (0, or the last read's `next`).
-    static func read(text: String, from: Int, max: Int = 30) -> AsyncThrowingStream<PageWordEvent, Error> {
+    /// The longest page the server takes (`PAGE_TEXT_MAX`, UTF-16 units — what `at` counts in).
+    static let textLimit = 20_000
+
+    /// `skip`: the words already in the list for this page (an earlier read, or 「もう一度」) — the server leaves them out
+    /// and does not count them against the 30 a read or the free day's 60.
+    static func read(text: String, from: Int, skip: [String] = [], max: Int = 30) -> AsyncThrowingStream<PageWordEvent, Error> {
         let lines = NativeAPI.streamLines("readPageWords", [
-            "text": text, "from": from, "max": max, "targetLanguage": NativeAPI.targetLanguage,
+            "text": limited(text), "from": from, "max": max, "skip": Array(skip.prefix(300)),
+            "targetLanguage": NativeAPI.targetLanguage,
         ])
         return AsyncThrowingStream { continuation in
             let task = Task {
@@ -129,6 +135,23 @@ enum PageWordsAPI {
         }
     }
 
+    /// The page's text cut to `textLimit` UTF-16 units without splitting a character (a longer page reads its first part).
+    static func limited(_ text: String) -> String {
+        guard text.utf16.count > textLimit else { return text }
+        var out = ""
+        var units = 0
+        for ch in text {
+            let n = String(ch).utf16.count
+            if units + n > textLimit { break }
+            out.append(ch)
+            units += n
+        }
+        return out
+    }
+
+    /// How many words one `addBookWords` takes (the server's `PAGE_READ_MAX`); more go in several calls into one book.
+    static let addBatch = 30
+
     struct Added: Decodable {
         struct Book: Decodable { let id: String; let title: String }
         struct Entry: Decodable {
@@ -143,7 +166,11 @@ enum PageWordsAPI {
 
     /// Puts the chosen words into a wordbook (a new one named `title`, or `bookId`). `crops`: each word's picture,
     /// uploaded first (the characters cut from the page; the page itself is never uploaded).
-    static func add(words: [PageWord], crops: [String: UIImage], bookId: String?, title: String) async throws -> Added {
+    ///
+    /// `bookId` is always given (a new book's id is made by the caller and kept for retries): the server makes the book
+    /// with that id if it is not there, so sending again after a time-out never makes a second book. More than 30 words
+    /// go 30 at a time into the same book.
+    static func add(words: [PageWord], crops: [String: UIImage], bookId: String, title: String) async throws -> Added {
         guard let uid = SupabaseClient.shared.userId else { throw APIError.unauthorized }
         let stamp = Int(Date().timeIntervalSince1970 * 1000)
         var paths: [String: String] = [:]
@@ -158,8 +185,7 @@ enum PageWordsAPI {
             }
             for await (headword, path) in group { if let path { paths[headword] = path } }
         }
-        var book: [String: Any] = ["title": title]
-        if let bookId { book["id"] = bookId }
+        let book: [String: Any] = ["title": title, "id": bookId]
         let list: [[String: Any]] = words.map { w in
             var row: [String: Any] = [
                 "headword": w.headword, "pinyin": w.pinyin, "reading_zhuyin": w.zhuyin,
@@ -168,9 +194,18 @@ enum PageWordsAPI {
             if let p = paths[w.headword] { row["crop_path"] = p }
             return row
         }
-        return try await NativeAPI.call("addBookWords", [
-            "book": book, "targetLanguage": NativeAPI.targetLanguage, "words": list,
-        ], as: Added.self, timeout: 90, asUser: uid)
+        var made: Added.Book?
+        var entries: [Added.Entry] = []
+        for start in stride(from: 0, to: list.count, by: addBatch) {
+            let part = Array(list[start..<min(start + addBatch, list.count)])
+            let got = try await NativeAPI.call("addBookWords", [
+                "book": book, "targetLanguage": NativeAPI.targetLanguage, "words": part,
+            ], as: Added.self, timeout: 90, asUser: uid)
+            made = made ?? got.book
+            entries += got.entries
+        }
+        guard let made else { throw APIError.server(0, "") }
+        return Added(book: made, entries: entries)
     }
 
     static func books() async -> [BookSummary] {

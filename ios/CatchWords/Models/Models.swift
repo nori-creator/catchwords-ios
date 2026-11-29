@@ -635,9 +635,11 @@ nonisolated struct ReviewHistoryRow: Codable, Sendable, Hashable {
     let intervalDaysAfter: Int?
     let easeAfter: Double?
     let stickerId: String?
+    /// Where it was answered: "book" for a wordbook review, else the dex's (each counts its own day).
+    let source: String?
 
     enum CodingKeys: String, CodingKey {
-        case score
+        case score, source
         case stickerId = "sticker_id"
         case reviewedAt = "reviewed_at"
         case intervalDaysAfter = "interval_days_after"
@@ -651,6 +653,7 @@ nonisolated struct ReviewHistoryRow: Codable, Sendable, Hashable {
         self.intervalDaysAfter = intervalDaysAfter
         self.easeAfter = easeAfter
         self.score = nil
+        self.source = nil
     }
 
     init(from decoder: Decoder) throws {
@@ -658,6 +661,7 @@ nonisolated struct ReviewHistoryRow: Codable, Sendable, Hashable {
         reviewedAt = try c.decode(Date.self, forKey: .reviewedAt)
         score = try? c.decodeIfPresent(Int.self, forKey: .score)
         stickerId = (try? c.decodeIfPresent(String.self, forKey: .stickerId)).flatMap { $0 }
+        source = (try? c.decodeIfPresent(String.self, forKey: .source)).flatMap { $0 }
         intervalDaysAfter = try? c.decodeIfPresent(Int.self, forKey: .intervalDaysAfter)
         if let d = try? c.decodeIfPresent(Double.self, forKey: .easeAfter) {
             easeAfter = d

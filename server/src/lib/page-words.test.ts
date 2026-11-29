@@ -4,8 +4,10 @@ import {
   PAGE_READ_MAX,
   buildPageWordsPrompt,
   isPageWord,
+  PAGE_WINDOW,
   locatePageWord,
   pageWindow,
+  pageWindowRange,
   pageWordEvents,
   parsePageWordLine,
   readingsOf,
@@ -22,17 +24,20 @@ async function* chunksOf(text: string, size: number): AsyncGenerator<string> {
 
 async function collect(opts: {
   ai: string;
+  text?: string;
   from?: number;
   max?: number;
   left?: number | null;
   size?: number;
+  skip?: string[];
 }): Promise<{ events: PageWordEvent[]; stopped: boolean }> {
   let stopped = false;
   const events: PageWordEvent[] = [];
   for await (const ev of pageWordEvents({
     chunks: chunksOf(opts.ai, opts.size ?? 7),
-    text: PAGE,
+    text: opts.text ?? PAGE,
     from: opts.from ?? 0,
+    skip: opts.skip,
     max: opts.max ?? PAGE_READ_MAX,
     left: opts.left ?? null,
     stop: () => {
@@ -92,6 +97,75 @@ describe("locatePageWord", () => {
     expect(locatePageWord(PAGE, "垃圾", first + 2)).toBe(second);
     expect(locatePageWord(PAGE, "減少", 30)).toBe(0);
     expect(locatePageWord(PAGE, "蘋果", 0)).toBe(-1);
+  });
+
+  it("looks only inside the window the AI saw (a later repeat must not move the cursor past unread text)", () => {
+    const text = "學生" + "同學".padEnd(0) + "。".repeat(10) + "練習：同學";
+    const repeat = text.lastIndexOf("同學");
+    // From the cursor after 學生, inside a window that ends before the exercise: the first 同學, not the repeat.
+    expect(locatePageWord(text, "同學", 2, 0, 12)).toBe(2);
+    // A word only outside the window is not found.
+    expect(locatePageWord(text, "練習", 0, 0, 12)).toBe(-1);
+    expect(repeat).toBeGreaterThan(12);
+  });
+});
+
+describe("a page longer than one window", () => {
+  const line = "生詞：學校 xué xiào school\n";
+  const LONG = line.repeat(Math.ceil((PAGE_WINDOW * 2) / line.length));
+
+  it("cuts the window at a line break", () => {
+    const r = pageWindowRange(LONG, 0);
+    expect(r.cut).toBe(true);
+    expect(LONG[r.end - 1]).toBe("\n");
+    expect(r.end).toBeLessThanOrEqual(PAGE_WINDOW);
+  });
+
+  it("offers 続きを読む after the window when the AI finished the window by itself", async () => {
+    const { events, stopped } = await collect({ ai: "學校\txué xiào\t学校\t語", text: LONG });
+    expect(stopped).toBe(false);
+    const done = events.at(-1) as Extract<PageWordEvent, { t: "done" }>;
+    expect(done.next).toBe(pageWindowRange(LONG, 0).end);
+  });
+});
+
+describe("words already in the list", () => {
+  it("are not sent again nor counted", async () => {
+    const ai = ["減少\tjiǎn shǎo\t減らす\t語", "垃圾\tlè sè\tごみ\t語", "生活\tshēng huó\t生活\t語"].join("\n");
+    const { events } = await collect({ ai, skip: ["減少", "垃圾"] });
+    const words = events.filter((e) => e.t === "word") as Extract<PageWordEvent, { t: "word" }>[];
+    expect(words.map((w) => w.w)).toEqual(["生活"]);
+    expect((events.at(-1) as Extract<PageWordEvent, { t: "done" }>).n).toBe(1);
+  });
+
+  it("are listed in the prompt only when the window has them", () => {
+    const p = buildPageWordsPrompt({ window: "減少垃圾", max: 30, readerName: "日本語", languageRule: "", skip: ["減少", "蘋果"] });
+    expect(p).toContain("もう出したので書かない: 減少");
+    expect(p).not.toContain("蘋果");
+  });
+});
+
+describe("a failing AI stream", () => {
+  it("throws out of the events (the caller turns it into an error line)", async () => {
+    async function* broken(): AsyncGenerator<string> {
+      yield "減少\tjiǎn shǎo\t減らす\t語\n";
+      throw new Error("AI_STREAM_FAILED");
+    }
+    const got: PageWordEvent[] = [];
+    await expect(
+      (async () => {
+        for await (const ev of pageWordEvents({
+          chunks: broken(),
+          text: PAGE,
+          from: 0,
+          max: 30,
+          left: null,
+          stop: () => {},
+          fixReading: (_h, item) => item,
+        })) got.push(ev);
+      })(),
+    ).rejects.toThrow("AI_STREAM_FAILED");
+    expect(got.filter((e) => e.t === "word")).toHaveLength(1);
   });
 });
 

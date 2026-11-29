@@ -58,8 +58,13 @@ create policy "book entries are added by their owner" on public.book_entries
     and exists (select 1 from public.books b where b.id = book_id and b.user_id = auth.uid())
     and exists (select 1 from public.stickers s where s.id = sticker_id and s.user_id = auth.uid())
   );
+-- 変える時も、本人の冊・本人の語だけを指せる（足す時と同じ確かめ。直接 PostgREST で他人の id を指させない）。
 create policy "book entries are changed by their owner" on public.book_entries
-  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for update to authenticated using (user_id = auth.uid()) with check (
+    user_id = auth.uid()
+    and exists (select 1 from public.books b where b.id = book_id and b.user_id = auth.uid())
+    and exists (select 1 from public.stickers s where s.id = sticker_id and s.user_id = auth.uid())
+  );
 create policy "book entries are deleted by their owner" on public.book_entries
   for delete to authenticated using (user_id = auth.uid());
 
@@ -92,3 +97,9 @@ create policy "writing levels are deleted by their owner" on public.writing_leve
   for delete to authenticated using (user_id = auth.uid());
 
 grant select, insert, update, delete on public.writing_levels to authenticated;
+
+-- 5) review_history.source: どこで答えたか（'dex' 図鑑の復習・'book' 単語帳の復習）。1日の数は図鑑と単語帳それぞれに
+--    数える（CLAUDE.md「review_daily_limit は図鑑と単語帳それぞれに効く」）。今までの行と、今のアプリ（送らない）は 'dex'。
+alter table public.review_history add column if not exists source text not null default 'dex';
+alter table public.review_history drop constraint if exists review_history_source_check;
+alter table public.review_history add constraint review_history_source_check check (source in ('dex', 'book'));

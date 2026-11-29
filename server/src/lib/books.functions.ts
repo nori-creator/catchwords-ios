@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { readAllPages } from "./pagination";
 import {
   BOOK_COLOR_RE,
   BOOK_DATE_RE,
@@ -20,6 +21,22 @@ type Rows<T> = PromiseLike<{ data: T[] | null; error: Err }>;
 /** `books` / `book_entries` は生成した型に無いので、使う形だけを書く。 */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
+
+/**
+ * id の列を 100 ずつに分ける。`.in("id", …)` は URL に全部の id を書くので、何百もの id（1冊 50 語の冊を何冊も）を
+ * 1回で送ると URL が長すぎて失敗する。
+ */
+function inChunks<T>(xs: T[], size = 100): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < xs.length; i += size) out.push(xs.slice(i, i + size));
+  return out;
+}
+
+/** 1000 行で切れないように全部読む（`readAllPages`）。並びは `sticker_id` で決める。 */
+async function allEntries(query: (from: number, to: number) => Rows<BookEntryRef>): Promise<BookEntryRef[]> {
+  const { rows } = await readAllPages<BookEntryRef>((from, to) => query(from, to));
+  return rows;
+}
 
 const UpdateInput = z.object({
   id: z.string().uuid(),
@@ -88,18 +105,29 @@ export const updateBook = createServerFn({ method: "POST" })
 async function cleanUp(db: Loose, userId: string, removed: BookEntryRef[]): Promise<number> {
   if (removed.length === 0) return 0;
   const ids = [...new Set(removed.map((e) => e.sticker_id))];
-  const stickers = await (db
-    .from("stickers")
-    .select("id, capture_type, object_image_url, cutout_image_url, selfie_image_url")
-    .in("id", ids) as Rows<BookStickerRef>);
-  const remaining = await (db.from("book_entries").select("sticker_id, crop_path").in("sticker_id", ids) as Rows<BookEntryRef>);
-  if (stickers.error || remaining.error) {
-    console.error("[books] cleanup read failed", { message: (stickers.error ?? remaining.error)?.message });
+  const stickers: BookStickerRef[] = [];
+  const remaining: BookEntryRef[] = [];
+  try {
+    for (const part of inChunks(ids)) {
+      const s = await (db
+        .from("stickers")
+        .select("id, capture_type, object_image_url, cutout_image_url, selfie_image_url")
+        .in("id", part) as Rows<BookStickerRef>);
+      if (s.error) throw new Error(s.error.message);
+      stickers.push(...(s.data ?? []));
+      remaining.push(
+        ...(await allEntries((from, to) =>
+          db.from("book_entries").select("sticker_id, crop_path").in("sticker_id", part).order("sticker_id").order("book_id").range(from, to),
+        )),
+      );
+    }
+  } catch (e) {
+    console.error("[books] cleanup read failed", { message: (e as Error)?.message });
     return 0;
   }
-  const plan = planEntryCleanup({ removed, stickers: stickers.data ?? [], remaining: remaining.data ?? [], userId });
-  if (plan.deleteStickers.length > 0) {
-    const gone = await (db.from("stickers").delete().in("id", plan.deleteStickers).eq("user_id", userId) as PromiseLike<{ error: Err }>);
+  const plan = planEntryCleanup({ removed, stickers, remaining, userId });
+  for (const part of inChunks(plan.deleteStickers)) {
+    const gone = await (db.from("stickers").delete().in("id", part).eq("user_id", userId) as PromiseLike<{ error: Err }>);
     if (gone.error) {
       console.error("[books] sticker delete failed", { message: gone.error.message });
       return 0;
@@ -124,11 +152,17 @@ export const deleteBook = createServerFn({ method: "POST" })
     }>);
     if (book.error) throw new Error(`単語帳を読めませんでした: ${book.error.message}`);
     if (!book.data) throw new Error("この単語帳は消せません");
-    const entries = await (db.from("book_entries").select("sticker_id, crop_path").eq("book_id", data.id) as Rows<BookEntryRef>);
-    if (entries.error) throw new Error(`単語帳を読めませんでした: ${entries.error.message}`);
+    let entries: BookEntryRef[];
+    try {
+      entries = await allEntries((from, to) =>
+        db.from("book_entries").select("sticker_id, crop_path").eq("book_id", data.id).order("sticker_id").range(from, to),
+      );
+    } catch (e) {
+      throw new Error(`単語帳を読めませんでした: ${(e as Error)?.message}`);
+    }
     const gone = await (db.from("books").delete().eq("id", data.id) as PromiseLike<{ error: Err }>);
     if (gone.error) throw new Error(`単語帳を消せませんでした: ${gone.error.message}`);
-    const removedWords = await cleanUp(db, userId, entries.data ?? []);
+    const removedWords = await cleanUp(db, userId, entries);
     const cover = book.data.cover_path;
     if (cover && cover.startsWith(`${userId}/`)) await removeFiles([cover, `${cover}.thumb.webp`]);
     return { ok: true, removed_words: removedWords };
@@ -146,23 +180,21 @@ export const removeBookWords = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { userId } = context;
     const db = context.supabase as Loose;
-    const entries = await (db
-      .from("book_entries")
-      .select("sticker_id, crop_path")
-      .eq("book_id", data.book_id)
-      .in("sticker_id", data.sticker_ids) as Rows<BookEntryRef>);
-    if (entries.error) throw new Error(`単語帳を読めませんでした: ${entries.error.message}`);
-    const list = entries.data ?? [];
+    const list: BookEntryRef[] = [];
+    for (const part of inChunks(data.sticker_ids)) {
+      const entries = await (db
+        .from("book_entries")
+        .select("sticker_id, crop_path")
+        .eq("book_id", data.book_id)
+        .in("sticker_id", part) as Rows<BookEntryRef>);
+      if (entries.error) throw new Error(`単語帳を読めませんでした: ${entries.error.message}`);
+      list.push(...(entries.data ?? []));
+    }
     if (list.length === 0) return { ok: true, removed: 0, removed_words: 0 };
-    const gone = await (db
-      .from("book_entries")
-      .delete()
-      .eq("book_id", data.book_id)
-      .in(
-        "sticker_id",
-        list.map((e) => e.sticker_id),
-      ) as PromiseLike<{ error: Err }>);
-    if (gone.error) throw new Error(`単語帳から外せませんでした: ${gone.error.message}`);
+    for (const part of inChunks(list.map((e) => e.sticker_id))) {
+      const gone = await (db.from("book_entries").delete().eq("book_id", data.book_id).in("sticker_id", part) as PromiseLike<{ error: Err }>);
+      if (gone.error) throw new Error(`単語帳から外せませんでした: ${gone.error.message}`);
+    }
     await (db.from("books").update({ updated_at: new Date().toISOString() }).eq("id", data.book_id) as PromiseLike<unknown>);
     const removedWords = await cleanUp(db, userId, list);
     return { ok: true, removed: list.length, removed_words: removedWords };

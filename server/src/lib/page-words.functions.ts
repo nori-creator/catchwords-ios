@@ -4,12 +4,14 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { DEFAULT_TARGET_LANGUAGE, normalizeTargetLanguage } from "./target-lang";
 import { targetProfile, ZH_TW_PROFILE } from "./target-profile";
 import { startOfAppDay } from "./taipei-day";
+import { readAllPages } from "./pagination";
 import {
   FREE_PAGE_WORDS_PER_DAY,
   PAGE_READ_MAX,
   PAGE_TEXT_MAX,
   PAGE_WORDS_LIMIT_CODE,
   buildPageWordsPrompt,
+  isPageWord,
   pageWindow,
   pageWordEvents,
   wordsReadToday,
@@ -29,6 +31,8 @@ const ReadInput = z.object({
   from: z.number().int().min(0).default(0),
   max: z.number().int().min(1).max(PAGE_READ_MAX).default(PAGE_READ_MAX),
   targetLanguage: z.string().default(DEFAULT_TARGET_LANGUAGE),
+  /** この頁でもう一覧にある語（前の回に出した・図鑑の判断とは別）。出さず、数えない。 */
+  skip: z.array(z.string().max(20)).max(300).default([]),
 });
 
 /** 無料の人の今日の残り（Pro は `null` = 無制限）。 */
@@ -47,17 +51,60 @@ async function wordsLeftToday(userId: string, isPro: boolean): Promise<number | 
   return Math.max(0, FREE_PAGE_WORDS_PER_DAY - used);
 }
 
-/** 読んだ語の数を残す（0語の回は残さない）。投げない — 残せなくても、その人が少し多く読めるだけ。 */
-async function recordWordsRead(userId: string, words: number): Promise<void> {
-  if (words <= 0) return;
+/**
+ * 読む前に、この回で読めるだけの数（`max`）を今日の数に**先に**入れておく（同時に2回読んで上限を超えないように）。
+ * 読み終わったら実際に出した数へ直す（`settleWordsRead`、0語なら行を消す）。投げない — 残せなくても、その人が
+ * 少し多く読めるだけ。返すのは行の id（残せなければ null）。
+ */
+async function reserveWordsRead(userId: string, words: number): Promise<number | null> {
+  if (words <= 0) return null;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const res = await supabaseAdmin
+    const res = (await supabaseAdmin
       .from("usage_events")
-      .insert({ user_id: userId, kind: "page_words", meta: { words } } as never);
-    if (res.error) console.warn("[page-words] usage not recorded", res.error.message);
+      .insert({ user_id: userId, kind: "page_words", meta: { words, pending: true } } as never)
+      .select("id")
+      .single()) as { data: { id: number } | null; error: { message: string } | null };
+    if (res.error) console.warn("[page-words] usage not reserved", res.error.message);
+    return res.data?.id ?? null;
   } catch (e) {
-    console.warn("[page-words] usage not recorded", (e as Error)?.message ?? e);
+    console.warn("[page-words] usage not reserved", (e as Error)?.message ?? e);
+    return null;
+  }
+}
+
+async function settleWordsRead(userId: string, id: number | null, words: number): Promise<void> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (!id) {
+      if (words > 0) await supabaseAdmin.from("usage_events").insert({ user_id: userId, kind: "page_words", meta: { words } } as never);
+      return;
+    }
+    const res =
+      words > 0
+        ? await supabaseAdmin.from("usage_events").update({ meta: { words } } as never).eq("id", id).eq("user_id", userId)
+        : await supabaseAdmin.from("usage_events").delete().eq("id", id).eq("user_id", userId);
+    if (res.error) console.warn("[page-words] usage not settled", res.error.message);
+  } catch (e) {
+    console.warn("[page-words] usage not settled", (e as Error)?.message ?? e);
+  }
+}
+
+/**
+ * AI の流れの文字だけを渡す。`textStream` は失敗を黙って捨てる（流れが途中で終わるだけ）ので、`fullStream` を
+ * 読み、`error` が来たら投げる — 呼ぶ側が `error` の行にし、アプリは「もう一度」を出す。
+ */
+async function* textOrThrow(
+  parts: AsyncIterable<{ type: string; text?: string; error?: unknown }>,
+  aborted: () => boolean,
+): AsyncGenerator<string> {
+  for await (const part of parts) {
+    if (part.type === "text-delta" && typeof part.text === "string") yield part.text;
+    else if (part.type === "error") {
+      if (aborted()) return;
+      const e = part.error;
+      throw e instanceof Error ? e : new Error(typeof e === "string" ? e : "AI_STREAM_FAILED");
+    }
   }
 }
 
@@ -80,6 +127,7 @@ export const readPageWords = createServerFn({ method: "POST" })
       throw new Error(`${PAGE_WORDS_LIMIT_CODE}: 今日読める${FREE_PAGE_WORDS_PER_DAY}語を読みました。`);
     }
     const window = pageWindow(data.text, data.from);
+    const skip = data.skip.filter(isPageWord);
     if (!/\p{Script=Han}/u.test(window)) {
       // 読む字が無い（白紙・写真モードの物を撮った）— AI を呼ばずに終わる。
       return { events: (async function* () { yield { t: "done", next: null, n: 0, left } as PageWordEvent; })() };
@@ -96,6 +144,7 @@ export const readPageWords = createServerFn({ method: "POST" })
       max,
       readerName: provider.explanationLanguageName(reader),
       languageRule,
+      skip,
     });
     const { streamText } = await import("ai");
     const fix = (await import("./tw-reading.server")).correctTaiwanReading;
@@ -103,14 +152,16 @@ export const readPageWords = createServerFn({ method: "POST" })
     // 呼び出しの記録（`ai-call-log`）が今の要求を見られるよう、流し始めはここで（返事を返す前）。
     const result = streamText({ model: ai.gateway(ai.modelFast), prompt, abortSignal: abort.signal });
     const userId = context.userId;
+    const reservation = left === null ? null : await reserveWordsRead(userId, max);
     async function* events(): AsyncGenerator<PageWordEvent> {
       let n = 0;
       try {
         for await (const ev of pageWordEvents({
-          chunks: result.textStream,
+          chunks: textOrThrow(result.fullStream as AsyncIterable<{ type: string; text?: string; error?: unknown }>, () => abort.signal.aborted),
           text: data.text,
           from: data.from,
           max,
+          skip,
           left,
           stop: () => abort.abort(),
           fixReading: (headword, item) => fix(targetLanguage, headword, item),
@@ -122,14 +173,18 @@ export const readPageWords = createServerFn({ method: "POST" })
         // 止めた（30語）後の中断は失敗ではない。
         if (!abort.signal.aborted) yield { t: "error", message: (e as Error)?.message?.slice(0, 200) ?? "failed" };
       } finally {
-        await recordWordsRead(userId, n);
+        if (left === null) await settleWordsRead(userId, null, n);
+        else await settleWordsRead(userId, reservation, n);
       }
     }
     return { events: events() };
   });
 
 /**
- * **読んだ語を単語帳に入れる**（「n語を単語帳に追加」）。冊が無ければ作り（名前は頁の見出しから — アプリが決める）、
+ * **読んだ語を単語帳に入れる**（「n語を単語帳に追加」）。1回に 30語まで — それより多い時はアプリが 30語ずつ、同じ
+ * 冊の id で続けて送る。**何度送っても同じ結果**: 冊の id はアプリが先に決め（無ければその id で作る）、語は
+ * もう在ればその行を指し、冊の中の語は重ねない — 時間切れの後にもう一度送っても、冊が2冊にならない。
+ * 冊が無ければ作り（名前は頁の見出しから — アプリが決める）、
  * 語は1つずつ今の保存（`saveSticker`、`capture_type: scan`）で入れる — 図鑑にもうある語はその行を指すだけ。
  * 切り抜き（`crop_path`）は語の絵になる（まだ絵の無い語）と同時に、冊の中のその語の絵として残す。
  * 詳しい解説はこの後にアプリが順に作る（今のカメラと同じ）。
@@ -182,9 +237,16 @@ export const addBookWords = createServerFn({ method: "POST" })
     }
     if (!book) {
       const title = data.book.title?.trim() || "単語帳";
-      const made = await db.from("books").insert({ user_id: userId, title }).select("id, title").single();
-      if (made.error || !made.data) throw new Error(`単語帳を作れませんでした: ${made.error?.message ?? "no row"}`);
-      book = made.data;
+      const row = data.book.id ? { id: data.book.id, user_id: userId, title } : { user_id: userId, title };
+      const made = await db.from("books").insert(row).select("id, title").single();
+      if (made.error || !made.data) {
+        // 同じ id で同時に送った2回目: もう作られている冊を使う。
+        const again = data.book.id ? await db.from("books").select("id, title").eq("id", data.book.id).maybeSingle() : null;
+        if (!again?.data) throw new Error(`単語帳を作れませんでした: ${made.error?.message ?? "no row"}`);
+        book = again.data;
+      } else {
+        book = made.data;
+      }
     }
     const reader = await (await import("./ai-provider.server")).getExplanationLanguage(userId);
     const { saveSticker } = await import("./stickers.functions");
@@ -251,8 +313,21 @@ export const listBooks = createServerFn({ method: "POST" })
     if (books.error) throw new Error(`単語帳を読めませんでした: ${books.error.message}`);
     const list = books.data ?? [];
     if (list.length === 0) return [];
-    const entries = await db.from("book_entries").select("book_id").in("book_id", list.map((b) => b.id));
+    // 語の数は全部の行から（PostgREST は1回に1000行で切る。冊の id も 100 ずつ）。
     const counts = new Map<string, number>();
-    for (const e of entries.data ?? []) counts.set(e.book_id, (counts.get(e.book_id) ?? 0) + 1);
+    const ids = list.map((b) => b.id);
+    for (let i = 0; i < ids.length; i += 100) {
+      const part = ids.slice(i, i + 100);
+      const { rows } = await readAllPages<{ book_id: string }>((from, to) =>
+        (context.supabase as unknown as { from: (t: string) => any })
+          .from("book_entries")
+          .select("book_id")
+          .in("book_id", part)
+          .order("book_id")
+          .order("sticker_id")
+          .range(from, to),
+      );
+      for (const e of rows) counts.set(e.book_id, (counts.get(e.book_id) ?? 0) + 1);
+    }
     return list.map((b) => ({ ...b, count: counts.get(b.id) ?? 0 }));
   });

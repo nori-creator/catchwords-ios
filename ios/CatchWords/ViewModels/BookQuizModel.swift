@@ -84,6 +84,9 @@ final class BookQuizModel {
         let scope = self.scope
         let ids = scope.flatMap(\.stickerIds)
         await dex.loadBookWords(ids)
+        // Words added since the reviews were read (the server makes their review rows when they are saved): read them
+        // again, or their answers could not be graded (no review id) and the same words would come back.
+        if ids.contains(where: { dex.reviews[$0] == nil }) { await dex.reloadReviews() }
         let words = Self.words(scope, dex: dex)
         if dictation {
             startDictation(words)
@@ -199,8 +202,8 @@ final class BookQuizModel {
 
     func answerOrder(_ pieces: [String]) {
         guard phase == .asking, let item = current else { return }
-        let want = (item.word.sentence ?? "").filter { !"，。、！？；：「」『』（）,.!?;:\"' ".contains($0) }
-        Task { await grade(pieces.joined() == want) }
+        let want = OrderPieces.bare(item.word.sentence ?? "")
+        Task { await grade(OrderPieces.bare(pieces.joined()) == want) }
     }
 
     /// 言ってみよう: what the phone heard.
@@ -268,7 +271,13 @@ final class BookQuizModel {
         }
         outcome = result
         // A word asked again in the round is graded once (its first answer).
-        guard !item.again, let rid = r?.id else { return }
+        guard !item.again else { return }
+        guard let rid = r?.id else {
+            // No review row yet (still being made): say it was not saved rather than drop it silently.
+            result.unsaved = true
+            if phase == .answered, current?.id == item.id { outcome = result }
+            return
+        }
         if !item.word.reviewed { BookDay.noteNew(item.word.stickerId) }
         BookDay.noteDone()
         struct Graded: Decodable {
@@ -280,6 +289,8 @@ final class BookQuizModel {
                 "review_id": rid, "correct": correct, "blur_seen": false,
                 "response_ms": Int(Date().timeIntervalSince(started) * 1000),
                 "evidence": item.kind.isRecall ? "recall" : "choice",
+                // Counted as a wordbook review (its daily count and the dex's are kept apart).
+                "source": "book",
             ], as: Graded.self, timeout: 20)
             if correct { result.nextDays = g.intervalDays.map { max(1, Int($0.rounded())) } }
             await dex.reloadReviews()
@@ -355,7 +366,8 @@ enum BookDay {
         return cal.startOfDay(for: now)
     }
 
-    /// Today's counts for these words (the books' stickers).
+    /// Today's counts for these words (the books' stickers): the answers given in a wordbook today, and how many of
+    /// those words were met for the first time today.
     static func counts(stickerIds: [String]) async -> Counts {
         let ids = Array(Set(stickerIds))
         guard !ids.isEmpty else { return Counts(done: 0, newStarted: 0) }
@@ -363,7 +375,8 @@ enum BookDay {
         do {
             var today: [String] = []
             for chunk in chunks(ids) {
-                today += try await rows("review_history?select=sticker_id&reviewed_at=gte.\(since)&sticker_id=in.(\(chunk.joined(separator: ",")))")
+                // Only the answers given in a wordbook (`source`): the dex's reviews of the same word count for the dex.
+                today += try await rows("review_history?select=sticker_id&source=eq.book&reviewed_at=gte.\(since)&sticker_id=in.(\(chunk.joined(separator: ",")))")
             }
             let reviewedToday = Array(Set(today))
             var before: Set<String> = []

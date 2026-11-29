@@ -238,8 +238,23 @@ nonisolated enum Tones {
 /// The example sentence cut into pieces for the order question: the word itself stays one piece, the rest is cut into
 /// words (the system's Chinese word breaker); punctuation is dropped.
 nonisolated enum OrderPieces {
+    /// The sentence with only its letters and numbers (every punctuation mark, symbol and space out: 《》 …… “” — ‧ %
+    /// too). The pieces and the answer are both compared in this form, so a mark the word splitter drops never makes a
+    /// right order wrong.
+    static func bare(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.filter {
+            switch $0.properties.generalCategory {
+            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+                 .decimalNumber, .letterNumber, .otherNumber, .nonspacingMark, .spacingMark, .enclosingMark:
+                return true
+            default:
+                return false
+            }
+        }))
+    }
+
     static func split(_ sentence: String, keeping word: String) -> [String] {
-        let s = sentence.filter { !"，。、！？；：「」『』（）,.!?;:\"' ".contains($0) }
+        let s = bare(sentence)
         guard !s.isEmpty else { return [] }
         var pieces: [String] = []
         var rest = Substring(s)
@@ -275,7 +290,7 @@ nonisolated enum OrderPieces {
     static func words(_ text: String) -> [String] {
         guard !text.isEmpty else { return [] }
         let tok = NLTokenizerBox(text)
-        return tok.tokens
+        return tok.tokens.map(bare).filter { !$0.isEmpty }
     }
 }
 

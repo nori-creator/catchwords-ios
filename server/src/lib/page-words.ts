@@ -20,8 +20,11 @@ import { pinyinToZhuyin } from "./pinyin-zhuyin";
 export const PAGE_READ_MAX = 30;
 /** 無料の人が1日に読める語の数（オーナー決定 2026-11-29「1日60」）。台湾の日付で数える。 */
 export const FREE_PAGE_WORDS_PER_DAY = 60;
-/** 送ってよい頁の文字の長さ（教科書の1頁は多くても 1,500 字ほど）。 */
-export const PAGE_TEXT_MAX = 4000;
+/**
+ * 送ってよい頁の文字の長さ。教科書の1頁は字だけなら多くても 1,500 字ほどだが、端末はピンインと英語も読む
+ * （生詞の表は1語 40〜80 字）ので見開きでも入る長さ。AI に見せるのは `PAGE_WINDOW` ずつ。
+ */
+export const PAGE_TEXT_MAX = 20000;
 /** 1回の AI に見せる長さ。30語は 200〜500 字に収まるので、その先は読ませない（費用と速さ）。 */
 export const PAGE_WINDOW = 1200;
 /** 無料の人の上限に届いた時の印（`native-fn.ts` で 429、iOS は上限の文を出す）。 */
@@ -72,18 +75,37 @@ export function parsePageWordLine(
 }
 
 /**
- * 送られた文字の中で、語が出てくる位置。読む順を守るため、まず今の位置（`from`）から先を探し、
- * 無ければ頁の頭から探す。どこにも無い語（AI が作った・言い換えた語）は `-1`。
+ * 送られた文字の中で、語が出てくる位置。**AI に見せた窓（`start`〜`end`）の中だけ**を探す — 窓の外の同じ語
+ * （教科書は練習問題で同じ語がまた出る）に飛ぶと、「続きを読む」の位置がそこまで進み、間を読み飛ばす。
+ * 読む順を守るため、まず今の位置（`cursor`）から先を、無ければ窓の頭から探す。無い語（AI が作った・言い換えた
+ * 語）は `-1`。
  */
-export function locatePageWord(text: string, w: string, from: number): number {
-  const ahead = text.indexOf(w, Math.max(0, from));
-  if (ahead >= 0) return ahead;
-  return text.indexOf(w);
+export function locatePageWord(text: string, w: string, cursor: number, start = 0, end = text.length): number {
+  const lo = Math.max(0, start);
+  const hi = Math.min(text.length, end);
+  const fits = (at: number) => at >= lo && at + w.length <= hi;
+  const ahead = text.indexOf(w, Math.max(lo, cursor));
+  if (ahead >= 0 && fits(ahead)) return ahead;
+  const first = text.indexOf(w, lo);
+  return first >= 0 && fits(first) ? first : -1;
 }
 
-/** AI に見せる窓: 送られた文字の `from` から `PAGE_WINDOW` 字。 */
+/**
+ * AI に見せる窓: `from` から `PAGE_WINDOW` 字。頁の途中で切る時は、行の途中で語を割らないよう、窓の後ろの方に
+ * ある最後の改行で切る（`cut` = 行の切れ目で切れた）。
+ */
+export function pageWindowRange(text: string, from: number): { start: number; end: number; cut: boolean } {
+  const start = Math.min(Math.max(0, from), text.length);
+  const end = Math.min(text.length, start + PAGE_WINDOW);
+  if (end >= text.length) return { start, end, cut: false };
+  const nl = text.lastIndexOf("\n", end - 1);
+  if (nl > start + PAGE_WINDOW * 0.6) return { start, end: nl + 1, cut: true };
+  return { start, end, cut: false };
+}
+
 export function pageWindow(text: string, from: number): string {
-  return text.slice(Math.max(0, from), Math.max(0, from) + PAGE_WINDOW);
+  const r = pageWindowRange(text, from);
+  return text.slice(r.start, r.end);
 }
 
 /** AI への指示。読む人の言語の名前と、言語を混ぜない決まり（`explanationLanguageRule`）を入れる。 */
@@ -92,7 +114,11 @@ export function buildPageWordsPrompt(opts: {
   max: number;
   readerName: string;
   languageRule: string;
+  /** もう一覧にある語（同じ頁の前の回に出した）。窓に出てくる物だけ書く。 */
+  skip?: ReadonlyArray<string>;
 }): string {
+  const skip = (opts.skip ?? []).filter((w) => opts.window.includes(w)).slice(0, 120);
+  const skipLine = skip.length ? `\n- 次の語はもう出したので書かない: ${skip.join("、")}` : "";
   return `あなたは台湾華語を学ぶ人のための単語帳を作る係です。学習者が教科書などの頁を撮り、端末の文字認識で読んだ文字が下にあります（頁の上から下・左から右の順）。
 この文字から、学習者が覚える語を、出てくる順に、1行に1語ずつ書いてください。
 
@@ -103,7 +129,7 @@ export function buildPageWordsPrompt(opts: {
 - 種類: 一般の語は「語」、人名・地名・店名・団体名・作品名などの固有名詞は「名」。
 - 書かない物: 的・了・嗎・呢・吧・著 などの文法の語、我・你・他 などの代名詞、数（一・三十・2025 など）、ピンイン・注音・英字、記号、文字認識の読み違いで意味の通らない字。
 - 同じ語は1回だけ。
-- 最大 ${opts.max} 行。それより多くは書かない。
+- 最大 ${opts.max} 行。それより多くは書かない。${skipLine}
 - 番号・説明・前置き・後書きは書かない。
 ${opts.languageRule}
 
@@ -123,13 +149,15 @@ export function readingsOf(pinyin: string): { pinyin: string; zhuyin: string } {
  * `max` 語で止める（その先は AI に書かせない: `stop()`）。終わりに `done`（続きの位置・出した数）。
  *
  * - `fixReading(headword, {pinyin, reading_zhuyin})` は台湾の読みに直す（`correctTaiwanReading`）。
- * - `skip(w)` は出さない語（アプリが「図鑑にある」を判断するので、ここでは使わない時は空）。
+ * - `skip` はもう一覧にある語（同じ頁の前の回）。出さず、30語にも 1日の数にも数えない。
+ * - AI の流れが失敗したら `chunks` が投げる（呼ぶ側が `error` の行にする）。
  */
 export async function* pageWordEvents(opts: {
   chunks: AsyncIterable<string>;
   text: string;
   from: number;
   max: number;
+  skip?: ReadonlyArray<string>;
   left: number | null;
   stop: () => void;
   fixReading: (headword: string, item: { pinyin: string; reading_zhuyin: string }) => {
@@ -137,9 +165,10 @@ export async function* pageWordEvents(opts: {
     reading_zhuyin: string;
   };
 }): AsyncGenerator<PageWordEvent> {
-  const seen = new Set<string>();
+  const seen = new Set<string>(opts.skip ?? []);
+  const win = pageWindowRange(opts.text, opts.from);
   let buffer = "";
-  let cursor = Math.max(0, opts.from);
+  let cursor = win.start;
   let lastEnd = cursor;
   let n = 0;
   let stopped = false;
@@ -147,7 +176,7 @@ export async function* pageWordEvents(opts: {
   const take = (line: string): PageWordEvent | null => {
     const parsed = parsePageWordLine(line);
     if (!parsed || !isPageWord(parsed.w) || seen.has(parsed.w)) return null;
-    const at = locatePageWord(opts.text, parsed.w, cursor);
+    const at = locatePageWord(opts.text, parsed.w, cursor, win.start, win.end);
     if (at < 0) return null;
     seen.add(parsed.w);
     if (at >= cursor) cursor = at + parsed.w.length;
@@ -189,9 +218,16 @@ export async function* pageWordEvents(opts: {
     if (ev) yield ev;
     if (n >= opts.max) stopped = true;
   }
-  // 30語で止めた時だけ続きがある（AI が自分で書き終えた = この頁はここまで）。
-  const rest = opts.text.slice(lastEnd);
-  const next = stopped && /\p{Script=Han}/u.test(rest) ? lastEnd : null;
+  // 続きの位置: 30語で止めた時は最後の語の後から。AI が窓を書き終えた時は、窓の外に字が残っていれば窓の後から
+  // （行の切れ目で切れていない窓は、境目の語を割らないよう少し戻す。重なった語は次の回の `skip` で落ちる）。
+  const han = (from: number) => /\p{Script=Han}/u.test(opts.text.slice(from));
+  let next: number | null = null;
+  if (stopped) {
+    next = han(lastEnd) ? lastEnd : null;
+  } else if (win.end < opts.text.length) {
+    const after = win.cut ? win.end : Math.max(lastEnd, win.end - 8);
+    next = han(after) ? after : null;
+  }
   const left = opts.left === null ? null : Math.max(0, opts.left - n);
   yield { t: "done", next, n, left };
 }

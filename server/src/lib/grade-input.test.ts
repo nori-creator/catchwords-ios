@@ -16,3 +16,11 @@ describe("parseGradeInput evidence (wordbook review ③)", () => {
     expect(() => parseGradeInput({ review_id: id, correct: true, evidence: "guess" })).toThrow();
   });
 });
+
+describe("parseGradeInput source (each review counts its own day)", () => {
+  it("is the dex's unless the wordbook review says so", () => {
+    expect(parseGradeInput({ review_id: id, correct: true }).source).toBe("dex");
+    expect(parseGradeInput({ review_id: id, correct: true, source: "book" }).source).toBe("book");
+    expect(() => parseGradeInput({ review_id: id, correct: true, source: "web" })).toThrow();
+  });
+});

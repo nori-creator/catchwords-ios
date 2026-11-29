@@ -32,6 +32,8 @@ final class TextScanModel {
     private var readFrom = 0
     /// The save's destination: a new wordbook named `bookTitle`, or an existing one.
     var bookId: String?
+    /// The id of the book this page makes when no existing book was chosen (made once, so a retry adds to it).
+    private var newBookId = UUID().uuidString.lowercased()
     var bookTitle: String
     private(set) var books: [BookSummary] = []
     /// Words that are already in the dex (shown 「図鑑にある」, not ticked).
@@ -93,7 +95,7 @@ final class TextScanModel {
         next = nil
         var failure: String?
         do {
-            for try await ev in PageWordsAPI.read(text: page.text, from: from) {
+            for try await ev in PageWordsAPI.read(text: page.text, from: from, skip: words.map(\.headword)) {
                 switch ev {
                 case .word(let w):
                     guard !words.contains(where: { $0.headword == w.headword }) else { continue }
@@ -152,7 +154,10 @@ final class TextScanModel {
         var crops: [String: UIImage] = [:]
         for w in chosen { if let c = PageWordsAPI.crop(photo, page: page, word: w) { crops[w.headword] = c } }
         do {
-            let added = try await PageWordsAPI.add(words: chosen, crops: crops, bookId: bookId,
+            // A new book's id is made once and kept, so trying again after a failure adds to the same book.
+            let target = bookId ?? newBookId
+            newBookId = target
+            let added = try await PageWordsAPI.add(words: chosen, crops: crops, bookId: target,
                                                    title: bookTitle.isEmpty ? Self.defaultTitle() : bookTitle)
             saved = (added.book.id, added.entries.map(\.stickerId))
             // The page stays on this phone for the review on the page (never uploaded).
