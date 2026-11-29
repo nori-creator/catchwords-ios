@@ -179,6 +179,7 @@ struct RootView: View {
                 // (place reminders name its words and places).
                 dex.reset()
                 books.reset()
+                PageStore.shared.reset()
                 review.reset()
                 profile.reset()
                 plan.reset()

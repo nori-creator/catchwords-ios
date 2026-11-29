@@ -121,6 +121,7 @@ final class BookStore {
         let gone = books.remove(at: i)
         do {
             _ = try await NativeAPI.call("deleteBook", ["id": id], timeout: 30)
+            PageStore.shared.removeBook(id)
             return nil
         } catch {
             books.insert(gone, at: min(i, books.count))
@@ -136,6 +137,7 @@ final class BookStore {
         books[i].entries.removeAll { out.contains($0.stickerId) }
         do {
             _ = try await NativeAPI.call("removeBookWords", ["book_id": id, "sticker_ids": stickerIds], timeout: 30)
+            PageStore.shared.forget(stickerIds: out)
             return nil
         } catch {
             if let j = books.firstIndex(where: { $0.id == id }) { books[j] = before }

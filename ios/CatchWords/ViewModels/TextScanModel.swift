@@ -155,6 +155,10 @@ final class TextScanModel {
             let added = try await PageWordsAPI.add(words: chosen, crops: crops, bookId: bookId,
                                                    title: bookTitle.isEmpty ? Self.defaultTitle() : bookTitle)
             saved = (added.book.id, added.entries.map(\.stickerId))
+            // The page stays on this phone for the review on the page (never uploaded).
+            let (photo, page) = (self.photo, self.page)
+            let pairs = added.entries.map { (stickerId: $0.stickerId, headword: $0.headword) }
+            Task { await PageStore.shared.save(photo: photo, page: page, words: chosen, added: pairs, bookId: added.book.id) }
             phase = .saved(added.entries.count)
             Haptics.success()
             return true
