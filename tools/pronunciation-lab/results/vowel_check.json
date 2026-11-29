@@ -11,22 +11,28 @@
   "no_fix": 0.7646437198067633,
   "nearest": 0.7204861111111112
  },
- "Praat-like 11 kHz, order 10, pre-emphasis 50 Hz": {
-  "measured": 560,
-  "total": 576,
-  "no_fix": 0.7605925453966231,
-  "nearest": 0.7053571428571429
- },
  "Praat-like 10 kHz, order 10, pre-emphasis 50 Hz": {
   "measured": 573,
   "total": 576,
   "no_fix": 0.7303233679072605,
   "nearest": 0.731239092495637
  },
- "11 kHz, order 12": {
+ "order 14 + F2 rescue (bw < 1200)": {
   "measured": 576,
   "total": 576,
-  "no_fix": 0.7595108695652174,
-  "nearest": 0.7274305555555556
+  "no_fix": 0.7421497584541062,
+  "nearest": 0.6927083333333334
+ },
+ "order 18 + F2 rescue (bw < 1200)": {
+  "measured": 576,
+  "total": 576,
+  "no_fix": 0.716183574879227,
+  "nearest": 0.7795138888888888
+ },
+ "order 18 + F2 rescue (bw < 2000)": {
+  "measured": 576,
+  "total": 576,
+  "no_fix": 0.7105978260869565,
+  "nearest": 0.8003472222222222
  }
 }
