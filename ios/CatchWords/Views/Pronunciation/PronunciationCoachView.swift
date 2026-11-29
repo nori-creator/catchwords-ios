@@ -493,7 +493,7 @@ struct PronunciationCoachView: View {
                 Haptics.warning()
                 return
             }
-            PronunciationHistory.add(word.headword, score: score.total)
+            PronunciationHistory.add(word, score: score)
             history = PronunciationHistory.attempts(word.headword)
             withAnimation(.easeOut(duration: 0.3)) {
                 result = CoachResult(take: normalized, score: score,

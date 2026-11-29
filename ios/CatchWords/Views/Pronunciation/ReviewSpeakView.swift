@@ -207,10 +207,13 @@ struct ReviewSpeakView: View {
 
 // MARK: - Say the word / the formula
 
-private struct ReviewSpeakItem: View {
+/// One spoken item (also the daily page's practice, with the word shown from the start).
+struct ReviewSpeakItem: View {
     let item: ReviewSpeak.Item
     let recorder: VoiceRecorder
     let range: SpeakerRange
+    /// Practice rather than recall: the word and its model are there before the first try.
+    var showsWordFirst = false
     let onDone: (ReviewSpeakView.ItemResult) -> Void
 
     @Environment(DexStore.self) private var dex
@@ -229,7 +232,7 @@ private struct ReviewSpeakItem: View {
     }
 
     /// The word is shown before the first try only for a formula (saying it is the exercise) or after the hint.
-    private var showsWord: Bool { item.kind == .sayChunk || hint || verdict != nil }
+    private var showsWord: Bool { showsWordFirst || item.kind == .sayChunk || hint || verdict != nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -241,7 +244,7 @@ private struct ReviewSpeakItem: View {
         }
         .task {
             if let tones { reference = await NativeReferenceLoader.load(tones) }
-            if item.kind == .sayChunk { await playModel() }
+            if showsWordFirst || item.kind == .sayChunk { await playModel() }
         }
         .onDisappear { player.stop() }
     }
@@ -267,7 +270,7 @@ private struct ReviewSpeakItem: View {
                     HStack(alignment: .hanCenter, spacing: 12) {
                         ZhuyinWordView(headword: s.text, zhuyin: s.zhuyin, size: 32, weight: .heavy, pinyin: s.pinyin,
                                        language: "zh-TW")
-                        if item.kind == .sayChunk || verdict != nil { modelButton }
+                        if showsWordFirst || item.kind == .sayChunk || verdict != nil { modelButton }
                     }
                 } else {
                     Button(L("ヒントを見る")) { withAnimation(.easeOut(duration: 0.2)) { hint = true } }
@@ -435,7 +438,7 @@ private struct ReviewSpeakItem: View {
                 Haptics.warning()
                 return
             }
-            PronunciationHistory.add(tones.headword, score: score.total)
+            PronunciationHistory.add(tones, score: score)
             withAnimation(.easeOut(duration: 0.3)) { verdict = v }
             if (best?.score?.total ?? -1) < score.total || (Self.passed(v) && !(best.map(Self.passed) ?? false)) { best = v }
             if Self.passed(v) { Haptics.success() } else { Haptics.selection() }

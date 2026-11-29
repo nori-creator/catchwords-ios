@@ -422,4 +422,62 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(ids.count, Set(ids).count)
         XCTAssertEqual(ids.count, words.count)
     }
+
+    // MARK: 段5 毎日の発音練習
+
+    private func attempt(_ score: Int, tones: [Int]? = nil, syllables: [Int]? = nil, at: Date) -> PronunciationHistory.Attempt {
+        PronunciationHistory.Attempt(at: at, score: score, tones: tones, syllables: syllables)
+    }
+
+    func testTonePairsAndHardPairs() {
+        let t = Date(timeIntervalSince1970: 2_000_000_000)
+        let history: [String: [PronunciationHistory.Attempt]] = [
+            "老師": [attempt(60, tones: [3, 1], at: t), attempt(62, tones: [3, 1], at: t), attempt(58, tones: [3, 1], at: t)],
+            "學校": [attempt(90, tones: [2, 4], at: t), attempt(92, tones: [2, 4], at: t), attempt(88, tones: [2, 4], at: t)],
+            // Saved before tones were kept: the dictionary's tones are used.
+            "水餃": [attempt(80, at: t)],
+        ]
+        let pairs = DailyPractice.pairs(history, known: ["水餃": [3, 3]])
+        XCTAssertEqual(pairs["3-1"], DailyPractice.Stat(average: 60, count: 3))
+        XCTAssertEqual(pairs["2-4"], DailyPractice.Stat(average: 90, count: 3))
+        XCTAssertEqual(pairs["3-3"], DailyPractice.Stat(average: 80, count: 1))
+        // 3-3 has too few tries to be called hard; 3-1 is below 70.
+        XCTAssertEqual(DailyPractice.hardPairs(pairs, own: DailyPractice.ownAverage(history)), ["3-1"])
+    }
+
+    func testToneStatsCountThreeBeforeThreeAsTwo() {
+        let t = Date(timeIntervalSince1970: 2_000_000_000)
+        let history = ["水餃": [attempt(70, tones: [3, 3], syllables: [50, 90], at: t)]]
+        let stats = DailyPractice.toneStats(history)
+        XCTAssertEqual(stats[2], DailyPractice.Stat(average: 50, count: 1))
+        XCTAssertEqual(stats[3], DailyPractice.Stat(average: 90, count: 1))
+    }
+
+    func testStreakAndGrowth() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Taipei")!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 29, hour: 21))!
+        func day(_ back: Int) -> Date { calendar.date(byAdding: .day, value: -back, to: now)! }
+        let history = ["雨傘": [attempt(60, at: day(3)), attempt(70, at: day(2)), attempt(80, at: day(1)), attempt(90, at: day(1))]]
+        // Nothing yet today: the streak counts up to yesterday.
+        XCTAssertEqual(DailyPractice.streak(history, now: now, calendar: calendar), 3)
+        let growth = DailyPractice.growth(history, days: 5, now: now, calendar: calendar)
+        XCTAssertEqual(growth.map(\.average), [nil, 60, 70, 85, nil])
+        XCTAssertEqual(DailyPractice.today(history, now: now, calendar: calendar), 0)
+    }
+
+    func testTodaysWordsPutHardPairsFirstAndSkipWordsSaidToday() {
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        func src(_ w: String) -> ReviewSpeak.Source {
+            ReviewSpeak.Source(stickerId: w, headword: w, zhuyin: nil, pinyin: nil, meaning: "", chunks: [], dueAt: nil)
+        }
+        let words = ["學校", "老師", "雨傘", "電腦", "水餃"].map(src)
+        let tones = ["學校": [2, 4], "老師": [3, 1], "雨傘": [3, 3], "電腦": [4, 3], "水餃": [3, 3]]
+        let history: [String: [PronunciationHistory.Attempt]] = [
+            "電腦": [attempt(40, at: now)],
+            "學校": [attempt(95, at: now.addingTimeInterval(-86400 * 2))],
+        ]
+        let out = DailyPractice.todaysWords(words, tones: tones, history: history, hard: ["3-3"], count: 4, now: now)
+        XCTAssertEqual(out.map(\.headword), ["雨傘", "水餃", "老師", "學校"])
+    }
 }

@@ -1,0 +1,355 @@
+import Charts
+import SwiftUI
+
+/// 段5「毎日の発音練習ページ」の試作 (developers only until integration): today's five words (the hard tone pairs first),
+/// the colour table of tone pairs, each tone's average, and the daily average over two weeks (`DailyPractice`). Built only
+/// from the scores kept on this phone.
+struct DailyPracticeView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(DexStore.self) private var dex
+    @State private var recorder = VoiceRecorder()
+    @State private var range: SpeakerRange? = LearnerVoiceRange.current
+    @State private var history = PronunciationHistory.everything()
+    /// The words being practised now (today's five, or one pair's words), and where in them.
+    @State private var practice: [ReviewSpeak.Item] = []
+    @State private var step = 0
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if range == nil {
+                        VoiceRangeCard(recorder: recorder, hasRange: false) { measured in
+                            LearnerVoiceRange.save(measured)
+                            range = measured
+                        } onCancel: {}
+                    } else if let range, step < practice.count {
+                        practiceStep(range: range)
+                    } else {
+                        overview
+                    }
+                }
+                .padding(16)
+            }
+            .background(Theme.background.ignoresSafeArea())
+            .navigationTitle(L("毎日の発音練習"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    if step < practice.count {
+                        Button(L("やめる")) { stopPractice() }
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(L("閉じる")) { dismiss() }
+                }
+            }
+        }
+        .onDisappear { recorder.cancel() }
+    }
+
+    // MARK: Data
+
+    private var words: [ReviewSpeak.Source] { ReviewSpeakView.sources(dex) }
+
+    /// Each word's dictionary tones (for old attempts saved without them, and for picking words by pair).
+    private var known: [String: [Int]] {
+        var out: [String: [Int]] = [:]
+        for s in dex.stickers {
+            guard let w = s.word, let t = WordTones.make(headword: w.headword, zhuyin: w.readingZhuyin, pinyin: w.pinyin) else { continue }
+            out[w.headword] = t.syllables.map(\.tone)
+        }
+        return out
+    }
+
+    // MARK: Overview
+
+    private var overview: some View {
+        let tonesByWord = known
+        let all = words
+        let byPair = Self.wordsByPair(all, tones: tonesByWord)
+        let pairs = DailyPractice.pairs(history, known: tonesByWord)
+        let tones = DailyPractice.toneStats(history)
+        let own = DailyPractice.ownAverage(history)
+        let hard = DailyPractice.hardPairs(pairs, own: own)
+        let todays = DailyPractice.todaysWords(all, tones: tonesByWord, history: history, hard: hard)
+        return VStack(alignment: .leading, spacing: 16) {
+            todayCard(todays, hard: hard)
+            pairTable(pairs, words: byPair)
+            toneCard(tones, own: own)
+            growthCard
+        }
+    }
+
+    /// Two-syllable words by their tone pair, 「1-4」.
+    static func wordsByPair(_ words: [ReviewSpeak.Source], tones: [String: [Int]]) -> [String: [ReviewSpeak.Source]] {
+        var out: [String: [ReviewSpeak.Source]] = [:]
+        for w in words {
+            guard let t = tones[w.headword], t.count == 2 else { continue }
+            out["\(t[0])-\(t[1])", default: []].append(w)
+        }
+        return out
+    }
+
+    private func todayCard(_ todays: [ReviewSpeak.Source], hard: [String]) -> some View {
+        let streak = DailyPractice.streak(history)
+        let done = DailyPractice.today(history)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(L("今日の 5 語"))
+                    .scaledFont(size: 20, weight: .heavy)
+                    .foregroundStyle(Theme.foreground)
+                Spacer()
+                Label(L("\(streak) 日連続"), systemImage: "flame.fill")
+                    .scaledFont(size: 13, weight: .bold)
+                    .foregroundStyle(streak > 0 ? Theme.gold : Theme.muted)
+            }
+            Text(hard.isEmpty ? L("今日はまだ言っていない単語から選びました。") : L("苦手な声調の組み合わせ（\(Self.pairName(hard[0]))）の単語を先に出しています。"))
+                .scaledFont(size: 13)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if todays.isEmpty {
+                Text(L("今日の分は全部言いました。色の表から、ほかの組み合わせも練習できます。"))
+                    .scaledFont(size: 13, weight: .semibold)
+                    .foregroundStyle(Theme.ok)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                FlowWords(words: todays.map(\.headword))
+                Button {
+                    start(todays)
+                } label: {
+                    Text(L("練習を始める"))
+                        .scaledFont(size: 16, weight: .bold)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Theme.primary, in: Capsule())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("daily.start")
+            }
+            Text(L("今日 \(done) 回言いました"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.muted)
+        }
+        .coachCard()
+    }
+
+    /// First syllable's tone down, second's across; each cell the average of the learner's tries on such words.
+    private func pairTable(_ pairs: [String: DailyPractice.Stat], words: [String: [ReviewSpeak.Source]]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L("声調の組み合わせ"))
+                .scaledFont(size: 17, weight: .heavy)
+                .foregroundStyle(Theme.foreground)
+            Text(L("縦が1つ目の音節、横が2つ目の音節の声調です。押すと、その組み合わせの単語を練習できます。"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                GridRow {
+                    Color.clear.frame(width: 34, height: 1)
+                    ForEach(1...5, id: \.self) { second in
+                        Text(verbatim: Self.toneShort(second))
+                            .scaledFont(size: 11, weight: .bold)
+                            .foregroundStyle(Theme.muted)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                ForEach(1...4, id: \.self) { first in
+                    GridRow {
+                        Text(verbatim: Self.toneShort(first))
+                            .scaledFont(size: 11, weight: .bold)
+                            .foregroundStyle(Theme.muted)
+                            .frame(width: 34)
+                        ForEach(1...5, id: \.self) { second in
+                            pairCell("\(first)-\(second)", stat: pairs["\(first)-\(second)"], words: words["\(first)-\(second)"] ?? [])
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 12) {
+                legend(Theme.ok, L("85点以上"))
+                legend(Theme.gold, L("70〜84点"))
+                legend(Theme.destructive, L("70点未満"))
+            }
+            Text(L("色は 3 回以上言った組み合わせだけに付きます。"))
+                .scaledFont(size: 11)
+                .foregroundStyle(Theme.muted)
+        }
+        .coachCard()
+    }
+
+    private func pairCell(_ pair: String, stat: DailyPractice.Stat?, words candidates: [ReviewSpeak.Source]) -> some View {
+        let colour = Self.colour(stat)
+        let average = stat.map { "\($0.average)" } ?? "–"
+        let name = Self.pairName(pair)
+        return Button {
+            start(Array(candidates.prefix(5)))
+        } label: {
+            VStack(spacing: 2) {
+                Text(verbatim: average)
+                    .scaledFont(size: 14, weight: .heavy, monospacedDigit: true)
+                Text(verbatim: "\(candidates.count)")
+                    .scaledFont(size: 9, weight: .semibold, monospacedDigit: true)
+                    .opacity(0.7)
+            }
+            .foregroundStyle(colour == nil ? Theme.muted : .white)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(colour ?? Theme.secondary, in: .rect(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(PressableStyle(scale: 0.94))
+        .disabled(candidates.isEmpty)
+        .accessibilityLabel(L("\(name)、\(average)点、単語 \(candidates.count) 個"))
+    }
+
+    private func legend(_ colour: Color, _ text: String) -> some View {
+        HStack(spacing: 4) {
+            RoundedRectangle(cornerRadius: 3).fill(colour).frame(width: 12, height: 12)
+            Text(text).scaledFont(size: 11).foregroundStyle(Theme.muted)
+        }
+    }
+
+    private func toneCard(_ tones: [Int: DailyPractice.Stat], own: Int?) -> some View {
+        let hardTone = DailyPractice.hardTone(tones, own: own)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(L("声調ごと"))
+                .scaledFont(size: 17, weight: .heavy)
+                .foregroundStyle(Theme.foreground)
+            ForEach(1...5, id: \.self) { tone in
+                let stat = tones[tone]
+                HStack(spacing: 10) {
+                    Text(ToneLabel.name(tone))
+                        .scaledFont(size: 13, weight: .bold)
+                        .foregroundStyle(Theme.foreground)
+                        .frame(width: 64, alignment: .leading)
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Theme.secondary)
+                            Capsule().fill(Self.colour(stat) ?? Theme.border)
+                                .frame(width: geo.size.width * CGFloat(stat?.average ?? 0) / 100)
+                        }
+                    }
+                    .frame(height: 10)
+                    Text(verbatim: stat.map { "\($0.average)" } ?? "–")
+                        .scaledFont(size: 13, weight: .bold, monospacedDigit: true)
+                        .foregroundStyle(Theme.muted)
+                        .frame(width: 34, alignment: .trailing)
+                }
+            }
+            if let hardTone {
+                Text(L("\(ToneLabel.name(hardTone))が一番苦手なようです。第3声の前の第3声は、第2声として数えています。"))
+                    .scaledFont(size: 12, weight: .semibold)
+                    .foregroundStyle(Theme.destructive)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(L("第3声の前の第3声は、第2声として数えています。"))
+                    .scaledFont(size: 11)
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+        .coachCard()
+    }
+
+    private var growthCard: some View {
+        let points = DailyPractice.growth(history)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(L("成長（2週間）"))
+                .scaledFont(size: 17, weight: .heavy)
+                .foregroundStyle(Theme.foreground)
+            if points.allSatisfy({ $0.average == nil }) {
+                Text(L("練習すると、1日の平均点がここに並びます。"))
+                    .scaledFont(size: 13)
+                    .foregroundStyle(Theme.muted)
+            } else {
+                Chart {
+                    ForEach(points.filter { $0.average != nil }) { p in
+                        LineMark(x: .value("day", p.day, unit: .day), y: .value("score", p.average ?? 0))
+                            .interpolationMethod(.monotone)
+                            .foregroundStyle(Theme.primary)
+                        PointMark(x: .value("day", p.day, unit: .day), y: .value("score", p.average ?? 0))
+                            .foregroundStyle(Theme.primary)
+                    }
+                }
+                .chartYScale(domain: 0...100)
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .day, count: 3)) { _ in
+                        AxisGridLine()
+                        AxisValueLabel(format: .dateTime.month(.defaultDigits).day())
+                    }
+                }
+                .frame(height: 160)
+            }
+        }
+        .coachCard()
+    }
+
+    // MARK: Practice
+
+    @ViewBuilder
+    private func practiceStep(range: SpeakerRange) -> some View {
+        let item = practice[step]
+        HStack {
+            Text(verbatim: "\(step + 1) / \(practice.count)")
+                .scaledFont(size: 14, weight: .bold, monospacedDigit: true)
+                .foregroundStyle(Theme.muted)
+            Spacer()
+        }
+        ProgressView(value: Double(step), total: Double(max(1, practice.count)))
+            .tint(Theme.primary)
+        ReviewSpeakItem(item: item, recorder: recorder, range: range, showsWordFirst: true) { _ in
+            history = PronunciationHistory.everything()
+            withAnimation(.easeOut(duration: 0.25)) { step += 1 }
+        }
+        .id(item.id)
+    }
+
+    private func start(_ list: [ReviewSpeak.Source]) {
+        guard !list.isEmpty else { return }
+        practice = list.map { ReviewSpeak.Item(id: "daily-\($0.stickerId)", kind: .sayWord, source: $0, phrase: nil, listening: nil) }
+        step = 0
+    }
+
+    private func stopPractice() {
+        recorder.cancel()
+        history = PronunciationHistory.everything()
+        practice = []
+        step = 0
+    }
+
+    // MARK: Names and colours
+
+    static func colour(_ stat: DailyPractice.Stat?) -> Color? {
+        guard let stat, stat.count >= DailyPractice.minTries else { return nil }
+        if stat.average >= 85 { return Theme.ok }
+        if stat.average >= DailyPractice.hardLine { return Theme.gold }
+        return Theme.destructive
+    }
+
+    static func toneShort(_ tone: Int) -> String {
+        tone == 5 ? L("軽") : "\(tone)"
+    }
+
+    /// 「2声＋4声」.
+    static func pairName(_ pair: String) -> String {
+        let tones = pair.split(separator: "-").compactMap { Int($0) }
+        return tones.map { ToneLabel.name($0) }.joined(separator: "＋")
+    }
+}
+
+/// Today's words in a wrapping row.
+private struct FlowWords: View {
+    let words: [String]
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) {
+            ForEach(words, id: \.self) { w in
+                Text(verbatim: w)
+                    .scaledFont(size: 17, weight: .bold)
+                    .foregroundStyle(Theme.foreground)
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Theme.secondary, in: Capsule())
+            }
+        }
+    }
+}

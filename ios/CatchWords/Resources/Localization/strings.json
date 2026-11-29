@@ -13697,5 +13697,159 @@
   "es": "No sé decirlo",
   "ko": "말 못 하겠어요",
   "vi": "Không nói được"
+ },
+ "毎日の発音練習": {
+  "en": "Daily pronunciation",
+  "zh-TW": "每日發音練習",
+  "es": "Pronunciación diaria",
+  "ko": "매일 발음 연습",
+  "vi": "Luyện phát âm mỗi ngày"
+ },
+ "毎日の発音練習（試作）": {
+  "en": "Daily pronunciation (prototype)",
+  "zh-TW": "每日發音練習（試作）",
+  "es": "Pronunciación diaria (prototipo)",
+  "ko": "매일 발음 연습 (시제품)",
+  "vi": "Luyện phát âm mỗi ngày (bản thử)"
+ },
+ "今日の 5 語": {
+  "en": "Today's 5 words",
+  "zh-TW": "今天的 5 個單字",
+  "es": "Las 5 palabras de hoy",
+  "ko": "오늘의 5단어",
+  "vi": "5 từ hôm nay"
+ },
+ "{1} 日連続": {
+  "en": "{1}-day streak",
+  "zh-TW": "連續 {1} 天",
+  "es": "Racha de {1} días",
+  "ko": "{1}일 연속",
+  "vi": "Chuỗi {1} ngày"
+ },
+ "今日はまだ言っていない単語から選びました。": {
+  "en": "Picked from words you haven't said today.",
+  "zh-TW": "從今天還沒說過的單字裡選出來的。",
+  "es": "Elegidas entre las palabras que aún no has dicho hoy.",
+  "ko": "오늘 아직 말하지 않은 단어에서 골랐어요.",
+  "vi": "Được chọn từ những từ hôm nay bạn chưa nói."
+ },
+ "苦手な声調の組み合わせ（{1}）の単語を先に出しています。": {
+  "en": "Words with your hardest tone pair ({1}) come first.",
+  "zh-TW": "先出你不擅長的聲調組合（{1}）的單字。",
+  "es": "Primero van las palabras con tu combinación de tonos más difícil ({1}).",
+  "ko": "어려워하는 성조 조합({1})의 단어를 먼저 내요.",
+  "vi": "Các từ có cặp thanh điệu bạn thấy khó nhất ({1}) được đưa lên trước."
+ },
+ "今日の分は全部言いました。色の表から、ほかの組み合わせも練習できます。": {
+  "en": "You've said all of today's words. You can practise other pairs from the color table.",
+  "zh-TW": "今天的單字都說完了。也可以從顏色表練習其他組合。",
+  "es": "Ya dijiste todas las palabras de hoy. Puedes practicar otras combinaciones desde la tabla de colores.",
+  "ko": "오늘 분량을 모두 말했어요. 색깔 표에서 다른 조합도 연습할 수 있어요.",
+  "vi": "Bạn đã nói hết các từ hôm nay. Có thể luyện các cặp khác từ bảng màu."
+ },
+ "練習を始める": {
+  "en": "Start practice",
+  "zh-TW": "開始練習",
+  "es": "Empezar a practicar",
+  "ko": "연습 시작",
+  "vi": "Bắt đầu luyện"
+ },
+ "今日 {1} 回言いました": {
+  "en": "Said {1} times today",
+  "zh-TW": "今天說了 {1} 次",
+  "es": "Hoy lo dijiste {1} veces",
+  "ko": "오늘 {1}번 말했어요",
+  "vi": "Hôm nay đã nói {1} lần"
+ },
+ "声調の組み合わせ": {
+  "en": "Tone pairs",
+  "zh-TW": "聲調組合",
+  "es": "Combinaciones de tonos",
+  "ko": "성조 조합",
+  "vi": "Cặp thanh điệu"
+ },
+ "縦が1つ目の音節、横が2つ目の音節の声調です。押すと、その組み合わせの単語を練習できます。": {
+  "en": "Rows are the first syllable's tone, columns the second's. Tap a cell to practise words with that pair.",
+  "zh-TW": "直的是第一個音節的聲調，橫的是第二個音節的聲調。點一下就能練習那個組合的單字。",
+  "es": "Las filas son el tono de la primera sílaba y las columnas el de la segunda. Toca una casilla para practicar palabras con esa combinación.",
+  "ko": "세로는 첫 번째 음절, 가로는 두 번째 음절의 성조예요. 누르면 그 조합의 단어를 연습할 수 있어요.",
+  "vi": "Hàng là thanh của âm tiết thứ nhất, cột là thanh của âm tiết thứ hai. Nhấn vào ô để luyện các từ có cặp đó."
+ },
+ "85点以上": {
+  "en": "85+",
+  "zh-TW": "85 分以上",
+  "es": "85 o más",
+  "ko": "85점 이상",
+  "vi": "Từ 85 điểm"
+ },
+ "70〜84点": {
+  "en": "70–84",
+  "zh-TW": "70〜84 分",
+  "es": "70–84",
+  "ko": "70~84점",
+  "vi": "70–84 điểm"
+ },
+ "70点未満": {
+  "en": "Under 70",
+  "zh-TW": "未滿 70 分",
+  "es": "Menos de 70",
+  "ko": "70점 미만",
+  "vi": "Dưới 70 điểm"
+ },
+ "色は 3 回以上言った組み合わせだけに付きます。": {
+  "en": "Only pairs you've said 3 or more times get a color.",
+  "zh-TW": "只有說過 3 次以上的組合才會上色。",
+  "es": "Solo se colorean las combinaciones que dijiste 3 veces o más.",
+  "ko": "3번 이상 말한 조합에만 색이 붙어요.",
+  "vi": "Chỉ những cặp đã nói từ 3 lần trở lên mới được tô màu."
+ },
+ "{1}、{2}点、単語 {3} 個": {
+  "en": "{1}, {2} points, {3} words",
+  "zh-TW": "{1}，{2} 分，{3} 個單字",
+  "es": "{1}, {2} puntos, {3} palabras",
+  "ko": "{1}, {2}점, 단어 {3}개",
+  "vi": "{1}, {2} điểm, {3} từ"
+ },
+ "声調ごと": {
+  "en": "By tone",
+  "zh-TW": "各聲調",
+  "es": "Por tono",
+  "ko": "성조별",
+  "vi": "Theo thanh điệu"
+ },
+ "{1}が一番苦手なようです。第3声の前の第3声は、第2声として数えています。": {
+  "en": "The {1} seems hardest for you. A 3rd tone before another 3rd tone is counted as a 2nd tone.",
+  "zh-TW": "你好像最不擅長{1}。第三聲在第三聲前面時，算作第二聲。",
+  "es": "El {1} parece ser el más difícil para ti. Un 3.er tono antes de otro 3.er tono cuenta como 2.º tono.",
+  "ko": "{1}을 가장 어려워하는 것 같아요. 3성 앞의 3성은 2성으로 세요.",
+  "vi": "Có vẻ {1} là khó nhất với bạn. Thanh 3 đứng trước thanh 3 được tính là thanh 2."
+ },
+ "第3声の前の第3声は、第2声として数えています。": {
+  "en": "A 3rd tone before another 3rd tone is counted as a 2nd tone.",
+  "zh-TW": "第三聲在第三聲前面時，算作第二聲。",
+  "es": "Un 3.er tono antes de otro 3.er tono cuenta como 2.º tono.",
+  "ko": "3성 앞의 3성은 2성으로 세요.",
+  "vi": "Thanh 3 đứng trước thanh 3 được tính là thanh 2."
+ },
+ "成長（2週間）": {
+  "en": "Progress (2 weeks)",
+  "zh-TW": "成長（2 週）",
+  "es": "Progreso (2 semanas)",
+  "ko": "성장 (2주)",
+  "vi": "Tiến bộ (2 tuần)"
+ },
+ "練習すると、1日の平均点がここに並びます。": {
+  "en": "Practise and your daily average score will appear here.",
+  "zh-TW": "練習之後，每天的平均分數會排在這裡。",
+  "es": "Cuando practiques, aquí aparecerá tu puntuación media de cada día.",
+  "ko": "연습하면 하루 평균 점수가 여기에 나타나요.",
+  "vi": "Khi bạn luyện tập, điểm trung bình mỗi ngày sẽ hiện ở đây."
+ },
+ "軽": {
+  "en": "N",
+  "zh-TW": "輕",
+  "es": "N",
+  "ko": "경",
+  "vi": "N"
  }
 }

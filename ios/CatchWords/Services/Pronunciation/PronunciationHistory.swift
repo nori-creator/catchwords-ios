@@ -7,6 +7,10 @@ enum PronunciationHistory {
     nonisolated struct Attempt: Codable, Sendable, Equatable {
         let at: Date
         let score: Int
+        /// The word's tones as the dictionary writes them (1–4, 5 neutral), and each syllable's score: the daily page
+        /// finds the tones and tone pairs the learner finds hard from these. nil on attempts saved before 2026-11-29.
+        var tones: [Int]? = nil
+        var syllables: [Int]? = nil
     }
 
     private static let perWord = 30
@@ -22,10 +26,23 @@ enum PronunciationHistory {
 
     static func attempts(_ headword: String) -> [Attempt] { all()[headword] ?? [] }
 
+    /// Every word's attempts (the daily page).
+    static func everything() -> [String: [Attempt]] { all() }
+
+    /// A judged try: the total, and the tones with each syllable's score.
+    static func add(_ word: WordTones, score: ProsodyScore) {
+        add(word.headword, attempt: Attempt(at: Date(), score: score.total, tones: word.syllables.map(\.tone),
+                                            syllables: score.syllables.map(\.total)))
+    }
+
     static func add(_ headword: String, score: Int) {
+        add(headword, attempt: Attempt(at: Date(), score: score))
+    }
+
+    private static func add(_ headword: String, attempt: Attempt) {
         var saved = all()
         var list = saved[headword] ?? []
-        list.append(Attempt(at: Date(), score: score))
+        list.append(attempt)
         saved[headword] = Array(list.suffix(perWord))
         if saved.count > words {
             let oldest = saved.sorted { ($0.value.last?.at ?? .distantPast) < ($1.value.last?.at ?? .distantPast) }
