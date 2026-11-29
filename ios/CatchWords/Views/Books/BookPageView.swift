@@ -22,6 +22,9 @@ struct BookPageView: View {
     @State private var choosingColor = false
     @State private var coverBusy = false
     @State private var examDraft = Date()
+    /// The word picture opened from a row's menu (「絵を見る」).
+    @State private var shownPicture: WordPictures.Picture?
+    private var pictures: WordPictures { WordPictures.shared }
 
     private var book: Book? { store.book(bookId) }
 
@@ -56,6 +59,15 @@ struct BookPageView: View {
             guard let book else { return }
             await dex.loadBookWords(book.stickerIds)
             dex.fillBookWords(book.stickerIds)
+            await pictures.load(book.stickerIds.compactMap { dex.current($0)?.word?.headword })
+            // B: words still without a picture (stopped by yesterday's 30, or added before) get theirs now.
+            pictures.makeAll(book.stickerIds.compactMap { id -> WordPictures.Job? in
+                guard let w = dex.current(id)?.word else { return nil }
+                return .init(headword: w.headword, pinyin: w.pinyin ?? "", meaning: Self.pictureMeaning(w), sentence: nil)
+            })
+        }
+        .sheet(item: Binding(get: { shownPicture.map(PictureBox.init) }, set: { if $0 == nil { shownPicture = nil } })) { box in
+            WordPictureSheet(picture: box.picture)
         }
         .alert(L("名前を変える"), isPresented: $renaming) {
             TextField(L("単語帳の名前"), text: $newTitle)
@@ -249,6 +261,9 @@ struct BookPageView: View {
         if let s = dex.current(e.stickerId), let w = s.word {
             Button { router.openDetail(s, zoom: false) } label: {
                 HStack(alignment: .center, spacing: 12) {
+                    if pictures.enabled, pictures.picture(w.headword) != nil || pictures.making.contains(w.headword) {
+                        WordPictureThumb(picture: pictures.picture(w.headword), making: pictures.making.contains(w.headword))
+                    }
                     ZhuyinWordView(headword: w.headword, zhuyin: w.readingZhuyin, size: 20, pinyin: w.pinyin, language: w.language)
                     Spacer(minLength: 8)
                     Text(ReaderLanguage.shown(w.meaningJa))
@@ -265,6 +280,21 @@ struct BookPageView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("book.word")
+            .contextMenu {
+                // A (owner 2026-11-29): a word's picture, made or made again (Pro).
+                if pictures.enabled {
+                    if let p = pictures.picture(w.headword) {
+                        Button { shownPicture = p } label: { Label(L("絵を見る"), systemImage: "photo") }
+                    }
+                    Button {
+                        pictures.make(.init(headword: w.headword, pinyin: w.pinyin ?? "", meaning: Self.pictureMeaning(w),
+                                            sentence: nil, force: pictures.picture(w.headword) != nil))
+                    } label: {
+                        Label(pictures.picture(w.headword) == nil ? L("絵を作る") : L("絵を作り直す"), systemImage: "wand.and.stars")
+                    }
+                    .disabled(pictures.making.contains(w.headword) || pictures.limitedToday)
+                }
+            }
         } else {
             HStack {
                 RoundedRectangle(cornerRadius: 4).fill(Theme.border).frame(width: 64, height: 18)
@@ -274,6 +304,12 @@ struct BookPageView: View {
             .redacted(reason: .placeholder)
             .accessibilityHidden(true)
         }
+    }
+
+    /// The meaning sent with a picture request (the headword when the meaning is not written yet).
+    private static func pictureMeaning(_ w: Word) -> String {
+        let m = ReaderLanguage.shown(w.meaningJa)
+        return m.isEmpty ? w.headword : m
     }
 
     /// The 聽寫 is tomorrow or today.
@@ -400,5 +436,75 @@ struct SystemCameraPicker: UIViewControllerRepresentable {
         }
 
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { onDone(nil) }
+    }
+}
+
+private struct PictureBox: Identifiable {
+    let picture: WordPictures.Picture
+    var id: String { picture.url }
+}
+
+/// A word's picture in a row: one picture, or the first panel of a row of panels.
+struct WordPictureThumb: View {
+    let picture: WordPictures.Picture?
+    let making: Bool
+    var side: CGFloat = 48
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.border.opacity(0.35))
+            if let picture, let url = URL(string: picture.url) {
+                AsyncImage(url: url) { phase in
+                    if let img = phase.image { img.resizable().scaledToFill() } else { Color.clear }
+                }
+                .frame(width: side * Self.aspect(picture), height: side)
+            }
+        }
+        .frame(width: side, height: side, alignment: .leading)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .waitBeam(making, cornerRadius: 10, small: true)
+        .accessibilityHidden(true)
+    }
+
+    /// The picture's width for its height: one picture is square, two panels 21:9, three 4:1 (server `pictureAspect`).
+    static func aspect(_ p: WordPictures.Picture) -> CGFloat {
+        switch p.panels {
+        case 1: 1
+        case 2: 21.0 / 9.0
+        default: 4
+        }
+    }
+}
+
+/// 「絵を見る」: the whole picture, each panel's phrase under it.
+struct WordPictureSheet: View {
+    let picture: WordPictures.Picture
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 16) {
+            if let url = URL(string: picture.url) {
+                AsyncImage(url: url) { phase in
+                    if let img = phase.image { img.resizable().scaledToFit() } else { ProgressView().frame(height: 200) }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            if picture.panels > 1 {
+                HStack(spacing: 0) {
+                    ForEach(Array(picture.captions.prefix(picture.panels).enumerated()), id: \.offset) { _, c in
+                        Text(verbatim: c)
+                            .scaledFont(size: 17, weight: .semibold)
+                            .foregroundStyle(Theme.foreground)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            } else if let c = picture.captions.first, !c.isEmpty {
+                Text(verbatim: c).scaledFont(size: 20, weight: .semibold).foregroundStyle(Theme.foreground)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(20)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }

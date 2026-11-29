@@ -165,6 +165,11 @@ final class TextScanModel {
             let pairs = added.entries.map { (stickerId: $0.stickerId, headword: $0.headword) }
             Task { await PageStore.shared.save(photo: photo, page: page, words: chosen, added: pairs, bookId: added.book.id) }
             phase = .saved(added.entries.count)
+            // B (owner 2026-11-29): the added words get their pictures one after another (Pro; the server skips words
+            // that already have one, at no cost).
+            WordPictures.shared.makeAll(chosen.map {
+                WordPictures.Job(headword: $0.headword, pinyin: $0.pinyin, meaning: $0.meaning.isEmpty ? $0.headword : $0.meaning, sentence: nil)
+            })
             Haptics.success()
             return true
         } catch {

@@ -170,6 +170,10 @@ struct RootView: View {
             ReviewActivityController.end()
             await auth.bootstrap()
         }
+        // 単語の絵 (Pro): shown to Pro the server grants, or to the developer while purchases are not offered yet.
+        .onChange(of: plan.serverGrantsPro || AdminAccess.shared.isAdmin, initial: true) { _, on in
+            WordPictures.shared.enabled = on
+        }
         .onChange(of: auth.phase) { _, phase in
             // A cold launch is active before the account is known: its visit starts once signed in.
             if phase == .signedIn, scenePhase == .active { AppEvents.opened() }
@@ -188,6 +192,7 @@ struct RootView: View {
                 DexSnapshot.removeAll()
                 AIConsent.shared.reset()
                 AdminAccess.shared.clear()
+                WordPictures.shared.reset()
                 PendingRetry.shared.stop()
                 ImageCache.shared.removeAll()
                 StickerPhoto.invalidateAll()

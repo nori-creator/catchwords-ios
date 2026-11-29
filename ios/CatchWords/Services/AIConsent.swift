@@ -31,6 +31,7 @@ final class AIConsent {
     /// Reads of what was already written (meanings, explanations), saving, review grading and speech are
     /// not here: they do not hand personal data to an AI.
     static let aiFunctions: Set<String> = [
+        "makeWordPicture",        // a word's picture (Pro): the word and its meaning
         "suggestWords",           // photo → candidates
         "detectScan",             // scan frame → words
         "rankScanCandidates",     // the words a scan found
