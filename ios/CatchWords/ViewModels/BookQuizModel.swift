@@ -21,7 +21,7 @@ final class BookQuizModel {
         /// 「記憶 81% → 100%」 (nil for a new word).
         let memoryBefore: Int?
         /// Days to the next review (nil: unknown, or wrong).
-        let nextDays: Int?
+        var nextDays: Int?
         /// The grade could not be saved (the word stays due and comes again).
         var unsaved = false
     }
