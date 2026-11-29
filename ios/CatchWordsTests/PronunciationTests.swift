@@ -629,4 +629,36 @@ final class PronunciationTests: XCTestCase {
         PronunciationKeeps.remove("學校", userId: uid)
         XCTAssertNil(PronunciationKeeps.pair("學校", userId: uid))
     }
+
+    // MARK: - 文の区切り (段8)
+
+    func testSentenceCharactersAreAlignedAndUnheardOnesShareTheGap() {
+        let pieces = [WordRecognizer.TimedPiece(text: "我想", start: 0.1, end: 0.5),
+                      WordRecognizer.TimedPiece(text: "和", start: 0.5, end: 0.7),
+                      WordRecognizer.TimedPiece(text: "奶茶。", start: 0.7, end: 1.1)]
+        let heard = SentenceTiming.characters(pieces)
+        XCTAssertEqual(heard.map(\.char), Array("我想和奶茶"))
+        XCTAssertEqual(heard[1].start, 0.3, accuracy: 1e-9)
+        let chars = SentenceTiming.align(expected: Array("我想喝奶茶"), heard: heard)
+        XCTAssertEqual(chars.map(\.heard), [true, true, false, true, true])
+        XCTAssertEqual(chars[2].start, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(chars[2].end, 0.7, accuracy: 1e-9)
+        XCTAssertTrue(SentenceTiming.align(expected: Array("學校"), heard: heard).isEmpty, "nothing in common")
+    }
+
+    func testSentenceBoundaryMovesOntoTheLoudnessDipAndEachCharacterIsMeasured() throws {
+        // 2nd + 4th: the first syllable is voiced 0.21–0.49 s, a pause to 0.52, a consonant's noise, the second 0.58–0.80.
+        let samples = word([2, 4], low: 100, high: 200)
+        let frames = PitchTracker.frames(samples)
+        let rough = [SentenceTiming.Char(char: "學", start: 0.20, end: 0.56, heard: true),
+                     SentenceTiming.Char(char: "校", start: 0.56, end: 0.82, heard: true)]
+        let snapped = SentenceTiming.snap(rough, frames: frames)
+        XCTAssertEqual(snapped[0].end, snapped[1].start)
+        XCTAssertTrue((0.49...0.55).contains(snapped[0].end), "moved onto the pause: \(snapped[0].end)")
+        let take = try XCTUnwrap(SentenceTiming.take(snapped, frames: frames))
+        let range = SpeakerRange(low: ProsodyAnalyzer.semitones(100), high: ProsodyAnalyzer.semitones(200))
+        let s = NormalizedSyllable.make(take, range: range)
+        XCTAssertGreaterThan(s[0].slope, 1, "the 2nd tone rises")
+        XCTAssertLessThan(s[1].slope, -2, "the 4th tone falls")
+    }
 }

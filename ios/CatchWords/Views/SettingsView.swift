@@ -343,6 +343,8 @@ struct SettingsView: View {
                 devRow(icon: "rectangle.and.text.magnifyingglass", title: L("復習で発音（試作）"), id: "settings.reviewSpeak") { adminScreen = .reviewSpeak }
                 // 発音の段5「毎日の発音練習」の試作（統合まで開発者だけ。2026-11-29）
                 devRow(icon: "calendar.badge.clock", title: L("毎日の発音練習（試作）"), id: "settings.dailyPron") { adminScreen = .dailyPron }
+                // 発音の段8「文」の土台: 端末の音声認識の字ごとの時刻で文を区切る（ラボで測ってから採点に使う。2026-11-29）
+                devRow(icon: "text.word.spacing", title: L("文の区切り（試作）"), id: "settings.sentenceLab") { adminScreen = .sentenceLab }
                 Divider().overlay(Theme.border)
                 devRow(icon: "cpu", title: L("AI の設定（開発者）"), id: "settings.adminAi") { showAdminAi = true }
                 Divider().overlay(Theme.border)
@@ -794,7 +796,7 @@ struct SettingsToggle: View {
 
 /// The developer screens opened from 設定 › 開発者 (each a sheet with its own navigation).
 enum AdminScreen: String, Identifiable {
-    case analytics, appInfo, reports, nativeRecording, listening, pronCatch, reviewSpeak, dailyPron
+    case analytics, appInfo, reports, nativeRecording, listening, pronCatch, reviewSpeak, dailyPron, sentenceLab
     var id: String { rawValue }
 
     @ViewBuilder
@@ -808,6 +810,7 @@ enum AdminScreen: String, Identifiable {
         case .pronCatch: PronunciationCatchView()
         case .reviewSpeak: ReviewSpeakView()
         case .dailyPron: DailyPracticeView()
+        case .sentenceLab: SentenceLabView()
         }
     }
 }

@@ -14082,5 +14082,117 @@
   "es": "Borrar las grabaciones de esta palabra",
   "ko": "이 단어의 녹음 지우기",
   "vi": "Xóa bản ghi của từ này"
+ },
+ "文の区切り（試作）": {
+  "en": "Sentence timing (prototype)",
+  "zh-TW": "句子切分（試作）",
+  "es": "Cortes de la oración (prototipo)",
+  "ko": "문장 구분(시험판)",
+  "vi": "Tách câu (bản thử)"
+ },
+ "読む文": {
+  "en": "Sentence to read",
+  "zh-TW": "要唸的句子",
+  "es": "Oración para leer",
+  "ko": "읽을 문장",
+  "vi": "Câu cần đọc"
+ },
+ "ネイティブが自然な速さで読んだ文で、区切りが字と合うかを確かめます。声はこの画面を閉じると消えます。": {
+  "en": "Check, with sentences read by natives at a natural pace, whether the cuts match the characters. The voice is gone when you close this screen.",
+  "zh-TW": "用母語者以自然速度唸的句子，確認切分是否對上每個字。關閉這個畫面後，聲音就會刪除。",
+  "es": "Comprueba, con oraciones leídas por nativos a ritmo natural, si los cortes coinciden con los caracteres. La voz se borra al cerrar esta pantalla.",
+  "ko": "원어민이 자연스러운 속도로 읽은 문장으로 구분이 글자와 맞는지 확인해요. 목소리는 이 화면을 닫으면 지워져요.",
+  "vi": "Kiểm tra bằng câu do người bản xứ đọc với tốc độ tự nhiên xem chỗ tách có khớp với từng chữ không. Giọng sẽ bị xóa khi đóng màn hình này."
+ },
+ "読む": {
+  "en": "Read",
+  "zh-TW": "唸",
+  "es": "Leer",
+  "ko": "읽기",
+  "vi": "Đọc"
+ },
+ "聞こえた字": {
+  "en": "Characters heard",
+  "zh-TW": "聽到的字",
+  "es": "Caracteres oídos",
+  "ko": "들린 글자",
+  "vi": "Chữ nghe được"
+ },
+ "声のある字": {
+  "en": "Characters voiced",
+  "zh-TW": "有聲音的字",
+  "es": "Caracteres con voz",
+  "ko": "소리가 있는 글자",
+  "vi": "Chữ có giọng"
+ },
+ "区切りの移動": {
+  "en": "Boundary shift",
+  "zh-TW": "切分移動",
+  "es": "Desplazamiento del corte",
+  "ko": "구분 이동",
+  "vi": "Độ dời chỗ tách"
+ },
+ "正しく読めた文として数える": {
+  "en": "Count as read correctly",
+  "zh-TW": "算作唸對的句子",
+  "es": "Contar como bien leída",
+  "ko": "바르게 읽은 문장으로 세기",
+  "vi": "Tính là câu đọc đúng"
+ },
+ "聞こえず": {
+  "en": "Not heard",
+  "zh-TW": "沒聽到",
+  "es": "No oído",
+  "ko": "안 들림",
+  "vi": "Không nghe thấy"
+ },
+ "この字を聞く": {
+  "en": "Play this character",
+  "zh-TW": "聽這個字",
+  "es": "Escuchar este carácter",
+  "ko": "이 글자 듣기",
+  "vi": "Nghe chữ này"
+ },
+ "これまでの文: {1}": {
+  "en": "Sentences so far: {1}",
+  "zh-TW": "目前的句子：{1}",
+  "es": "Oraciones hasta ahora: {1}",
+  "ko": "지금까지의 문장: {1}",
+  "vi": "Số câu đến nay: {1}"
+ },
+ "声が足りない": {
+  "en": "Not enough voice",
+  "zh-TW": "聲音不夠",
+  "es": "Poca voz",
+  "ko": "소리가 부족해요",
+  "vi": "Không đủ giọng"
+ },
+ "マイクが使えません": {
+  "en": "The microphone isn't available",
+  "zh-TW": "無法使用麥克風",
+  "es": "El micrófono no está disponible",
+  "ko": "마이크를 쓸 수 없어요",
+  "vi": "Không dùng được micrô"
+ },
+ "音声認識が使えません": {
+  "en": "Speech recognition isn't available",
+  "zh-TW": "無法使用語音辨識",
+  "es": "El reconocimiento de voz no está disponible",
+  "ko": "음성 인식을 쓸 수 없어요",
+  "vi": "Không dùng được nhận dạng giọng nói"
+ },
+ "この端末では字ごとの時刻が取れませんでした": {
+  "en": "This device couldn't time each character",
+  "zh-TW": "這台裝置無法取得每個字的時間",
+  "es": "Este dispositivo no pudo medir el tiempo de cada carácter",
+  "ko": "이 기기에서는 글자별 시간을 얻지 못했어요",
+  "vi": "Thiết bị này không lấy được thời điểm của từng chữ"
+ },
+ "聞こえた字が読む文と合いませんでした（{1}）": {
+  "en": "What was heard didn't match the sentence ({1})",
+  "zh-TW": "聽到的字和句子對不上（{1}）",
+  "es": "Lo oído no coincidió con la oración ({1})",
+  "ko": "들린 글자가 문장과 맞지 않았어요({1})",
+  "vi": "Chữ nghe được không khớp với câu ({1})"
  }
 }

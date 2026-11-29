@@ -16,6 +16,20 @@ nonisolated enum WordRecognizer {
         var engine: String
     }
 
+    /// A stretch of what was heard and when (seconds from the start of the file): a word or a character, as the engine
+    /// cuts it.
+    nonisolated struct TimedPiece: Sendable, Equatable {
+        var text: String
+        var start: Double
+        var end: Double
+    }
+
+    nonisolated struct TimedHeard: Sendable, Equatable {
+        var text: String
+        var pieces: [TimedPiece]
+        var engine: String
+    }
+
     static let locale = Locale(identifier: "zh-TW")
 
     /// The speech recognition permission (`SFSpeechRecognizer`'s; asked once).
@@ -34,6 +48,13 @@ nonisolated enum WordRecognizer {
         }
         if let text = await legacy(url) { return Heard(text: text, engine: "SFSpeechRecognizer") }
         return nil
+    }
+
+    /// The text heard and when each piece of it was said (段8: cutting a sentence into its characters). nil: no
+    /// on-device engine for zh-TW, or nothing heard.
+    static func recognizeTimed(_ url: URL) async -> TimedHeard? {
+        if #available(iOS 26.0, *), let heard = try? await transcribeTimed(url) { return heard }
+        return await legacyTimed(url)
     }
 
     /// Whether the heard text is the word: the same characters once punctuation and spaces are dropped (a recognizer may
@@ -91,6 +112,69 @@ nonisolated enum WordRecognizer {
         }
         let text = try await collect.value.trimmingCharacters(in: .whitespacesAndNewlines)
         return text.isEmpty ? nil : text
+    }
+
+    @available(iOS 26.0, *)
+    private static func transcribeTimed(_ url: URL) async throws -> TimedHeard? {
+        guard SpeechTranscriber.isAvailable,
+              let chosen = await SpeechTranscriber.supportedLocale(equivalentTo: locale),
+              chosen.identifier.hasPrefix("zh"), chosen.region?.identifier == "TW" else { return nil }
+        let transcriber = SpeechTranscriber(locale: chosen, transcriptionOptions: [], reportingOptions: [],
+                                            attributeOptions: [.audioTimeRange])
+        if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+            try await request.downloadAndInstall()
+        }
+        let file = try AVAudioFile(forReading: url)
+        let analyzer = SpeechAnalyzer(modules: [transcriber])
+        let collect = Task<(String, [TimedPiece]), Error> {
+            var out = ""
+            var pieces: [TimedPiece] = []
+            for try await result in transcriber.results {
+                let text = result.text
+                for run in text.runs {
+                    let part = String(text[run.range].characters)
+                    out += part
+                    if let range = run.audioTimeRange {
+                        pieces.append(TimedPiece(text: part, start: range.start.seconds, end: range.end.seconds))
+                    }
+                }
+            }
+            return (out, pieces)
+        }
+        if let last = try await analyzer.analyzeSequence(from: file) {
+            try await analyzer.finalizeAndFinish(through: last)
+        } else {
+            await analyzer.cancelAndFinishNow()
+        }
+        let (text, pieces) = try await collect.value
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : TimedHeard(text: trimmed, pieces: pieces, engine: "SpeechTranscriber")
+    }
+
+    private static func legacyTimed(_ url: URL) async -> TimedHeard? {
+        guard SFSpeechRecognizer.authorizationStatus() == .authorized,
+              let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable,
+              recognizer.supportsOnDeviceRecognition else { return nil }
+        let request = SFSpeechURLRecognitionRequest(url: url)
+        request.requiresOnDeviceRecognition = true
+        request.shouldReportPartialResults = false
+        request.taskHint = .dictation
+        let once = Once()
+        return await withCheckedContinuation { cont in
+            let task = recognizer.recognitionTask(with: request) { result, error in
+                if let result, result.isFinal {
+                    let best = result.bestTranscription
+                    let pieces = best.segments.map {
+                        TimedPiece(text: $0.substring, start: $0.timestamp, end: $0.timestamp + $0.duration)
+                    }
+                    once.run { cont.resume(returning: TimedHeard(text: best.formattedString, pieces: pieces,
+                                                                 engine: "SFSpeechRecognizer")) }
+                } else if error != nil {
+                    once.run { cont.resume(returning: nil) }
+                }
+            }
+            once.keep(task)
+        }
     }
 
     private static func legacy(_ url: URL) async -> String? {
