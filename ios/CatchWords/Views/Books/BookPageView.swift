@@ -1,0 +1,350 @@
+import PhotosUI
+import SwiftUI
+
+/// One wordbook opened from the shelf: its cover, title and how its words stand, its 聽寫の日, its cover to change, and
+/// its words (each opens the word page, whose explanation fills in after the words were added — owner 2026-11-28).
+struct BookPageView: View {
+    let bookId: String
+    /// The book was deleted: back to the shelf.
+    let onDeleted: () -> Void
+
+    @Environment(BookStore.self) private var store
+    @Environment(DexStore.self) private var dex
+    @Environment(AppRouter.self) private var router
+    @State private var renaming = false
+    @State private var newTitle = ""
+    @State private var confirmDelete = false
+    @State private var shooting = false
+    @State private var picking = false
+    @State private var pickedItem: PhotosPickerItem?
+    @State private var choosingColor = false
+    @State private var coverBusy = false
+    @State private var examDraft = Date()
+
+    private var book: Book? { store.book(bookId) }
+
+    var body: some View {
+        Group {
+            if let book {
+                page(book)
+            } else {
+                Color.clear
+            }
+        }
+        .background(Theme.background.ignoresSafeArea())
+        .navigationTitle(book?.title ?? "")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button { startRename() } label: { Label(L("名前を変える"), systemImage: "pencil") }
+                    Menu { coverItems } label: { Label(L("表紙を変える"), systemImage: "book.closed") }
+                    Button(role: .destructive) { confirmDelete = true } label: {
+                        Label(L("単語帳を削除"), systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .accessibilityLabel(L("その他"))
+                }
+                .accessibilityIdentifier("book.menu")
+            }
+        }
+        // Again when the book arrives (opened right after a save, before the shelf had read it) or gets words.
+        .task(id: "\(bookId)-\(book?.entries.count ?? -1)") {
+            guard let book else { return }
+            await dex.loadBookWords(book.stickerIds)
+            dex.fillBookWords(book.stickerIds)
+        }
+        .alert(L("名前を変える"), isPresented: $renaming) {
+            TextField(L("単語帳の名前"), text: $newTitle)
+            Button(L("キャンセル"), role: .cancel) {}
+            Button(L("保存")) { saveTitle() }
+        }
+        .confirmationDialog(L("この単語帳を削除しますか？"), isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button(L("削除"), role: .destructive) { delete() }
+            Button(L("キャンセル"), role: .cancel) {}
+        } message: {
+            Text(L("図鑑にある言葉は図鑑に残ります。この単語帳だけの言葉は消えます。"))
+        }
+        .fullScreenCover(isPresented: $shooting) {
+            SystemCameraPicker { image in
+                shooting = false
+                if let image { setCover(image) }
+            }
+            .ignoresSafeArea()
+        }
+        .photosPicker(isPresented: $picking, selection: $pickedItem, matching: .images)
+        .onChange(of: pickedItem) { _, item in
+            guard let item else { return }
+            pickedItem = nil
+            Task {
+                guard let data = try? await item.loadTransferable(type: Data.self),
+                      let image = await ImageTools.downsampledInBackground(data, maxSide: 1600) else { return }
+                setCover(image)
+            }
+        }
+        .sheet(isPresented: $choosingColor) {
+            ClothPicker(selected: book.map(BookCloth.value(for:))) { v in
+                choosingColor = false
+                guard let book else { return }
+                Task {
+                    if let m = await store.update(book.id, coverPath: .some(nil), coverColor: .some(BookCloth.hex(v))) {
+                        router.showNotice(m)
+                    }
+                }
+            }
+            .presentationDetents([.height(260)])
+            .presentationDragIndicator(.visible)
+        }
+    }
+
+    // MARK: Page
+
+    private func page(_ book: Book) -> some View {
+        let progress = store.progress(book, dex: dex)
+        return List {
+            Section {
+                hero(book, progress)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+            Section {
+                examRows(book)
+                Menu { coverItems } label: {
+                    HStack {
+                        Label(L("表紙を変える"), systemImage: "book.closed").foregroundStyle(Theme.primary)
+                        Spacer()
+                        if coverBusy { ProgressView() }
+                    }
+                }
+                .accessibilityIdentifier("book.cover")
+            }
+            Section {
+                let filling = dex.fillingCount(book.stickerIds)
+                if filling > 0 {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text(L("詳しい解説を作っています（残り\(filling)語）"))
+                            .scaledFont(size: 13.5, weight: .medium)
+                            .foregroundStyle(Theme.muted)
+                    }
+                    .listRowBackground(Theme.card)
+                }
+                ForEach(book.entries, id: \.stickerId) { e in
+                    if !dex.bookWordsDeleted.contains(e.stickerId) {
+                        wordRow(e)
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) { remove(e.stickerId) } label: {
+                                    Label(L("外す"), systemImage: "minus.circle")
+                                }
+                            }
+                    }
+                }
+            } header: {
+                Text(L("\(book.entries.count)語"))
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.bottom, router.barRoom(110, rail: 24), for: .scrollContent)
+    }
+
+    private func hero(_ book: Book, _ p: BookProgress) -> some View {
+        HStack(alignment: .bottom, spacing: 16) {
+            BookCoverView(book: book, width: 112, showsDue: false)
+                .overlay {
+                    if coverBusy {
+                        Color.clear.waitBeam(true, cornerRadius: 6)
+                    }
+                }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(book.title)
+                    .scaledFont(size: 22, weight: .bold)
+                    .foregroundStyle(Theme.foreground)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(L("\(p.words)語 ・ 覚えた \(p.learnedPercent)% ・ 今日の復習 \(p.due)"))
+                    .scaledFont(size: 13.5, monospacedDigit: true)
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Theme.border)
+                        Capsule().fill(Color(hex: 0x34C759)).frame(width: g.size.width * p.learnedShare)
+                    }
+                }
+                .frame(height: 4)
+                .padding(.top, 4)
+                .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// 聽寫の日: on or off, and the day (the day before shows 「聽寫の練習」 in ③; new words are brought forward for it).
+    @ViewBuilder private func examRows(_ book: Book) -> some View {
+        Toggle(isOn: Binding(get: { book.examDay != nil }, set: { on in
+            let day = on ? Book.dayString(Self.defaultExamDay()) : nil
+            Task { if let m = await store.update(book.id, examDay: .some(day)) { router.showNotice(m) } }
+        })) {
+            Label(L("聽寫の日"), systemImage: "calendar")
+        }
+        .accessibilityIdentifier("book.exam")
+        if let day = book.examDate {
+            DatePicker(L("日付"), selection: Binding(get: { day }, set: { d in
+                Task { if let m = await store.update(book.id, examDay: .some(Book.dayString(d))) { router.showNotice(m) } }
+            }), in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date)
+            .environment(\.timeZone, TimeZone(identifier: "Asia/Taipei") ?? .current)
+        }
+    }
+
+    /// A week from today (a lesson takes about a week in a regular class: owner 2026-11-29).
+    static func defaultExamDay() -> Date {
+        Calendar.current.date(byAdding: .day, value: 7, to: Date()) ?? Date()
+    }
+
+    @ViewBuilder private func wordRow(_ e: Book.Entry) -> some View {
+        if let s = dex.current(e.stickerId), let w = s.word {
+            Button { router.openDetail(s, zoom: false) } label: {
+                HStack(alignment: .center, spacing: 12) {
+                    ZhuyinWordView(headword: w.headword, zhuyin: w.readingZhuyin, size: 20, pinyin: w.pinyin, language: w.language)
+                    Spacer(minLength: 8)
+                    Text(ReaderLanguage.shown(w.meaningJa))
+                        .scaledFont(size: 14)
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.trailing)
+                    if let pct = dex.memoryPercent(for: s), s.word != nil, dex.reviews[s.id]?.lastReviewedAt != nil {
+                        MemoryBadge(percent: pct)
+                    }
+                }
+                .contentShape(.rect)
+                .waitBeam(dex.generatingWords.contains(s.wordId), cornerRadius: 10, small: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("book.word")
+        } else {
+            HStack {
+                RoundedRectangle(cornerRadius: 4).fill(Theme.border).frame(width: 64, height: 18)
+                Spacer()
+                RoundedRectangle(cornerRadius: 4).fill(Theme.border.opacity(0.7)).frame(width: 90, height: 14)
+            }
+            .redacted(reason: .placeholder)
+            .accessibilityHidden(true)
+        }
+    }
+
+    // MARK: Cover
+
+    @ViewBuilder private var coverItems: some View {
+        if SystemCameraPicker.isAvailable {
+            Button { shooting = true } label: { Label(L("写真を撮る"), systemImage: "camera") }
+        }
+        Button { picking = true } label: { Label(L("写真から選ぶ"), systemImage: "photo.on.rectangle") }
+        Button { choosingColor = true } label: { Label(L("色を選ぶ"), systemImage: "paintpalette") }
+    }
+
+    private func setCover(_ image: UIImage) {
+        guard let book else { return }
+        coverBusy = true
+        Task {
+            if let m = await store.setCover(book.id, photo: image) { router.showNotice(m) }
+            coverBusy = false
+        }
+    }
+
+    // MARK: Changes
+
+    private func startRename() {
+        newTitle = book?.title ?? ""
+        renaming = true
+    }
+
+    private func saveTitle() {
+        guard let book else { return }
+        let t = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, t != book.title else { return }
+        Task { if let m = await store.update(book.id, title: String(t.prefix(80))) { router.showNotice(m) } }
+    }
+
+    private func delete() {
+        guard let book else { return }
+        Task {
+            if let m = await store.delete(book.id) {
+                router.showNotice(m)
+            } else {
+                onDeleted()
+            }
+        }
+    }
+
+    private func remove(_ stickerId: String) {
+        Task { if let m = await store.remove([stickerId], from: bookId) { router.showNotice(m) } }
+    }
+}
+
+/// 表紙を変える › 色を選ぶ: the cloth colours.
+private struct ClothPicker: View {
+    let selected: UInt32?
+    let onPick: (UInt32) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(L("表紙の色")).scaledFont(size: 17, weight: .semibold).foregroundStyle(Theme.foreground)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 5), spacing: 14) {
+                ForEach(BookCloth.colors, id: \.self) { v in
+                    Button { onPick(v) } label: {
+                        UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 3, bottomTrailingRadius: 6, topTrailingRadius: 6)
+                            .fill(Color(hex: v))
+                            .aspectRatio(3 / 4, contentMode: .fit)
+                            .overlay {
+                                if selected == v {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 15, weight: .bold))
+                                        .foregroundStyle(BookCloth.ink(for: v))
+                                }
+                            }
+                            .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("表紙の色"))
+                    .accessibilityAddTraits(selected == v ? .isSelected : [])
+                }
+            }
+        }
+        .padding(20)
+    }
+}
+
+/// The system camera, for a book's cover (its own photo of the textbook's cover, owner 2026-11-29: 「自分で写真撮って
+/// 表紙を追加できるようにもしたい」).
+struct SystemCameraPicker: UIViewControllerRepresentable {
+    static var isAvailable: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
+
+    let onDone: (UIImage?) -> Void
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let c = UIImagePickerController()
+        c.sourceType = .camera
+        c.cameraCaptureMode = .photo
+        c.delegate = context.coordinator
+        return c
+    }
+
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(onDone: onDone) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let onDone: (UIImage?) -> Void
+        init(onDone: @escaping (UIImage?) -> Void) { self.onDone = onDone }
+
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            onDone(info[.originalImage] as? UIImage)
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { onDone(nil) }
+    }
+}

@@ -7,8 +7,10 @@ import SwiftUI
 /// at first except names and words already in the dex; 「n語を単語帳に追加」 adds them in one go.
 struct TextScanView: View {
     @State var model: TextScanModel
-    /// Back to the camera (after a save, or ✕).
+    /// Back to the camera (✕).
     let onClose: () -> Void
+    /// The words were added: the book they went into and their stickers (the 図鑑 tab's shelf opens it).
+    var onSaved: (_ bookId: String, _ stickerIds: [String]) -> Void = { _, _ in }
     /// 「写真に切り替える」 for a photo with no characters (taken in 文字 mode by mistake).
     let onSwitchToPhoto: () -> Void
 
@@ -376,7 +378,7 @@ struct TextScanView: View {
     private func closeSoon() {
         Task {
             try? await Task.sleep(for: .milliseconds(1300))
-            onClose()
+            if let saved = model.saved { onSaved(saved.bookId, saved.stickerIds) } else { onClose() }
         }
     }
 }

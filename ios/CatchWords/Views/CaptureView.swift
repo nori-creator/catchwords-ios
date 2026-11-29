@@ -7,6 +7,7 @@ import CoreLocation
 /// (owner 2026-10-09: the camera only takes photos — no 検索 / スキャン modes, no card catch.)
 struct CaptureView: View {
     @Environment(DexStore.self) private var dex
+    @Environment(BookStore.self) private var books
     @Environment(PlanStore.self) private var plan
     @Environment(AppRouter.self) private var router
 
@@ -206,7 +207,14 @@ struct CaptureView: View {
                 pickerItem = nil
             }
         }
-        .onAppear { takePendingRequest() }
+        .onAppear {
+            takePendingRequest()
+            // The empty shelf's 「文字で撮る」.
+            if router.cameraTextMode {
+                router.cameraTextMode = false
+                textMode = true
+            }
+        }
         // The rewarded ad is loaded ahead once the day's last free catch is near (`CatchLimitSheet`).
         .task(id: plan.remainingToday) {
             if PlanStore.catchLimitEnabled, !plan.isPro, plan.remainingToday <= 1, plan.canEarnBonus {
@@ -223,6 +231,18 @@ struct CaptureView: View {
                 onSwitchToPhoto: {
                     textScan = nil
                     textMode = false
+                },
+                onSaved: { bookId, stickerIds in
+                    // The book opens on the 図鑑 tab's shelf; the words' explanations are written one after another
+                    // (owner 2026-11-28: 「図鑑に追加された後に詳しい意味がどんどん追加されるように」).
+                    dex.fillBookWords(stickerIds)
+                    textScan = nil
+                    Task {
+                        await books.load(force: true)
+                        router.openBookId = bookId
+                        router.dexBooks = true
+                        router.tab = .dex
+                    }
                 }
             )
         }

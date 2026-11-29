@@ -295,11 +295,12 @@ struct DexView: View {
     private var header: some View {
         VStack(spacing: 10) {
             // .dex-head: h2 24 pt 900 + .dex-prog 12 pt 600 #5C646F; the round buttons on the right
+            // 図鑑｜単語帳 (owner 2026-11-28: the wordbooks are the tab's other side, switched at its top). A row of its own:
+            // beside the view buttons it ran out of room in English and Spanish.
+            DexBookSwitch(books: false)
+                .frame(maxWidth: .infinity, alignment: .leading)
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(L("図鑑"))
-                        .scaledFont(size: 24, weight: .black)
-                        .foregroundStyle(Theme.foreground)
                     // N枚 counts words (one per headword, like the prototype's S.dex), not stickers. During a catch's
                     // landing it still shows the dex before it until it rolls (film v6: impact + .42). No 影 count any
                     // more (owner 2026-10-20: 「図鑑の影の数字は消して」).

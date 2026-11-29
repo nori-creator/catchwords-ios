@@ -267,6 +267,14 @@ struct UIPreviewRoot: View {
             // 文字で撮る単語帳 (2026-11-29): the words of a page, read and all in; and while they are still coming.
             case "textscan": TextScanPreview(reading: false)
             case "textscan-reading": TextScanPreview(reading: true)
+            // The wordbooks' shelf (2026-11-29: oak, covers in three columns) with its panel, the other looks, and a book.
+            case "shelf": ShelfPreview()
+            case "shelf-panel": ShelfPreview(panel: true)
+            case "shelf-spines": ShelfPreview(material: .walnut, layout: .spines)
+            case "shelf-list": ShelfPreview(material: .concrete, layout: .list)
+            case "shelf-plain": ShelfPreview(material: .none, layout: .two)
+            case "shelf-empty": ShelfPreview(empty: true)
+            case "book": BookPagePreview()
             case "lookup": LookupSearchPreview(answered: false)
             case "lookup-results": LookupSearchPreview(answered: true)
             case "lookup-entry": LookupEntryPreview()

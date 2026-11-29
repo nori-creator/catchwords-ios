@@ -192,6 +192,9 @@ final class DexStore {
             // Words added from a page in 文字 mode (`capture_type: scan`) live in their wordbooks, not in the dex, the home
             // album or the map (owner 2026-11-28: 図鑑と単語帳は分ける).
             stickers = provisional + savedMeanwhile + present(fresh.filter { ($0.word?.matches(language) ?? true) && !$0.isBookOnly })
+            // They are read with the rest all the same: kept aside for the books (`bookStickers`).
+            let bookRows = present(fresh.filter { $0.isBookOnly && ($0.word?.matches(language) ?? true) })
+            bookStickers = Dictionary(bookRows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             serverAnswered = true
             // 「保存待ち」 words of this language that are not on screen yet (launch without a snapshot, a language switch).
             restoreUnsaved()
@@ -242,7 +245,7 @@ final class DexStore {
     /// The sticker now standing for `id`: a page opened on a catch still being saved keeps its provisional id, and
     /// becomes the saved word in place once the save is done (owner 2026-10-11: 「キャッチしたてのときその単語の
     /// 詳細に進めない」 — the page now opens at once).
-    func current(_ id: String) -> Sticker? { sticker(id: adoptedIds[id] ?? id) }
+    func current(_ id: String) -> Sticker? { sticker(id: adoptedIds[id] ?? id) ?? bookStickers[id] }
 
     /// When reviews come due (for おまかせ reminders).
     /// This learning language's cards only (R1).
@@ -1304,7 +1307,8 @@ final class DexStore {
         // The sample word is written again for the new language from its file (`applyReader` would blank it: its text
         // is marked for the old one). Provisional entries and the sample have no word id to ask the server about.
         stickers = stickers.map { $0.isSample ? (SampleSticker.make(reader: L10n.lang, takenAt: $0.takenAt) ?? $0) : applyReader($0) }
-        let ids = Array(Set(stickers.map(\.wordId))).filter { !$0.isEmpty }
+        bookStickers = bookStickers.mapValues(applyReader)
+        let ids = Array(Set(stickers.map(\.wordId) + bookStickers.values.map(\.wordId))).filter { !$0.isEmpty }
         Task { await loadReaderMeanings(ids, afterLanguageSwitch: true) }
     }
 
@@ -1377,6 +1381,7 @@ final class DexStore {
         }
         guard lang == L10n.lang else { return }
         stickers = stickers.map(applyReader)
+        bookStickers = bookStickers.mapValues(applyReader)
         scheduleSnapshot()
         // The widget was redrawn right after a language switch, before these meanings came: again with them (else the
         // word of the day has no meaning until the next foreground). Only then — at launch the widget is written once
@@ -1388,10 +1393,24 @@ final class DexStore {
     /// those sections as filling). Owned by the store, so leaving the page does not cancel it.
     private(set) var generatingWords: Set<String> = []
 
+    // MARK: Wordbooks' words (文字で撮る単語帳)
+
+    /// Words that live only in wordbooks (`capture_type` 'scan'), by sticker id. Never in `stickers`: the dex, the album,
+    /// the map, the dex's review and its counts leave them out (owner 2026-11-28: 図鑑と復習は分ける). A book's page and
+    /// the word page read them here (`current`), so a word opened from a book fills in like any word.
+    private(set) var bookStickers: [String: Sticker] = [:]
+    /// Book words deleted on this phone (their page, the book's list): the books drop them without reading again.
+    private(set) var bookWordsDeleted: Set<String> = []
+    /// Book words (sticker ids) whose explanation is still to be read or written, oldest first (`fillBookWords`).
+    @ObservationIgnored var fillQueue: [String] = []
+    /// Sticker ids already put through the queue this session.
+    @ObservationIgnored var fillSeen: Set<String> = []
+    @ObservationIgnored var fillRunning = 0
+
     /// web StickerSheet: read this reader's explanation of the word; when there is none for exactly
     /// this reader, write one (`generateCard` → `updateWordExtras`, which files it under the reader's
     /// key on the server) in the background.
-    func loadExplanation(wordId: String, target: String) async {
+    func loadExplanation(wordId: String, target: String, wait: Bool = false) async {
         struct Res: Decodable { let picked: ReaderLanguage.Explanation?; let unavailable: Bool?; let level: ReaderLanguage.LevelContent? }
         let lang = L10n.lang
         let l1 = ReaderLanguage.l1(native: ReaderLanguage.native, target: target)
@@ -1401,13 +1420,14 @@ final class DexStore {
         if let p = r.picked { explanations[wordId] = p } else { explanations.removeValue(forKey: wordId) }
         if let lv = r.level { levels[wordId] = lv } else { levels.removeValue(forKey: wordId) }
         stickers = stickers.map { $0.wordId == wordId ? applyReader($0) : $0 }
+        reapplyBookWords(wordId)
         if r.unavailable == true { return }
         await ProfileStore.syncLanguageToServer()
         // Writing a new explanation uses the AI (`generateCard`): only with the AI consent.
         guard AIConsent.shared.isGranted, ReaderLanguage.serverWritesIn(lang), ReaderLanguage.needsGeneration(r.picked, lang: lang, l1: l1, level: r.level),
               let shared = sharedWords[wordId], !generatingWords.contains(wordId) else { return }
         generatingWords.insert(wordId)
-        Task {
+        let write: () async -> Void = { [self] in
             defer { generatingWords.remove(wordId) }
             await generateExplanation(word: shared, shown: r.picked, lang: lang, l1: l1)
             guard lang == L10n.lang,
@@ -1417,7 +1437,10 @@ final class DexStore {
             explanations[wordId] = p
             if let lv = again.level { levels[wordId] = lv }
             stickers = stickers.map { $0.wordId == wordId ? applyReader($0) : $0 }
+            reapplyBookWords(wordId)
         }
+        // A book's words are written one after another (`fillBookWords`); a page opened on a word writes it at once.
+        if wait { await write() } else { Task { await write() } }
     }
 
     private func generateExplanation(word: Word, shown: ReaderLanguage.Explanation?, lang: String, l1: String) async {
@@ -2078,6 +2101,7 @@ final class DexStore {
         if let p = r.picked { explanations[wordId] = p }
         if let lv = r.level { levels[wordId] = lv }
         stickers = stickers.map { $0.wordId == wordId ? applyReader($0) : $0 }
+        reapplyBookWords(wordId)
     }
 
     /// Web `reportAndFixSection`: the AI finds which item is wrong (from the one-line note and what is
@@ -2147,6 +2171,7 @@ final class DexStore {
     }
 
     private func replace(_ id: String, _ transform: (Sticker) -> Sticker) {
+        if let b = bookStickers[id] { bookStickers[id] = transform(b) }
         guard let i = stickers.firstIndex(where: { $0.id == id }) else { return }
         stickers[i] = transform(stickers[i])
         scheduleSnapshot()
@@ -2166,6 +2191,9 @@ final class DexStore {
     /// The second half of `deleteFromServer`: the card leaves the lists (a sample is also marked as gone for good).
     func forgetDeleted(_ sticker: Sticker) {
         stickers.removeAll { $0.id == sticker.id }
+        // A book's word: gone from its books too (the rows went with the sticker on the server).
+        if bookStickers.removeValue(forKey: sticker.id) != nil { reviews[sticker.id] = nil }
+        bookWordsDeleted.insert(sticker.id)
         if sticker.isSample {
             reviews[sticker.id] = nil
             SampleSticker.markDeleted(userId: client.userId)
@@ -2184,6 +2212,8 @@ final class DexStore {
         }
         _ = try await NativeAPI.call("deleteSticker", ["sticker_id": sticker.id])
         stickers.removeAll { $0.id == sticker.id }
+        if bookStickers.removeValue(forKey: sticker.id) != nil { reviews[sticker.id] = nil }
+        bookWordsDeleted.insert(sticker.id)
         scheduleSnapshot()
     }
 
@@ -2197,6 +2227,11 @@ final class DexStore {
         serverAnswered = false
         prefetchTask?.cancel()
         stickers = []
+        bookStickers = [:]
+        bookWordsDeleted = []
+        fillQueue = []
+        fillSeen = []
+        fillRunning = 0
         encounterPhotos = [:]
         freshEncounters = [:]
         encounterEntries = []
@@ -2237,3 +2272,72 @@ nonisolated struct DexPicture: Hashable, Sendable {
     let path: String
     let isCutout: Bool
 }
+
+// MARK: - Wordbooks
+
+extension DexStore {
+    /// Reads the book words not on this phone yet (a photographed word the page had is the dex's own sticker) and asks
+    /// for their pictures' links. Answers every one it has, in the order given.
+    @discardableResult
+    func loadBookWords(_ ids: [String]) async -> [Sticker] {
+        let missing = Array(Set(ids.filter { current($0) == nil && !bookWordsDeleted.contains($0) }))
+        if !missing.isEmpty, client.session != nil {
+            var fetched: [Sticker] = []
+            for chunk in stride(from: 0, to: missing.count, by: 80).map({ Array(missing[$0..<min($0 + 80, missing.count)]) }) {
+                let list = chunk.joined(separator: ",")
+                guard let data = try? await selectStickers({ "stickers?select=\($0)&id=in.(\(list))" }),
+                      let rows = try? await Self.decodeOffMain([Sticker].self, from: data) else { continue }
+                fetched += rows
+            }
+            for s in present(fetched) where stickers.first(where: { $0.id == s.id }) == nil { bookStickers[s.id] = s }
+            await signPaths(for: fetched)
+        }
+        return ids.compactMap { current($0) }
+    }
+
+    /// The explanation of each new book word, written after the words were added (owner 2026-11-28: 「図鑑に追加された後に
+    /// 詳しい意味がどんどん追加されるように」): two at a time, in the order they were added. A word whose explanation is
+    /// already there for this reader is only read. Lasts beyond the screen that started it.
+    func fillBookWords(_ stickerIds: [String]) {
+        let fresh = stickerIds.filter { !fillSeen.contains($0) }
+        guard !fresh.isEmpty else { return }
+        fillSeen.formUnion(fresh)
+        fillQueue += fresh
+        while fillRunning < 2, !fillQueue.isEmpty {
+            fillRunning += 1
+            Task { await fillNext() }
+        }
+    }
+
+    private func fillNext() async {
+        defer { fillRunning -= 1 }
+        while !fillQueue.isEmpty {
+            let id = fillQueue.removeFirst()
+            if current(id) == nil { await loadBookWords([id]) }
+            guard let s = current(id), !s.wordId.isEmpty, s.word != nil else { continue }
+            await loadExplanation(wordId: s.wordId, target: s.word?.language ?? NativeAPI.targetLanguage, wait: true)
+        }
+    }
+
+    /// The book words still waiting for their explanation, or being written now (a book's page says how many).
+    func fillingCount(_ stickerIds: [String]) -> Int {
+        let waiting = Set(fillQueue)
+        return stickerIds.reduce(0) { n, id in
+            if waiting.contains(id) { return n + 1 }
+            guard let w = current(id)?.wordId, !w.isEmpty else { return n }
+            return generatingWords.contains(w) ? n + 1 : n
+        }
+    }
+
+    func reapplyBookWords(_ wordId: String) {
+        for (id, s) in bookStickers where s.wordId == wordId { bookStickers[id] = applyReader(s) }
+    }
+
+    #if DEBUG
+    /// Fixed book words for the UI previews (`BooksPreview`).
+    func previewBookWords(_ list: [Sticker]) {
+        for s in list { bookStickers[s.id] = s }
+    }
+    #endif
+}
+

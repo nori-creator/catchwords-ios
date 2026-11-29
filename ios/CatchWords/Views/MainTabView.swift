@@ -68,8 +68,17 @@ final class AppRouter {
     var landingStickerId: String?
     /// The catch's star waiting for the save: it leaves from the celebration's sticker (CaptureView → CatchLanding).
     var catchStar: CatchStar?
-    /// A catch landing in progress: the dex opens in ギャラリー and the star flies into the slot.
-    var landing: CatchLandingController?
+    /// A catch landing in progress: the dex opens in ギャラリー and the star flies into the slot (the 図鑑 side, never
+    /// the shelf).
+    var landing: CatchLandingController? {
+        didSet { if landing != nil { dexBooks = false } }
+    }
+    /// The 図鑑 tab shows the wordbooks' shelf (its 図鑑｜単語帳 switch, owner 2026-11-28: 図鑑と単語帳は分ける).
+    var dexBooks = false
+    /// A wordbook the shelf opens when it shows (a page's words just added to it, `TextScanView`).
+    var openBookId: String?
+    /// The camera opens in 文字 mode (the empty shelf's 「文字で撮る」).
+    var cameraTextMode = false
     /// A catch's GET moment is playing and its word is about to land: the 図鑑's page is built now, unseen under the
     /// camera screen, and put where the word will land (`MainTabView`'s pages, `DexView.warm`). Set by the GET moment
     /// once its headline has settled (`CatchCelebrationView.warmDex`); gone when the landing opens the 図鑑, when the GET
@@ -319,14 +328,18 @@ struct MainTabView: View {
                 // faded and the page rose (owner 2026-11-25: 「タップした後の図鑑のアニメーションカクカクしてる…止まらない
                 // ようにして」).
                 if router.tab == .dex || router.dexWarm != nil {
-                    let shown = router.tab == .dex
+                    let onTab = router.tab == .dex
+                    // The 単語帳 side (図鑑｜単語帳): the shelf over the dex, which stays built under it. A catch landing,
+                    // the GET moment's page built ahead and the first-run tour always show the 図鑑 side.
+                    let books = onTab && router.dexBooks && router.landing == nil && router.dexWarm == nil && router.tour == .off
+                    let shown = onTab && !books
                     DexView(startInGallery: router.landing != nil || router.landingStickerId != nil || router.dexWarm != nil,
-                            warming: !shown && router.landing == nil)
+                            warming: !onTab && router.landing == nil)
                         // Built ahead: there, not seen, not touched, not read out. A catch landing: the page rises over
                         // the camera screen (film v6: 140 px with a fade, .4 s) — these two when it was built ahead, the
                         // transition below when it is built now.
                         .opacity(shown ? 1 : 0)
-                        .offset(y: shown ? 0 : 52)
+                        .offset(y: shown || onTab ? 0 : 52)
                         .allowsHitTesting(shown)
                         .accessibilityHidden(!shown)
                         .transition(router.landing != nil
@@ -334,6 +347,11 @@ struct MainTabView: View {
                                                                removal: .opacity)
                                     : AnyTransition.opacity)
                         .zIndex(router.landing != nil ? 1 : 0)
+                }
+                if router.tab == .dex && router.dexBooks && router.landing == nil && router.dexWarm == nil && router.tour == .off {
+                    BookShelfView()
+                        .transition(.opacity)
+                        .zIndex(2)
                 }
                 switch router.tab {
                 case .home: HomeView().environment(\.colorScheme, .light).statusBarTone(.dark)  // the paper album stays paper

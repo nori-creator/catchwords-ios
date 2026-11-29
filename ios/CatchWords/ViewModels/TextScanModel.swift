@@ -154,6 +154,7 @@ final class TextScanModel {
         do {
             let added = try await PageWordsAPI.add(words: chosen, crops: crops, bookId: bookId,
                                                    title: bookTitle.isEmpty ? Self.defaultTitle() : bookTitle)
+            saved = (added.book.id, added.entries.map(\.stickerId))
             phase = .saved(added.entries.count)
             Haptics.success()
             return true
@@ -167,6 +168,8 @@ final class TextScanModel {
 
     /// The last save's failure, shown under the button until the next try.
     var failureNotice: String?
+    /// The book the words went into and the words' stickers (the shelf opens it; their explanations are written next).
+    private(set) var saved: (bookId: String, stickerIds: [String])?
 
     /// A fixed page and its words, for the UI previews (`TextScanPreview`): nothing is read or sent.
     @ObservationIgnored private(set) var isPreview = false

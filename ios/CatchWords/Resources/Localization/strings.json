@@ -12787,5 +12787,299 @@
   "es": "Cuaderno {1}",
   "ko": "단어장 {1}",
   "vi": "Sổ từ vựng {1}"
+ },
+ "2列": {
+  "en": "2 columns",
+  "zh-TW": "2 欄",
+  "es": "2 columnas",
+  "ko": "2열",
+  "vi": "2 cột"
+ },
+ "3列": {
+  "en": "3 columns",
+  "zh-TW": "3 欄",
+  "es": "3 columnas",
+  "ko": "3열",
+  "vi": "3 cột"
+ },
+ "4列": {
+  "en": "4 columns",
+  "zh-TW": "4 欄",
+  "es": "4 columnas",
+  "ko": "4열",
+  "vi": "4 cột"
+ },
+ "{1}語 ・ 覚えた {2}% ・ 今日の復習 {3}": {
+  "en": "{1} words · {2}% learned · {3} to review today",
+  "zh-TW": "{1} 個詞 · 已記住 {2}% · 今天複習 {3}",
+  "es": "{1} palabras · {2} % aprendido · {3} para repasar hoy",
+  "ko": "{1}단어 · 외움 {2}% · 오늘 복습 {3}",
+  "vi": "{1} từ · đã nhớ {2}% · hôm nay ôn {3}"
+ },
+ "おすすめ": {
+  "en": "Suggested",
+  "zh-TW": "推薦",
+  "es": "Sugeridos",
+  "ko": "추천",
+  "vi": "Gợi ý"
+ },
+ "この単語帳を削除しますか？": {
+  "en": "Delete this wordbook?",
+  "zh-TW": "要刪除這本單字本嗎？",
+  "es": "¿Eliminar este cuaderno?",
+  "ko": "이 단어장을 삭제할까요?",
+  "vi": "Xóa sổ từ vựng này?"
+ },
+ "すっきり": {
+  "en": "Minimal",
+  "zh-TW": "簡潔",
+  "es": "Sencillo",
+  "ko": "깔끔하게",
+  "vi": "Gọn gàng"
+ },
+ "なし・2列": {
+  "en": "None · 2 columns",
+  "zh-TW": "無 · 2 欄",
+  "es": "Ninguno · 2 columnas",
+  "ko": "없음 · 2열",
+  "vi": "Không · 2 cột"
+ },
+ "まだ単語帳がありません": {
+  "en": "No wordbooks yet",
+  "zh-TW": "還沒有單字本",
+  "es": "Aún no tienes cuadernos",
+  "ko": "아직 단어장이 없어요",
+  "vi": "Chưa có sổ từ vựng nào"
+ },
+ "ウォルナット": {
+  "en": "Walnut",
+  "zh-TW": "胡桃木",
+  "es": "Nogal",
+  "ko": "월넛",
+  "vi": "Gỗ óc chó"
+ },
+ "ウォルナット・背表紙": {
+  "en": "Walnut · Spines",
+  "zh-TW": "胡桃木 · 書背",
+  "es": "Nogal · Lomos",
+  "ko": "월넛 · 책등",
+  "vi": "Gỗ óc chó · Gáy sách"
+ },
+ "オーク": {
+  "en": "Oak",
+  "zh-TW": "橡木",
+  "es": "Roble",
+  "ko": "오크",
+  "vi": "Gỗ sồi"
+ },
+ "オーク・3列": {
+  "en": "Oak · 3 columns",
+  "zh-TW": "橡木 · 3 欄",
+  "es": "Roble · 3 columnas",
+  "ko": "오크 · 3열",
+  "vi": "Gỗ sồi · 3 cột"
+ },
+ "カメラを「文字」にして教科書や本の頁を撮ると、読み取った言葉がここで単語帳になります。": {
+  "en": "Switch the camera to text and take a photo of a textbook or book page. The words it reads become a wordbook here.",
+  "zh-TW": "把相機切換到「文字」，拍下課本或書的一頁，讀到的詞就會在這裡變成單字本。",
+  "es": "Cambia la cámara a texto y haz una foto de una página de un libro o manual. Las palabras que lea se convierten aquí en un cuaderno.",
+  "ko": "카메라를 ‘문자’로 바꾸고 교과서나 책의 한 페이지를 찍으면, 읽어 낸 단어가 여기서 단어장이 돼요.",
+  "vi": "Chuyển camera sang chế độ chữ rồi chụp một trang sách hoặc giáo trình. Những từ đọc được sẽ thành sổ từ vựng ở đây."
+ },
+ "ガラス": {
+  "en": "Glass",
+  "zh-TW": "玻璃",
+  "es": "Cristal",
+  "ko": "유리",
+  "vi": "Kính"
+ },
+ "コンクリート": {
+  "en": "Concrete",
+  "zh-TW": "清水模",
+  "es": "Hormigón",
+  "ko": "콘크리트",
+  "vi": "Bê tông"
+ },
+ "一覧": {
+  "en": "List",
+  "zh-TW": "列表",
+  "es": "Lista",
+  "ko": "목록",
+  "vi": "Danh sách"
+ },
+ "並べ方": {
+  "en": "Layout",
+  "zh-TW": "排列",
+  "es": "Disposición",
+  "ko": "배치",
+  "vi": "Bố cục"
+ },
+ "今日の復習 {1}語": {
+  "en": "{1} to review today",
+  "zh-TW": "今天要複習 {1} 個詞",
+  "es": "{1} para repasar hoy",
+  "ko": "오늘 복습할 단어 {1}개",
+  "vi": "Hôm nay ôn {1} từ"
+ },
+ "今日の復習の数": {
+  "en": "Due today",
+  "zh-TW": "今天要複習的數量",
+  "es": "Repasos de hoy",
+  "ko": "오늘 복습할 수",
+  "vi": "Số từ cần ôn hôm nay"
+ },
+ "写真を撮る": {
+  "en": "Take Photo",
+  "zh-TW": "拍照",
+  "es": "Hacer foto",
+  "ko": "사진 찍기",
+  "vi": "Chụp ảnh"
+ },
+ "単語帳を削除": {
+  "en": "Delete Wordbook",
+  "zh-TW": "刪除單字本",
+  "es": "Eliminar cuaderno",
+  "ko": "단어장 삭제",
+  "vi": "Xóa sổ từ vựng"
+ },
+ "単語帳を読み込めませんでした。": {
+  "en": "Couldn't load your wordbooks.",
+  "zh-TW": "無法載入單字本。",
+  "es": "No se pudieron cargar los cuadernos.",
+  "ko": "단어장을 불러오지 못했어요.",
+  "vi": "Không tải được sổ từ vựng."
+ },
+ "図鑑にある言葉は図鑑に残ります。この単語帳だけの言葉は消えます。": {
+  "en": "Words in your Collection stay there. Words that are only in this wordbook will be deleted.",
+  "zh-TW": "圖鑑裡的詞會留在圖鑑，只在這本單字本裡的詞會被刪除。",
+  "es": "Las palabras de tu Colección se quedan allí. Las que solo están en este cuaderno se eliminarán.",
+  "ko": "도감에 있는 단어는 도감에 남아요. 이 단어장에만 있는 단어는 삭제돼요.",
+  "vi": "Từ trong Bộ sưu tập vẫn được giữ lại. Từ chỉ có trong sổ này sẽ bị xóa."
+ },
+ "文字で撮る": {
+  "en": "Scan Text",
+  "zh-TW": "拍文字",
+  "es": "Escanear texto",
+  "ko": "문자 찍기",
+  "vi": "Chụp chữ"
+ },
+ "本棚": {
+  "en": "Bookshelf",
+  "zh-TW": "書架",
+  "es": "Estantería",
+  "ko": "책장",
+  "vi": "Kệ sách"
+ },
+ "棚": {
+  "en": "Shelf",
+  "zh-TW": "層板",
+  "es": "Estante",
+  "ko": "선반",
+  "vi": "Kệ"
+ },
+ "聽寫 {1}": {
+  "en": "Dictation {1}",
+  "zh-TW": "聽寫 {1}",
+  "es": "Dictado {1}",
+  "ko": "받아쓰기 {1}",
+  "vi": "Chính tả {1}"
+ },
+ "聽寫の日": {
+  "en": "Dictation day",
+  "zh-TW": "聽寫日",
+  "es": "Día de dictado",
+  "ko": "받아쓰기 날",
+  "vi": "Ngày chính tả"
+ },
+ "背表紙": {
+  "en": "Spines",
+  "zh-TW": "書背",
+  "es": "Lomos",
+  "ko": "책등",
+  "vi": "Gáy sách"
+ },
+ "色を選ぶ": {
+  "en": "Choose Color",
+  "zh-TW": "選擇顏色",
+  "es": "Elegir color",
+  "ko": "색 고르기",
+  "vi": "Chọn màu"
+ },
+ "表示": {
+  "en": "Show",
+  "zh-TW": "顯示",
+  "es": "Mostrar",
+  "ko": "표시",
+  "vi": "Hiển thị"
+ },
+ "表示を変える": {
+  "en": "Change View",
+  "zh-TW": "更改顯示方式",
+  "es": "Cambiar vista",
+  "ko": "보기 변경",
+  "vi": "Đổi cách hiển thị"
+ },
+ "表紙の色": {
+  "en": "Cover Color",
+  "zh-TW": "封面顏色",
+  "es": "Color de portada",
+  "ko": "표지 색",
+  "vi": "Màu bìa"
+ },
+ "表紙を変える": {
+  "en": "Change Cover",
+  "zh-TW": "更換封面",
+  "es": "Cambiar portada",
+  "ko": "표지 바꾸기",
+  "vi": "Đổi bìa"
+ },
+ "覚えた {1}%": {
+  "en": "{1}% learned",
+  "zh-TW": "已記住 {1}%",
+  "es": "{1} % aprendido",
+  "ko": "외움 {1}%",
+  "vi": "Đã nhớ {1}%"
+ },
+ "覚えた割合": {
+  "en": "Learned",
+  "zh-TW": "已記住的比例",
+  "es": "Aprendido",
+  "ko": "외운 비율",
+  "vi": "Tỉ lệ đã nhớ"
+ },
+ "詳しい解説を作っています（残り{1}語）": {
+  "en": "Writing detailed notes ({1} left)",
+  "zh-TW": "正在寫詳細解說（還剩 {1} 個詞）",
+  "es": "Preparando las explicaciones ({1} restantes)",
+  "ko": "자세한 해설을 만드는 중(남은 단어 {1}개)",
+  "vi": "Đang soạn giải thích chi tiết (còn {1} từ)"
+ },
+ "語数": {
+  "en": "Word count",
+  "zh-TW": "詞數",
+  "es": "Número de palabras",
+  "ko": "단어 수",
+  "vi": "Số từ"
+ },
+ "開く": {
+  "en": "Open",
+  "zh-TW": "打開",
+  "es": "Abrir",
+  "ko": "열기",
+  "vi": "Mở"
+ },
+ "題名": {
+  "en": "Title",
+  "zh-TW": "標題",
+  "es": "Título",
+  "ko": "제목",
+  "vi": "Tiêu đề"
+ },
+ "黒": {
+  "en": "Black",
+  "zh-TW": "黑色",
+  "es": "Negro",
+  "ko": "블랙",
+  "vi": "Đen"
  }
 }
