@@ -322,6 +322,23 @@ class ProsodyTake:
 Segmenter = Callable[[Sequence[Optional[float]], Sequence[float], int], list[tuple[int, int]]]
 
 
+ECHO_DROP = 15.0     # dB under the last syllable's loudest frame (room_echo.py, 2026-11-29)
+
+
+def trim_echo(segs: list[tuple[int, int]], db: Sequence[float], drop: float = ECHO_DROP) -> list[tuple[int, int]]:
+    """Pull the last syllable's end back to its last frame within `drop` dB of that syllable's loudest frame. After the
+    voice stops, a room's echo keeps the last pitch for a while, fading: tracked as voice, it made the word look long
+    (a learner in a big room against natives recorded dry: right readings 82.1 % → 91.6 % in range, 「もっと速く」
+    shown wrongly 21.6 % → 1.6 %)."""
+    if not segs:
+        return segs
+    a, b = segs[-1]
+    peak = max(db[a:b + 1])
+    while b > a + 4 and db[b] < peak - drop:
+        b -= 1
+    return list(segs[:-1]) + [(a, b)]
+
+
 def analyze_frames(frames: Sequence[Frame], count: int, segmenter: Segmenter = segment,
                    track_cfg: TrackConfig = TrackConfig()) -> Optional[ProsodyTake]:
     if count <= 0 or not frames:
@@ -331,6 +348,7 @@ def analyze_frames(frames: Sequence[Frame], count: int, segmenter: Segmenter = s
     segs = segmenter(pitch, db, count)
     if len(segs) != count:
         return None
+    segs = trim_echo(segs, db)
     sm = smoothed(db)
     peak = max(sm)
     relative = [v - peak for v in sm]

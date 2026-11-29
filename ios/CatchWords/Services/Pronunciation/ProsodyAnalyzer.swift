@@ -45,8 +45,9 @@ nonisolated enum ProsodyAnalyzer {
         guard count > 0, !frames.isEmpty else { return nil }
         let pitch = track(frames)
         let db = frames.map(\.db)
-        let segments = segment(pitch, loudness: db, count: count)
-        guard segments.count == count else { return nil }
+        let cut = segment(pitch, loudness: db, count: count)
+        guard cut.count == count else { return nil }
+        let segments = trimmingEcho(cut, loudness: db)
         let smooth = smoothed(db)
         let peak = smooth.max() ?? 0
         let relative: [Double?] = smooth.map { $0 - peak }
@@ -65,6 +66,22 @@ nonisolated enum ProsodyAnalyzer {
         return ProsodyTake(syllables: out, pitchPercentiles: [
             percentile(voiced, 0.05), percentile(voiced, 0.5), percentile(voiced, 0.95),
         ])
+    }
+
+    /// How far under the last syllable's loudest frame its end may fall (dB).
+    static let echoDrop = 15.0
+
+    /// The last syllable's end pulled back to its last frame within `echoDrop` of that syllable's loudest frame. After
+    /// the voice stops, a room's echo keeps the last pitch for a while, fading; tracked as voice it made the word look
+    /// long — a learner in a big room (bathroom, classroom) against natives recorded dry: right readings 82.1 % →
+    /// 91.6 % in range, 「全体をもう少し速く」 shown wrongly 21.6 % → 1.6 %; dry and small rooms unchanged or better
+    /// (tools/pronunciation-lab/room_echo.py).
+    static func trimmingEcho(_ segments: [ClosedRange<Int>], loudness db: [Double]) -> [ClosedRange<Int>] {
+        guard let last = segments.last else { return segments }
+        let peak = db[last].max() ?? 0
+        var end = last.upperBound
+        while end > last.lowerBound + 4, db[end] < peak - echoDrop { end -= 1 }
+        return Array(segments.dropLast()) + [last.lowerBound...end]
     }
 
     /// A word's take and its pitch every 10 ms from its first syllable's voice to its last's (semitones; nil = no
