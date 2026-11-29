@@ -25,7 +25,7 @@ struct DexBookSwitch: View {
             Text(title)
                 .scaledFont(size: 15, weight: .semibold)
                 .lineLimit(1)
-                .foregroundStyle(on ? (dark ? Color.white : Theme.foreground) : (dark ? Color.white.opacity(0.7) : Theme.muted))
+                .foregroundStyle(textColor(on))
                 .padding(.horizontal, 14)
                 .frame(minHeight: 34)
                 .background {
@@ -39,6 +39,11 @@ struct DexBookSwitch: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier(id)
+    }
+
+    private func textColor(_ on: Bool) -> Color {
+        if dark { return on ? Color.white : Color.white.opacity(0.7) }
+        return on ? Theme.foreground : Theme.muted
     }
 
     private func show(_ books: Bool) {
@@ -72,6 +77,13 @@ struct BookShelfView: View {
     }
 
     private var layout: ShelfLayout { ShelfLayout(rawValue: layoutRaw) ?? .three }
+
+    /// The clock's colour over the wall: white on the dark woods, dark on oak and concrete, the app's own otherwise.
+    private var statusTone: StatusBarTone {
+        if material.isDark { return .light }
+        if material == .none || material == .glass { return .automatic }
+        return .dark
+    }
     private var material: ShelfMaterial { ShelfMaterial(rawValue: materialRaw) ?? .oak }
     private var details: ShelfDetails { ShelfDetails(raw: detailsRaw) }
 
@@ -96,7 +108,7 @@ struct BookShelfView: View {
                 BookPageView(bookId: id) { path.removeAll() }
             }
         }
-        .statusBarTone(material.isDark ? .light : (material == .none || material == .glass ? .automatic : .dark))
+        .statusBarTone(statusTone)
         .task { await store.load() }
         .onAppear { openRequested() }
         .onChange(of: router.openBookId) { _, _ in openRequested() }
@@ -419,8 +431,7 @@ struct BookLabel: View {
                     .lineLimit(1)
             }
             if !compact {
-                let meta = [details.count ? L("\(progress.words)語") : nil,
-                            details.progress ? L("覚えた \(progress.learnedPercent)%") : nil].compactMap { $0 }
+                let meta = metaParts
                 if !meta.isEmpty {
                     Text(meta.joined(separator: " · "))
                         .scaledFont(size: 12.5, monospacedDigit: true)
@@ -448,6 +459,14 @@ struct BookLabel: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// 「38語 · 覚えた 24%」, as the panel's 表示 asks.
+    private var metaParts: [String] {
+        var out: [String] = []
+        if details.count { out.append(L("\(progress.words)語")) }
+        if details.progress { out.append(L("覚えた \(progress.learnedPercent)%")) }
+        return out
     }
 
     static func dayText(_ d: Date) -> String {

@@ -21,32 +21,41 @@ nonisolated enum StrokeMatch {
 
     static func fits(_ drawn: [CGPoint], _ median: [CGPoint], leniency: Double = 1) -> Bool {
         guard drawn.count >= 1, median.count >= 2 else { return false }
-        let wantLength = length(median)
-        let gotLength = length(drawn)
+        let wantLength: Double = length(median)
+        let gotLength: Double = length(drawn)
         let isDot = wantLength < 160
         let n = 16
         let a = resample(drawn.count == 1 ? [drawn[0], drawn[0]] : drawn, n)
         let b = resample(median, n)
-        let avg = zip(a, b).map { hypot($0.x - $1.x, $0.y - $1.y) }.reduce(0, +) / Double(n)
-        let start = hypot(a[0].x - b[0].x, a[0].y - b[0].y)
-        let end = hypot(a[n - 1].x - b[n - 1].x, a[n - 1].y - b[n - 1].y)
-        let limit = (isDot ? 230.0 : 190.0) * leniency
+        var sum: Double = 0
+        for k in 0..<n { sum += distance(a[k], b[k]) }
+        let avg: Double = sum / Double(n)
+        let start: Double = distance(a[0], b[0])
+        let end: Double = distance(a[n - 1], b[n - 1])
+        let limit: Double = (isDot ? 230.0 : 190.0) * leniency
         guard avg < limit, start < limit * 1.35, end < limit * 1.5 else { return false }
         if !isDot {
             // The same way along (a stroke written backwards is not the stroke).
-            let dirA = CGVector(dx: a[n - 1].x - a[0].x, dy: a[n - 1].y - a[0].y)
-            let dirB = CGVector(dx: b[n - 1].x - b[0].x, dy: b[n - 1].y - b[0].y)
-            let dot = dirA.dx * dirB.dx + dirA.dy * dirB.dy
-            let norm = max(1, hypot(dirA.dx, dirA.dy) * hypot(dirB.dx, dirB.dy))
+            let ax = Double(a[n - 1].x - a[0].x), ay = Double(a[n - 1].y - a[0].y)
+            let bx = Double(b[n - 1].x - b[0].x), by = Double(b[n - 1].y - b[0].y)
+            let dot: Double = ax * bx + ay * by
+            let norm: Double = max(1, (ax * ax + ay * ay).squareRoot() * (bx * bx + by * by).squareRoot())
             if dot / norm < 0.2 { return false }
-            let ratio = gotLength / max(1, wantLength)
+            let ratio: Double = gotLength / max(1, wantLength)
             if ratio < 0.35 / leniency || ratio > 2.6 * leniency { return false }
         }
         return true
     }
 
+    static func distance(_ p: CGPoint, _ q: CGPoint) -> Double {
+        let dx = Double(p.x - q.x), dy = Double(p.y - q.y)
+        return (dx * dx + dy * dy).squareRoot()
+    }
+
     static func length(_ p: [CGPoint]) -> Double {
-        zip(p, p.dropFirst()).map { hypot($1.x - $0.x, $1.y - $0.y) }.reduce(0, +)
+        var total: Double = 0
+        for i in 1..<max(1, p.count) { total += distance(p[i - 1], p[i]) }
+        return total
     }
 
     /// `n` points evenly spaced along the polyline.
@@ -55,15 +64,15 @@ nonisolated enum StrokeMatch {
         let total = length(p)
         guard total > 0 else { return Array(repeating: p[0], count: n) }
         var out: [CGPoint] = [p[0]]
-        let step = total / Double(n - 1)
-        var need = step
+        let step: Double = total / Double(n - 1)
+        var need: Double = step
         var i = 0
         var from = p[0]
         while out.count < n - 1 && i < p.count - 1 {
             let to = p[i + 1]
-            let seg = hypot(to.x - from.x, to.y - from.y)
+            let seg: Double = distance(from, to)
             if seg >= need, seg > 0 {
-                let t = need / seg
+                let t = CGFloat(need / seg)
                 let q = CGPoint(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t)
                 out.append(q)
                 from = q

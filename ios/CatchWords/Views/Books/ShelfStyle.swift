@@ -91,8 +91,13 @@ struct ShelfDetails: Equatable {
     var exam = true
 
     var raw: String {
-        [title ? "title" : nil, count ? "count" : nil, progress ? "progress" : nil, due ? "due" : nil, exam ? "exam" : nil]
-            .compactMap { $0 }.joined(separator: ",")
+        var on: [String] = []
+        if title { on.append("title") }
+        if count { on.append("count") }
+        if progress { on.append("progress") }
+        if due { on.append("due") }
+        if exam { on.append("exam") }
+        return on.joined(separator: ",")
     }
 
     init() {}
