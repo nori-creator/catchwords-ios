@@ -655,6 +655,12 @@
   `ProsodyAnalyzer.track` で清める。終わった後は `analyzeWithTrace` の同じ frames から）。グラフの下に「手本」「あなた」の2本の時間の
   帯と秒。**長さの点に言葉全体の速さを入れた**（2音節以上: 音節の割合と全体の速さの平均。±37% までは減らない、`tempoTolerance`）。
   ずっと遅い・速い時の一言は「全体をもう少し速く／ゆっくり（手本は約 n 秒）」。
+  **声の高さは SwiftF0＋YIN**（2026-11-29、オーナー「はいすすめて」— 別のセッションの精度の実験場（`tools/pronunciation-lab/`、
+  PR #78）で、合成の台湾華語の声の正しい読みが範囲内になる率が YIN だけ 87.7 % → 97.5 %。YIN は 3 声のかすれ声を 1 オクターブ
+  低く測っていた）: SwiftF0（MIT、Core ML の `SwiftF0Network` と `SwiftF0Frontend.json`、`SwiftF0.swift`、
+  `ThirdParty/SwiftF0/SwiftF0License.swift`）が声のある所とおおよその高さ、YIN がその近くの細かい高さ（`PitchFusion`）。
+  話している間の線は約 0.2 秒遅れて確定するが、全体を測った線と同じ（`SwiftF0Tests`）。モデルを作り直すのは
+  `tools/pronunciation-lab/build_swiftf0.py`。測り方を変える時は、ラボの表（`experiments.py`・`lab_export.py`）の数で前後を比べる。
   **段0「発音ラボ」の試験用ビルドは 1.0.8 (1114)**（2026-11-29、作業用ブランチから。1.0.7 は審査済みで送れず、オーナーが「1.0.8 に
   する」を選んだ）。**この番号のビルドは審査に出さない**（正式な 1.0.8 は main から、もっと大きいビルド番号で）。ラボの録音は端末の中
   （`LabStore`）。サーバーの口は統合の時に本番に出す。

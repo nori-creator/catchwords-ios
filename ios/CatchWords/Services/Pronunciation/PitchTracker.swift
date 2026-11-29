@@ -41,14 +41,50 @@ nonisolated enum PitchTracker {
     /// Samples compared at each lag (the window less the longest lag).
     static var span: Int { window - tauMax }
 
-    /// The frames of a whole recording.
+    /// The frames of a whole recording, as the app measures them: SwiftF0 for where the voice is and roughly how high,
+    /// YIN for the exact pitch near it (`PitchFusion`); YIN alone if the SwiftF0 model cannot be loaded.
     static func frames(_ samples: [Float]) -> [ProsodyFrame] {
-        frames(samples, from: 0, upTo: samples.count)
+        let yin = yinFrames(samples)
+        guard !yin.isEmpty, let model = SwiftF0.shared, let track = model.track(samples) else { return yin }
+        return PitchFusion.fuse(yin: yin, yinFirst: 0, track: track, emit: 0..<yin.count)
     }
 
-    /// The frames whose windows start at `from`, `from + hop`, … and fit before `upTo` (a live recording analyses each
-    /// new stretch as it arrives).
+    /// While a recording comes in: the frames from `from` on (`from` a multiple of `hop`) that are final with the
+    /// samples up to `upTo` — their SwiftF0 frames have `SwiftF0.reach` frames of audio after them and their fusion
+    /// neighbours are in — so the frames handed out one stretch at a time are the frames of the whole recording. They
+    /// come at least 50 ms at a time (the network runs once per stretch), about 0.2 s behind the voice.
     static func frames(_ samples: [Float], from start: Int, upTo end: Int) -> [ProsodyFrame] {
+        guard let model = SwiftF0.shared else { return yinFrames(samples, from: start, upTo: end) }
+        let end = min(end, samples.count)
+        let first = start / hop
+        func finalFrame(_ i: Int) -> Bool {
+            let last = i + PitchFusion.edge
+            guard last * hop + window <= end else { return false }
+            let k = Int((PitchFusion.time(last) / SwiftF0.framePeriod).rounded(.up)) + 1
+            return (k + SwiftF0.reach) * SwiftF0.hop <= end
+        }
+        var last = first - 1
+        while finalFrame(last + 1) { last += 1 }
+        guard last - first + 1 >= 5 else { return [] }
+        let yinFirst = max(0, first - PitchFusion.edge)
+        let yin = yinFrames(samples, from: yinFirst * hop, upTo: min(end, (last + PitchFusion.edge) * hop + window))
+        let kFirst = max(0, Int((PitchFusion.time(yinFirst) / SwiftF0.framePeriod).rounded(.down)) - 1)
+        let audioFirst = max(0, kFirst - SwiftF0.reach)
+        let track: SwiftF0.Track? = samples.withUnsafeBufferPointer { all in
+            model.track(UnsafeBufferPointer(rebasing: all[(audioFirst * SwiftF0.hop)..<end]), first: audioFirst,
+                        fmin: minF0, fmax: maxF0)
+        }
+        guard let track else { return yinFrames(samples, from: start, upTo: end) }
+        return PitchFusion.fuse(yin: yin, yinFirst: yinFirst, track: track, emit: first..<(last + 1))
+    }
+
+    /// YIN alone: the frames of a whole recording.
+    static func yinFrames(_ samples: [Float]) -> [ProsodyFrame] {
+        yinFrames(samples, from: 0, upTo: samples.count)
+    }
+
+    /// YIN alone: the frames whose windows start at `from`, `from + hop`, … and fit before `upTo`.
+    static func yinFrames(_ samples: [Float], from start: Int, upTo end: Int) -> [ProsodyFrame] {
         let end = min(end, samples.count)
         guard start >= 0, end - start >= window else { return [] }
         let count = (end - start - window) / hop + 1

@@ -56,21 +56,89 @@ def swiftf0_frames(x: np.ndarray) -> list[E.Frame]:
     if _swift is None:
         from swift_f0 import SwiftF0
         _swift = SwiftF0(threads=1, spin=False)
-    yin = E.yin_frames(x)
-    r = _swift.detect(x.astype(np.float32), E.SR, fmin=E.MIN_F0, fmax=E.MAX_F0)
-    ts, hz, conf = np.asarray(r.timestamps), np.asarray(r.pitch_hz), np.asarray(r.confidence)
+    r = _swift.detect(np.asarray(x, np.float32), E.SR, fmin=E.MIN_F0, fmax=E.MAX_F0)
+    return on_grid(x, np.asarray(r.timestamps), np.asarray(r.pitch_hz), np.asarray(r.confidence))
+
+
+def swiftf0_detect(x: np.ndarray):
+    global _swift
+    if _swift is None:
+        from swift_f0 import SwiftF0
+        _swift = SwiftF0(threads=1, spin=False)
+    r = _swift.detect(np.asarray(x, np.float32), E.SR, fmin=E.MIN_F0, fmax=E.MAX_F0)
+    return np.asarray(r.timestamps), np.asarray(r.pitch_hz), np.asarray(r.confidence)
+
+
+def on_grid(x: np.ndarray, ts: np.ndarray, hz: np.ndarray, conf: np.ndarray) -> list[E.Frame]:
+    """SwiftF0's 16 ms frames put on the app's 10 ms grid (the iPhone does the same: `SwiftF0Tracker.onGrid`)."""
     out = []
-    for f in yin:
-        c = float(np.interp(f.time, ts, conf))
-        k = int(np.argmin(np.abs(ts - f.time)))
+    for time, db in E.loudness_grid(x):
+        c = float(np.interp(time, ts, conf))
+        k = int(np.argmin(np.abs(ts - time)))
         f0 = float(hz[k]) if c >= 0.5 and hz[k] > 0 else None
-        out.append(E.Frame(f.time, f0, 0.6 * (1 - c), f.db))
+        out.append(E.Frame(time, f0, 0.6 * (1 - c), db))
     return out
+
+
+def guided_frames(x: np.ndarray, near: float = 1.0, extend: int = 0) -> list[E.Frame]:
+    """SwiftF0 decides where there is voice and roughly how high; YIN gives the exact pitch when its answer is within
+    `near` semitones of SwiftF0's (or exactly an octave off — then folded back), else SwiftF0's pitch stays. YIN follows
+    fast movements (40 ms window); SwiftF0 does not fall for creaky voice or noise."""
+    yin, sw = E.yin_frames(x), swiftf0_frames(x)
+    out = []
+    for a, b in zip(yin, sw):
+        f0 = b.f0
+        if b.f0 is not None and a.f0 is not None:
+            d = 12 * math.log2(a.f0 / b.f0)
+            for octave in (0.0, 12.0, -12.0):
+                if abs(d - octave) <= near:
+                    f0 = a.f0 * 2 ** (-octave / 12)
+                    break
+        out.append(E.Frame(b.time, f0, b.aperiodicity, b.db))
+    if extend:
+        _extend_edges(out, yin, extend, near)
+    return out
+
+
+def _extend_edges(out: list[E.Frame], yin: list[E.Frame], limit: int, near: float) -> None:
+    """Where SwiftF0 hears the voice start late or stop early (the softest first and last few frames), YIN's pitch is kept
+    if YIN finds a clear period (the app's aperiodicity limit, 0.3) that continues smoothly (within `near` semitones)
+    from the voiced frame next to it — at most `limit` frames at each edge. An octave jump never continues smoothly, so
+    creaky voice stays SwiftF0's."""
+    def try_extend(order):
+        for i in order:
+            if out[i].f0 is not None:
+                continue
+            for j in (i - 1, i + 1):
+                if not (0 <= j < len(out)) or out[j].f0 is None:
+                    continue
+                a = yin[i]
+                if a.f0 is None or a.aperiodicity >= 0.3 or abs(12 * math.log2(a.f0 / out[j].f0)) > near:
+                    continue
+                # how far from SwiftF0's own voice this frame is
+                k, steps = j, 1
+                while 0 <= k < len(out) and getattr(out[k], "_ext", 0):
+                    steps = out[k]._ext + 1
+                    k += (j - i)
+                if steps > limit:
+                    continue
+                out[i] = E.Frame(out[i].time, a.f0, a.aperiodicity, out[i].db)
+                out[i]._ext = steps
+                break
+    try_extend(range(len(out)))
+    try_extend(range(len(out) - 1, -1, -1))
 
 
 def frames_for(x: np.ndarray, cond: Condition) -> list[E.Frame]:
     if cond.pitch == "swiftf0":
         return swiftf0_frames(x)
+    if cond.pitch == "guided":
+        return guided_frames(x)
+    if cond.pitch == "guided_edges":
+        return guided_frames(x, extend=3)
+    if cond.pitch == "fused":
+        import fusion
+        return fusion.frames(x, swiftf0_detect)
     if cond.pitch.startswith("yin_octave"):
         return E.yin_frames(x, octave_margin=float(cond.pitch.split(":")[1]))
     return E.yin_frames(x)
@@ -184,6 +252,18 @@ CONDITIONS = {
     "yin_octave_0.3": Condition("yin_octave_0.3", pitch="yin_octave:0.3"),
     "nocreak_yin_octave_0.2": Condition("nocreak_yin_octave_0.2", creak="none", pitch="yin_octave:0.2"),
     "cafe_yin_octave_0.2": Condition("cafe_yin_octave_0.2", room="cafe", snr_db=12, pitch="yin_octave:0.2"),
+    "guided": Condition("guided", pitch="guided"),
+    "nocreak_guided": Condition("nocreak_guided", creak="none", pitch="guided"),
+    "fan_guided": Condition("fan_guided", room="fan", snr_db=25, pitch="guided"),
+    "cafe_guided": Condition("cafe_guided", room="cafe", snr_db=12, pitch="guided"),
+    "guided_edges": Condition("guided_edges", pitch="guided_edges"),
+    "nocreak_guided_edges": Condition("nocreak_guided_edges", creak="none", pitch="guided_edges"),
+    "fan_guided_edges": Condition("fan_guided_edges", room="fan", snr_db=25, pitch="guided_edges"),
+    "cafe_guided_edges": Condition("cafe_guided_edges", room="cafe", snr_db=12, pitch="guided_edges"),
+    "fused": Condition("fused", pitch="fused"),
+    "nocreak_fused": Condition("nocreak_fused", creak="none", pitch="fused"),
+    "fan_fused": Condition("fan_fused", room="fan", snr_db=25, pitch="fused"),
+    "cafe_fused": Condition("cafe_fused", room="cafe", snr_db=12, pitch="fused"),
     "nocreak_yin": Condition("nocreak_yin", creak="none"),
     "nocreak_swiftf0": Condition("nocreak_swiftf0", creak="none", pitch="swiftf0"),
     "mildcreak_yin": Condition("mildcreak_yin", creak="mild"),

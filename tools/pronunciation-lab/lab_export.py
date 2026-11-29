@@ -3,7 +3,7 @@ accuracy table three ways:
 
   1. as the app measured it (the numbers stored in the file — the lab's 精度 tab, 「ほかのネイティブ」);
   2. measured again here from the audio with the app's pitch tracker (YIN) — should agree with 1;
-  3. measured again with SwiftF0 — the candidate pitch tracker.
+  3. measured again with SwiftF0 + YIN (`fusion.py`) — how the app measures since 2026-11-29 (SwiftF0Tests).
 
 2 and 3 need the export 「音声も」; each speaker's range is the one the app measured from their 「あー」.
 
@@ -91,9 +91,10 @@ def report(path: Path) -> None:
     yin, f1 = reanalyzed(rows, E.yin_frames)
     print(line("2 測り直し（今の YIN）", E.evaluate_other_speakers(yin)[0], f1))
     import experiments as X
-    sf, f2 = reanalyzed(rows, X.swiftf0_frames)
+    import fusion
+    sf, f2 = reanalyzed(rows, lambda a: fusion.frames(a, X.swiftf0_detect))
     summary, results = E.evaluate_other_speakers(sf)
-    print(line("3 測り直し（SwiftF0）", summary, f2))
+    print(line("3 測り直し（SwiftF0＋YIN）", summary, f2))
     base = {t.meta.get("id"): v for t, v in E.evaluate_other_speakers(yin)[1]}
     flips = []
     for t, v in results:
@@ -106,7 +107,7 @@ def report(path: Path) -> None:
             flips.append(f"  {t.speaker} {t.headword} {'正' if t.is_correct else '変' + str(t.said_tones)}: "
                          f"{'○' if before else '×'} → {'○' if after else '×'}  ({b.score.total} → {v.score.total} 点)")
     if flips:
-        print("YIN と SwiftF0 で判定が変わった録音:")
+        print("YIN だけと SwiftF0＋YIN で判定が変わった録音:")
         print("\n".join(flips))
 
 

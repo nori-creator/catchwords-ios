@@ -11,6 +11,9 @@
 | `synth.py` | 台湾華語に近い合成の声（母音の響き・子音の種類・声が途切れない語・台湾の声調の形と人ごと回ごとのばらつき・3声のかすれ声・部屋の響き・雑音）。 |
 | `experiments.py` | 合成のネイティブ3人（女性・男性・どちらか）が27語を正しく1回・変えた声調で1回読む「ラボ」を作り、アプリと同じ精度表を出す。条件ごとに8組。 |
 | `lab_export.py` | ラボの「書き出し」の JSON を読み、①アプリの数値のまま ②同じ音声を今の測り方で測り直し ③SwiftF0 で測り直し、の3つの精度表を並べる。 |
+| `swiftf0_ref.py` | SwiftF0 を numpy で一から（入口のスペクトル → CNN → 読み替え）。元の ONNX と 1e-5 まで一致。 |
+| `fusion.py` | アプリが測る高さ: SwiftF0 が声のある所とおおよその高さ、YIN がその近くの細かい高さ（前後 3 コマだけを見る決まり）。 |
+| `build_swiftf0.py` | iPhone 用の `SwiftF0Network.mlpackage`（Core ML）・`SwiftF0Frontend.json`・試験の `SwiftF0Fixture.json` を作る。 |
 | `results/` | 下の表の元の数（JSON）。 |
 
 ## 使い方
@@ -35,6 +38,8 @@ python3 -m venv .venv && .venv/bin/pip install numpy scipy swift-f0
 | 「あー」の幅のばらつき: なし / 大きい（今のアプリ） | 87.2 % / 86.4 % | 98.3 % / 94.8 % | — |
 | 目盛りを話した声（媽麻馬罵八拔把爸）で作る | 76.7 % | 92.3 % | — |
 | YIN にオクターブの確認を足す（差 0.2） | 91.7 %（かすれ声なしは 94.0 %） | 96.1 % | 3.7 % |
+| **SwiftF0＋YIN（`fusion.py`、アプリに入れた形）** | **97.5 %** | **98.5 %** | 0.8 % |
+| SwiftF0＋YIN: 扇風機 / カフェ | 98.3 % / 96.1 % | 99.5 % / 86.9 % | 0.7 % / 0.6 % |
 
 ### 分かったこと
 
@@ -53,9 +58,23 @@ python3 -m venv .venv && .venv/bin/pip install numpy scipy swift-f0
 - 合成の声調の形は台湾華語の典型（1 声 44、2 声 323、3 声 21、4 声 53 付近、軽声は前の声調しだい）に人ごとの癖と回ごとの
   揺れを足した物。
 
-## 次（提案。オーナーの確認の後）
+### SwiftF0 だけでなく YIN と合わせた理由
 
-1. **SwiftF0 を iPhone の中で動かす**（MIT、モデル 131 KB・約 3 万個の数。ONNX Runtime を足さず Core ML に直す）。
-   アプリの YIN と同じ 10 ms の枠に合わせ、`PitchTracker` の代わりに使えるようにする。写しの数と iPhone の数が合うかを試験で確かめる。
-2. 台湾人の協力者のラボの録音が書き出されたら、`lab_export.py` で 3 つの精度表を並べ、合格ラインに届くかを本物の声で決める。
-3. カフェのような話し声の中での音節の切り方。
+SwiftF0 だけだと、アプリの試験 15 個のうち 1 個（2 声＋4 声の語の 4 声が下がりきる所）が通らなかった。SwiftF0 は声の終わりの
+一番弱い 1 コマを「声なし」と聞き、最後に測る点が少し前にずれる。YIN は細かい動きに強い（40 ms の窓）ので、SwiftF0 の近くでは
+YIN の高さを使い、声の出始め・終わりは YIN がなめらかにつながる時だけ延ばした。精度表は SwiftF0 だけと同じで、アプリの試験は 15/15。
+
+## iPhone に入れた形（2026-11-29、オーナーが了承）
+
+- `ios/CatchWords/Services/Pronunciation/SwiftF0.swift`: 入口（Accelerate の DFT・3 つのフィルタバンク・log）、Core ML の
+  `SwiftF0Network`、読み替え、`PitchFusion`（`fusion.py` と同じ決まり）。`PitchTracker.frames` がこれを使い、モデルが読めない時は YIN だけ。
+- 話している間（`PitchTracker.frames(_:from:upTo:)`）は、SwiftF0 が先の音を 12 コマ（約 0.2 秒）聞き終えたコマだけを出す。
+  なので、話している間の線と全体の線は同じ。
+- 試験 `SwiftF0Tests`: 入口・ネットワーク・読み替え・合わせた高さを `SwiftF0Fixture.json`（numpy の SwiftF0 の答え）と、
+  話している間の線を全体の線と比べる。Python で同じ手順を流して、137 コマ全部一致・話している間の 111 コマも全部一致を確かめた。
+- ライセンス: `ios/CatchWords/ThirdParty/SwiftF0/SwiftF0License.swift`（MIT の全文）。
+
+## 次
+
+1. 台湾人の協力者のラボの録音が書き出されたら、`lab_export.py` で精度表を並べ、合格ラインに届くかを本物の声で決める。
+2. カフェのような話し声の中での音節の切り方。

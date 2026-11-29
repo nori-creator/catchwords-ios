@@ -112,6 +112,21 @@ def yin_frames(samples: np.ndarray, start: int = 0, end: Optional[int] = None,
     return out
 
 
+def loudness_grid(samples: np.ndarray, start: int = 0, end: Optional[int] = None) -> list[tuple[float, float]]:
+    """The 10 ms grid every pitch source shares: (time, dB) of each frame, exactly as `yin_frames` measures them."""
+    x = np.asarray(samples, dtype=np.float64)
+    end = len(x) if end is None else min(end, len(x))
+    if start < 0 or end - start < WINDOW:
+        return []
+    count = (end - start - WINDOW) // HOP + 1
+    out = []
+    for i in range(count):
+        s = start + i * HOP
+        w = x[s:s + WINDOW]
+        out.append(((s + WINDOW / 2) / SR, 10 * math.log10(float(np.mean(w * w)) + 1e-10)))
+    return out
+
+
 # MARK: - ProsodyAnalyzer
 
 @dataclass
