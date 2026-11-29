@@ -215,18 +215,21 @@ final class MouthTracker {
 
     private(set) var shape = MouthShape.zero
     private(set) var raw = MouthShape.zero
+    /// The latest blend shapes as ARKit gives them (for the muscles, `FacialMuscle.activations`).
+    private(set) var blend: [String: Double] = [:]
     private(set) var faceFound = false
     private let sink = FaceSink()
     var session: ARSession { sink.session }
 
     func start() {
         guard Self.isSupported else { return }
-        sink.onShape = { [weak self] shape, tracked in
+        sink.onShape = { [weak self] shape, tracked, values in
             Task { @MainActor in
                 guard let self else { return }
                 self.faceFound = tracked
                 guard tracked else { return }
                 self.raw = shape
+                self.blend = values
                 self.shape = self.shape.blended(toward: shape)
             }
         }
@@ -242,7 +245,7 @@ final class MouthTracker {
 /// ARKit's delegate, off the main actor (like the microphone's `MicSink`).
 nonisolated final class FaceSink: NSObject, ARSessionDelegate, @unchecked Sendable {
     let session = ARSession()
-    var onShape: (@Sendable (MouthShape, Bool) -> Void)?
+    var onShape: (@Sendable (MouthShape, Bool, [String: Double]) -> Void)?
 
     func start() {
         session.delegate = self
@@ -256,6 +259,6 @@ nonisolated final class FaceSink: NSObject, ARSessionDelegate, @unchecked Sendab
     func session(_ session: ARSession, didUpdate anchors: [ARAnchor]) {
         guard let face = anchors.compactMap({ $0 as? ARFaceAnchor }).first else { return }
         let values = Dictionary(uniqueKeysWithValues: face.blendShapes.map { ($0.key.rawValue, $0.value.doubleValue) })
-        onShape?(MouthShape.from(values), face.isTracked)
+        onShape?(MouthShape.from(values), face.isTracked, values)
     }
 }
