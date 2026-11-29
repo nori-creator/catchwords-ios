@@ -18,6 +18,8 @@ struct CaptureView: View {
     @State private var focusPoint: CGPoint?
     @State private var shutterFlash: Bool = false
     @State private var pickerItem: PhotosPickerItem?
+    /// A photo taken in 写真 mode that shows a page of text: read it as text, or catch it as a thing.
+    @State private var pagePrompt: PagePrompt?
     @State private var showPending: Bool = false
     @State private var baseZoom: CGFloat = 1
     @State private var positionBeforeSelfie: AVCaptureDevice.Position = .back
@@ -199,7 +201,11 @@ struct CaptureView: View {
                         // Not taken here: without its own location it gets none (check 2026-11-03 B2).
                         vm.photoNotHere = true
                         vm.photoTakenAt = nil
-                        beginAnalyze(img, askSelfie: false)
+                        if await isPage(img) {
+                            pagePrompt = PagePrompt(image: img, askSelfie: false, fromLibrary: true)
+                        } else {
+                            beginAnalyze(img, askSelfie: false)
+                        }
                     }
                 } else {
                     vm.showToast(L("写真を読み込めませんでした。"))
@@ -208,6 +214,7 @@ struct CaptureView: View {
             }
         }
         .onAppear(perform: appeared)
+        .modifier(PagePromptDialog(prompt: $pagePrompt, onText: readAsText, onPhoto: catchAsPhoto))
         // The rewarded ad is loaded ahead once the day's last free catch is near (`CatchLimitSheet`).
         .task(id: plan.remainingToday) {
             if PlanStore.catchLimitEnabled, !plan.isPro, plan.remainingToday <= 1, plan.canEarnBonus {
@@ -257,6 +264,21 @@ struct CaptureView: View {
                            onAgain: { vm.keepPendingAndReset() })
             }
         }
+    }
+
+    /// Whether a photo taken in 写真 mode is a page of text (not during the first-run tour or the automatic catch).
+    private func isPage(_ img: UIImage) async -> Bool {
+        guard router.tour == .off, !AutoCatch.isOn, !demoCamera else { return false }
+        return await PageReader.hanCount(img) >= PageReader.pageHanCount
+    }
+
+    private func readAsText(_ p: PagePrompt) {
+        withAnimation(.easeOut(duration: 0.2)) { textMode = true }
+        textScan = TextScanItem(image: p.image)
+    }
+
+    private func catchAsPhoto(_ p: PagePrompt) {
+        beginAnalyze(p.image, askSelfie: p.askSelfie)
     }
 
     private func appeared() {
@@ -636,8 +658,8 @@ struct CaptureView: View {
     /// switches.
     private var modeStrip: some View {
         HStack(spacing: 22) {
-            modeButton(L("写真"), on: !textMode) { setTextMode(false) }
-            modeButton(L("文字"), on: textMode) { setTextMode(true) }
+            modeButton(L("カメラの切り替え：写真"), on: !textMode) { setTextMode(false) }
+            modeButton(L("カメラの切り替え：文字"), on: textMode) { setTextMode(true) }
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
@@ -761,6 +783,12 @@ struct CaptureView: View {
                 vm.photoNotHere = false
                 vm.photoTakenAt = nil
                 DexStore.saveToPhotosIfEnabled(img)
+                // A page taken in 写真 mode (the switch forgotten): asked before the photo is analysed.
+                if await isPage(img) {
+                    shooting = false
+                    pagePrompt = PagePrompt(image: img, askSelfie: selfieMode && !AutoCatch.isOn, fromLibrary: false)
+                    return
+                }
                 beginAnalyze(img, askSelfie: selfieMode && !AutoCatch.isOn)
             } else {
                 shooting = false
@@ -1268,4 +1296,31 @@ struct PendingListView: View {
 struct TextScanItem: Identifiable {
     let id = UUID()
     let image: UIImage
+}
+
+/// A photo in 写真 mode that is really a page (owner 2026-11-28: 「切り替えを忘れた人を想定する」).
+struct PagePrompt: Identifiable {
+    let id = UUID()
+    let image: UIImage
+    let askSelfie: Bool
+    let fromLibrary: Bool
+}
+
+/// 「文字がたくさん写っています」: read the page's words into a wordbook, or catch the photo as a thing.
+private struct PagePromptDialog: ViewModifier {
+    @Binding var prompt: PagePrompt?
+    let onText: (PagePrompt) -> Void
+    let onPhoto: (PagePrompt) -> Void
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(L("文字がたくさん写っています"),
+                                   isPresented: Binding(get: { prompt != nil }, set: { if !$0 { prompt = nil } }),
+                                   titleVisibility: .visible, presenting: prompt) { p in
+            Button(L("文字として読む")) { onText(p) }
+            Button(L("物として撮る")) { onPhoto(p) }
+            Button(L("キャンセル"), role: .cancel) {}
+        } message: { _ in
+            Text(L("教科書や本の頁なら、文字として読むと、読み取った言葉を単語帳に入れられます。"))
+        }
+    }
 }

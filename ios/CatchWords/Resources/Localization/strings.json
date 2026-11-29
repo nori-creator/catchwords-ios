@@ -13536,5 +13536,49 @@
   "es": "Formas de los caracteres",
   "ko": "글자 모양",
   "vi": "Hình chữ"
+ },
+ "カメラの切り替え：写真": {
+  "ja": "写真",
+  "en": "Photo",
+  "zh-TW": "照片",
+  "es": "Foto",
+  "ko": "사진",
+  "vi": "Ảnh"
+ },
+ "カメラの切り替え：文字": {
+  "ja": "文字",
+  "en": "Text",
+  "zh-TW": "文字",
+  "es": "Texto",
+  "ko": "텍스트",
+  "vi": "Chữ"
+ },
+ "文字がたくさん写っています": {
+  "en": "This photo has a lot of text",
+  "zh-TW": "照片裡有很多文字",
+  "es": "Esta foto tiene mucho texto",
+  "ko": "글자가 많이 찍혔어요",
+  "vi": "Ảnh này có nhiều chữ"
+ },
+ "文字として読む": {
+  "en": "Read as Text",
+  "zh-TW": "當作文字讀取",
+  "es": "Leer como texto",
+  "ko": "글자로 읽기",
+  "vi": "Đọc thành chữ"
+ },
+ "物として撮る": {
+  "en": "Catch as an Object",
+  "zh-TW": "當作物品拍",
+  "es": "Capturar como objeto",
+  "ko": "사물로 찍기",
+  "vi": "Chụp như đồ vật"
+ },
+ "教科書や本の頁なら、文字として読むと、読み取った言葉を単語帳に入れられます。": {
+  "en": "If it's a page of a textbook or book, read it as text to put its words into a wordbook.",
+  "zh-TW": "如果是課本或書的一頁，當作文字讀取，就能把讀到的詞放進單字本。",
+  "es": "Si es una página de un libro o manual, léela como texto para guardar sus palabras en un cuaderno.",
+  "ko": "교과서나 책의 한 페이지라면 글자로 읽어서, 읽어 낸 단어를 단어장에 넣을 수 있어요.",
+  "vi": "Nếu là một trang sách hoặc giáo trình, hãy đọc thành chữ để đưa các từ vào sổ từ vựng."
  }
 }

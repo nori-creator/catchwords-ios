@@ -74,6 +74,26 @@ nonisolated enum PageReader {
         return PageText(text: text, boxes: boxes, heading: tidyHeading(heading))
     }
 
+    /// How many Chinese characters a photo shows, read fast and small (a photo taken in 写真 mode that is really a page:
+    /// owner 2026-11-28 「切り替えを忘れた人を想定する」). About a tenth of a second on a phone.
+    static func hanCount(_ image: UIImage) async -> Int {
+        await Task.detached(priority: .userInitiated) {
+            let small = ImageTools.resized(upright(image), maxSide: 1100, opaque: true)
+            guard let cg = small.cgImage else { return 0 }
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .fast
+            request.recognitionLanguages = ["zh-Hant", "zh-Hans"]
+            request.usesLanguageCorrection = false
+            try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([request])
+            return (request.results ?? []).reduce(0) { n, o in
+                n + (o.topCandidates(1).first?.string.unicodeScalars.filter { $0.properties.isIdeographic }.count ?? 0)
+            }
+        }.value
+    }
+
+    /// A page rather than a thing: at least this many characters.
+    static let pageHanCount = 24
+
     /// Rows from the top (Vision's y grows upward), each row's lines from the left.
     static func readingOrder(_ obs: [VNRecognizedTextObservation]) -> [VNRecognizedTextObservation] {
         let sorted = obs.sorted { $0.boundingBox.midY > $1.boundingBox.midY }
