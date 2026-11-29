@@ -15454,5 +15454,47 @@
   "es": "No se veía tu cara",
   "ko": "얼굴이 보이지 않았어요",
   "vi": "Không thấy khuôn mặt"
+ },
+ "上の歯で下唇を軽くかんで、息を出しましょう。": {
+  "en": "Rest your upper teeth lightly on your lower lip and blow out.",
+  "zh-TW": "上排牙齒輕輕碰下唇，再把氣送出來。",
+  "es": "Apoya suavemente los dientes de arriba sobre el labio inferior y suelta el aire.",
+  "ko": "윗니를 아랫입술에 살짝 대고 숨을 내보내세요.",
+  "vi": "Đặt nhẹ răng trên lên môi dưới rồi đẩy hơi ra."
+ },
+ "舌先を上の歯ぐきの後ろへ立てましょう。舌の真ん中は上げません（『シ』にしない）。台湾では強く反らなくて大丈夫です。": {
+  "en": "Raise the tip of your tongue just behind your upper gums, and keep the middle of your tongue down. In Taiwan you don't need to curl it strongly.",
+  "zh-TW": "把舌尖抬到上牙齦後面一點，舌頭中間不要抬起來。在台灣不用捲得很用力。",
+  "es": "Levanta la punta de la lengua justo detrás de las encías de arriba y deja bajo el centro de la lengua. En Taiwán no hace falta curvarla mucho.",
+  "ko": "혀끝을 윗잇몸 바로 뒤로 세우고, 혀 가운데는 올리지 마세요. 대만에서는 세게 말지 않아도 괜찮아요.",
+  "vi": "Nâng đầu lưỡi lên ngay sau lợi trên, giữ phần giữa lưỡi ở dưới. Ở Đài Loan không cần cong lưỡi mạnh."
+ },
+ "舌先を上げたまま、どこにも当てずに、弾かずに声を伸ばしましょう。": {
+  "en": "Keep the tip of your tongue raised without touching anything, and hold the sound without flapping.",
+  "zh-TW": "舌尖抬起來但不碰到任何地方，不要彈舌，把聲音拉長。",
+  "es": "Mantén la punta de la lengua levantada sin tocar nada y alarga el sonido sin golpear.",
+  "ko": "혀끝을 든 채 아무 데도 닿지 않게, 튕기지 말고 소리를 길게 내세요.",
+  "vi": "Giữ đầu lưỡi nâng lên, không chạm vào đâu, không bật lưỡi, và kéo dài âm."
+ },
+ "最後は口を開けたまま、舌の奥を上あごの奥に付けて終えましょう。": {
+  "en": "At the end, keep your mouth open and finish with the back of your tongue against the back of the roof of your mouth.",
+  "zh-TW": "最後嘴巴保持張開，用舌根貼住上顎後面來收尾。",
+  "es": "Al final, deja la boca abierta y termina con la parte de atrás de la lengua contra el fondo del paladar.",
+  "ko": "끝에는 입을 벌린 채, 혀 뒤쪽을 입천장 안쪽에 붙이며 끝내세요.",
+  "vi": "Ở cuối, giữ miệng mở và kết thúc bằng cách áp cuống lưỡi vào phía sau vòm miệng."
+ },
+ "最後に舌先を上の歯ぐきにぴたっと付けて終えましょう。": {
+  "en": "At the end, press the tip of your tongue firmly against your upper gums.",
+  "zh-TW": "最後把舌尖緊緊貼住上牙齦來收尾。",
+  "es": "Al final, apoya bien la punta de la lengua contra las encías de arriba.",
+  "ko": "끝에 혀끝을 윗잇몸에 딱 붙이며 끝내세요.",
+  "vi": "Ở cuối, áp chặt đầu lưỡi vào lợi trên."
+ },
+ "この音はまだ測れないので、点は出しません。青い手本の形をまねしてください。": {
+  "en": "We can't measure this sound yet, so there's no score. Copy the shape of the blue model.",
+  "zh-TW": "這個音還沒辦法測量，所以不給分數。請模仿藍色示範的形狀。",
+  "es": "Todavía no podemos medir este sonido, así que no hay puntuación. Imita la forma del modelo azul.",
+  "ko": "이 소리는 아직 측정할 수 없어서 점수는 없어요. 파란 본보기의 모양을 따라 해 보세요.",
+  "vi": "Chưa đo được âm này nên không có điểm. Hãy bắt chước hình dạng của mẫu màu xanh."
  }
 }

@@ -55,7 +55,9 @@ nonisolated struct ArticulatorPose: Equatable, Sendable {
         case nil: p.jawOpen = 0.2; p.tongueHeight = 0.7; p.tongueBack = 0.3
         }
         switch parts?.initial ?? "" {
-        case "zh", "ch", "sh", "r": p.tongueTip = 0.85
+        // Taiwan Mandarin curls the tip less than Beijing and often drifts toward s z c (Chou & Lee-Kim 2022), so the
+        // model curls halfway; a strong Beijing curl and a weak Taiwan one are both right (`docs/pronunciation-articulation.md`).
+        case "zh", "ch", "sh", "r": p.tongueTip = 0.6
         case "z", "c", "s": p.tongueTip = 0.45
         default: break
         }
