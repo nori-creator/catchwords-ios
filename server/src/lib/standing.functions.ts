@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { DEFAULT_TARGET_LANGUAGE } from "./target-lang";
 import { readAllPages } from "./pagination";
 import { taipeiDay } from "./taipei-day";
+import { countsAsCollected } from "./books";
 import {
   countByUser,
   distinctDaysByUser,
@@ -73,12 +74,13 @@ export const getMyStanding = createServerFn({ method: "POST" })
         user_id: string;
         word_id: string;
         created_at: string;
+        capture_type: string | null;
         words: { category_key: string | null } | null;
       }>(
         (a, b) =>
           db
             .from("stickers")
-            .select("user_id, word_id, created_at, words(category_key)")
+            .select("user_id, word_id, created_at, capture_type, words(category_key)")
             .eq("language", data.language)
             .order("id")
             .range(a, b),
@@ -105,7 +107,9 @@ export const getMyStanding = createServerFn({ method: "POST" })
       );
     }
 
-    const wordCounts = countByUser(stickers.rows);
+    // 集めた数・分類・最初に集めた人は図鑑の語だけ（単語帳の語は数えない）。使った日は全部の札から。
+    const collected = stickers.rows.filter((s) => countsAsCollected(s.capture_type));
+    const wordCounts = countByUser(collected);
     const myWords = wordCounts.get(userId) ?? 0;
 
     const days = distinctDaysByUser([
@@ -142,7 +146,7 @@ export const getMyStanding = createServerFn({ method: "POST" })
     let category: MyStanding["category"] = null;
     if (categoryKey) {
       const inCategory = countByUser(
-        stickers.rows.filter((s) => s.words?.category_key === categoryKey),
+        collected.filter((s) => s.words?.category_key === categoryKey),
       );
       const mine = inCategory.get(userId) ?? 0;
       const s = standingOf(mine, inCategory, userId);
@@ -152,7 +156,7 @@ export const getMyStanding = createServerFn({ method: "POST" })
     // 最初に集めた人: 自分の最初の札より前に、ほかの誰もその語を集めていない。
     let firstCatcher = false;
     if (data.word_id) {
-      const same = stickers.rows.filter((s) => s.word_id === data.word_id);
+      const same = collected.filter((s) => s.word_id === data.word_id);
       const mineFirst = same
         .filter((s) => s.user_id === userId)
         .reduce<

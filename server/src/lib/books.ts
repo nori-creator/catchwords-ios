@@ -8,6 +8,15 @@
  *   （1冊目に入れた時の切り抜きが語の絵になっている）と、ほかの冊の語の切り抜き。
  */
 
+/**
+ * 図鑑の語として数えるか。文字で撮って単語帳に入れただけの語（`scan`）は、図鑑・集めた数・順位・最初に集めた人・
+ * 撮った回数・撮った場所に数えない（オーナー 2026-11-28〜29: 図鑑と単語帳は分ける。頁1回で最大30語入るので、
+ * 数えると順位と分析が歪む）。使った日には数える（頁を撮るのもアプリを使った日）。
+ */
+export function countsAsCollected(captureType: string | null | undefined): boolean {
+  return captureType !== "scan";
+}
+
 export type BookEntryRef = { sticker_id: string; crop_path: string | null };
 export type BookStickerRef = {
   id: string;

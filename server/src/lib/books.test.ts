@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planEntryCleanup, type BookStickerRef } from "./books";
+import { countsAsCollected, planEntryCleanup, type BookStickerRef } from "./books";
 
 const U = "user-1";
 const scan = (id: string, cut: string | null): BookStickerRef => ({
@@ -15,6 +15,16 @@ const photo = (id: string): BookStickerRef => ({
   object_image_url: `${U}/p-${id}.jpg`,
   cutout_image_url: `${U}/c-${id}.png`,
   selfie_image_url: null,
+});
+
+describe("countsAsCollected", () => {
+  it("counts photo, lookup and voice words as collected, not words read from a page", () => {
+    expect(countsAsCollected("photo")).toBe(true);
+    expect(countsAsCollected("text")).toBe(true);
+    expect(countsAsCollected("voice")).toBe(true);
+    expect(countsAsCollected(null)).toBe(true);
+    expect(countsAsCollected("scan")).toBe(false);
+  });
 });
 
 describe("planEntryCleanup", () => {

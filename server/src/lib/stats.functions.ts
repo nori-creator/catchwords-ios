@@ -43,14 +43,18 @@ export const getMyStats = createServerFn({ method: "GET" })
           .from("stickers")
           .select("id, created_at")
           .eq("user_id", userId)
+          // 集めた単語は図鑑の語だけ（文字で撮って単語帳に入れた語は数えない。`countsAsCollected`）。
+          .neq("capture_type", "scan")
           .order("created_at", { ascending: false })
           .order("id")
           .range(a, b),
       ),
       supabase
         .from("reviews")
-        .select("id", { count: "exact", head: true })
+        // 復習待ちは図鑑の復習の分だけ（単語帳の復習は単語帳の頁で数える）。
+        .select("id, stickers!inner(capture_type)", { count: "exact", head: true })
         .eq("user_id", userId)
+        .neq("stickers.capture_type", "scan")
         // 期限は「最後の復習 + 180 日」で頭打ち（`dueNowOrFilter`）。
         .or(dueNowOrFilter(Date.parse(nowIso))),
       readAllPages<{ id: string; last_score: number | null; last_reviewed_at: string | null }>(
