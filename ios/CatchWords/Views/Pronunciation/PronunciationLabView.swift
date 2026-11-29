@@ -74,6 +74,10 @@ private struct LabRecordTab: View {
     @State private var reference: NativeReference?
     @State private var message: String?
     @State private var player = LabPlayer()
+    /// The mouth and jaw numbers from the Face ID camera while recording (the natives' lips and muscles for the coach).
+    @State private var face = MouthTracker()
+    @State private var faceOn = false
+    @State private var faceFrames: [NativeFace.Frame] = []
 
     private var code: String { speaker.trimmingCharacters(in: .whitespaces) }
     private var codeValid: Bool { code.range(of: "^[A-Za-z0-9_-]{1,16}$", options: .regularExpression) != nil }
@@ -105,6 +109,15 @@ private struct LabRecordTab: View {
         .onDisappear {
             recorder.cancel()
             player.stop()
+            face.stop()
+        }
+        .onChange(of: faceOn) { _, on in
+            if on { face.start() } else { face.stop() }
+        }
+        .onChange(of: face.blend) { _, values in
+            guard faceOn, recorder.phase == .recording else { return }
+            faceFrames.append(NativeFace.Frame(t: Date().timeIntervalSince(recorder.startedAt),
+                                               v: values.filter { NativeFace.keys.contains($0.key) }))
         }
         .onChange(of: speaker) { _, _ in
             if let current { Task { await loadReference(current) } }
@@ -209,6 +222,20 @@ private struct LabRecordTab: View {
                 Text(L("この単語は、声調を変える読み方がありません"))
                     .scaledFont(size: 13)
                     .foregroundStyle(Theme.muted)
+            }
+            if MouthTracker.isSupported {
+                Toggle(isOn: $faceOn) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("口と顎の動きも記録"))
+                            .scaledFont(size: 13, weight: .semibold)
+                        Text(faceOn && !face.faceFound
+                             ? L("顔を前のカメラに向けてください")
+                             : L("カメラの絵は残さず、数値だけを録音と一緒に保存します。本人が同意した時だけオンに。"))
+                            .scaledFont(size: 11)
+                            .foregroundStyle(faceOn && !face.faceFound ? Theme.destructive : Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
             if recorder.phase == .recording {
                 ProsodyChartView(syllables: prompt.tones.syllables, band: reference?.band,
@@ -361,6 +388,7 @@ private struct LabRecordTab: View {
         take = nil
         takePitch = []
         samples = []
+        faceFrames = []
         message = nil
     }
 
@@ -402,6 +430,7 @@ private struct LabRecordTab: View {
                 return
             }
             let n = prompt.tones.syllables.count
+            faceFrames = []
             do {
                 try recorder.start { recorded in
                     Task {
@@ -427,6 +456,11 @@ private struct LabRecordTab: View {
                             zhuyin: prompt.zhuyin, correctTones: prompt.tones.syllables.map(\.tone),
                             saidTones: said(prompt), range: range, take: take, heard: nil, heardBy: nil)
         store.add(entry, samples: samples)
+        if faceOn, faceFrames.count >= 5 {
+            NativeFace.save(faceFrames, id: entry.id)
+            MuscleTargets.forget()
+        }
+        faceFrames = []
         NativeReferenceLoader.forgetAll()
         Haptics.success()
         message = L("保存しました")
@@ -494,6 +528,8 @@ private struct LabAccuracyTab: View {
     @State private var measuring = false
     @State private var progress = 0
     @State private var reference: LabReference = .otherSpeakers
+    @State private var vowels: VowelLab.Report?
+    @State private var breath: BreathLab.Report?
 
     private var headwords: [String] { Array(Set(store.takes.map(\.headword))).sorted() }
 
@@ -518,10 +554,98 @@ private struct LabAccuracyTab: View {
                 .coachCard()
                 ForEach(LabReference.allCases) { ref in summaryCard(ref) }
                 missesCard
+                vowelCard
+                breathCard
             }
             .padding(16)
         }
         .task(id: store.takes.count + aiBands.count) { await evaluate() }
+        .task(id: store.takes.count) { await evaluateVowels() }
+    }
+
+    /// The tongue estimate checked on the natives (段6): no fix for natives, and the six vowels told apart.
+    private var vowelCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("母音（舌の位置の推定）"))
+                .scaledFont(size: 15, weight: .bold)
+            Text(L("声の響きから推した舌の位置を、ほかの人のネイティブの読みの真ん中（中央値）と比べます。判定する人の録音は入れません。"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if let v = vowels {
+                metric(L("ネイティブ → 舌の直しが出ない"), v.noFix, v.judged, pass: LabEvaluation.correctPass)
+                metric(L("母音の聞き分け（いちばん近い母音が正しい）"), v.classifiedRight, v.classified, pass: nil)
+                Text(L("\(v.speakers)人・\(v.samples)音節"))
+                    .scaledFont(size: 12, monospacedDigit: true)
+                    .foregroundStyle(Theme.muted)
+                if !v.perVowel.isEmpty {
+                    HStack(spacing: 10) {
+                        ForEach(MouthVowel.allCases, id: \.self) { m in
+                            if let cell = v.perVowel[m], cell[1] > 0 {
+                                VStack(spacing: 2) {
+                                    Text(verbatim: m.rawValue).scaledFont(size: 14, weight: .bold)
+                                    Text(verbatim: "\(Int((Double(cell[0]) / Double(cell[1]) * 100).rounded()))%")
+                                        .scaledFont(size: 12, weight: .semibold, monospacedDigit: true)
+                                        .foregroundStyle(Theme.muted)
+                                }
+                            }
+                        }
+                    }
+                }
+                ForEach(Array(v.confusions.prefix(3).enumerated()), id: \.offset) { _, c in
+                    Text(L("「\(c.said.rawValue)」を「\(c.heard.rawValue)」と推定：\(c.count)回"))
+                        .scaledFont(size: 12)
+                        .foregroundStyle(Theme.destructive)
+                }
+                if v.speakers < 2 {
+                    Text(L("2人以上のネイティブの録音が要ります"))
+                        .scaledFont(size: 12)
+                        .foregroundStyle(Theme.muted)
+                }
+            } else {
+                ProgressView()
+            }
+        }
+        .coachCard()
+    }
+
+    private func evaluateVowels() async {
+        let takes = store.takes
+        let audio: @Sendable (UUID) -> [Float]? = { id in
+            (try? Data(contentsOf: LabStore.audioURL(id))).flatMap(AudioSamples.decode)
+        }
+        vowels = await Task.detached(priority: .utility) { VowelLab.evaluate(VowelLab.samples(takes, audio: audio)) }.value
+        breath = await Task.detached(priority: .utility) { BreathLab.evaluate(takes, audio: audio) }.value
+    }
+
+    /// The breath check on the natives: aspirated heard as aspirated, unaspirated as not, and the natives' own line.
+    private var breathCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("子音（息の強さ）"))
+                .scaledFont(size: 15, weight: .bold)
+            Text(L("息から声までの時間で、有気音（p t k q ch c）と無気音（b d g j zh z）を見分けます。ネイティブの正しい読みで、息の直しが出ないかを確かめます。"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if let b = breath {
+                metric(L("有気音 → 息が足りていると判定"), b.aspiratedNoFix, b.aspirated.count, pass: LabEvaluation.correctPass)
+                metric(L("無気音 → 息が強すぎないと判定"), b.unaspiratedNoFix, b.unaspirated.count, pass: LabEvaluation.correctPass)
+                if let a = BreathLab.Report.median(b.aspirated), let u = BreathLab.Report.median(b.unaspirated) {
+                    Text(L("ネイティブの中央値：有気 \(Int((a * 1000).rounded())) ms・無気 \(Int((u * 1000).rounded())) ms"))
+                        .scaledFont(size: 12, monospacedDigit: true)
+                        .foregroundStyle(Theme.muted)
+                }
+                if let line = b.bestLine {
+                    Text(L("ネイティブをいちばんよく分ける境目：\(Int((line * 1000).rounded())) ms（今は \(Int((ConsonantMeasure.aspirationLine * 1000).rounded())) ms）"))
+                        .scaledFont(size: 12, weight: .semibold, monospacedDigit: true)
+                        .foregroundStyle(Theme.primaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                ProgressView()
+            }
+        }
+        .coachCard()
     }
 
     private func summaryCard(_ ref: LabReference) -> some View {

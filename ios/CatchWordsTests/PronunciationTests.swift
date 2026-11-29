@@ -800,4 +800,81 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(r.focus, .consonant)
         XCTAssertEqual(PronunciationSkills.trend(history, now: now).count, 4)
     }
+    func testNativeFaceTargetsPerVowel() {
+        func syl(_ start: Double, _ end: Double) -> SyllableProsody {
+            SyllableProsody(pitch: [], loudness: [], duration: end - start, meanLoudness: 0, start: start, end: end)
+        }
+        let range = SpeakerRange(low: ProsodyAnalyzer.semitones(100), high: ProsodyAnalyzer.semitones(200))
+        func take(_ speaker: String, said: [Int]) -> LabTake {
+            LabTake(id: UUID(), at: Date(), speaker: speaker, gender: "female", headword: "大衣", zhuyin: "ㄉㄚˋ ㄧ",
+                    correctTones: [4, 1], saidTones: said, range: range,
+                    take: ProsodyTake(syllables: [syl(0.1, 0.3), syl(0.35, 0.6)], pitchPercentiles: [0, 5, 10]),
+                    heard: nil, heardBy: nil)
+        }
+        // 大 (a): the jaw wide open; 衣 (i): the lips spread.
+        var frames: [NativeFace.Frame] = []
+        for k in 0..<60 {
+            let t = Double(k) * 0.01
+            frames.append(NativeFace.Frame(t: t, v: t <= 0.3 ? ["jawOpen": 0.6] : ["jawOpen": 0.1, "mouthStretch_L": 0.4,
+                                                                                    "mouthStretch_R": 0.4]))
+        }
+        let targets = NativeFace.targets([(take("A", said: [4, 1]), frames), (take("B", said: [4, 1]), frames),
+                                          (take("A", said: [1, 1]), frames.map { var f = $0; f.v = ["jawOpen": 0]; return f })])
+        XCTAssertEqual(targets[.a]?.muscles[.jawOpeners] ?? 0, 0.6, accuracy: 1e-9, "a wrong reading is not a model")
+        XCTAssertEqual(targets[.a]?.speakers, 2)
+        XCTAssertEqual(targets[.a]?.syllables, 2)
+        XCTAssertEqual(targets[.i]?.muscles[.risorius] ?? 0, 0.4, accuracy: 1e-9)
+        XCTAssertGreaterThan(targets[.i]?.lips.spread ?? 0, targets[.a]?.lips.spread ?? 1)
+    }
+    func testVowelLabLeavesTheSpeakerOut() {
+        let places: [MouthVowel: (Double, Double)] = [.a: (1.7, 0.9), .i: (3.6, 0.3), .u: (3.4, 1.9)]
+        var samples: [VowelLab.Sample] = []
+        for (k, speaker) in ["A", "B", "C"].enumerated() {
+            for (v, p) in places {
+                let wobble = Double(k) * 0.05
+                samples.append(VowelLab.Sample(speaker: speaker, vowel: v,
+                                               place: VowelPlace(closeness: p.0 + wobble, backness: p.1 - wobble)))
+            }
+        }
+        // C's 「u」 said like an 「i」 (fronted): no longer in range, and heard as i.
+        samples.append(VowelLab.Sample(speaker: "C", vowel: .u, place: VowelPlace(closeness: 3.6, backness: 0.35)))
+        let r = VowelLab.evaluate(samples)
+        XCTAssertEqual(r.speakers, 3)
+        XCTAssertEqual(r.judged, 10)
+        XCTAssertEqual(r.noFix, 9)
+        XCTAssertEqual(r.classified, 10)
+        XCTAssertEqual(r.classifiedRight, 9)
+        XCTAssertEqual(r.confusions.first, VowelLab.Confusion(said: .u, heard: .i, count: 1))
+        XCTAssertEqual(r.perVowel[.u], [3, 4])
+    }
+    func testToneVariantsChangeOnlyTheChosenSyllable() throws {
+        // 學校 (2-4): the commonest confusion first — the 2nd tone heard as a 3rd.
+        let change = try XCTUnwrap(ToneVariants.pick("學校", tones: [2, 4], worstPair: nil))
+        XCTAssertEqual(change, ToneVariants.Change(syllable: 0, from: 2, to: 3))
+        XCTAssertEqual(ToneVariants.pick("學校", tones: [2, 4], worstPair: (1, 4))?.to, 1, "the learner's own worst pair")
+        XCTAssertNil(ToneVariants.pick("一起", tones: [1, 3], worstPair: nil), "一 moves with its neighbour")
+        // 雨傘 (3-3) is said 2-3: the first syllable is a 2nd tone as said.
+        XCTAssertEqual(ToneVariants.pick("雨傘", tones: [3, 3], worstPair: nil)?.from, 2)
+
+        let samples = word([2, 4], low: 85, high: 170, seed: 5)
+        let take = try XCTUnwrap(ProsodyAnalyzer.analyze(samples, syllables: 2))
+        let range = try XCTUnwrap(ToneVariants.range(of: take))
+        let made = try XCTUnwrap(ToneVariants.make(samples, take: take, range: range,
+                                                   change: ToneVariants.Change(syllable: 0, from: 2, to: 4)))
+        let after = NormalizedSyllable.make(try XCTUnwrap(ProsodyAnalyzer.analyze(made, syllables: 2)), range: range)
+        let before = NormalizedSyllable.make(take, range: range)
+        XCTAssertGreaterThan(before[0].slope, 0, "the model's first syllable rose")
+        XCTAssertLessThan(after[0].slope, -1, "now it falls like a 4th")
+        XCTAssertLessThan(after[1].slope, -1, "the second still falls")
+        XCTAssertEqual(Double(made.count), Double(samples.count), accuracy: Double(samples.count) * 0.05, "same length")
+    }
+    func testBreathLabFindsTheNativesLine() {
+        var r = BreathLab.Report()
+        r.aspirated = [0.070, 0.080, 0.065, 0.050, 0.020]
+        r.unaspirated = [0.012, 0.018, nil, 0.030]
+        XCTAssertEqual(r.aspiratedNoFix, 4, "20 ms is too little breath for an aspirated stop")
+        XCTAssertEqual(r.unaspiratedNoFix, 4, "no noise at all is right for an unaspirated one")
+        XCTAssertEqual(r.bestLine ?? 0, 0.031, accuracy: 1e-9, "just above every unaspirated one")
+        XCTAssertEqual(BreathLab.Report.median(r.unaspirated) ?? 1, 0.015, accuracy: 1e-9)
+    }
 }

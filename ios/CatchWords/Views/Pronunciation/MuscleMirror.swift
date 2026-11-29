@@ -13,8 +13,9 @@ import SwiftUI
 struct MuscleMirrorView: UIViewRepresentable {
     /// The face-tracking session already running (`MouthTracker`'s): one camera, one session.
     let session: ARSession
-    /// The vowel whose muscles to judge (nil: just show the pulls).
-    var target: MouthVowel?
+    /// How hard each muscle should pull for the vowel chosen — the natives' measured pull or the textbook guide
+    /// (`MuscleTargets.current`). Empty: just show the pulls.
+    var target: [FacialMuscle: Double] = [:]
 
     func makeCoordinator() -> MuscleMirrorRenderer { MuscleMirrorRenderer() }
 
@@ -40,9 +41,9 @@ nonisolated final class MuscleMirrorRenderer: NSObject, ARSCNViewDelegate, @unch
     /// Per muscle, how much each vertex belongs to it (0…1), from ARKit's own face for that movement.
     private lazy var areas: [FacialMuscle: [Float]] = Self.muscleAreas()
 
-    func setTarget(_ vowel: MouthVowel?) {
+    func setTarget(_ muscles: [FacialMuscle: Double]) {
         lock.lock()
-        target = vowel.map(FacialMuscle.roles) ?? [:]
+        target = muscles
         lock.unlock()
     }
 

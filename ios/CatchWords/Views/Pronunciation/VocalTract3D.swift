@@ -27,6 +27,14 @@ nonisolated struct ArticulatorPose: Equatable, Sendable {
         case hiss
     }
 
+    /// The lips and jaw as the Face ID camera measured them (`MouthShape` is ARKit's 0…1; a wide-open mouth reads about
+    /// 0.6, full rounding 0.6, a full spread 0.5).
+    mutating func setLips(_ shape: MouthShape) {
+        lipRound = min(1, max(0, shape.round / 0.6))
+        lipSpread = min(1, max(0, shape.spread / 0.5))
+        jawOpen = min(1, max(0, shape.open / 0.6))
+    }
+
     /// The textbook shape of a syllable — a starting point until natives' faces and tongues are measured in the lab.
     static func textbook(_ parts: PinyinParts?) -> ArticulatorPose {
         var p = ArticulatorPose()

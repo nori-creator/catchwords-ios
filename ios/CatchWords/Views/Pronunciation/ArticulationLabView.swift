@@ -20,7 +20,6 @@ struct ArticulationLabView: View {
     @State private var problem: String?
     /// The lips while recording, with when (seconds from the start).
     @State private var faceTrack: [(t: Double, shape: MouthShape, blend: [String: Double])] = []
-    @State private var recordStart = Date()
 
     struct Measured {
         var take: ProsodyTake
@@ -70,7 +69,7 @@ struct ArticulationLabView: View {
             }
             .onChange(of: mouth.blend) { _, values in
                 guard recorder.phase == .recording, !values.isEmpty else { return }
-                faceTrack.append((Date().timeIntervalSince(recordStart), mouth.raw, values))
+                faceTrack.append((Date().timeIntervalSince(recorder.startedAt), mouth.raw, values))
             }
         }
     }
@@ -289,11 +288,19 @@ struct ArticulationLabView: View {
     }
 
     private func musclesRows(_ vowel: MouthVowel, lips: MouthShape, muscles: [FacialMuscle: Double]) -> some View {
-        let roles = FacialMuscle.roles(vowel).sorted { $0.value > $1.value }.prefix(3)
+        let roles = MuscleTargets.current(vowel).muscles.sorted { $0.value > $1.value }.prefix(3)
         return VStack(alignment: .leading, spacing: 6) {
-            Text(L("口の筋肉（目安の形と比べて）"))
+            Text(MuscleText.basis(MuscleTargets.native(vowel)))
                 .scaledFont(size: 12, weight: .semibold)
                 .foregroundStyle(Theme.muted)
+            if let native = MuscleTargets.native(vowel) {
+                lipRow(L("口の開き"), lips.open, native.lips.open, more: L("口をもっと開けましょう。"),
+                       less: L("口を少し閉じましょう。"))
+                lipRow(L("唇の丸め"), lips.round, native.lips.round, more: L("唇をもっと丸く、前へ突き出しましょう。"),
+                       less: L("唇の丸めをゆるめましょう。"))
+                lipRow(L("唇を横に引く"), lips.spread, native.lips.spread, more: L("唇をもっと横に引きましょう。"),
+                       less: L("唇を横に引きすぎています。"))
+            }
             ForEach(Array(roles), id: \.key) { muscle, target in
                 let mine = muscles[muscle] ?? 0
                 HStack {
@@ -316,6 +323,28 @@ struct ArticulationLabView: View {
         }
     }
 
+    /// One lip measure against the natives' (ARKit's 0…1): how far off in percent and what to do.
+    @ViewBuilder
+    private func lipRow(_ title: String, _ mine: Double, _ want: Double, more: String, less: String) -> some View {
+        let gap = mine - want
+        HStack {
+            Text(title).scaledFont(size: 13, weight: .semibold)
+            Spacer()
+            Text(verbatim: "\(Int((mine * 100).rounded()))% / \(Int((want * 100).rounded()))%")
+                .scaledFont(size: 12, weight: .bold, monospacedDigit: true)
+                .foregroundStyle(abs(gap) <= MouthCoach.tolerance ? Theme.ok : Theme.foreground)
+        }
+        if gap < -MouthCoach.tolerance {
+            Text(L("あと \(Int((-gap * 100).rounded()))%: \(more)"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.primaryInk)
+        } else if gap > MouthCoach.tolerance {
+            Text(L("\(Int((gap * 100).rounded()))% 多い: \(less)"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.primaryInk)
+        }
+    }
+
     // MARK: - Recording and measuring
 
     private func reset() {
@@ -330,6 +359,8 @@ struct ArticulationLabView: View {
         guard let word = words[safe: wordIndex] else { return }
         let parts = PinyinParts.parse(word.syllables[safe: syllable]?.pinyin ?? "")
         var model = ArticulatorPose.textbook(parts)
+        // The natives' lips and jaw when the lab has measured them for this vowel (the tongue stays the estimate).
+        if let vowel = parts?.nucleus, let native = MuscleTargets.native(vowel) { model.setLips(native.lips) }
         var learner: ArticulatorPose?
         if let r = result {
             if let gap = r.gaps[safe: syllable] ?? nil {
@@ -342,11 +373,7 @@ struct ArticulationLabView: View {
             } else {
                 learner = model
             }
-            if let lips = r.lips[safe: syllable] ?? nil {
-                learner?.lipRound = min(1, lips.round / 0.6)
-                learner?.lipSpread = min(1, lips.spread / 0.5)
-                learner?.jawOpen = min(1, lips.open / 0.6)
-            }
+            if let lips = r.lips[safe: syllable] ?? nil { learner?.setLips(lips) }
             if let onset = r.onsets[safe: syllable], parts?.kind == .aspirated || parts?.kind == .unaspirated {
                 learner?.airflow = (onset.vot ?? 0) >= ConsonantMeasure.aspirationLine ? .puff(onset.vot ?? 0) : .voice
             }
@@ -362,7 +389,6 @@ struct ArticulationLabView: View {
                 return
             }
             faceTrack = []
-            recordStart = Date()
             do {
                 try recorder.start { samples in analyse(samples, word: word) }
             } catch {
@@ -410,6 +436,12 @@ struct ArticulationLabView: View {
 }
 
 enum MuscleText {
+    /// What the muscles are compared with: the natives measured in 発音ラボ, or the textbook guide until there are some.
+    static func basis(_ native: NativeFace.Target?) -> String {
+        guard let native else { return L("口の筋肉（目安の形と比べて）") }
+        return L("口の筋肉（ネイティブ \(native.speakers)人・\(native.syllables)音節の実測と比べて）")
+    }
+
     static func name(_ m: FacialMuscle) -> String {
         switch m {
         case .orbicularisOris: L("口輪筋（唇を丸める）")
