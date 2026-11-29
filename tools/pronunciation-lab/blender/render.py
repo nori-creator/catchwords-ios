@@ -16,6 +16,7 @@ import vt2d as V  # noqa: E402
 args = sys.argv[1:]
 OUT, POSE = args[0], args[1]
 NO_LIPS = "--no-lips" in args
+FLAT = "--flat" in args  # illustration style: flat colours, a soft darker rim, outlines
 SAMPLES = int(args[args.index("--samples") + 1]) if "--samples" in args else 48
 SIZE = int(args[args.index("--size") + 1]) if "--size" in args else 640
 VIEWS = [a for a in args[2:] if not a.startswith("--") and not a.isdigit()] or ["side", "front", "three_quarter",
@@ -52,6 +53,33 @@ def material(name):
     return m
 
 
+FLAT_SRGB = {  # like a textbook figure (sRGB): tongue coral red, gums and palate light pink, teeth white
+    "tongue": (0.90, 0.33, 0.33), "upper_gum": (0.97, 0.72, 0.69), "lower_gum": (0.97, 0.72, 0.69),
+    "palate": (0.96, 0.64, 0.61), "soft_palate": (0.93, 0.52, 0.53), "upper_teeth": (1.0, 1.0, 0.98),
+    "lower_teeth": (1.0, 1.0, 0.98), "lips": (0.91, 0.47, 0.48),
+}
+FLAT_COLORS = {k: tuple(c ** 2.2 for c in v) for k, v in FLAT_SRGB.items()}  # the shader works in linear light
+
+
+def flat_material(name, rgb):
+    """Flat colour that ignores the lights, a little darker toward the outline (Layer Weight, facing)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.remove(nt.nodes["Principled BSDF"])
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.35
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.inputs["A"].default_value = (*rgb, 1)
+    mix.inputs["B"].default_value = (*(c * 0.80 for c in rgb), 1)
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(lw.outputs["Facing"], mix.inputs["Factor"])
+    nt.links.new(mix.outputs["Result"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], nt.nodes["Material Output"].inputs["Surface"])
+    return m
+
+
 def cut_material(name):
     """The cut face: flat and lighter, like the section in a textbook figure (bone ivory for the hard palate)."""
     rgb = (0.95, 0.90, 0.82) if name == "palate" else \
@@ -78,8 +106,14 @@ for name, mesh in list(M.build(pose).items()) + [(k + "_W", m) for k, m in whole
     me.update()
     ob = bpy.data.objects.new(name, me)
     sc.collection.objects.link(ob)
-    ob.data.materials.append(material(base))
-    ob.data.materials.append(cut_material(base))
+    if FLAT:
+        cut_srgb = (1.0, 0.97, 0.90) if base == "palate" else tuple(min(1.0, c * 1.04 + 0.04) for c in FLAT_SRGB[base])
+        cut_rgb = tuple(c ** 2.2 for c in cut_srgb)
+        ob.data.materials.append(flat_material(base, FLAT_COLORS[base]))
+        ob.data.materials.append(flat_material(base + " cut", cut_rgb))
+    else:
+        ob.data.materials.append(material(base))
+        ob.data.materials.append(cut_material(base))
     n_side = len(mesh.faces)
     for i, poly in enumerate(me.polygons):
         poly.use_smooth = i < n_side
@@ -94,6 +128,20 @@ sc.world = world
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.90, 0.93, 0.97, 1)
 world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.35
+if FLAT:  # a plain light page and outlines
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.985, 0.98, 0.97, 1)
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
+    sc.render.use_freestyle = True
+    sc.render.line_thickness_mode = "ABSOLUTE"
+    fs = sc.view_layers[0].freestyle_settings
+    ls = fs.linesets[0] if len(fs.linesets) else fs.linesets.new("lines")
+    ls.select_by_visibility = True
+    ls.select_silhouette, ls.select_border, ls.select_crease = True, False, False
+    ls.select_external_contour = True
+    if ls.linestyle is None:
+        ls.linestyle = bpy.data.linestyles.new("ink")
+    ls.linestyle.color = (0.42, 0.20, 0.20)
+    ls.linestyle.thickness = 1.6 * SIZE / 600
 
 
 def area(loc, energy, size):
