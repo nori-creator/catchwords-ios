@@ -552,6 +552,10 @@ nonisolated struct Sticker: Codable, Sendable, Identifiable, Hashable {
     /// The learner took or chose a picture of their own (web sticker-photo.ts hasOwnPhoto).
     var hasOwnPhoto: Bool { objectImageUrl != nil || cutoutImageUrl != nil || selfieImageUrl != nil }
 
+    /// A word added from a page in 文字 mode (`capture_type: scan`): it lives in its wordbooks only, not in the dex, the
+    /// home album or the map (a photo of it later makes it a dex word on the server, `saveSticker`).
+    var isBookOnly: Bool { captureType == "scan" }
+
     enum CodingKeys: String, CodingKey {
         case id, caption, word, lat, lng
         case heroRole = "hero_role"

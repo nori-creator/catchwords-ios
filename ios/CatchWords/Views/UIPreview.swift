@@ -264,6 +264,9 @@ struct UIPreviewRoot: View {
             case "paywall": PaywallView()
             case "dex": DexView()
             // しらべる (owner 2026-11-08): the first screen, a search's answer, one entry.
+            // 文字で撮る単語帳 (2026-11-29): the words of a page, read and all in; and while they are still coming.
+            case "textscan": TextScanPreview(reading: false)
+            case "textscan-reading": TextScanPreview(reading: true)
             case "lookup": LookupSearchPreview(answered: false)
             case "lookup-results": LookupSearchPreview(answered: true)
             case "lookup-entry": LookupEntryPreview()

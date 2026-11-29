@@ -35,6 +35,11 @@ struct CaptureView: View {
     @State private var saveInFlight: Bool = false
     /// The celebration's sticker on screen (global): the star flies into the dex from there.
     @State private var stickerFrame: CGRect?
+    /// 写真｜文字 (owner 2026-11-28: 「写真と動画みたいにモードの切り替えで」): in 文字 the shutter reads the page's text into a
+    /// wordbook (`TextScanView`) instead of catching an object.
+    @State private var textMode: Bool = false
+    /// The page photographed in 文字 mode, on its way to `TextScanView`.
+    @State private var textScan: TextScanItem?
 
     private var isMachine: Bool {
         switch vm.step {
@@ -185,7 +190,9 @@ struct CaptureView: View {
                 if let data = try? await item.loadTransferable(type: Data.self),
                    let img = await ImageTools.downsampledInBackground(data) {
                     // A photo that loads after another catch has started is dropped (never replaces it).
-                    if vm.step == .camera {
+                    if vm.step == .camera, textMode {
+                        textScan = TextScanItem(image: img)
+                    } else if vm.step == .camera {
                         // Named after where it was taken, not where the phone is now.
                         vm.photoLocation = LocationService.photoLocation(data)
                         // Not taken here: without its own location it gets none (check 2026-11-03 B2).
@@ -207,6 +214,18 @@ struct CaptureView: View {
             }
         }
         .onChange(of: router.openPending) { _, _ in takePendingRequest() }
+        .fullScreenCover(item: $textScan) { item in
+            TextScanView(
+                model: TextScanModel(photo: item.image, owned: { [dex] headword in
+                    dex.stickers.contains { $0.word?.headword == headword }
+                }),
+                onClose: { textScan = nil },
+                onSwitchToPhoto: {
+                    textScan = nil
+                    textMode = false
+                }
+            )
+        }
         .sheet(isPresented: $showPending) {
             PendingListView { item in
                 showPending = false
@@ -287,8 +306,11 @@ struct CaptureView: View {
                 .padding(.horizontal, 10)
                 .padding(.top, 8)
 
+                if vm.step == .camera, router.tour == .off {
+                    modeStrip.padding(.top, 14)
+                }
                 controls
-                    .padding(.top, 22)
+                    .padding(.top, vm.step == .camera && router.tour == .off ? 12 : 22)
                     // Over the tab bar; with the bar as a rail at the side the shutter sits low, where the thumb is.
                     .padding(.bottom, router.barRoom(86, rail: 20))
             }
@@ -523,6 +545,15 @@ struct CaptureView: View {
             }
             Spacer()
             ShutterButton(enabled: canShoot && !tourHoldsShutter, arriving: router.shutterFlying) { shoot() }
+                .overlay {
+                    if textMode, vm.step == .camera {
+                        Image(systemName: "text.viewfinder")
+                            .font(.system(size: 24, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                    }
+                }
                 .opacity(shooting ? 0 : 1)
                 .allowsHitTesting(!shooting)
                 // The first tour's 撮る step lights the shutter and dims the rest. With the camera denied or
@@ -571,6 +602,57 @@ struct CaptureView: View {
         .contentShape(Capsule())
         .onTapGesture { if PlanStore.paywallEnabled, !plan.isPro { router.showPaywall = true } else if !plan.isPro { router.showCatchLimit = true } }
         .accessibilityLabel(plan.isPro ? "Pro" : L("今日あと\(plan.remainingToday)回"))
+    }
+
+    /// 写真｜文字 under the viewfinder, as the system camera's modes: the chosen one in yellow, a tap or a sideways swipe
+    /// switches.
+    private var modeStrip: some View {
+        HStack(spacing: 22) {
+            modeButton(L("写真"), on: !textMode) { setTextMode(false) }
+            modeButton(L("文字"), on: textMode) { setTextMode(true) }
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 20).onEnded { g in
+            if g.translation.width < -30 { setTextMode(true) } else if g.translation.width > 30 { setTextMode(false) }
+        })
+        .accessibilityElement(children: .contain)
+    }
+
+    private func modeButton(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .scaledFont(size: 14, weight: .semibold)
+                .foregroundStyle(on ? Color(hex: 0xFFD60A) : .white.opacity(0.75))
+                .padding(.horizontal, 6)
+                .frame(minHeight: 30)
+        }
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier(on ? "camera.mode.on" : "camera.mode")
+    }
+
+    private func setTextMode(_ on: Bool) {
+        guard textMode != on else { return }
+        Haptics.selection()
+        withAnimation(.easeOut(duration: 0.2)) { textMode = on }
+    }
+
+    /// 文字 mode's shutter: the page goes to `TextScanView` (read on this phone, its words streamed in). Its own daily
+    /// limit is counted by the server (words, not photos).
+    private func shootText() {
+        shutterSound()
+        let shotAt = CCClock.now
+        shotFlash = shotAt
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            if shotFlash == shotAt { shotFlash = nil }
+        }
+        Task {
+            if let img = await capturePhoto() {
+                DexStore.saveToPhotosIfEnabled(img)
+                textScan = TextScanItem(image: img)
+            }
+        }
     }
 
     private func sideButton(icon: String, label: String) -> some View {
@@ -628,6 +710,10 @@ struct CaptureView: View {
                     vm.finishSelfie(shot)
                 }
             }
+            return
+        }
+        if textMode {
+            shootText()
             return
         }
         guard plan.canCatch else { router.showLimitReached(); return }
@@ -1148,4 +1234,10 @@ struct PendingListView: View {
         }
         return out
     }
+}
+
+/// A page photographed in 文字 mode (`TextScanView`).
+struct TextScanItem: Identifiable {
+    let id = UUID()
+    let image: UIImage
 }

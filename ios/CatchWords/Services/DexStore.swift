@@ -189,7 +189,9 @@ final class DexStore {
                 r.cutoutImageUrl = kept.cutout
                 return r
             }
-            stickers = provisional + savedMeanwhile + present(fresh.filter { $0.word?.matches(language) ?? true })
+            // Words added from a page in 文字 mode (`capture_type: scan`) live in their wordbooks, not in the dex, the home
+            // album or the map (owner 2026-11-28: 図鑑と単語帳は分ける).
+            stickers = provisional + savedMeanwhile + present(fresh.filter { ($0.word?.matches(language) ?? true) && !$0.isBookOnly })
             serverAnswered = true
             // 「保存待ち」 words of this language that are not on screen yet (launch without a snapshot, a language switch).
             restoreUnsaved()
@@ -454,7 +456,7 @@ final class DexStore {
             DexSnapshot.load(uid: uid, lang: lang, reader: reader)
         }.value
         guard let saved, !serverAnswered, stickers.isEmpty, client.userId == uid, language == lang else { return }
-        stickers = saved.stickers
+        stickers = saved.stickers.filter { !$0.isBookOnly }
         albumHidden = Set(saved.albumHidden).union(localAlbumHidden())
         var places: [String: DayLayoutSticker] = [:]
         for p in saved.placements {

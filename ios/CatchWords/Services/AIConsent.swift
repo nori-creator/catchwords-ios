@@ -36,6 +36,7 @@ final class AIConsent {
         "rankScanCandidates",     // the words a scan found
         "suggestWordCandidates",  // typed or spoken word → names
         "lookupWord",             // しらべる: typed word → dictionary entries
+        "readPageWords",          // 文字で撮る単語帳: a page's text (read on the phone) → its words
         "generateCard",           // word → card, notes, example sentences
         "regenerateCardSection",  // word → one section written again
         "reportAndFixSection",    // the learner's note on a wrong item

@@ -1,0 +1,86 @@
+#if DEBUG
+import SwiftUI
+
+/// The text-scan wordbook's screens for the UI previews on CI (`textscan`, `textscan-reading`): a page drawn here (so
+/// every character's box is known without Vision) and the words the server would send for it.
+enum TextScanPreviewData {
+    static let lines = [
+        "減少垃圾，從生活開始",
+        "台灣的垃圾車每天晚上都會播放",
+        "音樂，大家聽到音樂就把垃圾拿出",
+        "來。學生做資源回收，把紙類、寶",
+        "特瓶和鐵鋁罐分開。政府希望大家",
+        "一起努力，讓城市更乾淨。",
+    ]
+
+    /// (headword, pinyin, zhuyin, meaning, name)
+    static let words: [(String, String, String, String, Bool)] = [
+        ("減少", "jiǎn shǎo", "ㄐㄧㄢˇ ㄕㄠˇ", "減らす", false),
+        ("垃圾", "lè sè", "ㄌㄜˋ ㄙㄜˋ", "ごみ", false),
+        ("生活", "shēng huó", "ㄕㄥ ㄏㄨㄛˊ", "生活", false),
+        ("開始", "kāi shǐ", "ㄎㄞ ㄕˇ", "始める", false),
+        ("台灣", "Tái wān", "ㄊㄞˊ ㄨㄢ", "台湾", true),
+        ("垃圾車", "lè sè chē", "ㄌㄜˋ ㄙㄜˋ ㄔㄜ", "ごみ収集車", false),
+        ("每天", "měi tiān", "ㄇㄟˇ ㄊㄧㄢ", "毎日", false),
+        ("晚上", "wǎn shàng", "ㄨㄢˇ ㄕㄤˋ", "夜", false),
+        ("播放", "bō fàng", "ㄅㄛ ㄈㄤˋ", "流す", false),
+        ("音樂", "yīn yuè", "ㄧㄣ ㄩㄝˋ", "音楽", false),
+        ("大家", "dà jiā", "ㄉㄚˋ ㄐㄧㄚ", "みんな", false),
+        ("聽到", "tīng dào", "ㄊㄧㄥ ㄉㄠˋ", "聞こえる", false),
+    ]
+
+    /// The page drawn on paper, with one box per character (the page's unit square, origin at the top left).
+    static func page() -> (UIImage, PageText) {
+        let size = CGSize(width: 1080, height: 1440)
+        let font = UIFont(name: "PingFangTC-Regular", size: 52) ?? .systemFont(ofSize: 52)
+        let heading = UIFont(name: "PingFangTC-Semibold", size: 66) ?? .boldSystemFont(ofSize: 66)
+        var text = ""
+        var boxes: [CGRect] = []
+        let image = UIGraphicsImageRenderer(size: size).image { ctx in
+            UIColor(red: 0.95, green: 0.93, blue: 0.87, alpha: 1).setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            var y: CGFloat = 150
+            for (i, line) in lines.enumerated() {
+                let f = i == 0 ? heading : font
+                let attrs: [NSAttributedString.Key: Any] = [.font: f, .foregroundColor: UIColor(white: 0.12, alpha: 1)]
+                var x: CGFloat = 120
+                for ch in line {
+                    let s = String(ch) as NSString
+                    let w = s.size(withAttributes: attrs).width
+                    s.draw(at: CGPoint(x: x, y: y), withAttributes: attrs)
+                    let r = CGRect(x: x / size.width, y: (y + f.lineHeight * 0.12) / size.height,
+                                   width: w / size.width, height: f.lineHeight * 0.8 / size.height)
+                    for _ in 0..<String(ch).utf16.count { boxes.append(r) }
+                    x += w
+                }
+                text += line
+                y += f.lineHeight + (i == 0 ? 70 : 42)
+            }
+        }
+        return (image, PageText(text: text, boxes: boxes, heading: PageReader.tidyHeading(lines[0])))
+    }
+
+    static func model(reading: Bool) -> TextScanModel {
+        let (photo, page) = page()
+        var list: [PageWord] = []
+        var from = 0
+        for (w, p, z, m, name) in words.prefix(reading ? 6 : words.count) {
+            let start = page.text.index(page.text.startIndex, offsetBy: from)
+            let at = page.text.range(of: w, range: start..<page.text.endIndex)
+                .map { page.text.utf16.distance(from: page.text.startIndex, to: $0.lowerBound) } ?? 0
+            list.append(PageWord(headword: w, pinyin: p, zhuyin: z, meaning: m, isName: name, at: at))
+            from = min(page.text.count, at + w.count)
+        }
+        let last = list.last.map { $0.at + $0.length }
+        return TextScanModel.preview(photo: photo, page: page, words: list, reading: reading,
+                                     next: reading ? nil : last, owned: ["生活"])
+    }
+}
+
+struct TextScanPreview: View {
+    let reading: Bool
+    var body: some View {
+        TextScanView(model: TextScanPreviewData.model(reading: reading), onClose: {}, onSwitchToPhoto: {})
+    }
+}
+#endif
