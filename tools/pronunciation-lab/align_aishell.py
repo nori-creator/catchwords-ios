@@ -7,7 +7,7 @@ gets the frames (20 ms) the best path through the CTC trellis gives it; a syllab
 frame to the next character's first frame (at most 0.45 s), and its voiced part is found again with the app's pitch
 track when it is measured.
 
-    python -I tools/pronunciation-lab/align_aishell.py <aishell3 dir> <model dir> <out.jsonl> [max utterances]
+    python -I tools/pronunciation-lab/align_aishell.py <aishell3 dir> <model dir> <out.jsonl> [max utterances] [per speaker]
 """
 from __future__ import annotations
 
@@ -80,8 +80,12 @@ def main():
     if out.exists():
         done = {json.loads(l)["utt"] for l in out.read_text(encoding="utf-8").splitlines() if l.strip()}
     n = 0
+    per_speaker = int(sys.argv[5]) if len(sys.argv) > 5 else 10**9
+    files = []
+    for spk in sorted((root / "test" / "wav").iterdir()):
+        files += sorted(spk.glob("*.wav"))[:per_speaker]
     with out.open("a", encoding="utf-8") as fo:
-        for wav in sorted((root / "test" / "wav").rglob("*.wav")):
+        for wav in files:
             if n >= limit:
                 break
             utt = wav.name
