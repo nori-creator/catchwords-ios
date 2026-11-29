@@ -1,0 +1,32 @@
+{
+ "app (16 kHz, order 14)": {
+  "measured": 539,
+  "total": 576,
+  "no_fix": 0.7678297872340426,
+  "nearest": 0.7087198515769945
+ },
+ "16 kHz, order 18": {
+  "measured": 576,
+  "total": 576,
+  "no_fix": 0.7646437198067633,
+  "nearest": 0.7204861111111112
+ },
+ "Praat-like 11 kHz, order 10, pre-emphasis 50 Hz": {
+  "measured": 560,
+  "total": 576,
+  "no_fix": 0.7605925453966231,
+  "nearest": 0.7053571428571429
+ },
+ "Praat-like 10 kHz, order 10, pre-emphasis 50 Hz": {
+  "measured": 573,
+  "total": 576,
+  "no_fix": 0.7303233679072605,
+  "nearest": 0.731239092495637
+ },
+ "11 kHz, order 12": {
+  "measured": 576,
+  "total": 576,
+  "no_fix": 0.7595108695652174,
+  "nearest": 0.7274305555555556
+ }
+}
