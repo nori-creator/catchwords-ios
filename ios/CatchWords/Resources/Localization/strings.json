@@ -14194,5 +14194,145 @@
   "es": "Lo oído no coincidió con la oración ({1})",
   "ko": "들린 글자가 문장과 맞지 않았어요({1})",
   "vi": "Chữ nghe được không khớp với câu ({1})"
+ },
+ "この端末には顔を読むカメラ（TrueDepth）がありません。Face ID のある iPhone・iPad で試してください。": {
+  "en": "This device has no face-reading camera (TrueDepth). Try it on an iPhone or iPad with Face ID.",
+  "zh-TW": "這台裝置沒有能辨識臉部的相機（TrueDepth）。請在有 Face ID 的 iPhone 或 iPad 上試試。",
+  "es": "Este dispositivo no tiene cámara que lea el rostro (TrueDepth). Pruébalo en un iPhone o iPad con Face ID.",
+  "ko": "이 기기에는 얼굴을 읽는 카메라(TrueDepth)가 없어요. Face ID가 있는 iPhone이나 iPad에서 해 보세요.",
+  "vi": "Thiết bị này không có camera đọc khuôn mặt (TrueDepth). Hãy thử trên iPhone hoặc iPad có Face ID."
+ },
+ "口の形（試作）": {
+  "en": "Mouth shape (prototype)",
+  "zh-TW": "嘴型（試作）",
+  "es": "Forma de la boca (prototipo)",
+  "ko": "입 모양(시험판)",
+  "vi": "Khẩu hình (bản thử)"
+ },
+ "顔をカメラに向けてください": {
+  "en": "Face the camera",
+  "zh-TW": "請把臉對著相機",
+  "es": "Mira a la cámara",
+  "ko": "얼굴을 카메라 쪽으로 향해 주세요",
+  "vi": "Hãy hướng mặt vào camera"
+ },
+ "口の開き": {
+  "en": "Mouth open",
+  "zh-TW": "嘴巴張開",
+  "es": "Apertura de la boca",
+  "ko": "입 벌림",
+  "vi": "Độ mở miệng"
+ },
+ "唇の丸め": {
+  "en": "Lip rounding",
+  "zh-TW": "嘴唇圓度",
+  "es": "Redondeo de labios",
+  "ko": "입술 둥글림",
+  "vi": "Độ tròn môi"
+ },
+ "唇を横に引く": {
+  "en": "Lip spreading",
+  "zh-TW": "嘴唇往兩側拉",
+  "es": "Labios estirados",
+  "ko": "입술 옆으로 당기기",
+  "vi": "Kéo môi sang hai bên"
+ },
+ "あなたの「wū」と「yū」はカメラでは同じ形に見えます。「yū」は唇を丸めたまま、舌を「yī」の位置に。": {
+  "en": "Your “wū” and “yū” look the same to the camera. For “yū”, keep the lips rounded and put your tongue where it is for “yī”.",
+  "zh-TW": "你的「wū」和「yū」在相機看來是同一個嘴型。唸「yū」時嘴唇保持圓形，舌頭放在「yī」的位置。",
+  "es": "Tu «wū» y tu «yū» se ven iguales para la cámara. Para «yū», mantén los labios redondeados y pon la lengua como en «yī».",
+  "ko": "내 'wū'와 'yū'가 카메라에는 같은 모양으로 보여요. 'yū'는 입술을 둥글게 유지하고 혀를 'yī' 위치에 두세요.",
+  "vi": "“wū” và “yū” của bạn trông giống nhau với camera. Khi nói “yū”, giữ môi tròn và đặt lưỡi ở vị trí của “yī”."
+ },
+ "口の形をはかり直す": {
+  "en": "Measure my mouth again",
+  "zh-TW": "重新測量嘴型",
+  "es": "Volver a medir mi boca",
+  "ko": "입 모양 다시 재기",
+  "vi": "Đo lại khẩu hình"
+ },
+ "まず、あなたの口の形をはかります": {
+  "en": "First, let's measure your mouth shapes",
+  "zh-TW": "首先，測量你的嘴型",
+  "es": "Primero, medimos la forma de tu boca",
+  "ko": "먼저 내 입 모양을 재요",
+  "vi": "Trước tiên, đo khẩu hình của bạn"
+ },
+ "口の形は人によって違うので、6つの母音をあなた自身の形で覚えます（数だけをこの端末に残します）。": {
+  "en": "Mouths differ from person to person, so the six vowels are learned in your own shapes (only numbers are kept, on this phone).",
+  "zh-TW": "每個人的嘴型都不一樣，所以會用你自己的嘴型記住 6 個母音（只在這支手機上保留數值）。",
+  "es": "Cada boca es distinta, así que las seis vocales se aprenden con tu propia forma (solo se guardan números, en este teléfono).",
+  "ko": "입 모양은 사람마다 달라서 6개 모음을 내 입 모양으로 기억해요(숫자만 이 기기에 남겨요).",
+  "vi": "Khẩu hình mỗi người mỗi khác, nên 6 nguyên âm được ghi nhớ theo khẩu hình của chính bạn (chỉ lưu số liệu trên điện thoại này)."
+ },
+ "言いながら押す（2秒）": {
+  "en": "Press while saying it (2 s)",
+  "zh-TW": "一邊唸一邊按（2 秒）",
+  "es": "Pulsa mientras lo dices (2 s)",
+  "ko": "말하면서 누르기(2초)",
+  "vi": "Vừa nói vừa nhấn (2 giây)"
+ },
+ "そのまま…": {
+  "en": "Hold it…",
+  "zh-TW": "保持住…",
+  "es": "Mantenlo…",
+  "ko": "그대로…",
+  "vi": "Giữ nguyên…"
+ },
+ "{1} / 6": {
+  "en": "{1} / 6",
+  "zh-TW": "{1} / 6",
+  "es": "{1} / 6",
+  "ko": "{1} / 6",
+  "vi": "{1} / 6"
+ },
+ "その形です": {
+  "en": "That's the shape",
+  "zh-TW": "就是這個嘴型",
+  "es": "Esa es la forma",
+  "ko": "바로 그 모양이에요",
+  "vi": "Đúng khẩu hình rồi"
+ },
+ "もっと口を開けて": {
+  "en": "Open your mouth more",
+  "zh-TW": "嘴巴再張大一點",
+  "es": "Abre más la boca",
+  "ko": "입을 더 벌려요",
+  "vi": "Mở miệng rộng hơn"
+ },
+ "口を少し閉じて": {
+  "en": "Close your mouth a little",
+  "zh-TW": "嘴巴稍微閉一點",
+  "es": "Cierra un poco la boca",
+  "ko": "입을 조금 다물어요",
+  "vi": "Khép miệng lại một chút"
+ },
+ "唇をもっと丸く前へ": {
+  "en": "Round your lips and push them forward",
+  "zh-TW": "嘴唇再圓一點、往前",
+  "es": "Redondea más los labios y llévalos hacia delante",
+  "ko": "입술을 더 둥글게 앞으로",
+  "vi": "Tròn môi hơn và đưa ra trước"
+ },
+ "唇の丸めをゆるめて": {
+  "en": "Relax the rounding",
+  "zh-TW": "嘴唇放鬆一點，不要太圓",
+  "es": "Relaja el redondeo",
+  "ko": "입술 둥글림을 풀어요",
+  "vi": "Thả lỏng độ tròn môi"
+ },
+ "唇をもっと横に引いて": {
+  "en": "Spread your lips more",
+  "zh-TW": "嘴唇再往兩側拉",
+  "es": "Estira más los labios",
+  "ko": "입술을 더 옆으로 당겨요",
+  "vi": "Kéo môi sang hai bên nhiều hơn"
+ },
+ "唇を横に引きすぎています": {
+  "en": "Your lips are spread too much",
+  "zh-TW": "嘴唇拉得太開了",
+  "es": "Estás estirando demasiado los labios",
+  "ko": "입술을 너무 옆으로 당기고 있어요",
+  "vi": "Bạn đang kéo môi quá rộng"
  }
 }

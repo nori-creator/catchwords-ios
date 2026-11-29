@@ -661,4 +661,32 @@ final class PronunciationTests: XCTestCase {
         XCTAssertGreaterThan(s[0].slope, 1, "the 2nd tone rises")
         XCTAssertLessThan(s[1].slope, -2, "the 4th tone falls")
     }
+
+    // MARK: - 口元 (段7)
+
+    func testMouthShapeAndTheOneThingToChange() {
+        let a = MouthShape.from(["jawOpen": 0.7, "mouthPucker": 0.05, "mouthFunnel": 0.1, "mouthStretch_L": 0.1,
+                                 "mouthStretch_R": 0.1, "mouthSmile_L": 0.0, "mouthSmile_R": 0.0])
+        XCTAssertEqual(a.open, 0.7, accuracy: 1e-9)
+        XCTAssertEqual(a.round, 0.1, accuracy: 1e-9)
+        XCTAssertEqual(a.spread, 0.05, accuracy: 1e-9)
+        let u = MouthShape(open: 0.15, round: 0.6, spread: 0.05)
+        XCTAssertEqual(MouthCoach.hint(u, target: u), .good)
+        XCTAssertEqual(MouthCoach.hint(MouthShape(open: 0.15, round: 0.2, spread: 0.05), target: u), .roundMore)
+        XCTAssertEqual(MouthCoach.hint(MouthShape(open: 0.5, round: 0.55, spread: 0.05), target: u), .openLess)
+        XCTAssertFalse(MouthCoach.distinct(u, MouthShape(open: 0.18, round: 0.55, spread: 0.08)))
+        XCTAssertTrue(MouthCoach.distinct(u, a))
+        XCTAssertEqual(MouthShape.median([u, a, u])?.open ?? 0, 0.15, accuracy: 1e-9)
+    }
+
+    func testTheVowelEachSyllableIsShapedAround() {
+        XCTAssertEqual(MouthVowel.of(pinyin: "xué"), .ü)
+        XCTAssertEqual(MouthVowel.of(pinyin: "lǜ"), .ü)
+        XCTAssertEqual(MouthVowel.of(pinyin: "jiā"), .a)
+        XCTAssertEqual(MouthVowel.of(pinyin: "duō"), .o)
+        XCTAssertEqual(MouthVowel.of(pinyin: "hē"), .e)
+        XCTAssertEqual(MouthVowel.of(pinyin: "bù"), .u)
+        XCTAssertEqual(MouthVowel.of(pinyin: "nǐ"), .i)
+        XCTAssertNil(MouthVowel.of(pinyin: "shī"), "the apical i has no lip shape of its own")
+    }
 }
