@@ -13956,5 +13956,75 @@
   "es": "{1} puntos menos que los 7 días anteriores",
   "ko": "이전 7일보다 {1}포인트 내려갔어요",
   "vi": "Giảm {1} điểm so với 7 ngày trước"
+ },
+ "{1} → {2}で言う": {
+  "en": "{1} → said as {2}",
+  "zh-TW": "{1} → 唸成{2}",
+  "es": "{1} → se dice como {2}",
+  "ko": "{1} → {2}으로 말해요",
+  "vi": "{1} → đọc thành {2}"
+ },
+ "第3声の前の第3声は、第2声で言います": {
+  "en": "A 3rd tone before another 3rd tone is said as a 2nd tone.",
+  "zh-TW": "第三聲在第三聲前面時，要唸成第二聲。",
+  "es": "Un 3.er tono antes de otro 3.er tono se dice como 2.º tono.",
+  "ko": "3성 앞의 3성은 2성으로 말해요.",
+  "vi": "Thanh 3 đứng trước thanh 3 được đọc thành thanh 2."
+ },
+ "{1}が一番苦手なようです。変調（第3声＋第3声・{2}・{3}）は、実際に言う声調で数えています。": {
+  "en": "The {1} seems hardest for you. Tone changes (3rd + 3rd, {2}, {3}) are counted as they are actually said.",
+  "zh-TW": "你好像最不擅長{1}。變調（第三聲＋第三聲、{2}、{3}）是用實際唸出來的聲調來算。",
+  "es": "El {1} parece ser el más difícil para ti. Los cambios de tono (3.º + 3.º, {2}, {3}) se cuentan como se pronuncian realmente.",
+  "ko": "{1}을 가장 어려워하는 것 같아요. 성조 변화(3성＋3성, {2}, {3})는 실제로 말하는 성조로 세요.",
+  "vi": "Có vẻ {1} là khó nhất với bạn. Biến điệu (thanh 3 + thanh 3, {2}, {3}) được tính theo thanh thực tế khi nói."
+ },
+ "変調（第3声＋第3声・{1}・{2}）は、実際に言う声調で数えています。": {
+  "en": "Tone changes (3rd + 3rd, {1}, {2}) are counted as they are actually said.",
+  "zh-TW": "變調（第三聲＋第三聲、{1}、{2}）是用實際唸出來的聲調來算。",
+  "es": "Los cambios de tono (3.º + 3.º, {1}, {2}) se cuentan como se pronuncian realmente.",
+  "ko": "성조 변화(3성＋3성, {1}, {2})는 실제로 말하는 성조로 세요.",
+  "vi": "Biến điệu (thanh 3 + thanh 3, {1}, {2}) được tính theo thanh thực tế khi nói."
+ },
+ "「{1}」は次の字の声調で変わります（第4声の前は第2声、ほかは第4声）": {
+  "en": "“{1}” changes with the next character's tone (2nd before a 4th, otherwise 4th).",
+  "zh-TW": "「{1}」會隨下一個字的聲調改變（第四聲前面唸第二聲，其他唸第四聲）。",
+  "es": "«{1}» cambia según el tono del siguiente carácter (2.º antes de un 4.º; si no, 4.º).",
+  "ko": "‘{1}’는 다음 글자의 성조에 따라 바뀌어요 (4성 앞에서는 2성, 그 밖에는 4성).",
+  "vi": "“{1}” đổi theo thanh của chữ sau (trước thanh 4 đọc thanh 2, còn lại đọc thanh 4)."
+ },
+ "「{1}」は第4声の前で第2声になります": {
+  "en": "“{1}” becomes a 2nd tone before a 4th tone.",
+  "zh-TW": "「{1}」在第四聲前面要唸成第二聲。",
+  "es": "«{1}» pasa a 2.º tono antes de un 4.º tono.",
+  "ko": "‘{1}’는 4성 앞에서 2성이 돼요.",
+  "vi": "“{1}” đọc thành thanh 2 khi đứng trước thanh 4."
+ },
+ "線を見ずに言ってみましょう。言い終わってから答え合わせをします": {
+  "en": "Try saying it without looking at the line. We'll check it when you finish.",
+  "zh-TW": "試著不看線條說說看，說完再對答案。",
+  "es": "Intenta decirlo sin mirar la línea. Lo comprobaremos cuando termines.",
+  "ko": "선을 보지 말고 말해 보세요. 다 말한 뒤에 맞춰 볼게요.",
+  "vi": "Hãy thử nói mà không nhìn đường kẻ. Nói xong sẽ đối chiếu."
+ },
+ "話している間も線を出しています": {
+  "en": "The line is shown while you speak.",
+  "zh-TW": "說話時也會顯示線條。",
+  "es": "La línea se muestra mientras hablas.",
+  "ko": "말하는 동안에도 선을 보여 줘요.",
+  "vi": "Đường kẻ vẫn hiện trong khi bạn nói."
+ },
+ "線を見ながら言う": {
+  "en": "Show the line",
+  "zh-TW": "看著線條說",
+  "es": "Mostrar la línea",
+  "ko": "선 보면서 말하기",
+  "vi": "Hiện đường kẻ"
+ },
+ "線を隠す": {
+  "en": "Hide the line",
+  "zh-TW": "隱藏線條",
+  "es": "Ocultar la línea",
+  "ko": "선 숨기기",
+  "vi": "Ẩn đường kẻ"
  }
 }

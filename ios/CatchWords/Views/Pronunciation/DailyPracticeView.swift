@@ -265,12 +265,12 @@ struct DailyPracticeView: View {
                 }
             }
             if let hardTone {
-                Text(L("\(ToneLabel.name(hardTone))が一番苦手なようです。第3声の前の第3声は、第2声として数えています。"))
+                Text(L("\(ToneLabel.name(hardTone))が一番苦手なようです。変調（第3声＋第3声・\(String(ToneSandhi.yi))・\(String(ToneSandhi.bu))）は、実際に言う声調で数えています。"))
                     .scaledFont(size: 12, weight: .semibold)
                     .foregroundStyle(Theme.destructive)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(L("第3声の前の第3声は、第2声として数えています。"))
+                Text(L("変調（第3声＋第3声・\(String(ToneSandhi.yi))・\(String(ToneSandhi.bu))）は、実際に言う声調で数えています。"))
                     .scaledFont(size: 11)
                     .foregroundStyle(Theme.muted)
             }

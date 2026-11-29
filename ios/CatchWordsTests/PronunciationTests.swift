@@ -525,4 +525,32 @@ final class PronunciationTests: XCTestCase {
                        DailyPractice.Stat(average: 0, count: 1))
         XCTAssertNil(DailyPractice.understood(["x": [a(nil, daysAgo: 0)]], now: now, calendar: calendar))
     }
+
+    // MARK: 変調
+
+    func testToneSandhiForThirdTonesYiAndBu() {
+        func said(_ w: String, _ t: [Int]) -> [Int] { ToneSandhi.saidTones(w, tones: t) }
+        XCTAssertEqual(said("水餃", [3, 3]), [2, 3])
+        XCTAssertEqual(said("展覽館", [3, 3, 3]), [2, 2, 3])
+        XCTAssertEqual(said("雨傘", [3, 3]), [2, 3])
+        XCTAssertEqual(said("學校", [2, 4]), [2, 4])
+        // 一: before a 4th → 2nd, before 1/2/3 → 4th, kept at the end, after a number or 第, and in dates.
+        XCTAssertEqual(said("一樣", [1, 4]), [2, 4])
+        XCTAssertEqual(said("一起", [1, 3]), [4, 3])
+        XCTAssertEqual(said("一天", [1, 1]), [4, 1])
+        XCTAssertEqual(said("統一", [3, 1]), [3, 1])
+        XCTAssertEqual(said("第一", [4, 1]), [4, 1])
+        XCTAssertEqual(said("十一", [2, 1]), [2, 1])
+        XCTAssertEqual(said("一月", [1, 4]), [1, 4])
+        // 不: 2nd only before a 4th.
+        XCTAssertEqual(said("不要", [4, 4]), [2, 4])
+        XCTAssertEqual(said("不好", [4, 3]), [4, 3])
+        // 一 said 4th before a 3rd does not start a 3-3 pair; a 3rd after it still pairs with the next 3rd.
+        XCTAssertEqual(said("一起走", [1, 3, 3]), [4, 2, 3])
+        let card = ToneSandhi.surface(Array("水餃"), tones: [3, 3])
+        XCTAssertEqual(card[0].change, .thirdBeforeThird)
+        XCTAssertNil(card[1].change)
+        // A reading that does not match the characters is left as written.
+        XCTAssertEqual(said("水餃子", [3, 3]), [3, 3])
+    }
 }

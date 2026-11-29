@@ -27,6 +27,8 @@ struct PronunciationCoachView: View {
     /// 「この音節を練習」: the syllable the learner is working on, and its last scores (3 tries).
     @State private var focus: Int?
     @State private var focusScores: [Int] = []
+    /// The learner's own choice to see (true) or hide (false) their line while speaking; nil: the app decides.
+    @State private var liveChoice: Bool?
 
     enum ReferenceState { case loading, ready, failed }
     enum Problem: Equatable { case micDenied, noInput, unheard }
@@ -169,9 +171,12 @@ struct PronunciationCoachView: View {
                 band: reference?.band,
                 take: recording ? nil : result?.take,
                 totals: recording ? nil : result?.score.syllables.map(\.total),
-                trace: recording ? ProsodyChartView.trace(recorder.live, range: range) : result?.trace,
+                trace: recording ? (liveHidden ? nil : ProsodyChartView.trace(recorder.live, range: range)) : result?.trace,
                 recording: recording
             )
+            if liveHidden || liveChoice == false || (liveChoice == true && Self.mastered(history)) {
+                fadeLine
+            }
             HStack(spacing: 14) {
                 legend(color: Theme.primary.opacity(0.25), text: L("ネイティブの範囲"))
                 legend(color: result == nil || recording ? Theme.primaryInk : Theme.ok, text: L("あなたの声"))
@@ -186,6 +191,34 @@ struct PronunciationCoachView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .coachCard()
+    }
+
+    /// 補助を少しずつ外す (design: feedback that fades as the learner improves helps it stick — Austermann Hula et al.
+    /// 2008): after three tries in a row in the natives' range, the line is not drawn while speaking; the answer comes
+    /// when they finish. The learner can turn it back on.
+    static func mastered(_ history: [PronunciationHistory.Attempt]) -> Bool {
+        let recent = history.suffix(3)
+        return recent.count == 3 && recent.allSatisfy { $0.score >= ProsodyScore.good }
+    }
+
+    private var liveHidden: Bool { liveChoice.map { !$0 } ?? Self.mastered(history) }
+
+    private var fadeLine: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: liveHidden ? "eye.slash" : "eye")
+                .foregroundStyle(Theme.primaryInk)
+            Text(liveHidden ? L("線を見ずに言ってみましょう。言い終わってから答え合わせをします") : L("話している間も線を出しています"))
+                .scaledFont(size: 12, weight: .semibold)
+                .foregroundStyle(Theme.foreground)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Button(liveHidden ? L("線を見ながら言う") : L("線を隠す")) {
+                withAnimation(.easeOut(duration: 0.2)) { liveChoice = liveHidden }
+            }
+            .scaledFont(size: 12, weight: .bold)
+        }
+        .padding(10)
+        .background(Theme.inset, in: .rect(cornerRadius: 12, style: .continuous))
     }
 
     private func legend(color: Color, text: String) -> some View {
@@ -316,14 +349,29 @@ struct PronunciationCoachView: View {
     /// own sound of just that syllable, and 「この音節を練習」 (the word is still said whole: a syllable said alone changes
     /// its tone, 3 before 3 above all — the card follows that syllable's score over the next tries).
     private func syllableCards(_ score: ProsodyScore) -> some View {
-        VStack(spacing: 8) {
+        let sandhi = ToneSandhi.surface(word)
+        return VStack(spacing: 8) {
             ForEach(Array(word.syllables.enumerated()), id: \.offset) { i, s in
-                syllableCard(i, s, score: score)
+                syllableCard(i, s, score: score, sandhi: sandhi[safe: i])
             }
         }
     }
 
-    private func syllableCard(_ i: Int, _ s: WordTones.Syllable, score: ProsodyScore) -> some View {
+    /// The tone on the card: the dictionary's, and when natives say it otherwise in this word (変調), the tone said.
+    static func toneLabel(_ s: ToneSandhi.Syllable?, written: Int) -> String {
+        guard let s, s.said != s.written else { return ToneLabel.name(written) }
+        return L("\(ToneLabel.name(s.written)) → \(ToneLabel.name(s.said))で言う")
+    }
+
+    static func sandhiNote(_ change: ToneSandhi.Change) -> String {
+        switch change {
+        case .thirdBeforeThird: L("第3声の前の第3声は、第2声で言います")
+        case .yi: L("「\(String(ToneSandhi.yi))」は次の字の声調で変わります（第4声の前は第2声、ほかは第4声）")
+        case .bu: L("「\(String(ToneSandhi.bu))」は第4声の前で第2声になります")
+        }
+    }
+
+    private func syllableCard(_ i: Int, _ s: WordTones.Syllable, score: ProsodyScore, sandhi: ToneSandhi.Syllable?) -> some View {
         let total = score.syllables[safe: i]?.total ?? 0
         let colour = ProsodyChartView.color(total)
         let advice = ProsodyScore.advice(forSyllable: i, in: score.syllables, nativeSeconds: reference?.band.wordDuration ?? 0)
@@ -336,9 +384,15 @@ struct PronunciationCoachView: View {
                 }
                 .frame(minWidth: 48)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(ToneLabel.name(s.tone))
+                    Text(Self.toneLabel(sandhi, written: s.tone))
                         .scaledFont(size: 12, weight: .semibold)
-                        .foregroundStyle(Theme.muted)
+                        .foregroundStyle(sandhi?.change == nil ? Theme.muted : Theme.primaryInk)
+                    if let change = sandhi?.change {
+                        Text(Self.sandhiNote(change))
+                            .scaledFont(size: 11)
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Text(advice == .great ? L("ネイティブの範囲です") : Self.adviceText(advice, word: word))
                         .scaledFont(size: 13, weight: .semibold)
                         .foregroundStyle(Theme.foreground)

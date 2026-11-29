@@ -3,7 +3,7 @@ import Foundation
 /// 段5「毎日の発音練習ページ」(owner 2026-11-29). Everything here is worked out from the learner's own judged tries on
 /// this phone (`PronunciationHistory`: the tones and each syllable's score, never the voice):
 /// - **色の表**: every two-tone pair (first syllable × second), coloured by how the learner says words with that pair.
-/// - **声調ごと**: each tone's average over every syllable said with it (as said: 3 before 3 counts as 2).
+/// - **声調ごと**: each tone's average over every syllable said with it (as said: 変調 counted as said, `ToneSandhi`).
 /// - **苦手**: the pairs and tones clearly below the learner's own average, with enough tries to tell.
 /// - **成長**: the daily average, and the days in a row they practised.
 /// - **今日の 5 語**: words with the hard pairs first, then words never said, then the lowest scores.
@@ -50,14 +50,14 @@ nonisolated enum DailyPractice {
         return sums.mapValues { Stat(average: Int((Double($0.0) / Double($0.1)).rounded()), count: $0.1) }
     }
 
-    /// Every syllable's score by the tone it is said with (3-3 → 2-3, `WrongTonePlan.surface`). Only attempts that
-    /// kept each syllable's score count.
+    /// Every syllable's score by the tone it is said with (変調: 3-3 → 2-3, 一, 不 — `ToneSandhi`). Only attempts
+    /// that kept each syllable's score count.
     static func toneStats(_ history: [String: [Attempt]]) -> [Int: Stat] {
         var sums: [Int: (Int, Int)] = [:]
-        for list in history.values {
+        for (headword, list) in history {
             for a in list {
                 guard let t = a.tones, let scores = a.syllables, t.count == scores.count else { continue }
-                for (tone, score) in zip(WrongTonePlan.surface(t), scores) {
+                for (tone, score) in zip(ToneSandhi.saidTones(headword, tones: t), scores) {
                     let s = sums[tone] ?? (0, 0)
                     sums[tone] = (s.0 + score, s.1 + 1)
                 }
