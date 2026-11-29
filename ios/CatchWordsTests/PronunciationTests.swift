@@ -553,4 +553,80 @@ final class PronunciationTests: XCTestCase {
         // A reading that does not match the characters is left as written.
         XCTAssertEqual(said("水餃子", [3, 3]), [3, 3])
     }
+
+    // MARK: - ゴールデンボイス
+
+    func testGoldenVoiceMovesTheLearnersOwnVoiceOntoTheNativeBand() throws {
+        let natives = try XCTUnwrap(band([2, 4]))
+        let range = SpeakerRange(low: ProsodyAnalyzer.semitones(80), high: ProsodyAnalyzer.semitones(180))
+        // The learner says 4th + 4th (the first should rise), slower than the natives.
+        let samples = word([4, 4], low: 85, high: 170, slower: 1.3, seed: 99)
+        let take = try XCTUnwrap(ProsodyAnalyzer.analyze(samples, syllables: 2))
+        let before = try XCTUnwrap(ProsodyScore.score(NormalizedSyllable.make(take, range: range), against: natives))
+        let golden = try XCTUnwrap(GoldenVoice.make(samples, take: take, band: natives, range: range))
+        let fixedTake = try XCTUnwrap(ProsodyAnalyzer.analyze(golden, syllables: 2))
+        let fixed = NormalizedSyllable.make(fixedTake, range: range)
+        let after = try XCTUnwrap(ProsodyScore.score(fixed, against: natives))
+        XCTAssertGreaterThan(fixed[0].slope, 1, "the first syllable now rises")
+        XCTAssertLessThan(fixed[1].slope, -2, "the second still falls")
+        for (k, s) in fixed.enumerated() {
+            let gap = zip(s.levels, natives.syllables[k].levels).map { abs($0 - $1) }.reduce(0, +) / Double(s.levels.count)
+            XCTAssertLessThan(gap, 0.5, "syllable \(k) lands on the band")
+        }
+        XCTAssertLessThan(before.total, ProsodyScore.good)
+        XCTAssertGreaterThanOrEqual(after.total, ProsodyScore.good)
+        // The word got closer to the natives' length.
+        let wordBefore = NormalizedSyllable.wordDuration(NormalizedSyllable.make(take, range: range))
+        XCTAssertLessThan(abs(NormalizedSyllable.wordDuration(fixed) - natives.wordDuration),
+                          abs(wordBefore - natives.wordDuration))
+    }
+
+    func testGoldenVoiceKeepsARightTakeAsItWas() throws {
+        let natives = try XCTUnwrap(band([1, 4]))
+        let range = SpeakerRange(low: ProsodyAnalyzer.semitones(80), high: ProsodyAnalyzer.semitones(180))
+        let samples = word([1, 4], low: 85, high: 170, seed: 7)
+        let take = try XCTUnwrap(ProsodyAnalyzer.analyze(samples, syllables: 2))
+        let golden = try XCTUnwrap(GoldenVoice.make(samples, take: take, band: natives, range: range))
+        let after = try XCTUnwrap(ProsodyScore.score(
+            NormalizedSyllable.make(try XCTUnwrap(ProsodyAnalyzer.analyze(golden, syllables: 2)), range: range),
+            against: natives))
+        XCTAssertGreaterThanOrEqual(after.total, ProsodyScore.good)
+        // Lengths stay within the stretch the voice allows.
+        XCTAssertEqual(Double(golden.count), Double(samples.count), accuracy: Double(samples.count) * 0.3)
+        XCTAssertNil(GoldenVoice.make(samples, take: take, band: try XCTUnwrap(band([1, 4, 4])), range: range),
+                     "a band of another length is refused")
+    }
+
+    func testGoldenVoiceRatiosStayInTheirRange() throws {
+        let natives = try XCTUnwrap(band([2, 4]))
+        let take = try XCTUnwrap(ProsodyAnalyzer.analyze(word([2, 4], low: 85, high: 170, slower: 2, seed: 3),
+                                                         syllables: 2))
+        let ratios = GoldenVoice.ratios(take: take, band: natives)
+        XCTAssertEqual(ratios.count, 2)
+        XCTAssertTrue(ratios.allSatisfy { GoldenVoice.ratioRange.contains($0) })
+        XCTAssertTrue(ratios.allSatisfy { $0 < 1 }, "a slow take is shortened")
+    }
+
+    // MARK: - ビフォー・アフター
+
+    func testKeepsTheFirstAndTheBestTryOnly() {
+        let uid = "test-keeps-\(UUID().uuidString)"
+        defer { PronunciationKeeps.removeAll(userId: uid) }
+        let voice = word([2, 4], low: 85, high: 170)
+        var pair = PronunciationKeeps.keep(voice, score: 60, headword: "學校", userId: uid)
+        XCTAssertEqual(pair.first?.score, 60)
+        XCTAssertFalse(pair.improved)
+        pair = PronunciationKeeps.keep(voice, score: 55, headword: "學校", userId: uid)
+        XCTAssertNil(pair.best, "a worse try is not kept")
+        pair = PronunciationKeeps.keep(voice, score: 82, headword: "學校", userId: uid)
+        XCTAssertEqual(pair.best?.score, 82)
+        pair = PronunciationKeeps.keep(voice, score: 70, headword: "學校", userId: uid)
+        XCTAssertEqual(pair.best?.score, 82, "the best stays until beaten")
+        XCTAssertEqual(PronunciationKeeps.pair("學校", userId: uid), pair)
+        let best = PronunciationKeeps.audioURL("學校", .best, userId: uid)
+        let kept = AudioSamples.decode((try? Data(contentsOf: best)) ?? Data()) ?? []
+        XCTAssertEqual(Double(kept.count), Double(voice.count), accuracy: Double(voice.count) * 0.02)
+        PronunciationKeeps.remove("學校", userId: uid)
+        XCTAssertNil(PronunciationKeeps.pair("學校", userId: uid))
+    }
 }

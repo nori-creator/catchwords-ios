@@ -13446,13 +13446,6 @@
   "ko": "어느 것이 들렸나요?",
   "vi": "Bạn nghe được từ nào?"
  },
- "自分の声はこの画面を閉じると消えます（保存しません）": {
-  "en": "Your voice is gone when you close this screen (it's never saved)",
-  "zh-TW": "關閉這個畫面後，你的聲音就會消失（不會儲存）",
-  "es": "Tu voz desaparece al cerrar esta pantalla (nunca se guarda)",
-  "ko": "이 화면을 닫으면 내 목소리는 사라져요(저장하지 않아요)",
-  "vi": "Giọng của bạn sẽ mất khi đóng màn hình này (không bao giờ được lưu)"
- },
  "自分の声を聞く": {
   "en": "Hear my voice",
   "zh-TW": "聽自己的聲音",
@@ -14026,5 +14019,68 @@
   "es": "Ocultar la línea",
   "ko": "선 숨기기",
   "vi": "Ẩn đường kẻ"
+ },
+ "自分の声で正しい言い方を聞く": {
+  "en": "Hear yourself saying it right",
+  "zh-TW": "聽自己用正確的方式說",
+  "es": "Escúchate diciéndolo bien",
+  "ko": "내 목소리로 바른 발음 듣기",
+  "vi": "Nghe chính giọng bạn nói đúng"
+ },
+ "自分 → 正しい自分 → 手本": {
+  "en": "You → you, corrected → model",
+  "zh-TW": "自己 → 修正後的自己 → 示範",
+  "es": "Tú → tú corregido → modelo",
+  "ko": "나 → 고친 나 → 모범",
+  "vi": "Bạn → bạn đã sửa → mẫu"
+ },
+ "あなたの声のまま、高さと長さだけをネイティブの範囲に動かした音です（子音・母音はそのまま）。": {
+  "en": "Your own voice, with only its pitch and length moved into the native range (consonants and vowels are as you said them).",
+  "zh-TW": "保留你的聲音，只把音高和長度調到母語者的範圍（子音、母音維持原樣）。",
+  "es": "Tu propia voz, solo con el tono y la duración llevados al rango nativo (las consonantes y vocales quedan como las dijiste).",
+  "ko": "내 목소리 그대로, 음높이와 길이만 원어민 범위로 옮긴 소리예요(자음·모음은 그대로).",
+  "vi": "Vẫn là giọng của bạn, chỉ chỉnh cao độ và độ dài vào phạm vi người bản xứ (phụ âm và nguyên âm giữ nguyên)."
+ },
+ "自分の声は、最初の録音と一番よい録音だけこの端末に残します（送信しません）。": {
+  "en": "Of your voice, only your first and best tries are kept, on this phone (never sent).",
+  "zh-TW": "你的聲音只會在這支手機上保留第一次和最好的錄音（不會傳送）。",
+  "es": "De tu voz, solo se guardan tu primer intento y el mejor, en este teléfono (nunca se envían).",
+  "ko": "내 목소리는 첫 녹음과 가장 좋은 녹음만 이 기기에 남겨요(전송하지 않아요).",
+  "vi": "Giọng của bạn chỉ lưu lần thu đầu tiên và lần tốt nhất trên điện thoại này (không gửi đi)."
+ },
+ "ビフォー・アフター": {
+  "en": "Before and after",
+  "zh-TW": "練習前後",
+  "es": "Antes y después",
+  "ko": "비포 애프터",
+  "vi": "Trước và sau"
+ },
+ "最初 {1}点": {
+  "en": "First: {1}",
+  "zh-TW": "第一次 {1} 分",
+  "es": "Primero: {1}",
+  "ko": "처음 {1}점",
+  "vi": "Lần đầu: {1} điểm"
+ },
+ "一番よい {1}点": {
+  "en": "Best: {1}",
+  "zh-TW": "最好 {1} 分",
+  "es": "Mejor: {1}",
+  "ko": "최고 {1}점",
+  "vi": "Tốt nhất: {1} điểm"
+ },
+ "続けて聞く": {
+  "en": "Play both",
+  "zh-TW": "連續播放",
+  "es": "Escuchar ambos",
+  "ko": "이어서 듣기",
+  "vi": "Nghe liên tiếp"
+ },
+ "この語の録音を消す": {
+  "en": "Delete this word's recordings",
+  "zh-TW": "刪除這個詞的錄音",
+  "es": "Borrar las grabaciones de esta palabra",
+  "ko": "이 단어의 녹음 지우기",
+  "vi": "Xóa bản ghi của từ này"
  }
 }

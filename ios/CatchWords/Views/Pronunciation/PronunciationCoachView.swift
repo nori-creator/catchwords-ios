@@ -23,6 +23,10 @@ struct PronunciationCoachView: View {
     @State private var history: [PronunciationHistory.Attempt] = []
     /// The learner's last try, kept in memory only for 「聞き比べ」 (never saved; gone when the screen closes).
     @State private var lastTake: [Float] = []
+    /// ゴールデンボイス: the last try with its pitch and lengths moved onto the natives' band (only in memory).
+    @State private var golden: [Float]?
+    /// ビフォー・アフター: this word's first and best try kept on this phone.
+    @State private var keeps: PronunciationKeeps.Pair?
     @State private var player = LabPlayer()
     /// 「この音節を練習」: the syllable the learner is working on, and its last scores (3 tries).
     @State private var focus: Int?
@@ -87,12 +91,14 @@ struct PronunciationCoachView: View {
         }
         .task {
             history = PronunciationHistory.attempts(word.headword)
+            keeps = PronunciationKeeps.pair(word.headword)
             await loadReference()
         }
         .onDisappear {
             recorder.cancel()
             player.stop()
             lastTake = []
+            golden = nil
         }
     }
 
@@ -287,10 +293,67 @@ struct PronunciationCoachView: View {
                     await playBySyllable()
                 }
             }
-            Text(L("自分の声はこの画面を閉じると消えます（保存しません）"))
+            if let golden { goldenRow(golden) }
+            if let keeps, keeps.improved { beforeAfterRow(keeps) }
+            Text(L("自分の声は、最初の録音と一番よい録音だけこの端末に残します（送信しません）。"))
                 .scaledFont(size: 11)
                 .foregroundStyle(Theme.muted)
         }
+    }
+
+    /// ゴールデンボイス: "you, saying it right" — your own voice with the natives' melody and timing, then the model.
+    private func goldenRow(_ golden: [Float]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            compareButton(L("自分の声で正しい言い方を聞く"), icon: "wand.and.stars", index: nil) {
+                player.play([AudioSamples.wav(golden)])
+            }
+            compareButton(L("自分 → 正しい自分 → 手本"), icon: "list.number", index: nil) {
+                guard !lastTake.isEmpty else { return }
+                var clips = [AudioSamples.wav(lastTake), AudioSamples.wav(golden)]
+                if let model = await modelAudio() { clips.append(model) }
+                player.play(clips, gap: 0.5)
+            }
+            Text(L("あなたの声のまま、高さと長さだけをネイティブの範囲に動かした音です（子音・母音はそのまま）。"))
+                .scaledFont(size: 11)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(10)
+        .background(Theme.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// ビフォー・アフター: the first try and the best one so far, to hear how far the learner came.
+    private func beforeAfterRow(_ pair: PronunciationKeeps.Pair) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(L("ビフォー・アフター"))
+                .scaledFont(size: 13, weight: .bold)
+                .foregroundStyle(Theme.foreground)
+            HStack(spacing: 8) {
+                compareButton(L("最初 \(pair.first?.score ?? 0)点"), icon: "1.circle", index: nil) {
+                    player.play(url: PronunciationKeeps.audioURL(word.headword, .first))
+                }
+                compareButton(L("一番よい \(pair.best?.score ?? 0)点"), icon: "star.circle", index: nil) {
+                    player.play(url: PronunciationKeeps.audioURL(word.headword, .best))
+                }
+            }
+            compareButton(L("続けて聞く"), icon: "arrow.right", index: nil) {
+                let clips = [PronunciationKeeps.Which.first, .best].compactMap {
+                    try? Data(contentsOf: PronunciationKeeps.audioURL(word.headword, $0))
+                }
+                player.play(clips, gap: 0.6)
+            }
+            Button(role: .destructive) {
+                player.stop()
+                PronunciationKeeps.remove(word.headword)
+                withAnimation { keeps = nil }
+            } label: {
+                Text(L("この語の録音を消す"))
+                    .scaledFont(size: 12, weight: .semibold)
+            }
+            .frame(minHeight: 44)
+        }
+        .padding(10)
+        .background(Theme.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func compareButton(_ title: String, icon: String, index: Int?, action: @escaping () async -> Void) -> some View {
@@ -646,6 +709,7 @@ struct PronunciationCoachView: View {
     private func analyse(_ samples: [Float]) {
         guard let range, let band = reference?.band else { return }
         lastTake = samples
+        golden = nil
         analysing = true
         Task {
             let v = await SpeakJudge.judge(samples, word: word, range: range, band: band)
@@ -664,6 +728,16 @@ struct PronunciationCoachView: View {
                 result = CoachResult(take: v.take, score: score, trace: v.trace, heard: v.heard, raw: v.raw)
             }
             if score.total >= ProsodyScore.good { Haptics.success() } else { Haptics.selection() }
+            let headword = word.headword, total = score.total
+            keeps = await Task.detached(priority: .utility) {
+                PronunciationKeeps.keep(samples, score: total, headword: headword)
+            }.value
+            if let raw = v.raw {
+                let made = await Task.detached(priority: .userInitiated) {
+                    GoldenVoice.make(samples, take: raw, band: band, range: range)
+                }.value
+                if lastTake == samples { golden = made }
+            }
         }
     }
 
