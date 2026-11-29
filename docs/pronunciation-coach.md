@@ -113,7 +113,7 @@
 ラボの正しい読みは、この端末の学習者の画面のネイティブの範囲にも使う（`NativeReferenceLoader` → `NativeBandRule`。学習者の画面と
 ラボの表は同じ規則）。単語の頁のマイクは、統合までは開発者だけに出す。
 
-サーバー: 表 `native_prosody`（移行 `20261129120000_native_prosody.sql`、2026-11-29 に本番へ適用済み）と非公開のバケット
+サーバー: 表 `native_prosody`（移行 `20261129021801_native_prosody.sql`、2026-11-29 に本番へ適用済み）と非公開のバケット
 `native-audio`。サーバーの口（`getNativeProsody`・`adminSaveNativeProsody`）は統合の時に本番に出す（それまでラボは端末の中）。
 学習者のアプリへ返すのは数値と話者の記号だけ。音声・名前・誰が録ったかは返さない。
 
