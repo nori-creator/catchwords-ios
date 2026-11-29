@@ -183,8 +183,9 @@ def _band_noise(rng: np.random.Generator, n: int, band: tuple[float, float]) -> 
 
 def synthesize(speaker: Speaker, syllables: list[tuple[str, str, int]], said_tones: list[int],
                rng: np.random.Generator, wobble: float = 0.15, room: str = "quiet", snr_db: float = 45.0,
-               reverb: bool = True) -> tuple[np.ndarray, Truth]:
-    """One take of a word. `said_tones` may differ from the dictionary's (a changed-tone reading)."""
+               reverb: bool = True, shapes: Optional[dict] = None) -> tuple[np.ndarray, Truth]:
+    """One take of a word. `said_tones` may differ from the dictionary's (a changed-tone reading). `shapes` gives a
+    syllable's own levels (syllable index → Chao levels), e.g. a learner's tone between a mistake and the native form."""
     tones = surface(said_tones)
     rate = speaker.rate * float(rng.uniform(0.92, 1.08))
     lo_st, hi_st = speaker.speech_range_st
@@ -238,6 +239,8 @@ def synthesize(speaker: Speaker, syllables: list[tuple[str, str, int]], said_ton
     for k, p in enumerate(plan):
         tone = p["tone"]
         shape = neutral_shape(tones[k - 1] if k else 1) if tone == 5 else list(TONE_SHAPES[tone])
+        if shapes and k in shapes:
+            shape = list(shapes[k])
         if tone in speaker.tone_bias:
             bias = speaker.tone_bias[tone]
             shape = [v + bias[i % len(bias)] for i, v in enumerate(shape)]
