@@ -1,0 +1,98 @@
+{
+ "app": {
+  "right": 0.9753086419753086,
+  "changed": 0.9922839506172839,
+  "first_early_50ms": 0.0,
+  "last_late_50ms": 0.3001543209876543,
+  "inside_50ms": 0.009259259259259259,
+  "n": 1296,
+  "worst": [
+   "菜 right 21/24 changed 24/24",
+   "音樂 right 23/24 changed 22/24",
+   "書 right 22/24 changed 24/24",
+   "鉛筆 right 22/24 changed 24/24",
+   "桌子 right 22/24 changed 24/24",
+   "電腦 right 23/24 changed 23/24"
+  ]
+ },
+ "app@6": {
+  "right": 0.9753086419753086,
+  "changed": 0.9922839506172839,
+  "first_early_50ms": 0.0,
+  "last_late_50ms": 0.3001543209876543,
+  "inside_50ms": 0.009259259259259259,
+  "n": 1296,
+  "worst": [
+   "菜 right 21/24 changed 24/24",
+   "音樂 right 23/24 changed 22/24",
+   "書 right 22/24 changed 24/24",
+   "鉛筆 right 22/24 changed 24/24",
+   "桌子 right 22/24 changed 24/24",
+   "電腦 right 23/24 changed 23/24"
+  ]
+ },
+ "app@3": {
+  "right": 0.9753086419753086,
+  "changed": 0.9922839506172839,
+  "first_early_50ms": 0.0,
+  "last_late_50ms": 0.3001543209876543,
+  "inside_50ms": 0.009259259259259259,
+  "n": 1296,
+  "worst": [
+   "菜 right 21/24 changed 24/24",
+   "音樂 right 23/24 changed 22/24",
+   "書 right 22/24 changed 24/24",
+   "鉛筆 right 22/24 changed 24/24",
+   "桌子 right 22/24 changed 24/24",
+   "電腦 right 23/24 changed 23/24"
+  ]
+ },
+ "loud_core@6": {
+  "right": 0.9768518518518519,
+  "changed": 0.9953703703703703,
+  "first_early_50ms": 0.0,
+  "last_late_50ms": 0.29475308641975306,
+  "inside_50ms": 0.010030864197530864,
+  "n": 1296,
+  "worst": [
+   "菜 right 21/24 changed 24/24",
+   "書 right 22/24 changed 24/24",
+   "鉛筆 right 22/24 changed 24/24",
+   "桌子 right 22/24 changed 24/24",
+   "電腦 right 23/24 changed 23/24",
+   "飛機 right 23/24 changed 24/24"
+  ]
+ },
+ "loud_core@3": {
+  "right": 0.9768518518518519,
+  "changed": 0.9953703703703703,
+  "first_early_50ms": 0.0,
+  "last_late_50ms": 0.29475308641975306,
+  "inside_50ms": 0.010030864197530864,
+  "n": 1296,
+  "worst": [
+   "菜 right 21/24 changed 24/24",
+   "書 right 22/24 changed 24/24",
+   "鉛筆 right 22/24 changed 24/24",
+   "桌子 right 22/24 changed 24/24",
+   "電腦 right 23/24 changed 23/24",
+   "飛機 right 23/24 changed 24/24"
+  ]
+ },
+ "trim_quiet@6": {
+  "right": 0.9768518518518519,
+  "changed": 0.9953703703703703,
+  "first_early_50ms": 0.0,
+  "last_late_50ms": 0.29475308641975306,
+  "inside_50ms": 0.010030864197530864,
+  "n": 1296,
+  "worst": [
+   "菜 right 21/24 changed 24/24",
+   "書 right 22/24 changed 24/24",
+   "鉛筆 right 22/24 changed 24/24",
+   "桌子 right 22/24 changed 24/24",
+   "電腦 right 23/24 changed 23/24",
+   "飛機 right 23/24 changed 24/24"
+  ]
+ }
+}

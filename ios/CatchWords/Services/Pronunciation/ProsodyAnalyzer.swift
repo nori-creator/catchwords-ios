@@ -45,8 +45,9 @@ nonisolated enum ProsodyAnalyzer {
         guard count > 0, !frames.isEmpty else { return nil }
         let pitch = track(frames)
         let db = frames.map(\.db)
-        let segments = segment(pitch, loudness: db, count: count)
-        guard segments.count == count else { return nil }
+        let cut = segment(pitch, loudness: db, count: count)
+        guard cut.count == count else { return nil }
+        let segments = trimmingEcho(cut, loudness: db)
         let smooth = smoothed(db)
         let peak = smooth.max() ?? 0
         let relative: [Double?] = smooth.map { $0 - peak }
@@ -67,6 +68,22 @@ nonisolated enum ProsodyAnalyzer {
         ])
     }
 
+    /// How far under the last syllable's loudest frame its end may fall (dB).
+    static let echoDrop = 15.0
+
+    /// The last syllable's end pulled back to its last frame within `echoDrop` of that syllable's loudest frame. After
+    /// the voice stops, a room's echo keeps the last pitch for a while, fading; tracked as voice it made the word look
+    /// long — a learner in a big room (bathroom, classroom) against natives recorded dry: right readings 82.1 % →
+    /// 91.6 % in range, 「全体をもう少し速く」 shown wrongly 21.6 % → 1.6 %; dry and small rooms unchanged or better
+    /// (tools/pronunciation-lab/room_echo.py).
+    static func trimmingEcho(_ segments: [ClosedRange<Int>], loudness db: [Double]) -> [ClosedRange<Int>] {
+        guard let last = segments.last else { return segments }
+        let peak = db[last].max() ?? 0
+        var end = last.upperBound
+        while end > last.lowerBound + 4, db[end] < peak - echoDrop { end -= 1 }
+        return Array(segments.dropLast()) + [last.lowerBound...end]
+    }
+
     /// A word's take and its pitch every 10 ms from its first syllable's voice to its last's (semitones; nil = no
     /// voice) — what the chart draws on real time, the same frames the take was measured from.
     static func analyzeWithTrace(_ samples: [Float], syllables count: Int) -> (take: ProsodyTake, pitch: [Double?])? {
@@ -81,7 +98,7 @@ nonisolated enum ProsodyAnalyzer {
 
     // MARK: - Pitch track
 
-    /// The pitch of each frame in semitones (nil = no voice): voiced only where the frame is clearly periodic and well
+    /// The pitch of each frame in semitones (nil = no voice): voiced only where the frame is clearly periodic and
     /// above the background noise; octave slips folded back inside each stretch of voice; a 5-frame median; stretches
     /// shorter than 40 ms dropped.
     static func track(_ frames: [ProsodyFrame]) -> [Double?] {
@@ -89,7 +106,11 @@ nonisolated enum ProsodyAnalyzer {
         let sortedDb = frames.map(\.db).sorted()
         let floor = sortedDb[Int(0.1 * Double(sortedDb.count - 1))]
         let peak = sortedDb.last ?? 0
-        let gate = max(floor + 10, peak - 35)
+        // 3 dB over the room's floor (was 10): in a café a soft syllable — a neutral tone like 桌子's 子 — is only a few
+        // dB over the other people's voices, and a 10 dB gate threw it away, so the cutter halved the first syllable
+        // instead (right readings 84.1 % → 97.7 % in range with the natives recorded in quiet; quiet rooms unchanged —
+        // tools/pronunciation-lab/noisy_learner.py). SwiftF0 decides what is voice; this only drops the near-silent.
+        let gate = max(floor + 3, peak - 35)
         var pitch: [Double?] = frames.map { f in
             guard let hz = f.f0, f.aperiodicity < 0.3, f.db > gate else { return nil }
             return semitones(hz)

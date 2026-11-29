@@ -111,6 +111,8 @@ jobs:
             -only-testing:CatchWordsTests/HeadwordGuardTests \
             -only-testing:CatchWordsTests/SaveErrorTests \
             -only-testing:CatchWordsTests/PronunciationTests \
+            -only-testing:CatchWordsTests/SwiftF0Tests \
+            -only-testing:CatchWordsTests/ConsonantMeasureTests \
             -only-testing:CatchWordsTests/ReviewGradeTests \
             -only-testing:CatchWordsTests/MaskCoverageTests \
             -only-testing:CatchWordsTests/TagPlacementTests \
