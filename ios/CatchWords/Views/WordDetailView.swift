@@ -1029,21 +1029,34 @@ struct WordDetailView: View {
         } else {
             let path = frontPath
             let isCut = showCutout && path == shown.cutoutImageUrl
-            // A cut-out stands on the page by itself — no grey box around it (owner 2026-10-11); a photo keeps its card.
-            (isCut ? Color.clear : Theme.surface2)
-                .aspectRatio(heroRatio(isCut: isCut, path: shown.cutoutImageUrl), contentMode: .fit)
-                .overlay {
-                    StickerImage(path: path, url: dex.url(for: path, preferThumb: false), contentMode: isCut ? .fit : .fill,
-                                 onLoad: isCut ? { size in
-                                     guard size.height > 0 else { return }
-                                     withAnimation(.easeOut(duration: 0.2)) { cutoutRatio = size.width / size.height }
-                                 } : nil)
-                        .padding(isCut ? 14 : 0)
-                        .shadow(color: .black.opacity(isCut ? 0.2 : 0), radius: 10, y: 7)
-                        .allowsHitTesting(false)
-                        .id(path)
-                }
+            // A word read from a page shows its picture (Pro) in place of the characters' crop once it has one
+            // (`WordPictureViews.swift`; it reads the pictures itself, so this page is not redrawn by them).
+            WordPictureHero(headword: pictureJob?.headword) {
+                // A cut-out stands on the page by itself — no grey box around it (owner 2026-10-11); a photo keeps its card.
+                (isCut ? Color.clear : Theme.surface2)
+                    .aspectRatio(heroRatio(isCut: isCut, path: shown.cutoutImageUrl), contentMode: .fit)
+                    .overlay {
+                        StickerImage(path: path, url: dex.url(for: path, preferThumb: false), contentMode: isCut ? .fit : .fill,
+                                     onLoad: isCut ? { size in
+                                         guard size.height > 0 else { return }
+                                         withAnimation(.easeOut(duration: 0.2)) { cutoutRatio = size.width / size.height }
+                                     } : nil)
+                            .padding(isCut ? 14 : 0)
+                            .shadow(color: .black.opacity(isCut ? 0.2 : 0), radius: 10, y: 7)
+                            .allowsHitTesting(false)
+                            .id(path)
+                    }
+            }
         }
+    }
+
+    /// 単語の絵 (Pro, owner 2026-11-29 案 A): a word read from a page — no photo of its own, only the characters' crop —
+    /// gets a picture made, and made again, at the top of its page. nil for every other word (and while it is saved).
+    private var pictureJob: WordPictures.Job? {
+        guard shown.isBookOnly, shown.objectImageUrl == nil, !isLocked, let w = word, !w.headword.isEmpty else { return nil }
+        let meaning = ReaderLanguage.shown(w.meaningJa)
+        return WordPictures.Job(headword: w.headword, pinyin: w.pinyin ?? "", meaning: meaning.isEmpty ? w.headword : meaning,
+                                sentence: w.exampleSentence)
     }
 
     private var mainFace: some View {
@@ -1089,6 +1102,10 @@ struct WordDetailView: View {
                     }
                     .padding(2)
                 }
+            }
+            .overlay(alignment: .bottom) {
+                // 「絵を作る」・「絵を作っています…」・作り直す (Pro): only on a word read from a page, never on the selfie side.
+                if !back, let job = pictureJob { WordPictureHeroControls(job: job) }
             }
             .overlay(alignment: .bottomLeading) {
                 // An internet picture says whose it is (Unsplash asks for the photographer's name).

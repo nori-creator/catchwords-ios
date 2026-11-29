@@ -18,6 +18,8 @@ final class WordPictures {
         let kind: String
         let captions: [String]
         let url: String
+        /// Where it is stored (`shared/word-pictures/…`, new for each picture): the key it is kept under on the phone.
+        let path: String?
         var panels: Int { kind == "panels" ? max(2, captions.count) : 1 }
     }
 

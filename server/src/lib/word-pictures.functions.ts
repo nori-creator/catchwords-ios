@@ -18,7 +18,8 @@ import {
  * （オーナー 2026-11-29「みせない」）。
  */
 
-export type WordPicture = { headword: string; kind: "one" | "panels"; captions: string[]; url: string };
+/** `path` は共有の置き場所の名前（絵ごとに変わる）。アプリはこれを鍵に端末へ絵を残し、開くたびに読み直さない。 */
+export type WordPicture = { headword: string; kind: "one" | "panels"; captions: string[]; url: string; path: string };
 
 type Row = { headword: string; kind: string; captions: unknown; path: string };
 
@@ -56,6 +57,7 @@ async function signRows(rows: Row[]): Promise<WordPicture[]> {
       kind: r.kind === "panels" ? "panels" : "one",
       captions: Array.isArray(r.captions) ? (r.captions as unknown[]).map(String) : [],
       url: urls.get(r.path)!,
+      path: r.path,
     }));
 }
 
