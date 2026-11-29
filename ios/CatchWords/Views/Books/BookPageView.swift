@@ -123,13 +123,15 @@ struct BookPageView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("book.review")
-                    // 聽寫の練習 (owner 2026-11-29: MTC の授業に聽寫はある): the book's words written from their sound.
+                    // 聽寫の練習 (owner 2026-11-29: MTC の授業に聽寫はある): the book's words written from their sound; the day
+                    // before the 聽寫 (and the day itself) it is the one to press.
                     Button { startQuiz(book, dictation: true) } label: {
                         Text(L("聽寫の練習"))
                             .scaledFont(size: 16, weight: .semibold)
-                            .foregroundStyle(Theme.primaryInk)
+                            .foregroundStyle(examSoon(book) ? Color.white : Theme.primaryInk)
                             .frame(maxWidth: .infinity, minHeight: 50)
-                            .background(Theme.inset, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                            .background(examSoon(book) ? Color(hex: 0xD9541A) : Theme.inset,
+                                        in: RoundedRectangle(cornerRadius: 15, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("book.dictation")
@@ -264,6 +266,14 @@ struct BookPageView: View {
             .redacted(reason: .placeholder)
             .accessibilityHidden(true)
         }
+    }
+
+    /// The 聽寫 is tomorrow or today.
+    private func examSoon(_ book: Book) -> Bool {
+        guard let day = book.examDate else { return false }
+        let today = Calendar.current.startOfDay(for: Date())
+        let days = Calendar.current.dateComponents([.day], from: today, to: day).day ?? 99
+        return days >= 0 && days <= 1
     }
 
     private func startQuiz(_ book: Book, dictation: Bool) {

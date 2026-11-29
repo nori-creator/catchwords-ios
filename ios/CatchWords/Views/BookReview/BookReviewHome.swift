@@ -9,6 +9,7 @@ struct BookReviewHome: View {
     @Environment(AppRouter.self) private var router
     @AppStorage("bookReview.scope") private var scopeId: String = ""
     @State private var quiz: BookQuizModel?
+    @State private var quizTitle = ""
 
     private var scope: [Book] {
         if let b = books.book(scopeId) { return [b] }
@@ -49,7 +50,7 @@ struct BookReviewHome: View {
             await dex.loadBookWords(books.books.flatMap(\.stickerIds))
         }
         .fullScreenCover(item: Binding(get: { quiz.map(QuizBox.init) }, set: { if $0 == nil { quiz = nil } })) { box in
-            BookQuizView(model: box.model, title: scopeTitle) { quiz = nil }
+            BookQuizView(model: box.model, title: quizTitle) { quiz = nil }
         }
     }
 
@@ -205,6 +206,19 @@ struct BookReviewHome: View {
                                 .lineLimit(1)
                         }
                         Spacer()
+                        // The day before (and the day itself): 聽寫の練習 (owner 2026-11-29: 前日は「聽寫の練習」).
+                        if days <= 1 {
+                            Button { startDictation(b) } label: {
+                                Text(L("聽寫の練習"))
+                                    .scaledFont(size: 14, weight: .semibold)
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 14)
+                                    .frame(minHeight: 36)
+                                    .background(Color(hex: 0xD9541A), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("bookreview.dictation")
+                        }
                     }
                 }
             }
@@ -214,9 +228,17 @@ struct BookReviewHome: View {
         }
     }
 
+    private func startDictation(_ b: Book) {
+        SoundService.shared.pon(open: true)
+        quizTitle = b.title
+        quiz = BookQuizModel(bookId: b.id, books: books, dex: dex, minutes: profile.dailyMinutes,
+                             dailyLimit: profile.effectiveReviewLimit, dictation: true)
+    }
+
     private var startButton: some View {
         Button {
             SoundService.shared.pon(open: true)
+            quizTitle = scopeTitle
             quiz = BookQuizModel(bookId: scopeId.isEmpty ? nil : scopeId, books: books, dex: dex,
                                  minutes: profile.dailyMinutes, dailyLimit: profile.effectiveReviewLimit)
         } label: {
