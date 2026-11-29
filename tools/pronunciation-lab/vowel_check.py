@@ -59,7 +59,7 @@ def levinson(r):
     return a
 
 
-def frame_formants(raw, sr=SR, order=ORDER, sharp_bw=600.0, preemph=0.97):
+def frame_formants(raw, sr=SR, order=ORDER, sharp_bw=600.0, preemph=0.97, f2_rescue=None):
     n = len(raw)
     if n <= order + 1:
         return None
@@ -86,6 +86,15 @@ def frame_formants(raw, sr=SR, order=ORDER, sharp_bw=600.0, preemph=0.97):
             cands.append((f, bw))
     cands.sort()
     sharp = [f for f, bw in cands if bw < sharp_bw]
+    if f2_rescue and sharp and sharp[0] < 1300:
+        # A back vowel's F2 sits close above F1 and its pole comes out wide: take the first pole above F1 under
+        # `f2_rescue` Hz of bandwidth instead of skipping to F3.
+        f1 = sharp[0]
+        f2 = next((f for f, bw in cands if f1 + 150 < f < 3200 and bw < f2_rescue), None)
+        if f2 is None:
+            return None
+        f3 = next((f for f, bw in cands if f > f2 + 200 and bw < 1500), None)
+        return (f1, f2, f3) if f3 else None
     if len(sharp) < 2 or sharp[0] >= 1300 or sharp[1] >= 3200:
         return None
     f3 = next((f for f, bw in cands if f > sharp[1] + 200 and bw < 1500), None)
@@ -233,9 +242,10 @@ def report(rows, label):
 VARIANTS = {
     "app (16 kHz, order 14)": {},
     "16 kHz, order 18": {"order": 18},
-    "Praat-like 11 kHz, order 10, pre-emphasis 50 Hz": {"rate": 11000, "order": 10, "preemph": 0.9718},
     "Praat-like 10 kHz, order 10, pre-emphasis 50 Hz": {"rate": 10000, "order": 10, "preemph": 0.9691},
-    "11 kHz, order 12": {"rate": 11000, "order": 12, "preemph": 0.9718},
+    "order 14 + F2 rescue (bw < 1200)": {"f2_rescue": 1200.0},
+    "order 18 + F2 rescue (bw < 1200)": {"order": 18, "f2_rescue": 1200.0},
+    "order 18 + F2 rescue (bw < 2000)": {"order": 18, "f2_rescue": 2000.0},
 }
 
 
