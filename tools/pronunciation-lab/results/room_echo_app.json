@@ -1,0 +1,42 @@
+{
+ "app dry / dry": {
+  "right": 0.9876543209876543,
+  "changed": 0.9917695473251029,
+  "length": 99.69753086419753,
+  "last_length": 99.70027802456865,
+  "tempo_median": 0.0006852018793534124,
+  "slow_hint": 0.00823045267489712,
+  "overshoot_median_ms": -0.9043730160958052,
+  "overshoot_50ms": 0.0
+ },
+ "app dry / small room": {
+  "right": 0.9876543209876543,
+  "changed": 0.9876543209876543,
+  "length": 99.46913580246914,
+  "last_length": 99.52967324114013,
+  "tempo_median": 0.019131614025701113,
+  "slow_hint": 0.00205761316872428,
+  "overshoot_median_ms": 2.218578571206886,
+  "overshoot_50ms": 0.0
+ },
+ "app dry / big room": {
+  "right": 0.9156378600823045,
+  "changed": 0.9876543209876543,
+  "length": 95.27366255144032,
+  "last_length": 95.16294821618833,
+  "tempo_median": 0.03852529558443099,
+  "slow_hint": 0.01646090534979424,
+  "overshoot_median_ms": 6.181780563363604,
+  "overshoot_50ms": 0.102880658436214
+ },
+ "app small / small": {
+  "right": 0.98559670781893,
+  "changed": 0.98559670781893,
+  "length": 99.4156378600823,
+  "last_length": 99.38981353325174,
+  "tempo_median": 0.0,
+  "slow_hint": 0.00411522633744856,
+  "overshoot_median_ms": 2.0556657767828446,
+  "overshoot_50ms": 0.00411522633744856
+ }
+}

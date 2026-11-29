@@ -2,14 +2,14 @@
  {
   "condition": "fused",
   "panels": 8,
-  "seconds": 39.1,
+  "seconds": 35.0,
   "right": 648,
-  "right_in_range": 632,
-  "right_rate": 0.975,
+  "right_in_range": 634,
+  "right_rate": 0.978,
   "right_rate_panels": [
    0.988,
-   0.975,
-   0.951,
+   0.988,
+   0.963,
    1.0,
    0.988,
    0.988,
@@ -18,7 +18,7 @@
   ],
   "changed": 648,
   "detected": 638,
-  "located": 635,
+  "located": 636,
   "detect_rate": 0.985,
   "detect_rate_panels": [
    1.0,
@@ -44,7 +44,7 @@
     "changed": "24/24"
    },
    "茶": {
-    "right": "22/24",
+    "right": "23/24",
     "changed": "24/24"
    },
    "水": {
@@ -52,7 +52,7 @@
     "changed": "24/24"
    },
    "菜": {
-    "right": "22/24",
+    "right": "23/24",
     "changed": "24/24"
    },
    "飛機": {
