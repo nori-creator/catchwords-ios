@@ -26,13 +26,16 @@ Usage (the sources are not in the repository):
 The 4808 list is the MOE PDF (stroke-order.learningweb.moe.edu.tw/download/4808.pdf) as `pdftotext -layout`.
 
 Checking against the MOE (`--check-strips DIR`): stroke kinds alone cannot tell two strokes of the same kind apart
-(出 has three 豎: the centre one comes first in Taiwan). Given a folder of the MOE site's step-by-step pictures
-(`<HEX>.png`, one 50×45 tile per stroke, each adding one stroke), each step's new ink is matched to the open-data
-stroke it covers, which gives the MOE's order directly. A clear reading (SURE_CONFIDENCE) is taken as it is — the stroke
-kinds misjudge steep dots and 提, so they cannot overrule it — and a fair one (CHECK_CONFIDENCE) when it also fits
-全字庫's kinds. Without a picture, a character is kept only when the open data's order needs no change; a reorder that
-only the stroke kinds suggest (性 was one, wrongly) waits for the MOE's picture. The pictures are only read here to check the order: they are not kept
-in the repository and never shipped (owner 2026-11-29: no application to the MOE, so their pictures are not used in
+(出 has three 豎: the centre one comes first in Taiwan), and they misjudge some (忄's dots, 馬's strokes). Given a folder
+of the MOE site's step-by-step pictures (`<HEX>.png`: a 50 px column with a tile every 45 px, each adding one stroke; a
+character of 17 strokes or more has the whole character on the left and its first 16 steps on the right), each step's
+new ink is matched to the open-data stroke it covers. The pictures are small and the MOE's 楷書 differs from the open
+data's glyphs in the parts' sizes, so a step that adds little ink is often read as its neighbour (噯's 口, 酬's 酉):
+the pictures are trusted stroke by stroke (`moe_decision`). An order that already fits 全字庫's kinds changes only
+when a big stroke (DECISIVE_INK) clearly goes elsewhere and no step speaks against it; a reorder only the kinds suggest
+is replaced by the pictures' order when every disputed step reads clearly for it; a character whose pictures and order
+disagree unclearly is left out. The pictures are only read here to check the order: they are not kept in the
+repository and never shipped (owner 2026-11-29: no application to the MOE, so their pictures are not used in
 the app). Needs numpy and Pillow.
 """
 import argparse
@@ -188,8 +191,11 @@ def taiwan_order(medians, sequence):
 
 
 CHECK_CONFIDENCE = 0.8
-SURE_CONFIDENCE = 0.9
-KINDS_SLACK = 0.5
+# A step of the MOE's pictures tells which stroke it adds only when it adds enough ink: the pictures are 50 px, and
+# the MOE's 楷書 and the open data's glyphs differ in their parts' sizes, so a small stroke's new ink often lands on a
+# neighbour (噯's 口, 碑's 石, 酬's 酉 and 奩's 區 were all misread this way).
+INFORMATIVE_INK = 6
+DECISIVE_INK = 15
 TILE_PITCH = 45
 
 
@@ -234,23 +240,77 @@ def _svg_polys(d):
     return polys
 
 
+def _strip_ink(strip_path):
+    """The picture's ink and its tile pitch. Most pictures are black on white, 50 px wide with a tile every 45 px; a
+    few (賭 豬 諸 赭) are black on a transparent ground in square 80 px tiles."""
+    import numpy as np
+    from PIL import Image
+
+    im = Image.open(strip_path)
+    if im.mode in ("RGBA", "LA"):
+        rgba = np.array(im.convert("RGBA"))
+        if rgba[:, :, :3].max() < 40:
+            return rgba[:, :, 3] > 100, im.width
+        white = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        im = Image.alpha_composite(white, im.convert("RGBA"))
+    return np.array(im.convert("L")) < 140, TILE_PITCH
+
+
+def _strip_tiles(strip_path, n):
+    """The pictures' steps (each tile the character so far) and the whole character, in one frame — or None.
+
+    A character of up to 16 strokes is one column of steps. A longer one has two: the whole character at the top of the
+    left column and the first 16 steps on the right; the whole character, moved onto the steps, is the 17th step of a
+    17-stroke character (later steps of longer ones are not shown)."""
+    import numpy as np
+
+    ink, pitch = _strip_ink(strip_path)
+    if ink.shape[1] < 90:
+        if ink.shape[0] < n * pitch:
+            return None
+        tiles = [ink[k * pitch:(k + 1) * pitch, :] for k in range(n)]
+        return tiles, tiles[-1]
+    split = 45
+    right = ink[:, split:]
+    shown = min(n, ink.shape[0] // pitch, 16)
+    tiles = [right[k * pitch:(k + 1) * pitch, :] for k in range(shown)]
+    whole = ink[0:pitch, 0:split]
+    last = tiles[-1]
+    best, best_score = None, -1.0
+    for dx in range(-6, right.shape[1] - split + 7):
+        for dy in range(-4, 5):
+            moved = np.zeros_like(last)
+            ys, xs = np.nonzero(whole)
+            ty, tx = ys + dy, xs + dx
+            keep = (ty >= 0) & (ty < last.shape[0]) & (tx >= 0) & (tx < last.shape[1])
+            moved[ty[keep], tx[keep]] = True
+            score = float((moved & last).sum()) / max(1, last.sum())
+            if score > best_score:
+                best, best_score = moved, score
+    if best_score < 0.85:
+        return None
+    if n == shown + 1:
+        tiles.append(best | last)
+    return tiles, best | last
+
+
 def moe_order(strip_path, strokes):
-    """The MOE's order read from its step pictures: (order, confidence) or (None, 0)."""
+    """The MOE's order read from its step pictures: (order, confidence, shares, counts), or (None, 0, None, None).
+    `shares[k][i]` is how much of step k's new ink lies on stroke i, `counts[k]` how many pixels that new ink has."""
     import numpy as np
     from PIL import Image, ImageDraw
 
     n = len(strokes)
     try:
-        ink = np.array(Image.open(strip_path).convert("L")) < 140
+        read = _strip_tiles(strip_path, n)
     except OSError:
-        return None, 0.0
-    if ink.shape[0] < n * TILE_PITCH:
-        return None, 0.0
-    tiles = [ink[k * TILE_PITCH:(k + 1) * TILE_PITCH, :] for k in range(n)]
-    final = tiles[-1]
+        return None, 0.0, None, None
+    if read is None:
+        return None, 0.0, None, None
+    tiles, final = read
     ys, xs = np.nonzero(final)
     if len(xs) == 0:
-        return None, 0.0
+        return None, 0.0, None, None
     bx0, by0, bx1, by1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
 
     def grow(m):
@@ -276,15 +336,71 @@ def moe_order(strip_path, strokes):
                 dr.polygon(q, fill=255)
         masks.append(grow(np.array(img.resize((w, h), Image.BILINEAR)) > 60))
     prev = np.zeros_like(final)
-    cost = []
+    cost, counts = [], []
     for k in range(n):
+        if k >= len(tiles):
+            # Past the pictures' last step (characters of 18 strokes and more): nothing to read.
+            cost.append([0.0] * n)
+            counts.append(0)
+            continue
         new = tiles[k] & ~grow(prev)
+        counts.append(int(new.sum()))
         total = new.sum() or 1
         cost.append([-float((new & masks[i]).sum()) / total for i in range(n)])
         prev = tiles[k]
     pick = hungarian(cost)
     confidence = sum(-cost[k][pick[k]] for k in range(n)) / n
-    return pick, confidence
+    return pick, confidence, [[-c for c in row] for row in cost], counts
+
+
+def judge_steps(base, pick, shares, counts):
+    """Each step where `pick` differs from `base`: which of the two its new ink is on — "pick", "base", "neutral" (no
+    clear answer) or "tiny" (too little ink to tell) — with the step."""
+    out = []
+    for k in range(len(base)):
+        if pick[k] == base[k]:
+            continue
+        if counts[k] < INFORMATIVE_INK:
+            out.append(("tiny", k))
+            continue
+        on_pick, on_base = shares[k][pick[k]], shares[k][base[k]]
+        if on_pick >= 0.85 and on_pick - on_base >= 0.6:
+            out.append(("pick", k))
+        elif on_base >= 0.6 and on_base - on_pick >= 0.4:
+            out.append(("base", k))
+        else:
+            out.append(("neutral", k))
+    return out
+
+
+def moe_decision(verdict, idx, moe, confidence, shares, counts):
+    """What the MOE's pictures say about `idx` (the open data's order, or the order 全字庫's kinds suggest):
+    ("agrees" | "corrected" | "kept", order to use) or ("conflict" | "unconfirmed" | "missing", None).
+
+    The pictures' order replaces `idx` only when a big stroke clearly says so and no step speaks against it (性's 忄,
+    出's three 豎, 必, 每). The open data's own order, which already fits 全字庫's kinds, stays unless the pictures clearly
+    contradict it. A reorder that only the kinds suggest needs the pictures' support."""
+    if moe is None:
+        return "missing", (idx if verdict == "same" else None)
+    steps = judge_steps(idx, moe, shares, counts)
+    if not steps:
+        if verdict == "same" or confidence >= CHECK_CONFIDENCE:
+            return "agrees", idx
+        return "unconfirmed", None
+    # Against the pictures' order: a step that reads as `idx`'s, a big one that reads as neither, or one with too little
+    # ink to tell (the pictures' order is then a guess there — and past the 16th step of a long character, nothing).
+    blocked = any(kind in ("base", "tiny") or (kind == "neutral" and counts[k] >= DECISIVE_INK) for kind, k in steps)
+    if verdict == "same":
+        # The open data's order already fits 全字庫's kinds: only a big stroke the pictures clearly put elsewhere
+        # changes it (a small one is often misread: 酬's 酉, 噯's 口).
+        decisive = any(kind == "pick" and counts[k] >= DECISIVE_INK for kind, k in steps)
+        if not decisive:
+            return "kept", idx
+        return ("conflict", None) if blocked else ("corrected", moe)
+    # A reorder that only the kinds suggest (they misjudge 忄's dots and 馬's strokes): the pictures decide.
+    if any(kind == "pick" for kind, _ in steps):
+        return ("conflict", None) if blocked else ("corrected", moe)
+    return "unconfirmed", None
 
 
 def load_map(folder):
@@ -328,7 +444,8 @@ def main():
 
     out = {}
     report = {"same": [], "moved": [], "unsure": [], "counts_differ": [], "no_data": [],
-              "moe_agrees": [], "moe_corrected": [], "moe_unclear": [], "moe_missing": [], "moe_unconfirmed": []}
+              "moe_missing": [], "moe_agrees": [], "moe_corrected": [], "moe_kept": [], "moe_conflict": [],
+              "moe_unconfirmed": []}
     for ch in chars:
         path = os.path.join(a.mmah, f"{ch}.json")
         sequence = seq.get(u2c.get(ch, ""))
@@ -345,28 +462,14 @@ def main():
         idx = order or list(range(len(sequence)))
         if a.check_strips:
             strip = os.path.join(a.check_strips, "%X.png" % ord(ch))
-            moe, confidence = (None, 0.0)
+            moe, confidence, shares, counts = (None, 0.0, None, None)
             if os.path.exists(strip) and os.path.getsize(strip) > 0:
-                moe, confidence = moe_order(strip, d["strokes"])
-            else:
-                report["moe_missing"].append(ch)
-            if moe is not None and confidence >= SURE_CONFIDENCE:
-                # The MOE's own steps, read clearly: they win over the stroke kinds (which misjudge steep dots and
-                # 提: 忄's left dot, 冫's 提) and settle strokes of the same kind (出's three 豎).
-                report["moe_agrees" if (verdict != "unsure" and moe == idx) else "moe_corrected"].append(ch)
-                idx = moe
-            elif moe is not None and confidence >= CHECK_CONFIDENCE and \
-                    kinds_cost(d["medians"], sequence, moe) <= kinds_cost(d["medians"], sequence, idx) + KINDS_SLACK:
-                report["moe_agrees" if (verdict != "unsure" and moe == idx) else "moe_corrected"].append(ch)
-                idx = moe
-            elif verdict == "same" and (moe is None or moe == idx):
-                # No clear picture: the open data's own order, which already fits 全字庫's kinds.
-                if moe is not None:
-                    report["moe_unclear"].append(ch)
-            else:
-                # A reorder only the stroke kinds suggest, or a picture that disagrees unclearly: left out.
-                report["moe_unclear" if moe is not None else "moe_unconfirmed"].append(ch)
+                moe, confidence, shares, counts = moe_order(strip, d["strokes"])
+            decision, order = moe_decision(verdict, idx, moe, confidence, shares, counts)
+            report["moe_" + decision].append(ch)
+            if order is None:
                 continue
+            idx = order
         elif verdict == "unsure":
             continue
         out[ch] = {"s": [d["strokes"][i] for i in idx], "m": [d["medians"][i] for i in idx]}

@@ -4,7 +4,7 @@ import XCTest
 
 /// The writing questions (④, owner 2026-11-29): a stroke is right when it follows the stroke asked, written the same
 /// way; a later stroke is 「書き順が違う」; the levels move up after three stars and down after one; and the bundled data
-/// writes the characters in Taiwan's order (必's 撇 last, 每's long bar last). Run on its own by ios-check.yml.
+/// writes the characters in Taiwan's order (必's 撇 last, 每's long bar last, 忄's 豎 second, 馬's 豎 first). Run on its own by ios-check.yml.
 final class StrokeMatchTests: XCTestCase {
     private let bar: [CGPoint] = [CGPoint(x: 150, y: 500), CGPoint(x: 500, y: 505), CGPoint(x: 870, y: 500)]
     private let down: [CGPoint] = [CGPoint(x: 512, y: 120), CGPoint(x: 512, y: 500), CGPoint(x: 512, y: 900)]
@@ -72,6 +72,14 @@ final class StrokeMatchTests: XCTestCase {
         let bar = try XCTUnwrap(mei.medians.last)
         XCTAssertGreaterThan(abs(bar.last!.x - bar.first!.x), 500, "每: the long bar is last")
         XCTAssertNotNil(StrokeData.strokesNow(for: "一"))
+        // 忄 is left dot, the long 豎, then the right dot (the MOE's pictures; the stroke kinds alone had it wrong).
+        let xing = try XCTUnwrap(StrokeData.strokesNow(for: "性"))
+        let shu = xing.medians[1]
+        XCTAssertGreaterThan(abs(shu.last!.y - shu.first!.y), 600, "性: the second stroke is the long 豎")
+        // 馬 starts with its left 豎.
+        let ma = try XCTUnwrap(StrokeData.strokesNow(for: "馬"))
+        let first = ma.medians[0]
+        XCTAssertGreaterThan(abs(first.last!.y - first.first!.y), abs(first.last!.x - first.first!.x), "馬: 豎 first")
         XCTAssertNil(StrokeData.strokesNow(for: "及"), "及 differs in shape between the standards: written without guidance")
     }
 }
