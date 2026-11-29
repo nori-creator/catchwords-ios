@@ -2,13 +2,13 @@
  {
   "condition": "fan_fused",
   "panels": 8,
-  "seconds": 38.3,
+  "seconds": 35.7,
   "right": 648,
-  "right_in_range": 636,
-  "right_rate": 0.981,
+  "right_in_range": 637,
+  "right_rate": 0.983,
   "right_rate_panels": [
    1.0,
-   0.988,
+   1.0,
    0.975,
    0.988,
    0.988,
@@ -44,7 +44,7 @@
     "changed": "24/24"
    },
    "茶": {
-    "right": "22/24",
+    "right": "23/24",
     "changed": "24/24"
    },
    "水": {
