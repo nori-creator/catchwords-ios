@@ -65,3 +65,33 @@ def loud_core_10(pitch, db, n):
 
 def loud_core_20(pitch, db, n):
     return loud_core(pitch, db, n, margin=20.0)
+
+
+# MARK: - The room's echo after the word
+
+def _trim_tail(segs, db, drop: float):
+    """Pull the last syllable's end back to its last frame within `drop` dB of that syllable's loudest frame: after the
+    voice stops, a room's echo keeps the same pitch for a while, fading — tracked as voice it makes the word look long."""
+    if not segs:
+        return segs
+    a, b = segs[-1]
+    peak = max(db[a:b + 1])
+    while b > a + 4 and db[b] < peak - drop:
+        b -= 1
+    return segs[:-1] + [(a, b)]
+
+
+def echo_trim_10(pitch, db, n):
+    return _trim_tail(E.segment(pitch, db, n), db, 10.0)
+
+
+def echo_trim_12(pitch, db, n):
+    return _trim_tail(E.segment(pitch, db, n), db, 12.0)
+
+
+def echo_trim_15(pitch, db, n):
+    return _trim_tail(E.segment(pitch, db, n), db, 15.0)
+
+
+def echo_trim_20(pitch, db, n):
+    return _trim_tail(E.segment(pitch, db, n), db, 20.0)

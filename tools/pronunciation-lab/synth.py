@@ -183,7 +183,7 @@ def _band_noise(rng: np.random.Generator, n: int, band: tuple[float, float]) -> 
 
 def synthesize(speaker: Speaker, syllables: list[tuple[str, str, int]], said_tones: list[int],
                rng: np.random.Generator, wobble: float = 0.15, room: str = "quiet", snr_db: float = 45.0,
-               reverb: bool = True, shapes: Optional[dict] = None) -> tuple[np.ndarray, Truth]:
+               reverb: bool | tuple[float, float] = True, shapes: Optional[dict] = None) -> tuple[np.ndarray, Truth]:
     """One take of a word. `said_tones` may differ from the dictionary's (a changed-tone reading). `shapes` gives a
     syllable's own levels (syllable index → Chao levels), e.g. a learner's tone between a mistake and the native form."""
     tones = surface(said_tones)
@@ -333,7 +333,7 @@ def synthesize(speaker: Speaker, syllables: list[tuple[str, str, int]], said_ton
     breath = _band_noise(rng, n, (400, 6000)) * speaker.breath * amp
     x = voice / (np.max(np.abs(voice)) + 1e-12) * 0.3 + breath * 0.3 + noise_sig * 0.3
     if reverb:
-        rt60 = rng.uniform(0.2, 0.35)
+        rt60 = rng.uniform(*(reverb if isinstance(reverb, tuple) else (0.2, 0.35)))   # a small room unless told
         ir_n = int(rt60 * SR)
         ir = rng.normal(0, 1, ir_n) * np.exp(-6.9 * np.arange(ir_n) / ir_n)
         ir = ir / np.sqrt(np.sum(ir ** 2)) * 10 ** (-9 / 20)
