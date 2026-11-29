@@ -203,4 +203,83 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(wav.count, 44 + 8)
         XCTAssertEqual(String(decoding: wav.prefix(4), as: UTF8.self), "RIFF")
     }
+
+    // MARK: - 発音ラボ (段0)
+
+    func testChangedTonesSkipWhatSoundsTheSame() {
+        XCTAssertEqual(WrongTonePlan.surface([3, 3]), [2, 3], "雨傘 is said 2-3")
+        XCTAssertEqual(WrongTonePlan.surface([3, 3, 3]), [2, 2, 3])
+        let umbrella = WrongTonePlan.variants(of: [3, 3])
+        XCTAssertFalse(umbrella.contains([2, 3]), "2-3 is how natives say 3-3 anyway")
+        XCTAssertFalse(umbrella.isEmpty)
+        let plane = WrongTonePlan.variants(of: [1, 1])
+        XCTAssertEqual(plane.first, [4, 1], "1↔4 is asked first")
+        XCTAssertFalse(WrongTonePlan.variants(of: [3, 1]).contains([3, 3]), "no new 3-3 pair")
+        XCTAssertEqual(WrongTonePlan.next(for: [1, 1], recorded: [[4, 1]]), [2, 1])
+        XCTAssertEqual(WrongTonePlan.zhuyin("ㄈㄟ ㄐㄧ", tones: [2, 1]), "ㄈㄟˊ ㄐㄧ")
+        XCTAssertEqual(WrongTonePlan.zhuyin("ㄓㄨㄛ ˙ㄗ", tones: [1, 3]), "ㄓㄨㄛ ㄗˇ")
+        XCTAssertNil(WrongTonePlan.zhuyin("ㄈㄟ", tones: [1, 1]))
+    }
+
+    /// Three synthetic natives (a high, a low and a middle voice) read 學校 right twice each, and with changed tones.
+    func labTakes() -> [LabTake] {
+        let voices: [(String, Double, Double, Double, Double)] = [
+            ("A", 180, 360, 170, 380), ("B", 95, 190, 90, 200), ("C", 120, 250, 115, 260),
+        ]
+        var out: [LabTake] = []
+        var seed: UInt64 = 200
+        for v in voices {
+            let range = SpeakerRange(low: ProsodyAnalyzer.semitones(v.3), high: ProsodyAnalyzer.semitones(v.4))
+            for said in [[2, 4], [2, 4], [4, 4], [3, 4], [2, 1]] {
+                seed += 1
+                guard let take = ProsodyAnalyzer.analyze(word(said, low: v.1, high: v.2, seed: seed), syllables: 2) else {
+                    continue
+                }
+                out.append(LabTake(id: UUID(), at: Date(), speaker: v.0, gender: "unknown", headword: "學校",
+                                   zhuyin: "ㄒㄩㄝˊ ㄒㄧㄠˋ", correctTones: [2, 4], saidTones: said, range: range,
+                                   take: take, heard: nil, heardBy: nil))
+            }
+        }
+        return out
+    }
+
+    func testLabAccuracyTable() throws {
+        let takes = labTakes()
+        XCTAssertEqual(takes.count, 15)
+        let (results, summaries) = LabEvaluation.evaluate(takes, aiBands: [:])
+        let others = try XCTUnwrap(summaries[.otherSpeakers])
+        XCTAssertEqual(others.correct, 6)
+        XCTAssertEqual(others.correctInRange, 6, "right readings, judged by the other natives, are in range")
+        XCTAssertEqual(others.wrong, 9)
+        XCTAssertEqual(others.wrongDetected, 9, "every changed tone is caught")
+        XCTAssertEqual(others.wrongLocated, 9, "and the advice is about the changed syllable")
+        XCTAssertNil(others.passes, "too few recordings to say")
+        let same = try XCTUnwrap(summaries[.sameSpeaker])
+        XCTAssertEqual(same.correct, 6, "each right reading has the speaker's other one")
+        XCTAssertEqual(summaries[.aiVoice]?.unjudged, 15, "no AI voice band given")
+        let fourFour = try XCTUnwrap(results.first { $0.take.saidTones == [4, 4] })
+        XCTAssertEqual(fourFour.take.changed, [0])
+        XCTAssertFalse(fourFour.missed(.otherSpeakers))
+    }
+
+    func testLabTakeSurvivesTheFile() throws {
+        let take = try XCTUnwrap(labTakes().first)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let back = try decoder.decode(LabTake.self, from: encoder.encode(take))
+        XCTAssertEqual(back.headword, take.headword)
+        XCTAssertEqual(back.take, take.take)
+        XCTAssertTrue(back.isCorrect)
+    }
+
+    func testHeardWordMatches() {
+        XCTAssertTrue(WordRecognizer.matches("學校。", headword: "學校"))
+        XCTAssertTrue(WordRecognizer.matches("我的學校", headword: "學校"))
+        XCTAssertFalse(WordRecognizer.matches("學笑", headword: "學校"))
+        XCTAssertTrue(WordRecognizer.matches("茶", headword: "茶"))
+        XCTAssertFalse(WordRecognizer.matches("查茶", headword: "茶"), "one character must be the whole answer")
+        XCTAssertFalse(WordRecognizer.matches("", headword: "茶"))
+    }
 }

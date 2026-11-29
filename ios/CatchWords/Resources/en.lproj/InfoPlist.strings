@@ -5,3 +5,4 @@
 "NSPhotoLibraryAddUsageDescription" = "CatchWords also saves your photos to the Photos app.";
 "NSPhotoLibraryUsageDescription" = "CatchWords uses images from your photo library to find words.";
 "CapturePlace" = "CatchWords uses your precise location only while you take a photo, to record the exact address (down to the street number) where you took it.";
+"NSSpeechRecognitionUsageDescription" = "CatchWords uses speech recognition when you check your pronunciation, to tell which word you said. Recognition runs only on your device, and your voice is never sent.";

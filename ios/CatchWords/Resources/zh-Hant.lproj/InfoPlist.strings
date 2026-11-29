@@ -5,3 +5,4 @@
 "NSPhotoLibraryAddUsageDescription" = "CatchWords 也會把拍的照片存到照片 App。";
 "NSPhotoLibraryUsageDescription" = "CatchWords 會使用照片 App 裡的圖片來找單字。";
 "CapturePlace" = "為了準確記錄拍照地點的地址（到門牌號碼），只在拍照時使用你的精確位置。";
+"NSSpeechRecognitionUsageDescription" = "檢查發音時，CatchWords 會使用語音辨識來判斷你說的是哪個詞。辨識只在你的裝置上進行，聲音不會傳送出去。";

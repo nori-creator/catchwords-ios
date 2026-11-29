@@ -5,3 +5,4 @@
 "NSPhotoLibraryAddUsageDescription" = "撮った写真をスマホの写真アプリにも保存します。";
 "NSPhotoLibraryUsageDescription" = "写真アプリの画像から単語を探すために使います。";
 "CapturePlace" = "撮った場所の住所（番地まで）を正確に記録するため、撮る間だけ正確な位置を使います。";
+"NSSpeechRecognitionUsageDescription" = "発音をチェックするとき、言った単語を聞き分けるために音声認識を使います。認識は端末の中だけで行い、声は送信しません。";

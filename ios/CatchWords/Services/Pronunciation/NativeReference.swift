@@ -29,6 +29,33 @@ nonisolated struct NativeReference: Sendable {
     let source: ReferenceSource
 }
 
+/// How the natives' recordings become a band — the same rule for the learner's screen and the lab's accuracy table:
+/// three or more recordings of the word itself are enough alone; with fewer, words with the same tones join (the pitch of
+/// a word follows its tones far more than its sounds); one recording of the word alone is still better than none.
+nonisolated enum NativeBandRule {
+    static let patternLimit = 24
+
+    static func build(headword: String, syllables n: Int, own: [NativeProsodyRecording],
+                      pattern: [NativeProsodyRecording]) -> NativeReference? {
+        let own = own.filter { $0.take.syllables.count == n }
+        let others = pattern.filter { $0.take.syllables.count == n && $0.headword != headword }
+        let chosen: [NativeProsodyRecording]
+        if own.count >= 3 {
+            chosen = own
+        } else if own.count + others.count >= 2 {
+            chosen = own + others.prefix(patternLimit)
+        } else if own.count == 1 {
+            chosen = own
+        } else {
+            return nil
+        }
+        guard let band = ProsodyBand(chosen.map { NormalizedSyllable.make($0.take, range: $0.range) }) else { return nil }
+        let speakers = Set(chosen.map(\.speaker)).count
+        return NativeReference(band: band, source: .natives(speakers: speakers, recordings: chosen.count,
+                                                              sameWord: !own.isEmpty))
+    }
+}
+
 /// Finds the band for a word: natives first (their recordings of the word, then of words with the same tones), else the
 /// AI voice measured on the phone.
 @MainActor
@@ -43,34 +70,26 @@ enum NativeReferenceLoader {
         return made
     }
 
-    /// The server's recordings. Any failure (no network, a server without the function yet) is just "none".
+    /// The natives' recordings: the developer's lab on this phone (段0, `LabStore`) and the server's. Any failure (no
+    /// network, a server without the function yet) is just "none".
     private static func fromNatives(_ word: WordTones) async -> NativeReference? {
+        var own: [NativeProsodyRecording] = []
+        var pattern: [NativeProsodyRecording] = []
+        for t in LabStore.shared.correctTakes() {
+            let r = NativeProsodyRecording(speaker: t.speaker, range: t.range, take: t.take, headword: t.headword)
+            if t.headword == word.headword { own.append(r) } else if let p = word.pattern, t.pattern == p { pattern.append(r) }
+        }
         var input: [String: Any] = ["headword": word.headword, "syllables": word.syllables.count]
         if let p = word.pattern { input["pattern"] = p }
-        guard let answer = try? await NativeAPI.call("getNativeProsody", input, as: NativeProsodyAnswer.self, timeout: 12) else {
-            return nil
+        if let answer = try? await NativeAPI.call("getNativeProsody", input, as: NativeProsodyAnswer.self, timeout: 12) {
+            own += answer.word
+            pattern += answer.pattern
         }
-        let n = word.syllables.count
-        let own = answer.word.filter { $0.take.syllables.count == n }
-        let others = answer.pattern.filter { $0.take.syllables.count == n && $0.headword != word.headword }
-        let chosen: [NativeProsodyRecording]
-        if own.count >= 3 {
-            chosen = own
-        } else if own.count + others.count >= 2 {
-            chosen = own + others.prefix(24)
-        } else if own.count == 1 {
-            chosen = own
-        } else {
-            return nil
-        }
-        guard let band = ProsodyBand(chosen.map { NormalizedSyllable.make($0.take, range: $0.range) }) else { return nil }
-        let speakers = Set(chosen.map(\.speaker)).count
-        return NativeReference(band: band, source: .natives(speakers: speakers, recordings: chosen.count,
-                                                              sameWord: !own.isEmpty))
+        return NativeBandRule.build(headword: word.headword, syllables: word.syllables.count, own: own, pattern: pattern)
     }
 
     /// The AI voice's recording of the word, on the AI voice's own scale (`AIVoiceRange`).
-    private static func fromAIVoice(_ word: WordTones) async -> NativeReference? {
+    static func fromAIVoice(_ word: WordTones) async -> NativeReference? {
         guard let data = await SoundService.shared.pronunciationAudio(for: word.headword) else { return nil }
         let n = word.syllables.count
         let take: ProsodyTake? = await Task.detached(priority: .userInitiated) {
@@ -85,6 +104,9 @@ enum NativeReferenceLoader {
     }
 
     static func forget(_ headword: String) { cache[headword] = nil }
+
+    /// A new native recording can change the band of every word with the same tones.
+    static func forgetAll() { cache = [:] }
 }
 
 /// The AI voice's range: measured once from it reading the four tones twice (媽麻馬罵 八拔把爸), kept two weeks (the
