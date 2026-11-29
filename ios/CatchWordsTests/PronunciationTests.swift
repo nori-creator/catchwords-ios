@@ -355,4 +355,34 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(worst?.1, 3)
         XCTAssertEqual(worst?.2, 3)
     }
+
+    // MARK: 段3 発音でキャッチ
+
+    func testCatchTiersStartAtTheLine() {
+        XCTAssertNil(PronunciationCatch.tier(PronunciationCatch.line - 1))
+        XCTAssertEqual(PronunciationCatch.tier(PronunciationCatch.line), .nice)
+        XCTAssertEqual(PronunciationCatch.tier(85), .great)
+        XCTAssertEqual(PronunciationCatch.tier(95), .excellent)
+        XCTAssertEqual(PronunciationCatch.tier(100), .excellent)
+    }
+
+    func testAnotherWordNeverCatchesEvenWithAGoodScore() {
+        XCTAssertEqual(PronunciationCatch.outcome(score: 98, heard: .other("水餃")), .otherWord("水餃"))
+        XCTAssertEqual(PronunciationCatch.outcome(score: 98, heard: .word), .caught(.excellent))
+        // No recognition on this phone: the score alone decides.
+        XCTAssertEqual(PronunciationCatch.outcome(score: 72, heard: .unavailable), .caught(.nice))
+        XCTAssertEqual(PronunciationCatch.outcome(score: 40, heard: .word), .below)
+    }
+
+    func testAnEscapedWordWaitsForTheNextDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Taipei")!
+        let evening = calendar.date(from: DateComponents(year: 2026, month: 11, day: 29, hour: 20))!
+        let later = evening.addingTimeInterval(60 * 30)
+        let nextDay = calendar.date(byAdding: .day, value: 1, to: evening)!
+        let escaped = CatchRecord(state: .escaped, at: evening, score: nil)
+        XCTAssertFalse(escaped.canRetry(now: later, calendar: calendar))
+        XCTAssertTrue(escaped.canRetry(now: nextDay, calendar: calendar))
+        XCTAssertTrue(CatchRecord(state: .waiting, at: evening, score: nil).canRetry(now: later, calendar: calendar))
+    }
 }

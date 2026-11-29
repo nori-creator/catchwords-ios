@@ -13473,5 +13473,117 @@
   "es": "No se pudo cargar el audio",
   "ko": "음성을 불러오지 못했어요",
   "vi": "Không tải được âm thanh"
+ },
+ "発音でキャッチ": {
+  "en": "Catch by saying it",
+  "zh-TW": "用發音捕捉",
+  "es": "Atrapa diciéndolo",
+  "ko": "발음으로 캐치",
+  "vi": "Bắt bằng phát âm"
+ },
+ "発音でキャッチ（試作）": {
+  "en": "Catch by saying it (prototype)",
+  "zh-TW": "用發音捕捉（試作）",
+  "es": "Atrapa diciéndolo (prototipo)",
+  "ko": "발음으로 캐치 (시제품)",
+  "vi": "Bắt bằng phát âm (bản thử)"
+ },
+ "撮った物を1つ選んで、言ってキャッチしてみましょう（試作なので図鑑は変わりません）": {
+  "en": "Pick something you photographed and catch it by saying it. (This is a prototype, so your dex won't change.)",
+  "zh-TW": "選一個你拍過的東西，說出來把它捕捉起來（這是試作，圖鑑不會改變）。",
+  "es": "Elige algo que fotografiaste y atrápalo diciéndolo. (Es un prototipo: tu Dex no cambiará).",
+  "ko": "찍은 물건을 하나 골라 말해서 캐치해 보세요. (시제품이라 도감은 바뀌지 않아요)",
+  "vi": "Chọn một thứ bạn đã chụp và bắt nó bằng cách nói ra. (Đây là bản thử nên bộ sưu tập không thay đổi.)"
+ },
+ "キャッチ済み": {
+  "en": "Caught",
+  "zh-TW": "已捕捉",
+  "es": "Atrapada",
+  "ko": "캐치 완료",
+  "vi": "Đã bắt"
+ },
+ "影（明日また挑戦）": {
+  "en": "Shadow (try again tomorrow)",
+  "zh-TW": "影子（明天再挑戰）",
+  "es": "Sombra (inténtalo mañana)",
+  "ko": "그림자 (내일 다시 도전)",
+  "vi": "Bóng (thử lại ngày mai)"
+ },
+ "あとで言う": {
+  "en": "Say it later",
+  "zh-TW": "之後再說",
+  "es": "Decirlo después",
+  "ko": "나중에 말하기",
+  "vi": "Nói sau"
+ },
+ "のこり {1} 回": {
+  "en": "{1} tries left",
+  "zh-TW": "還剩 {1} 次",
+  "es": "Quedan {1} intentos",
+  "ko": "남은 횟수 {1}번",
+  "vi": "Còn {1} lượt"
+ },
+ "手本を聞いてから、マイクを押して言ってみましょう": {
+  "en": "Listen to the model, then tap the mic and say it.",
+  "zh-TW": "先聽範本，再按麥克風說說看。",
+  "es": "Escucha el modelo y luego toca el micrófono para decirlo.",
+  "ko": "기준을 들은 다음 마이크를 눌러 말해 보세요.",
+  "vi": "Nghe mẫu rồi nhấn micro và nói thử."
+ },
+ "キャッチ！（{1}点）試作なので図鑑はそのままです": {
+  "en": "Caught! ({1} points) This is a prototype, so your dex stays the same.",
+  "zh-TW": "捕捉成功！（{1} 分）這是試作，圖鑑不會改變。",
+  "es": "¡Atrapada! ({1} puntos) Es un prototipo: tu Dex no cambia.",
+  "ko": "캐치! ({1}점) 시제품이라 도감은 그대로예요.",
+  "vi": "Bắt được rồi! ({1} điểm) Đây là bản thử nên bộ sưu tập giữ nguyên."
+ },
+ "逃げられた…。影として図鑑に残り、明日からもう一度挑戦できます（試作）": {
+  "en": "It got away… It stays in your dex as a shadow, and you can try again from tomorrow. (prototype)",
+  "zh-TW": "被它逃走了……它會以影子留在圖鑑裡，明天起可以再挑戰（試作）。",
+  "es": "Se escapó… Queda en tu Dex como sombra y podrás intentarlo de nuevo desde mañana. (prototipo)",
+  "ko": "놓쳤어요… 도감에 그림자로 남고, 내일부터 다시 도전할 수 있어요. (시제품)",
+  "vi": "Nó chạy mất rồi… Nó sẽ nằm trong bộ sưu tập dưới dạng bóng, từ ngày mai bạn có thể thử lại. (bản thử)"
+ },
+ "保留にしました。ホームの「まだキャッチしていない物」で待っています（試作）": {
+  "en": "Saved for later. It will wait under “Not caught yet” on Home. (prototype)",
+  "zh-TW": "先保留。它會在首頁的「還沒捕捉的東西」等你（試作）。",
+  "es": "Guardada para después. Te esperará en «Aún sin atrapar», en Inicio. (prototipo)",
+  "ko": "보류했어요. 홈의 ‘아직 캐치하지 않은 것’에서 기다리고 있어요. (시제품)",
+  "vi": "Đã để dành. Nó sẽ chờ bạn ở mục “Chưa bắt” trên Trang chủ. (bản thử)"
+ },
+ "「{1}」に聞こえました。手本をもう一度聞いてみましょう": {
+  "en": "That sounded like “{1}”. Listen to the model again.",
+  "zh-TW": "聽起來像「{1}」。再聽一次範本吧。",
+  "es": "Sonó como «{1}». Escucha el modelo otra vez.",
+  "ko": "‘{1}’(으)로 들렸어요. 기준을 한 번 더 들어 보세요.",
+  "vi": "Nghe giống “{1}”. Hãy nghe lại mẫu nhé."
+ },
+ "{1}点。": {
+  "en": "{1} points. ",
+  "zh-TW": "{1} 分。",
+  "es": "{1} puntos. ",
+  "ko": "{1}점. ",
+  "vi": "{1} điểm. "
+ },
+ "ナイス！": {
+  "en": "Nice!",
+  "zh-TW": "不錯！",
+  "es": "¡Bien!",
+  "ko": "나이스!",
+  "vi": "Tốt lắm!"
+ },
+ "グレート！": {
+  "en": "Great!",
+  "zh-TW": "很棒！",
+  "es": "¡Genial!",
+  "ko": "그레이트!",
+  "vi": "Tuyệt!"
+ },
+ "エクセレント！": {
+  "en": "Excellent!",
+  "zh-TW": "太完美了！",
+  "es": "¡Excelente!",
+  "ko": "엑설런트!",
+  "vi": "Xuất sắc!"
  }
 }

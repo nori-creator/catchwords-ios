@@ -325,7 +325,10 @@ struct PronunciationCoachView: View {
         .background(Theme.inset, in: .rect(cornerRadius: 14, style: .continuous))
     }
 
-    private func adviceText(_ advice: ProsodyScore.Advice) -> String {
+    private func adviceText(_ advice: ProsodyScore.Advice) -> String { Self.adviceText(advice, word: word) }
+
+    /// The one thing to fix, in words (the coach and 発音でキャッチ).
+    static func adviceText(_ advice: ProsodyScore.Advice, word: WordTones) -> String {
         let s = advice.syllable.map { word.label($0) } ?? ""
         switch advice {
         case .great: return L("どの音節もネイティブの範囲に入っています。この調子！")
