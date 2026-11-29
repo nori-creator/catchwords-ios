@@ -2,30 +2,30 @@
  {
   "condition": "fan_fused",
   "panels": 8,
-  "seconds": 36.3,
+  "seconds": 38.3,
   "right": 648,
-  "right_in_range": 637,
-  "right_rate": 0.983,
+  "right_in_range": 636,
+  "right_rate": 0.981,
   "right_rate_panels": [
    1.0,
    0.988,
    0.975,
    0.988,
-   1.0,
+   0.988,
    1.0,
    0.926,
    0.988
   ],
   "changed": 648,
-  "detected": 645,
-  "located": 643,
-  "detect_rate": 0.995,
+  "detected": 643,
+  "located": 640,
+  "detect_rate": 0.992,
   "detect_rate_panels": [
    1.0,
    0.988,
    1.0,
    1.0,
-   1.0,
+   0.975,
    1.0,
    0.988,
    0.988
@@ -36,7 +36,7 @@
    "changed": 0
   },
   "boundary_ms_median": 0.0,
-  "boundary_over_50ms": 0.001,
+  "boundary_over_50ms": 0.003,
   "pitch_gross_error": 0.007,
   "per_word": {
    "書": {
@@ -112,8 +112,8 @@
     "changed": "24/24"
    },
    "電腦": {
-    "right": "23/24",
-    "changed": "23/24"
+    "right": "22/24",
+    "changed": "21/24"
    },
    "電視": {
     "right": "24/24",

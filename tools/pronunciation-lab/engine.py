@@ -133,7 +133,7 @@ def loudness_grid(samples: np.ndarray, start: int = 0, end: Optional[int] = None
 class TrackConfig:
     """The app's numbers for cleaning the pitch track."""
     aperiodicity_max: float = 0.3
-    gate_above_floor: float = 10.0
+    gate_above_floor: float = 3.0     # was 10: in a café it dropped soft syllables (軽声 子) — noisy_learner.py
     gate_below_peak: float = 35.0
     octave_far: float = 9.0
     median_frames: int = 5
