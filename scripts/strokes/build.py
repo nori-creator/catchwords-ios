@@ -28,8 +28,10 @@ The 4808 list is the MOE PDF (stroke-order.learningweb.moe.edu.tw/download/4808.
 Checking against the MOE (`--check-strips DIR`): stroke kinds alone cannot tell two strokes of the same kind apart
 (出 has three 豎: the centre one comes first in Taiwan). Given a folder of the MOE site's step-by-step pictures
 (`<HEX>.png`, one 50×45 tile per stroke, each adding one stroke), each step's new ink is matched to the open-data
-stroke it covers, which gives the MOE's order directly; it is used when the match is clear (CHECK_CONFIDENCE), and a
-character whose picture is unclear is left out. The pictures are only read here to check the order: they are not kept
+stroke it covers, which gives the MOE's order directly. A clear reading (SURE_CONFIDENCE) is taken as it is — the stroke
+kinds misjudge steep dots and 提, so they cannot overrule it — and a fair one (CHECK_CONFIDENCE) when it also fits
+全字庫's kinds. Without a picture, a character is kept only when the open data's order needs no change; a reorder that
+only the stroke kinds suggest (性 was one, wrongly) waits for the MOE's picture. The pictures are only read here to check the order: they are not kept
 in the repository and never shipped (owner 2026-11-29: no application to the MOE, so their pictures are not used in
 the app). Needs numpy and Pillow.
 """
@@ -89,7 +91,8 @@ def kind_cost(f, kind):
         return 0.0 if turned else 2.0 + (math.radians(60) - f["bend"]) * 2
     pen = 1.5 if turned else 0.0
     if kind == 1:
-        return pen + (0.0 if -25 < s < 75 else min(abs(s + 25), abs(s - 75)) / 30)
+        # Across, or a shallow 提 (扌, 土旁: 全字庫 counts these as 橫).
+        return pen + (0.0 if -25 < s < 50 else min(abs(s + 25), abs(s - 50)) / 30)
     if kind == 2:
         return pen + abs(s + 90) / 25 + (0.6 if e < -120 or e > 150 else 0.0)
     if kind == 3:
@@ -99,9 +102,10 @@ def kind_cost(f, kind):
             return pen + 0.2
         return pen + min(abs(s + 135), 60) / 25
     if kind == 4:
-        if -85 < s < -5:
+        # A dot or 捺 going down to the right, or a steep 提 (冫, 氵: 全字庫 counts these as 點).
+        if -85 < s < -5 or 50 <= s < 100:
             return pen
-        return pen + min(abs(s + 45), 90) / 25
+        return pen + min(abs(s + 45), abs(s - 75), 90) / 25
     return 5.0
 
 
@@ -154,6 +158,13 @@ def hungarian(cost):
     return col_of_row
 
 
+def kinds_cost(medians, sequence, order):
+    """How badly `order` (open-data stroke written k-th) fits 全字庫's sequence of stroke kinds."""
+    want = [int(c) for c in sequence]
+    feats = [features(m) for m in medians]
+    return sum(kind_cost(feats[order[k]], want[k]) for k in range(len(want)))
+
+
 def taiwan_order(medians, sequence):
     """('same', None) | ('moved', order) | ('unsure', None). `order[k]` is the open-data stroke written k-th."""
     n = len(medians)
@@ -177,6 +188,8 @@ def taiwan_order(medians, sequence):
 
 
 CHECK_CONFIDENCE = 0.8
+SURE_CONFIDENCE = 0.9
+KINDS_SLACK = 0.5
 TILE_PITCH = 45
 
 
@@ -227,7 +240,10 @@ def moe_order(strip_path, strokes):
     from PIL import Image, ImageDraw
 
     n = len(strokes)
-    ink = np.array(Image.open(strip_path).convert("L")) < 140
+    try:
+        ink = np.array(Image.open(strip_path).convert("L")) < 140
+    except OSError:
+        return None, 0.0
     if ink.shape[0] < n * TILE_PITCH:
         return None, 0.0
     tiles = [ink[k * TILE_PITCH:(k + 1) * TILE_PITCH, :] for k in range(n)]
@@ -312,7 +328,7 @@ def main():
 
     out = {}
     report = {"same": [], "moved": [], "unsure": [], "counts_differ": [], "no_data": [],
-              "moe_agrees": [], "moe_corrected": [], "moe_unclear": [], "moe_missing": []}
+              "moe_agrees": [], "moe_corrected": [], "moe_unclear": [], "moe_missing": [], "moe_unconfirmed": []}
     for ch in chars:
         path = os.path.join(a.mmah, f"{ch}.json")
         sequence = seq.get(u2c.get(ch, ""))
@@ -329,20 +345,28 @@ def main():
         idx = order or list(range(len(sequence)))
         if a.check_strips:
             strip = os.path.join(a.check_strips, "%X.png" % ord(ch))
-            if not os.path.exists(strip) or os.path.getsize(strip) == 0:
-                report["moe_missing"].append(ch)
-                if verdict == "unsure":
-                    continue
-            else:
+            moe, confidence = (None, 0.0)
+            if os.path.exists(strip) and os.path.getsize(strip) > 0:
                 moe, confidence = moe_order(strip, d["strokes"])
-                if moe is None or confidence < CHECK_CONFIDENCE:
-                    report["moe_unclear"].append(ch)
-                    continue
-                if verdict != "unsure" and moe == idx:
-                    report["moe_agrees"].append(ch)
-                else:
-                    report["moe_corrected"].append(ch)
+            else:
+                report["moe_missing"].append(ch)
+            if moe is not None and confidence >= SURE_CONFIDENCE:
+                # The MOE's own steps, read clearly: they win over the stroke kinds (which misjudge steep dots and
+                # 提: 忄's left dot, 冫's 提) and settle strokes of the same kind (出's three 豎).
+                report["moe_agrees" if (verdict != "unsure" and moe == idx) else "moe_corrected"].append(ch)
                 idx = moe
+            elif moe is not None and confidence >= CHECK_CONFIDENCE and \
+                    kinds_cost(d["medians"], sequence, moe) <= kinds_cost(d["medians"], sequence, idx) + KINDS_SLACK:
+                report["moe_agrees" if (verdict != "unsure" and moe == idx) else "moe_corrected"].append(ch)
+                idx = moe
+            elif verdict == "same" and (moe is None or moe == idx):
+                # No clear picture: the open data's own order, which already fits 全字庫's kinds.
+                if moe is not None:
+                    report["moe_unclear"].append(ch)
+            else:
+                # A reorder only the stroke kinds suggest, or a picture that disagrees unclearly: left out.
+                report["moe_unclear" if moe is not None else "moe_unconfirmed"].append(ch)
+                continue
         elif verdict == "unsure":
             continue
         out[ch] = {"s": [d["strokes"][i] for i in idx], "m": [d["medians"][i] for i in idx]}
