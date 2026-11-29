@@ -210,8 +210,7 @@ struct ShelfBoard: View {
                     .frame(height: 5)
                     .offset(y: -5)
                 // The shadow under the board.
-                LinearGradient(colors: [.black.opacity(material.isDark ? 0.55 : material == .glass ? 0.12 : 0.30), .clear],
-                               startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [Color.black.opacity(shadowOpacity), Color.clear], startPoint: .top, endPoint: .bottom)
                     .frame(height: 22)
                     .offset(y: height)
                     .allowsHitTesting(false)
@@ -235,14 +234,31 @@ struct ShelfBoard: View {
                 .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.12)).frame(height: 1) }
                 .overlay(alignment: .bottom) { Rectangle().fill(.black.opacity(0.6)).frame(height: 1) }
         default:
-            textured(base: material == .walnut ? 0x3B2416 : material == .concrete ? 0xB4B6B7 : 0xB98A55, at: 0.4)
-                .overlay(alignment: .top) {
-                    Rectangle().fill(material == .walnut ? Color(hex: 0xFFDCBE).opacity(0.22) : .white.opacity(0.45)).frame(height: 1)
-                }
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(material == .walnut ? .black.opacity(0.5) : Color(hex: 0x3C1E0A).opacity(0.3)).frame(height: 1)
-                }
+            textured(base: woodBase, at: 0.4)
+                .overlay(alignment: .top) { Rectangle().fill(edgeLight).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(edgeDark).frame(height: 1) }
         }
+    }
+
+    private var shadowOpacity: Double {
+        if material.isDark { return 0.55 }
+        return material == .glass ? 0.12 : 0.30
+    }
+
+    private var woodBase: UInt32 {
+        switch material {
+        case .walnut: 0x3B2416
+        case .concrete: 0xB4B6B7
+        default: 0xB98A55
+        }
+    }
+
+    private var edgeLight: Color {
+        material == .walnut ? Color(hex: 0xFFDCBE).opacity(0.22) : Color.white.opacity(0.45)
+    }
+
+    private var edgeDark: Color {
+        material == .walnut ? Color.black.opacity(0.5) : Color(hex: 0x3C1E0A).opacity(0.3)
     }
 
     @ViewBuilder private var top: some View {

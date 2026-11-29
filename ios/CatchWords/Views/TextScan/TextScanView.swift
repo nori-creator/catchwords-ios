@@ -72,28 +72,34 @@ struct TextScanView: View {
             .scaledToFit()
             .overlay {
                 GeometryReader { geo in
-                    let size = geo.size
                     ZStack(alignment: .topLeading) {
-                        ForEach(model.words) { w in
-                            let on = model.picked.contains(w.headword)
-                            ForEach(Array(model.page.lineBoxes(at: w.at, length: w.length).enumerated()), id: \.offset) { _, r in
-                                Capsule()
-                                    .fill(Theme.primaryBright.opacity(on ? 1 : 0.35))
-                                    .frame(width: max(4, r.width * size.width * 0.9), height: 2.5)
-                                    .position(x: r.midX * size.width, y: min(size.height - 2, r.maxY * size.height + 2.5))
-                                    .transition(.scale(scale: 0.01, anchor: .leading).combined(with: .opacity))
-                            }
-                        }
-                        if let n = model.next, !model.isReading, let r = model.page.lineBoxes(at: max(0, n - 1), length: 1).first {
-                            stopLine(y: min(size.height - 1, r.maxY * size.height + 7), width: size.width)
-                        }
-                        if model.isReading, !reduceMotion { sweep(size: size) }
+                        UnderlineMarks(marks: marks, size: geo.size)
+                        stopMark(size: geo.size)
+                        if model.isReading, !reduceMotion { sweep(size: geo.size) }
                     }
                 }
             }
             .clipShape(.rect(cornerRadius: 16, style: .continuous))
             .frame(maxHeight: 300)
             .accessibilityHidden(true)
+    }
+
+    /// One underline per line each word read covers (a word broken over two lines gets two), in the page's unit square.
+    private var marks: [UnderlineMarks.Mark] {
+        var out: [UnderlineMarks.Mark] = []
+        for w in model.words {
+            let on = model.picked.contains(w.headword)
+            for (i, r) in model.page.lineBoxes(at: w.at, length: w.length).enumerated() {
+                out.append(UnderlineMarks.Mark(id: "\(w.headword)-\(i)", rect: r, on: on))
+            }
+        }
+        return out
+    }
+
+    @ViewBuilder private func stopMark(size: CGSize) -> some View {
+        if let n = model.next, !model.isReading, let r = model.page.lineBoxes(at: max(0, n - 1), length: 1).first {
+            stopLine(y: min(size.height - 1, r.maxY * size.height + 7), width: size.width)
+        }
     }
 
     /// 「ここまで」: where this read stopped on the page (the next read starts after it).
@@ -380,5 +386,38 @@ struct TextScanView: View {
             try? await Task.sleep(for: .milliseconds(1300))
             if let saved = model.saved { onSaved(saved.bookId, saved.stickerIds) } else { onClose() }
         }
+    }
+}
+
+/// The underlines under the words read (A 下線, owner 2026-11-29: marks never overlap the next word). Its own view: written
+/// inline, the nested loops were more than the compiler could type-check in time.
+private struct UnderlineMarks: View {
+    struct Mark: Identifiable {
+        let id: String
+        let rect: CGRect
+        let on: Bool
+    }
+
+    let marks: [Mark]
+    let size: CGSize
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(marks) { m in
+                line(m)
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+    }
+
+    private func line(_ m: Mark) -> some View {
+        let width: CGFloat = max(4, m.rect.width * size.width * 0.9)
+        let x: CGFloat = m.rect.midX * size.width
+        let y: CGFloat = min(size.height - 2, m.rect.maxY * size.height + 2.5)
+        return Capsule()
+            .fill(Theme.primaryBright.opacity(m.on ? 1 : 0.35))
+            .frame(width: width, height: 2.5)
+            .position(x: x, y: y)
+            .transition(.scale(scale: 0.01, anchor: .leading).combined(with: .opacity))
     }
 }
