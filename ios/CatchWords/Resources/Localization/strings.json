@@ -13319,5 +13319,26 @@
   "es": "Valores por sílaba",
   "ko": "음절별 수치",
   "vi": "Số liệu theo âm tiết"
+ },
+ "全体をもう少しゆっくり言いましょう（手本は約 {1} 秒）": {
+  "en": "Say the whole word a little more slowly (the model takes about {1} s)",
+  "zh-TW": "整個詞說得稍微慢一點（範本約 {1} 秒）",
+  "es": "Di la palabra entera un poco más despacio (el modelo dura unos {1} s)",
+  "ko": "단어 전체를 조금 더 천천히 말해 봐요(기준은 약 {1}초)",
+  "vi": "Nói cả từ chậm hơn một chút (mẫu dài khoảng {1} giây)"
+ },
+ "全体をもう少し速く、ひと息で言いましょう（手本は約 {1} 秒）": {
+  "en": "Say the whole word a little faster, in one breath (the model takes about {1} s)",
+  "zh-TW": "整個詞說得稍微快一點，一口氣說完（範本約 {1} 秒）",
+  "es": "Di la palabra entera un poco más rápido, de un tirón (el modelo dura unos {1} s)",
+  "ko": "단어 전체를 조금 더 빠르게, 한 번에 말해 봐요(기준은 약 {1}초)",
+  "vi": "Nói cả từ nhanh hơn một chút, liền một hơi (mẫu dài khoảng {1} giây)"
+ },
+ "横は本当の時間です。声が出た瞬間をそろえて、手本とあなたの長さを比べます。": {
+  "en": "Across is real time. Both start when the voice begins, so you can compare your length with the model's.",
+  "zh-TW": "橫軸是實際的時間。從開始出聲的那一刻對齊，比較你和範本的長度。",
+  "es": "El eje horizontal es el tiempo real. Ambos empiezan cuando suena la voz, así puedes comparar tu duración con la del modelo.",
+  "ko": "가로축은 실제 시간이에요. 목소리가 나온 순간을 맞춰서 기준과 나의 길이를 비교해요.",
+  "vi": "Trục ngang là thời gian thật. Cả hai bắt đầu từ lúc có tiếng, nên bạn so được độ dài của mình với mẫu."
  }
 }

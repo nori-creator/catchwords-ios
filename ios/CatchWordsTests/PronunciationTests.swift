@@ -171,6 +171,37 @@ final class PronunciationTests: XCTestCase {
         XCTAssertLessThan(twoOne.syllables[1].total, ProsodyScore.close)
     }
 
+    /// The chart's real time: every take starts at its first voice, and the band knows how long natives take.
+    func testTimesStartAtTheFirstVoice() throws {
+        let natives = try XCTUnwrap(band([2, 4]))
+        XCTAssertEqual(natives.syllables[0].start, 0, accuracy: 1e-9)
+        XCTAssertGreaterThan(natives.syllables[1].start, natives.syllables[0].end, "a gap between the syllables")
+        XCTAssertEqual(natives.wordDuration, natives.syllables[1].end, accuracy: 0.02)
+        let slow = try XCTUnwrap(learner([2, 4], slower: 2.2))
+        XCTAssertEqual(slow[0].start, 0, accuracy: 1e-9)
+        XCTAssertGreaterThan(NormalizedSyllable.wordDuration(slow), 1.7 * natives.wordDuration)
+    }
+
+    /// A word said with the right tones but twice as slowly: still in range, but the length says so and the advice
+    /// is to say it faster (the chart shows it running past the natives' end).
+    func testMuchSlowerWordsAreToldToSpeedUp() throws {
+        let natives = try XCTUnwrap(band([2, 4]))
+        let score = try XCTUnwrap(ProsodyScore.score(try XCTUnwrap(learner([2, 4], slower: 2.2)), against: natives))
+        XCTAssertLessThan(score.length, 80)
+        guard case .faster(let seconds) = score.advice else { return XCTFail("advice was \(score.advice)") }
+        XCTAssertEqual(seconds, natives.wordDuration, accuracy: 1e-9)
+        let normal = try XCTUnwrap(ProsodyScore.score(try XCTUnwrap(learner([2, 4], slower: 1.2)), against: natives))
+        XCTAssertGreaterThanOrEqual(normal.length, 95, "a little slower than natives costs nothing")
+    }
+
+    func testTheChartLineIsTheScoredTake() throws {
+        let samples = word([2, 4], low: 85, high: 170, seed: 7)
+        let both = try XCTUnwrap(ProsodyAnalyzer.analyzeWithTrace(samples, syllables: 2))
+        XCTAssertNotNil(both.pitch.first ?? nil, "the line starts at the first voice")
+        let span = both.take.syllables[1].end - both.take.syllables[0].start
+        XCTAssertEqual(Double(both.pitch.count - 1) * ProsodyAnalyzer.frameSeconds, span, accuracy: 0.011)
+    }
+
     func testRangeNeedsARealGlide() {
         XCTAssertNil(SpeakerRange.fromGlide(Array(repeating: 5, count: 200)))
         let glide = (0..<200).map { Double($0) / 199 * 14 - 2 }

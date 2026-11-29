@@ -9,7 +9,9 @@ final class VoiceRecorder {
     enum Phase: Equatable { case idle, recording }
 
     private(set) var phase: Phase = .idle
-    /// The live pitch, one value per 10 ms (semitones above 100 Hz; nil = no voice), for the curve drawn while speaking.
+    /// The live pitch, one value per 10 ms from the start (semitones above 100 Hz; nil = no voice), for the curve drawn
+    /// while speaking. Cleaned by the same steps as the final analysis (`ProsodyAnalyzer.track` over everything heard so
+    /// far), so the line drawn while speaking is the line that is scored — no octave slips, no other voice gate.
     private(set) var live: [Double?] = []
     /// How loud the input is now, 0…1 (the button's ring).
     private(set) var meter: Double = 0
@@ -114,7 +116,6 @@ final class VoiceRecorder {
             // The background: the quietest of the first 300 ms, then the quietest seen.
             noiseFloor = frames.count == 1 ? f.db : min(noiseFloor, f.db)
             let voiced = f.f0 != nil && f.aperiodicity < 0.25 && f.db > noiseFloor + 12
-            live.append(voiced ? f.f0.map(ProsodyAnalyzer.semitones) : nil)
             if voiced {
                 voicedFrames += 1
                 trailingSilence = 0
@@ -123,6 +124,8 @@ final class VoiceRecorder {
             }
             meter = max(0, min(1, (f.db - noiseFloor) / 40))
         }
+        // A few hundred frames at most: cleaning them all again costs well under a millisecond.
+        live = ProsodyAnalyzer.track(frames)
         let silenceFrames = Int(silenceToStop / ProsodyAnalyzer.frameSeconds)
         if voicedFrames >= 15, trailingSilence >= silenceFrames { stop() }
     }

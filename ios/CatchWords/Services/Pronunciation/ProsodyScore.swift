@@ -9,6 +9,9 @@ nonisolated struct NormalizedSyllable: Codable, Sendable, Equatable {
     var share: Double
     var duration: Double
     var meanLoudness: Double
+    /// Where its voice starts and ends, seconds from the start of the word's first syllable (the chart's real time axis).
+    var start: Double
+    var end: Double
 
     /// Rise (+) or fall (−) from its start to its end, levels (the mean of the first two and last two moments).
     var slope: Double {
@@ -18,10 +21,17 @@ nonisolated struct NormalizedSyllable: Codable, Sendable, Equatable {
 
     static func make(_ take: ProsodyTake, range: SpeakerRange) -> [NormalizedSyllable] {
         let total = max(take.syllables.reduce(0) { $0 + $1.duration }, 1e-6)
+        let onset = take.syllables.first?.start ?? 0
         return take.syllables.map { s in
             NormalizedSyllable(levels: s.pitch.map(range.level), loudness: s.loudness,
-                               share: s.duration / total, duration: s.duration, meanLoudness: s.meanLoudness)
+                               share: s.duration / total, duration: s.duration, meanLoudness: s.meanLoudness,
+                               start: s.start - onset, end: s.end - onset)
         }
+    }
+
+    /// How long the whole word lasts, first voice to last, seconds.
+    static func wordDuration(_ take: [NormalizedSyllable]) -> Double {
+        max(0, (take.last?.end ?? 0) - (take.first?.start ?? 0))
     }
 }
 
@@ -41,6 +51,9 @@ nonisolated struct ProsodyBand: Sendable, Equatable {
         var meanLoudnessSD: Double
         var slope: Double
         var slopeSD: Double
+        /// Where the natives' voice for it starts and ends on average, seconds from the word's first voice.
+        var start: Double
+        var end: Double
 
         /// The band drawn on the chart: mean ± this, never thinner than half a level.
         func halfWidth(_ k: Int) -> Double { max(0.5, 1.5 * levelSD[k]) }
@@ -49,6 +62,10 @@ nonisolated struct ProsodyBand: Sendable, Equatable {
     var syllables: [Syllable]
     /// How many recordings it was made from.
     var takes: Int
+    /// The whole word's length (first voice to last, seconds): its mean, and the spread of log₂ of it across the
+    /// recordings (natives speak a little faster or slower; 0 for one recording).
+    var wordDuration: Double
+    var wordDurationLog2SD: Double
 
     static let levelSDFloor = 0.35
     static let levelSDSingle = 0.5
@@ -80,10 +97,15 @@ nonisolated struct ProsodyBand: Sendable, Equatable {
                 share: share, shareSD: max(Self.shareSDFloor, Self.sd(shares, mean: share)),
                 duration: col.map(\.duration).reduce(0, +) / Double(n),
                 meanLoudness: meanLoud, meanLoudnessSD: max(Self.loudnessSDFloor + 1, Self.sd(means, mean: meanLoud)),
-                slope: slope, slopeSD: max(pitchFloor, Self.sd(slopes, mean: slope))
+                slope: slope, slopeSD: max(pitchFloor, Self.sd(slopes, mean: slope)),
+                start: col.map(\.start).reduce(0, +) / Double(n), end: col.map(\.end).reduce(0, +) / Double(n)
             )
         }
         self.takes = n
+        let words = takes.map { log2(max(NormalizedSyllable.wordDuration($0), 0.05)) }
+        let meanLog = words.reduce(0, +) / Double(n)
+        wordDuration = pow(2, meanLog)
+        wordDurationLog2SD = Self.sd(words, mean: meanLog)
     }
 
     static func sd(_ v: [Double], mean: Double) -> Double {
@@ -115,6 +137,11 @@ nonisolated struct ProsodyScore: Sendable, Equatable {
         var refSlope: Double
         var lengthDiff: Double
         var loudnessDiff: Double
+        /// Words of more than one syllable: how well its share of the word fits (0…1), and how well the whole word's
+        /// speed does (`tempo`, 0…1; `tempoDiff` = log₂ of learner ÷ natives). Its `length` is the mean of the two.
+        var shareFit: Double = 1
+        var tempo: Double = 1
+        var tempoDiff: Double = 0
     }
 
     nonisolated enum Advice: Equatable, Sendable {
@@ -123,10 +150,12 @@ nonisolated struct ProsodyScore: Sendable, Equatable {
         case riseMore(Int), fallMore(Int), keepLevel(Int), followMovement(Int)
         case longer(Int), shorter(Int)
         case stronger(Int), softer(Int), followStress(Int)
+        /// The whole word, said much slower or faster than natives (the natives' length in seconds).
+        case faster(Double), slower(Double)
 
         var syllable: Int? {
             switch self {
-            case .great: nil
+            case .great, .faster, .slower: nil
             case .higher(let i), .lower(let i), .riseMore(let i), .fallMore(let i), .keepLevel(let i),
                  .followMovement(let i), .longer(let i), .shorter(let i), .stronger(let i), .softer(let i),
                  .followStress(let i): i
@@ -142,6 +171,10 @@ nonisolated struct ProsodyScore: Sendable, Equatable {
     var loudness: Int
     var advice: Advice
 
+    /// How far the whole word's speed may be from the natives' before it costs (log₂: ±37 %), unless the natives
+    /// themselves spread wider.
+    static let tempoTolerance = 0.45
+
     /// 1 inside the tolerance, falling to 0 at three times it.
     static func soft(_ d: Double, _ tol: Double) -> Double {
         let d = abs(d)
@@ -153,6 +186,10 @@ nonisolated struct ProsodyScore: Sendable, Equatable {
     static func score(_ take: [NormalizedSyllable], against band: ProsodyBand) -> ProsodyScore? {
         guard !take.isEmpty, take.count == band.syllables.count else { return nil }
         let many = take.count > 1
+        // The whole word's speed against the natives' (only for words of more than one syllable: a single syllable's
+        // length is already compared in seconds below).
+        let tempoDiff = log2(max(NormalizedSyllable.wordDuration(take), 0.05) / max(band.wordDuration, 0.05))
+        let tempo = soft(tempoDiff, max(tempoTolerance, 1.5 * band.wordDurationLog2SD))
         var rows: [Syllable] = []
         for (t, r) in zip(take, band.syllables) {
             let mean = t.levels.reduce(0, +) / Double(t.levels.count)
@@ -171,7 +208,8 @@ nonisolated struct ProsodyScore: Sendable, Equatable {
                                soft(slopeDiff, max(0.45, min(0.8, 1.2 * r.slopeSD))))
 
             let lengthDiff = many ? t.share - r.share : log2(max(t.duration, 0.01) / max(r.duration, 0.01))
-            let length = many ? soft(lengthDiff, max(ProsodyBand.shareSDFloor, r.shareSD)) : soft(lengthDiff, 0.6)
+            let shareFit = many ? soft(lengthDiff, max(ProsodyBand.shareSDFloor, r.shareSD)) : soft(lengthDiff, 0.6)
+            let length = many ? (shareFit + tempo) / 2 : shareFit
 
             let tMeanDb = t.loudness.reduce(0, +) / Double(t.loudness.count)
             let rMeanDb = r.loudness.reduce(0, +) / Double(r.loudness.count)
@@ -192,7 +230,8 @@ nonisolated struct ProsodyScore: Sendable, Equatable {
             if pitchFloor < 0.5 { total = min(total, 60 + 50 * pitchFloor) }
             rows.append(Syllable(total: Int(total.rounded()), height: height, movement: movement, length: length,
                                  loudness: loud, heightDiff: heightDiff, slope: t.slope, refSlope: r.slope,
-                                 lengthDiff: lengthDiff, loudnessDiff: loudnessDiff))
+                                 lengthDiff: lengthDiff, loudnessDiff: loudnessDiff,
+                                 shareFit: shareFit, tempo: many ? tempo : 1, tempoDiff: many ? tempoDiff : 0))
         }
         func average(_ v: [Double]) -> Int { Int((100 * v.reduce(0, +) / Double(v.count)).rounded()) }
         return ProsodyScore(
@@ -201,13 +240,19 @@ nonisolated struct ProsodyScore: Sendable, Equatable {
             pitch: average(rows.map { ($0.height + $0.movement) / 2 }),
             length: average(rows.map(\.length)),
             loudness: average(rows.map(\.loudness)),
-            advice: advice(rows)
+            advice: advice(rows, nativeSeconds: band.wordDuration)
         )
     }
 
     /// One thing to fix: the biggest loss of the weakest syllable (none when every syllable is in the natives' range).
-    static func advice(_ rows: [Syllable]) -> Advice {
-        guard let i = rows.indices.min(by: { rows[$0].total < rows[$1].total }), rows[i].total < good else { return .great }
+    /// When every syllable is in range but the word is much slower or faster than natives, that is the one thing to say.
+    static func advice(_ rows: [Syllable], nativeSeconds: Double = 0) -> Advice {
+        func speed(_ s: Syllable) -> Advice { s.tempoDiff > 0 ? .faster(nativeSeconds) : .slower(nativeSeconds) }
+        guard let i = rows.indices.min(by: { rows[$0].total < rows[$1].total }) else { return .great }
+        guard rows[i].total < good else {
+            if let first = rows.first, rows.count > 1, first.tempo < 0.6 { return speed(first) }
+            return .great
+        }
         let s = rows[i]
         let w = weights
         let losses: [(Double, Int)] = [
@@ -224,6 +269,7 @@ nonisolated struct ProsodyScore: Sendable, Equatable {
             if abs(s.refSlope) < 0.6 { return .keepLevel(i) }
             return .followMovement(i)
         case 2:
+            if rows.count > 1, s.tempo < s.shareFit { return speed(s) }
             return s.lengthDiff < 0 ? .longer(i) : .shorter(i)
         default:
             if rows.count > 1, abs(s.loudnessDiff) >= 4 { return s.loudnessDiff < 0 ? .stronger(i) : .softer(i) }

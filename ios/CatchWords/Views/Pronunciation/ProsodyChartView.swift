@@ -1,22 +1,29 @@
 import SwiftUI
 
-/// The coach's pitch chart. One column per syllable, as wide as the natives make it. The blue band is the natives'
-/// range (mean ± spread of their recordings, on each speaker's own 1…5 scale), the dashed line its middle; the learner's
-/// curve is drawn on their own scale over it, green inside the range, yellow close, red off. While recording, the live
-/// curve runs across the whole chart.
+/// The coach's pitch chart, on real time (owner 2026-11-29: 「私のした発音とネイティブの発音の波形が一致するように…長さとか
+/// 足りないとか分かりづらくなる」). Across: seconds from the first voice — the natives' and the learner's both start at 0,
+/// so a word said longer runs past the natives' end, and the line drawn while speaking is the very line that is scored
+/// (the same cleaned pitch track). Up: each speaker's own 1…5 scale. The blue band is the natives' range for each
+/// syllable where they say it (mean ± spread of their recordings), the dashed line its middle; the learner's line is
+/// blue while speaking, then green inside the range, yellow close, red off. Under the chart, two time lines: 手本 (the
+/// natives' syllables) and あなた (the learner's), on the same seconds.
 struct ProsodyChartView: View {
     let syllables: [WordTones.Syllable]
     let band: ProsodyBand?
-    /// The learner's take on their own scale (nil before the first try).
+    /// The learner's syllables after a try: where each is in time, and with `totals` its colour.
     var take: [NormalizedSyllable]? = nil
-    /// Each syllable's score (colours the learner's curve).
+    /// Each syllable's score.
     var totals: [Int]? = nil
-    /// While recording: the live pitch as levels (nil = no voice).
-    var live: [Double?]? = nil
-    var height: CGFloat = 230
+    /// The learner's pitch as levels, one value per 10 ms from their first voice (nil = no voice). While speaking:
+    /// everything heard so far.
+    var trace: [Double?]? = nil
+    /// Speaking now: the line is drawn in the recording colour and the learner's time line grows with it.
+    var recording = false
+    var height: CGFloat = 250
 
-    private static let labelRow: CGFloat = 44
-    private static let axis: CGFloat = 18
+    private static let rows: CGFloat = 62
+    private static let axis: CGFloat = 46
+    private static let step = ProsodyAnalyzer.frameSeconds
 
     var body: some View {
         Canvas { ctx, size in
@@ -27,33 +34,11 @@ struct ProsodyChartView: View {
         .accessibilityLabel(L("声の高さのグラフ"))
     }
 
-    // MARK: - Layout
-
-    private func columns(in plot: CGRect) -> [ClosedRange<CGFloat>] {
-        let n = max(1, syllables.count)
-        let gap: CGFloat = n > 1 ? 8 : 0
-        var shares = band?.syllables.map(\.share) ?? []
-        if shares.count != n { shares = Array(repeating: 1 / Double(n), count: n) }
-        // Never so thin that the character under it does not fit.
-        shares = shares.map { max($0, 0.6 / Double(n)) }
-        let total = shares.reduce(0, +)
-        let width = plot.width - gap * CGFloat(n - 1)
-        var x = plot.minX
-        return shares.map { s in
-            let w = width * CGFloat(s / total)
-            defer { x += w + gap }
-            return x...(x + w)
-        }
-    }
-
-    private func y(_ level: Double, _ plot: CGRect) -> CGFloat {
-        let v = min(max(level, 0.5), 5.5)
-        return plot.maxY - CGFloat((v - 0.5) / 5) * plot.height
-    }
-
-    private func x(_ column: ClosedRange<CGFloat>, _ k: Int) -> CGFloat {
-        let t = 0.05 + 0.9 * Double(k) / Double(ProsodyAnalyzer.points - 1)
-        return column.lowerBound + (column.upperBound - column.lowerBound) * CGFloat(t)
+    /// From the recorder's pitch (semitones from the start of the recording) to the chart's trace: from the first voice,
+    /// on the speaker's scale.
+    static func trace(_ semitones: [Double?], range: SpeakerRange?, from onset: Int? = nil) -> [Double?] {
+        guard let start = onset ?? semitones.firstIndex(where: { $0 != nil }), start < semitones.count else { return [] }
+        return semitones[start...].map { v in v.map { range?.level($0) ?? 3 } }
     }
 
     static func color(_ total: Int?) -> Color {
@@ -66,12 +51,21 @@ struct ProsodyChartView: View {
     // MARK: - Drawing
 
     private func draw(_ ctx: inout GraphicsContext, size: CGSize) {
-        let plot = CGRect(x: Self.axis, y: 6, width: size.width - Self.axis - 4, height: size.height - Self.labelRow - 6)
-        let cols = columns(in: plot)
+        let plot = CGRect(x: Self.axis, y: 6, width: size.width - Self.axis - 6, height: size.height - Self.rows - 6)
+        let nativeEnd = band?.syllables.last?.end ?? 0
+        let traceEnd = Double(trace?.count ?? 0) * Self.step
+        let learnerEnd = take?.last?.end ?? (recording ? traceEnd : 0)
+        // Room after the longer of the two for its length in seconds.
+        let tEnd = max(0.5, max(nativeEnd, learnerEnd) * 1.22)
+        func x(_ t: Double) -> CGFloat { plot.minX + plot.width * CGFloat(max(0, t) / tEnd) }
+        func y(_ level: Double) -> CGFloat {
+            let v = min(max(level, 0.5), 5.5)
+            return plot.maxY - CGFloat((v - 0.5) / 5) * plot.height
+        }
 
         // The five levels.
         for level in 1...5 {
-            let yy = y(Double(level), plot)
+            let yy = y(Double(level))
             var line = Path()
             line.move(to: CGPoint(x: plot.minX, y: yy))
             line.addLine(to: CGPoint(x: plot.maxX, y: yy))
@@ -80,64 +74,108 @@ struct ProsodyChartView: View {
                      at: CGPoint(x: plot.minX - 9, y: yy), anchor: .center)
         }
 
-        // The natives' band, then its middle.
-        let faded = live != nil
-        if let band, band.syllables.count == cols.count {
-            for (i, s) in band.syllables.enumerated() {
-                let col = cols[i]
-                let upper = (0..<s.levels.count).map { CGPoint(x: x(col, $0), y: y(s.levels[$0] + s.halfWidth($0), plot)) }
-                let lower = (0..<s.levels.count).map { CGPoint(x: x(col, $0), y: y(s.levels[$0] - s.halfWidth($0), plot)) }
+        // The natives' band where they say each syllable, then its middle.
+        if let band {
+            for s in band.syllables where s.end - s.start > 0.005 {
+                let times = (0..<s.levels.count).map { s.start + (0.05 + 0.9 * Double($0) / Double(max(1, s.levels.count - 1))) * (s.end - s.start) }
+                let upper = times.indices.map { CGPoint(x: x(times[$0]), y: y(s.levels[$0] + s.halfWidth($0))) }
+                let lower = times.indices.map { CGPoint(x: x(times[$0]), y: y(s.levels[$0] - s.halfWidth($0))) }
                 var area = Self.smooth(upper)
                 if let first = lower.last { area.addLine(to: first) }
                 Self.append(lower.reversed(), to: &area)
                 area.closeSubpath()
-                ctx.fill(area, with: .color(Theme.primary.opacity(faded ? 0.08 : 0.16)))
-                let middle = Self.smooth((0..<s.levels.count).map { CGPoint(x: x(col, $0), y: y(s.levels[$0], plot)) })
-                ctx.stroke(middle, with: .color(Theme.primary.opacity(faded ? 0.3 : 0.6)),
+                ctx.fill(area, with: .color(Theme.primary.opacity(0.16)))
+                let middle = Self.smooth(times.indices.map { CGPoint(x: x(times[$0]), y: y(s.levels[$0])) })
+                ctx.stroke(middle, with: .color(Theme.primary.opacity(0.6)),
                            style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 5]))
             }
         }
 
-        // The learner's curve, syllable by syllable.
-        if live == nil, let take, take.count == cols.count {
-            for (i, s) in take.enumerated() {
-                let col = cols[i]
-                let points = (0..<s.levels.count).map { CGPoint(x: x(col, $0), y: y(s.levels[$0], plot)) }
-                let color = Self.color(totals?[safe: i])
-                ctx.stroke(Self.smooth(points), with: .color(color),
-                           style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
-                if let end = points.last {
-                    ctx.fill(Path(ellipseIn: CGRect(x: end.x - 4, y: end.y - 4, width: 8, height: 8)), with: .color(color))
+        // The learner's line: every 10 ms of their voice, coloured by the syllable it belongs to.
+        if let trace, !trace.isEmpty {
+            let spans = take.map { $0.map { ($0.start, $0.end) } } ?? []
+            func colour(_ t: Double) -> Color {
+                if recording { return Theme.primaryInk }
+                guard let i = spans.firstIndex(where: { t >= $0.0 - Self.step / 2 && t <= $0.1 + Self.step / 2 }) else {
+                    return Theme.muted.opacity(0.6)
                 }
+                return Self.color(totals?[safe: i])
             }
-        }
-
-        // The live curve.
-        if let live, !live.isEmpty {
-            let window = max(250, live.count)
-            var segment: [CGPoint] = []
+            var run: [CGPoint] = []
+            var runColour = Theme.primaryInk
             func flush() {
-                if segment.count > 1 {
-                    ctx.stroke(Self.smooth(segment), with: .color(Theme.primaryInk),
-                               style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+                if run.count > 1 {
+                    ctx.stroke(Self.smooth(run), with: .color(runColour),
+                               style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
                 }
-                segment.removeAll()
+                run.removeAll()
             }
-            for (i, v) in live.enumerated() {
+            for (k, v) in trace.enumerated() {
+                let t = Double(k) * Self.step
                 guard let v else { flush(); continue }
-                segment.append(CGPoint(x: plot.minX + plot.width * CGFloat(i) / CGFloat(window - 1), y: y(v, plot)))
+                let c = colour(t)
+                let point = CGPoint(x: x(t), y: y(v))
+                if !run.isEmpty, c != runColour {
+                    let last = run.last
+                    run.append(point)
+                    flush()
+                    if let last { run.append(last) }
+                }
+                runColour = c
+                run.append(point)
             }
             flush()
+            if !recording, let lastVoice = trace.lastIndex(where: { $0 != nil }), let v = trace[lastVoice] {
+                let p = CGPoint(x: x(Double(lastVoice) * Self.step), y: y(v))
+                ctx.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(colour(Double(lastVoice) * Self.step)))
+            }
         }
 
-        // Each syllable: its character and pinyin under its column.
-        for (i, s) in syllables.enumerated() where i < cols.count {
-            let mid = (cols[i].lowerBound + cols[i].upperBound) / 2
-            ctx.draw(Text(verbatim: s.char).font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.foreground),
-                     at: CGPoint(x: mid, y: plot.maxY + 16), anchor: .center)
-            ctx.draw(Text(verbatim: s.pinyin).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted),
-                     at: CGPoint(x: mid, y: plot.maxY + 35), anchor: .center)
+        // Two time lines on the same seconds: the natives' syllables, then the learner's.
+        let rowHeight: CGFloat = 22
+        let nativeRow = CGRect(x: plot.minX, y: plot.maxY + 8, width: plot.width, height: rowHeight)
+        let learnerRow = nativeRow.offsetBy(dx: 0, dy: rowHeight + 6)
+        label(&ctx, L("手本"), row: nativeRow)
+        label(&ctx, L("あなた"), row: learnerRow)
+        if let band {
+            for (i, s) in band.syllables.enumerated() {
+                segment(&ctx, from: x(s.start), to: x(s.end), row: nativeRow, fill: Theme.primary.opacity(0.18),
+                        text: syllables[safe: i]?.char, ink: Theme.primaryInk)
+            }
+            seconds(&ctx, nativeEnd, at: x(nativeEnd), row: nativeRow)
         }
+        if let take, !recording {
+            for (i, s) in take.enumerated() {
+                segment(&ctx, from: x(s.start), to: x(s.end), row: learnerRow,
+                        fill: Self.color(totals?[safe: i]).opacity(0.22), text: syllables[safe: i]?.char, ink: Theme.foreground)
+            }
+            seconds(&ctx, learnerEnd, at: x(learnerEnd), row: learnerRow)
+        } else if recording, traceEnd > 0 {
+            segment(&ctx, from: x(0), to: x(traceEnd), row: learnerRow, fill: Theme.primaryInk.opacity(0.16), text: nil,
+                    ink: Theme.foreground)
+            seconds(&ctx, traceEnd, at: x(traceEnd), row: learnerRow)
+        }
+    }
+
+    private func label(_ ctx: inout GraphicsContext, _ text: String, row: CGRect) {
+        ctx.draw(Text(verbatim: text).font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.muted),
+                 at: CGPoint(x: row.minX - 6, y: row.midY), anchor: .trailing)
+    }
+
+    private func segment(_ ctx: inout GraphicsContext, from a: CGFloat, to b: CGFloat, row: CGRect, fill: Color,
+                         text: String?, ink: Color) {
+        let rect = CGRect(x: a, y: row.minY, width: max(4, b - a), height: row.height)
+        ctx.fill(Path(roundedRect: rect, cornerRadius: 6, style: .continuous), with: .color(fill))
+        if let text, rect.width >= 16 {
+            ctx.draw(Text(verbatim: text).font(.system(size: 13, weight: .bold)).foregroundStyle(ink),
+                     at: CGPoint(x: rect.midX, y: rect.midY), anchor: .center)
+        }
+    }
+
+    private func seconds(_ ctx: inout GraphicsContext, _ value: Double, at end: CGFloat, row: CGRect) {
+        let text = L("\(String(format: "%.2f", value))秒")
+        ctx.draw(Text(verbatim: text).font(.system(size: 11, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.muted),
+                 at: CGPoint(x: end + 5, y: row.midY), anchor: .leading)
     }
 
     // MARK: - Smooth lines (Catmull–Rom through every point)
@@ -158,52 +196,6 @@ struct ProsodyChartView: View {
             let c1 = CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6)
             let c2 = CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6)
             path.addCurve(to: p2, control1: c1, control2: c2)
-        }
-    }
-}
-
-/// How long each syllable lasts, the natives' next to the learner's: two bars cut into syllables.
-struct TimingBarsView: View {
-    let syllables: [WordTones.Syllable]
-    let band: ProsodyBand
-    let take: [NormalizedSyllable]
-    let score: ProsodyScore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            row(L("手本"), shares: band.syllables.map(\.share), colors: band.syllables.map { _ in Theme.primary.opacity(0.18) },
-                ink: Theme.primaryInk)
-            row(L("あなた"), shares: take.map(\.share),
-                colors: score.syllables.map { ProsodyChartView.color(Int(($0.length * 100).rounded())).opacity(0.22) },
-                ink: Theme.foreground)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func row(_ title: String, shares: [Double], colors: [Color], ink: Color) -> some View {
-        HStack(spacing: 8) {
-            Text(title)
-                .scaledFont(size: 12, weight: .semibold)
-                .foregroundStyle(Theme.muted)
-                .frame(width: 52, alignment: .leading)
-            GeometryReader { geo in
-                let total = max(shares.reduce(0, +), 1e-6)
-                let gap: CGFloat = 3
-                let width = geo.size.width - gap * CGFloat(max(0, shares.count - 1))
-                HStack(spacing: gap) {
-                    ForEach(Array(shares.enumerated()), id: \.offset) { i, s in
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(colors[safe: i] ?? Theme.secondary)
-                            .frame(width: max(18, width * CGFloat(s / total)))
-                            .overlay(
-                                Text(verbatim: syllables[safe: i]?.char ?? "")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(ink)
-                            )
-                    }
-                }
-            }
-            .frame(height: 26)
         }
     }
 }

@@ -28,6 +28,8 @@ struct PronunciationCoachView: View {
     struct CoachResult: Equatable {
         let take: [NormalizedSyllable]
         let score: ProsodyScore
+        /// The pitch every 10 ms from the first voice, as levels (the chart's line).
+        let trace: [Double?]
     }
 
     init(word: WordTones, zhuyin: String?, pinyin: String?, language: String?) {
@@ -144,29 +146,28 @@ struct PronunciationCoachView: View {
     }
 
     private var chartCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let recording = recorder.phase == .recording
+        return VStack(alignment: .leading, spacing: 10) {
             ProsodyChartView(
                 syllables: word.syllables,
                 band: reference?.band,
-                take: result?.take,
-                totals: result?.score.syllables.map(\.total),
-                live: recorder.phase == .recording ? recorder.live.map { $0.map { range?.level($0) ?? 3 } } : nil
+                take: recording ? nil : result?.take,
+                totals: recording ? nil : result?.score.syllables.map(\.total),
+                trace: recording ? ProsodyChartView.trace(recorder.live, range: range) : result?.trace,
+                recording: recording
             )
             HStack(spacing: 14) {
                 legend(color: Theme.primary.opacity(0.25), text: L("ネイティブの範囲"))
-                legend(color: result == nil ? Theme.primaryInk : Theme.ok, text: L("あなたの声"))
+                legend(color: result == nil || recording ? Theme.primaryInk : Theme.ok, text: L("あなたの声"))
             }
+            Text(L("横は本当の時間です。声が出た瞬間をそろえて、手本とあなたの長さを比べます。"))
+                .scaledFont(size: 11)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
             Text(L("1 はあなたの一番低い声、5 は一番高い声です。声の高さが違う人どうしも、同じ目盛りで比べます。"))
                 .scaledFont(size: 11)
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
-            if let result, let band = reference?.band, word.syllables.count > 1 {
-                Divider().overlay(Theme.border)
-                Text(L("長さ"))
-                    .scaledFont(size: 13, weight: .semibold)
-                    .foregroundStyle(Theme.foreground)
-                TimingBarsView(syllables: word.syllables, band: band, take: result.take, score: result.score)
-            }
         }
         .coachCard()
     }
@@ -286,8 +287,12 @@ struct PronunciationCoachView: View {
         case .stronger: return L("「\(s)」を、もう少し強く言いましょう")
         case .softer: return L("「\(s)」を、軽く弱めに言いましょう")
         case .followStress: return L("「\(s)」の声の強さの山を、手本に合わせましょう")
+        case .faster(let t): return L("全体をもう少し速く、ひと息で言いましょう（手本は約 \(Self.seconds(t)) 秒）")
+        case .slower(let t): return L("全体をもう少しゆっくり言いましょう（手本は約 \(Self.seconds(t)) 秒）")
         }
     }
+
+    static func seconds(_ t: Double) -> String { String(format: "%.1f", t) }
 
     /// The last tries' scores, oldest first.
     private var trend: some View {
@@ -421,11 +426,12 @@ struct PronunciationCoachView: View {
         let n = word.syllables.count
         analysing = true
         Task {
-            let take = await Task.detached(priority: .userInitiated) {
-                ProsodyAnalyzer.analyze(samples, syllables: n)
+            let measured = await Task.detached(priority: .userInitiated) {
+                ProsodyAnalyzer.analyzeWithTrace(samples, syllables: n)
             }.value
             analysing = false
-            guard let take, let score = ProsodyScore.score(NormalizedSyllable.make(take, range: range), against: band) else {
+            let normalized = measured.map { NormalizedSyllable.make($0.take, range: range) }
+            guard let measured, let normalized, let score = ProsodyScore.score(normalized, against: band) else {
                 problem = .unheard
                 Haptics.warning()
                 return
@@ -433,7 +439,8 @@ struct PronunciationCoachView: View {
             PronunciationHistory.add(word.headword, score: score.total)
             history = PronunciationHistory.attempts(word.headword)
             withAnimation(.easeOut(duration: 0.3)) {
-                result = CoachResult(take: NormalizedSyllable.make(take, range: range), score: score)
+                result = CoachResult(take: normalized, score: score,
+                                     trace: ProsodyChartView.trace(measured.pitch, range: range, from: 0))
             }
             if score.total >= ProsodyScore.good { Haptics.success() } else { Haptics.selection() }
         }

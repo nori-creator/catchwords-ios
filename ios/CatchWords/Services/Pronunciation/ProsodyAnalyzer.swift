@@ -67,6 +67,18 @@ nonisolated enum ProsodyAnalyzer {
         ])
     }
 
+    /// A word's take and its pitch every 10 ms from its first syllable's voice to its last's (semitones; nil = no
+    /// voice) — what the chart draws on real time, the same frames the take was measured from.
+    static func analyzeWithTrace(_ samples: [Float], syllables count: Int) -> (take: ProsodyTake, pitch: [Double?])? {
+        let frames = PitchTracker.frames(samples)
+        guard let take = analyze(frames: frames, syllables: count),
+              let first = take.syllables.first, let last = take.syllables.last else { return nil }
+        let pitch = track(frames)
+        let from = frames.firstIndex { $0.time >= first.start - 1e-9 } ?? 0
+        let to = max(from, frames.lastIndex { $0.time <= last.end + 1e-9 } ?? (frames.count - 1))
+        return (take, Array(pitch[from...to]))
+    }
+
     // MARK: - Pitch track
 
     /// The pitch of each frame in semitones (nil = no voice): voiced only where the frame is clearly periodic and well

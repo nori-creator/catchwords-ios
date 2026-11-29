@@ -68,6 +68,8 @@ private struct LabRecordTab: View {
     @State private var wrongMode = false
     @State private var variant: [Int]?
     @State private var take: ProsodyTake?
+    /// The take's pitch every 10 ms from its first voice (semitones), for the chart.
+    @State private var takePitch: [Double?] = []
     @State private var samples: [Float] = []
     @State private var reference: NativeReference?
     @State private var message: String?
@@ -210,10 +212,11 @@ private struct LabRecordTab: View {
             }
             if recorder.phase == .recording {
                 ProsodyChartView(syllables: prompt.tones.syllables, band: reference?.band,
-                                 live: recorder.live.map { $0.map { range?.level($0) ?? 3 } }, height: 200)
+                                 trace: ProsodyChartView.trace(recorder.live, range: range), recording: true, height: 230)
             } else if let normalized {
                 ProsodyChartView(syllables: prompt.tones.syllables, band: reference?.band, take: normalized,
-                                 totals: score?.syllables.map(\.total), height: 200)
+                                 totals: score?.syllables.map(\.total),
+                                 trace: ProsodyChartView.trace(takePitch, range: range, from: 0), height: 230)
             }
             if let score {
                 HStack(spacing: 8) {
@@ -356,6 +359,7 @@ private struct LabRecordTab: View {
 
     private func clearTake() {
         take = nil
+        takePitch = []
         samples = []
         message = nil
     }
@@ -402,10 +406,11 @@ private struct LabRecordTab: View {
                 try recorder.start { recorded in
                     Task {
                         let measured = await Task.detached(priority: .userInitiated) {
-                            ProsodyAnalyzer.analyze(recorded, syllables: n)
+                            ProsodyAnalyzer.analyzeWithTrace(recorded, syllables: n)
                         }.value
                         samples = recorded
-                        take = measured
+                        take = measured?.take
+                        takePitch = measured?.pitch ?? []
                         message = measured == nil
                             ? L("うまく聞き取れませんでした。静かな所で、少し大きな声ではっきり言ってみてください。") : nil
                     }
@@ -426,6 +431,7 @@ private struct LabRecordTab: View {
         Haptics.success()
         message = L("保存しました")
         self.take = nil
+        takePitch = []
         samples = []
         if wrongMode { pickVariant(prompt) }
         Task { await LabRecognition.run(entry.id, store: store) }
