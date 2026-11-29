@@ -1,7 +1,7 @@
 -- 文字で撮る単語帳（オーナー決定 2026-11-28〜29）。
 --
 -- 1) books: 単語帳1冊（撮った頁ごとに1冊、名前は頁の見出しから。前の冊にまとめることもできる）。
---    表紙は本人が撮った写真か色（本人にだけ見える。cover_path は本人の置き場所の中）。
+--    表紙は本人が撮った写真か色（本人にだけ見える。cover_path は本人の置き場所の中）。exam_date は聽寫の日。
 -- 2) book_entries: 冊の中の1語。語そのものは今までと同じ stickers の行（1人1語に1行。図鑑にもある語は
 --    その行を指す）。crop_path はその語の所の文字の切り抜き（頁の写真全体はサーバーに上げない）。
 -- 3) stickers.capture_type に 'scan'（文字で撮った語）を足す。図鑑・ホームのアルバム・地図には出さず、
@@ -15,6 +15,8 @@ create table if not exists public.books (
   title text not null check (char_length(title) between 1 and 80),
   cover_path text check (cover_path is null or char_length(cover_path) <= 512),
   cover_color text check (cover_color is null or cover_color ~ '^#[0-9A-Fa-f]{6}$'),
+  -- 聽寫の日（オーナー 2026-11-29「MTC の授業に聽寫はある」）。前日は「聽寫の練習」、新しい語は前倒し。
+  exam_date date,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

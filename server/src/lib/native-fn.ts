@@ -53,6 +53,7 @@ const sentenceReadings = () => import("./sentence-readings.functions");
 const standing = () => import("./standing.functions");
 const dictionary = () => import("./dictionary.functions");
 const pageWords = () => import("./page-words.functions");
+const books = () => import("./books.functions");
 
 function from<M>(mod: () => Promise<M>, name: keyof M & string): Loader {
   return async () => (await mod())[name] as unknown as ServerFn;
@@ -74,6 +75,9 @@ export const NATIVE_FNS: Record<string, Loader> = {
   // 文字で撮る単語帳: 読んだ語を冊に入れる（`page-words.functions.ts`。読むのは流す口の readPageWords）。
   addBookWords: from(pageWords, "addBookWords"),
   listBooks: from(pageWords, "listBooks"),
+  updateBook: from(books, "updateBook"),
+  deleteBook: from(books, "deleteBook"),
+  removeBookWords: from(books, "removeBookWords"),
   generateCard: from(ai, "generateCard"),
   // アプリの使い方の記録（開いた・画面・質問とチュートリアルの段・上限と広告・通知とウィジェット。
   // 1.0.5 から。種類と許可した小さな情報だけ — `metrics.functions.ts` の APP_EVENTS / AppEventMeta）。
