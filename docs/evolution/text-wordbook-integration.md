@@ -33,7 +33,8 @@
 3. **本番のデータベースに移行を流す**: `supabase/migrations/20261129103430_books.sql`（単語帳 `books`・`book_entries`、
    `stickers.capture_type` に `scan`、字ごとの書く段 `writing_levels`、どれも足すだけ）。流す前に Supabase の
    バックアップの日時を確かめる。**2026-11-29 に流した**（案 B。`begin … rollback` で試してから。本番の版 `20261129103430`）。
-4. **main に入れる** → サーバーが自動で本番に出る（`server.yml` は main で配備）。新しい口: `readPageWords`（流す口）・
+4. **main に入れる** → サーバーが自動で本番に出る（`server.yml` は main で配備）。案 B で、このブランチのサーバーは
+   2026-11-29 に先に本番へ出した（`server.yml` を手で動かした。native-fn の版 36）。新しい口: `readPageWords`（流す口）・
    `addBookWords`・`listBooks`・`updateBook`・`deleteBook`・`removeBookWords`、`gradeReview` の `evidence`。
    数え方の変更: 順位・統計・分析は単語帳の語を数えない（`countsAsCollected`）。
 5. **TestFlight**（`ios-release.yml` を手で動かす）→ オーナーの iPhone で、毎日の予習と復習に使えるかを確かめる
