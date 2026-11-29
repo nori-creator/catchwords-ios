@@ -21,6 +21,9 @@ struct PronunciationCoachView: View {
     @State private var analysing = false
     @State private var problem: Problem?
     @State private var history: [PronunciationHistory.Attempt] = []
+    /// The learner's last try, kept in memory only for 「聞き比べ」 (never saved; gone when the screen closes).
+    @State private var lastTake: [Float] = []
+    @State private var player = LabPlayer()
 
     enum ReferenceState { case loading, ready, failed }
     enum Problem: Equatable { case micDenied, noInput, unheard }
@@ -75,7 +78,11 @@ struct PronunciationCoachView: View {
             history = PronunciationHistory.attempts(word.headword)
             await loadReference()
         }
-        .onDisappear { recorder.cancel() }
+        .onDisappear {
+            recorder.cancel()
+            player.stop()
+            lastTake = []
+        }
     }
 
     // MARK: - Parts
@@ -205,9 +212,55 @@ struct PronunciationCoachView: View {
             }
             syllableChips(score)
             adviceLine(score.advice)
+            compareRow
             if history.count >= 2 { trend }
         }
         .coachCard()
+    }
+
+    /// 「聞き比べ」: the model, the learner's own try, and both one after the other.
+    private var compareRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                compareButton(L("手本を聞く"), icon: "speaker.wave.2.fill", index: 0) {
+                    if let model = await modelAudio() { player.play(data: model) }
+                }
+                compareButton(L("自分の声を聞く"), icon: "person.wave.2.fill", index: 1) {
+                    if !lastTake.isEmpty { player.play(samples: lastTake) }
+                }
+            }
+            compareButton(L("続けて聞き比べる"), icon: "arrow.left.arrow.right", index: nil) {
+                guard let model = await modelAudio(), !lastTake.isEmpty else { return }
+                player.play([model, AudioSamples.wav(lastTake)])
+            }
+            Text(L("自分の声はこの画面を閉じると消えます（保存しません）"))
+                .scaledFont(size: 11)
+                .foregroundStyle(Theme.muted)
+        }
+    }
+
+    private func compareButton(_ title: String, icon: String, index: Int?, action: @escaping () async -> Void) -> some View {
+        let active = index != nil && player.playingIndex == index
+        return Button {
+            Task { await action() }
+        } label: {
+            Label(title, systemImage: icon)
+                .scaledFont(size: 13, weight: .bold)
+                .foregroundStyle(active ? .white : Theme.primaryInk)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(active ? Theme.primary : Theme.primary.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(PressableStyle())
+    }
+
+    /// The model to listen to: a native's recording of this word in 発音ラボ when there is one (developers), else the
+    /// AI voice.
+    private func modelAudio() async -> Data? {
+        if let native = LabStore.shared.correctTakes().first(where: { $0.headword == word.headword }),
+           let data = try? Data(contentsOf: LabStore.audioURL(native.id)) {
+            return data
+        }
+        return await SoundService.shared.pronunciationAudio(for: word.headword)
     }
 
     private func verdict(_ total: Int) -> String {
@@ -272,7 +325,10 @@ struct PronunciationCoachView: View {
         .background(Theme.inset, in: .rect(cornerRadius: 14, style: .continuous))
     }
 
-    private func adviceText(_ advice: ProsodyScore.Advice) -> String {
+    private func adviceText(_ advice: ProsodyScore.Advice) -> String { Self.adviceText(advice, word: word) }
+
+    /// The one thing to fix, in words (the coach and 発音でキャッチ).
+    static func adviceText(_ advice: ProsodyScore.Advice, word: WordTones) -> String {
         let s = advice.syllable.map { word.label($0) } ?? ""
         switch advice {
         case .great: return L("どの音節もネイティブの範囲に入っています。この調子！")
@@ -424,6 +480,7 @@ struct PronunciationCoachView: View {
     private func analyse(_ samples: [Float]) {
         guard let range, let band = reference?.band else { return }
         let n = word.syllables.count
+        lastTake = samples
         analysing = true
         Task {
             let measured = await Task.detached(priority: .userInitiated) {
@@ -436,7 +493,7 @@ struct PronunciationCoachView: View {
                 Haptics.warning()
                 return
             }
-            PronunciationHistory.add(word.headword, score: score.total)
+            PronunciationHistory.add(word, score: score)
             history = PronunciationHistory.attempts(word.headword)
             withAnimation(.easeOut(duration: 0.3)) {
                 result = CoachResult(take: normalized, score: score,

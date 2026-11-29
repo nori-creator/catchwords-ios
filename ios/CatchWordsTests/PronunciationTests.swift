@@ -60,7 +60,7 @@ final class PronunciationTests: XCTestCase {
     }
 
     /// A small deterministic generator (the tests must not change from run to run).
-    struct SplitMix {
+    struct SplitMix: RandomNumberGenerator {
         var state: UInt64
         init(seed: UInt64) { state = seed }
         mutating func next() -> UInt64 {
@@ -312,5 +312,172 @@ final class PronunciationTests: XCTestCase {
         XCTAssertTrue(WordRecognizer.matches("茶", headword: "茶"))
         XCTAssertFalse(WordRecognizer.matches("查茶", headword: "茶"), "one character must be the whole answer")
         XCTAssertFalse(WordRecognizer.matches("", headword: "茶"))
+    }
+
+    // MARK: - 聞き分け (段2)
+
+    func testListeningSetsDifferOnlyInTone() {
+        for set in ListeningDrill.sets {
+            XCTAssertGreaterThanOrEqual(set.choices.count, 2, set.id)
+            for c in set.choices { XCTAssertEqual(c.tones.count, c.text.count, "\(set.id) \(c.text)") }
+            XCTAssertEqual(Set(set.choices.map(\.tones)).count, set.choices.count, "\(set.id): every reading's tones differ")
+        }
+        XCTAssertEqual(ListeningDrill.sets.first?.choices.map(\.tones), [[1], [2], [3], [4]])
+    }
+
+    func testListeningSessionMixesVoicesAndNeverRepeatsASetInARow() {
+        var rng = SplitMix(seed: 3)
+        let aiOnly = ListeningDrill.session(count: 12, natives: [], stats: ListeningStats(), using: &rng)
+        XCTAssertEqual(aiOnly.count, 12)
+        XCTAssertTrue(aiOnly.allSatisfy { $0.voice == .ai })
+        for (a, b) in zip(aiOnly, aiOnly.dropFirst()) { XCTAssertNotEqual(a.setId, b.setId) }
+
+        let natives = labTakes()
+        XCTAssertEqual(ListeningDrill.nativeSets(natives).first?.set.choices.count, 4, "學校: 2-4, 4-4, 3-4, 2-1")
+        let mixed = ListeningDrill.session(count: 12, natives: natives, stats: ListeningStats(), using: &rng)
+        XCTAssertEqual(mixed.filter { if case .native = $0.voice { return true } else { return false } }.count, 6)
+        for q in mixed where q.voice != .ai {
+            XCTAssertEqual(q.choices[q.answer].text, "學校")
+        }
+    }
+
+    func testListeningStatsSteerTowardMisses() {
+        var stats = ListeningStats()
+        XCTAssertEqual(stats.weight(for: [2]), 1)
+        stats.record(heard: [2], chose: [3])
+        stats.record(heard: [2], chose: [3])
+        stats.record(heard: [3], chose: [2])
+        stats.record(heard: [1], chose: [1])
+        XCTAssertGreaterThan(stats.weight(for: [2]), stats.weight(for: [1]))
+        XCTAssertEqual(stats.weight(for: [1]), 1)
+        let worst = stats.worstPair
+        XCTAssertEqual(worst?.0, 2)
+        XCTAssertEqual(worst?.1, 3)
+        XCTAssertEqual(worst?.2, 3)
+    }
+
+    // MARK: 段3 発音でキャッチ
+
+    func testCatchTiersStartAtTheLine() {
+        XCTAssertNil(PronunciationCatch.tier(PronunciationCatch.line - 1))
+        XCTAssertEqual(PronunciationCatch.tier(PronunciationCatch.line), .nice)
+        XCTAssertEqual(PronunciationCatch.tier(85), .great)
+        XCTAssertEqual(PronunciationCatch.tier(95), .excellent)
+        XCTAssertEqual(PronunciationCatch.tier(100), .excellent)
+    }
+
+    func testAnotherWordNeverCatchesEvenWithAGoodScore() {
+        XCTAssertEqual(PronunciationCatch.outcome(score: 98, heard: .other("水餃")), .otherWord("水餃"))
+        XCTAssertEqual(PronunciationCatch.outcome(score: 98, heard: .word), .caught(.excellent))
+        // No recognition on this phone: the score alone decides.
+        XCTAssertEqual(PronunciationCatch.outcome(score: 72, heard: .unavailable), .caught(.nice))
+        XCTAssertEqual(PronunciationCatch.outcome(score: 40, heard: .word), .below)
+    }
+
+    func testAnEscapedWordWaitsForTheNextDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Taipei")!
+        let evening = calendar.date(from: DateComponents(year: 2026, month: 11, day: 29, hour: 20))!
+        let later = evening.addingTimeInterval(60 * 30)
+        let nextDay = calendar.date(byAdding: .day, value: 1, to: evening)!
+        let escaped = CatchRecord(state: .escaped, at: evening, score: nil)
+        XCTAssertFalse(escaped.canRetry(now: later, calendar: calendar))
+        XCTAssertTrue(escaped.canRetry(now: nextDay, calendar: calendar))
+        XCTAssertTrue(CatchRecord(state: .waiting, at: evening, score: nil).canRetry(now: later, calendar: calendar))
+    }
+
+    // MARK: 段4 復習で発音
+
+    private func part(_ text: String, _ zhuyin: String?, slot: Bool? = nil) -> ChunkPart {
+        ChunkPart(text: text, pos: "v", slot: slot, zhuyin: zhuyin)
+    }
+
+    func testOnlyWholeReadFormulasCanBeSaid() {
+        let good = UsageChunk(parts: [part("撐", "ㄔㄥ"), part("傘", "ㄙㄢˇ")], ja: "傘をさす")
+        XCTAssertEqual(ReviewSpeak.speakable(good)?.text, "撐傘")
+        XCTAssertEqual(ReviewSpeak.speakable(good)?.meaning, "傘をさす")
+        // A swappable slot, a block without a reading, or a single character are not judged.
+        XCTAssertNil(ReviewSpeak.speakable(UsageChunk(parts: [part("跟", "ㄍㄣ"), part("男朋友", "ㄋㄢˊ ㄆㄥˊ ㄧㄡˇ", slot: true)], ja: "")))
+        XCTAssertNil(ReviewSpeak.speakable(UsageChunk(parts: [part("撐", nil), part("傘", "ㄙㄢˇ")], ja: "")))
+        XCTAssertNil(ReviewSpeak.speakable(UsageChunk(parts: [part("傘", "ㄙㄢˇ")], ja: "")))
+    }
+
+    func testReviewSessionPutsDueWordsFirstAndMixesKinds() {
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        let phrase = ReviewSpeak.Phrase(text: "撐傘", zhuyin: "ㄔㄥ ㄙㄢˇ", pinyin: nil, meaning: "傘をさす")
+        func word(_ id: String, due: Date?, chunks: [ReviewSpeak.Phrase] = []) -> ReviewSpeak.Source {
+            ReviewSpeak.Source(stickerId: id, headword: "雨傘", zhuyin: "ㄩˇ ㄙㄢˇ", pinyin: nil, meaning: "傘", chunks: chunks, dueAt: due)
+        }
+        let words = [word("new", due: nil), word("later", due: now.addingTimeInterval(3600)),
+                     word("overdue", due: now.addingTimeInterval(-7200)), word("due", due: now.addingTimeInterval(-60)),
+                     word("withChunk", due: nil, chunks: [phrase])]
+        var rng = SplitMix(seed: 7)
+        let items = ReviewSpeak.session(words, now: now, using: &rng)
+        XCTAssertEqual(items.first?.source?.stickerId, "overdue")
+        XCTAssertEqual(items.dropFirst().first?.source?.stickerId, "due")
+        XCTAssertEqual(items.filter { $0.kind == .listen }.count, 2)
+        XCTAssertEqual(items.first { $0.kind == .sayChunk }?.phrase?.text, "撐傘")
+        // Every word at most once.
+        let ids = items.compactMap { $0.source?.stickerId }
+        XCTAssertEqual(ids.count, Set(ids).count)
+        XCTAssertEqual(ids.count, words.count)
+    }
+
+    // MARK: 段5 毎日の発音練習
+
+    private func attempt(_ score: Int, tones: [Int]? = nil, syllables: [Int]? = nil, at: Date) -> PronunciationHistory.Attempt {
+        PronunciationHistory.Attempt(at: at, score: score, tones: tones, syllables: syllables)
+    }
+
+    func testTonePairsAndHardPairs() {
+        let t = Date(timeIntervalSince1970: 2_000_000_000)
+        let history: [String: [PronunciationHistory.Attempt]] = [
+            "老師": [attempt(60, tones: [3, 1], at: t), attempt(62, tones: [3, 1], at: t), attempt(58, tones: [3, 1], at: t)],
+            "學校": [attempt(90, tones: [2, 4], at: t), attempt(92, tones: [2, 4], at: t), attempt(88, tones: [2, 4], at: t)],
+            // Saved before tones were kept: the dictionary's tones are used.
+            "水餃": [attempt(80, at: t)],
+        ]
+        let pairs = DailyPractice.pairs(history, known: ["水餃": [3, 3]])
+        XCTAssertEqual(pairs["3-1"], DailyPractice.Stat(average: 60, count: 3))
+        XCTAssertEqual(pairs["2-4"], DailyPractice.Stat(average: 90, count: 3))
+        XCTAssertEqual(pairs["3-3"], DailyPractice.Stat(average: 80, count: 1))
+        // 3-3 has too few tries to be called hard; 3-1 is below 70.
+        XCTAssertEqual(DailyPractice.hardPairs(pairs, own: DailyPractice.ownAverage(history)), ["3-1"])
+    }
+
+    func testToneStatsCountThreeBeforeThreeAsTwo() {
+        let t = Date(timeIntervalSince1970: 2_000_000_000)
+        let history = ["水餃": [attempt(70, tones: [3, 3], syllables: [50, 90], at: t)]]
+        let stats = DailyPractice.toneStats(history)
+        XCTAssertEqual(stats[2], DailyPractice.Stat(average: 50, count: 1))
+        XCTAssertEqual(stats[3], DailyPractice.Stat(average: 90, count: 1))
+    }
+
+    func testStreakAndGrowth() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Taipei")!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 29, hour: 21))!
+        func day(_ back: Int) -> Date { calendar.date(byAdding: .day, value: -back, to: now)! }
+        let history = ["雨傘": [attempt(60, at: day(3)), attempt(70, at: day(2)), attempt(80, at: day(1)), attempt(90, at: day(1))]]
+        // Nothing yet today: the streak counts up to yesterday.
+        XCTAssertEqual(DailyPractice.streak(history, now: now, calendar: calendar), 3)
+        let growth = DailyPractice.growth(history, days: 5, now: now, calendar: calendar)
+        XCTAssertEqual(growth.map(\.average), [nil, 60, 70, 85, nil])
+        XCTAssertEqual(DailyPractice.today(history, now: now, calendar: calendar), 0)
+    }
+
+    func testTodaysWordsPutHardPairsFirstAndSkipWordsSaidToday() {
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        func src(_ w: String) -> ReviewSpeak.Source {
+            ReviewSpeak.Source(stickerId: w, headword: w, zhuyin: nil, pinyin: nil, meaning: "", chunks: [], dueAt: nil)
+        }
+        let words = ["學校", "老師", "雨傘", "電腦", "水餃"].map(src)
+        let tones = ["學校": [2, 4], "老師": [3, 1], "雨傘": [3, 3], "電腦": [4, 3], "水餃": [3, 3]]
+        let history: [String: [PronunciationHistory.Attempt]] = [
+            "電腦": [attempt(40, at: now)],
+            "學校": [attempt(95, at: now.addingTimeInterval(-86400 * 2))],
+        ]
+        let out = DailyPractice.todaysWords(words, tones: tones, history: history, hard: ["3-3"], count: 4, now: now)
+        XCTAssertEqual(out.map(\.headword), ["雨傘", "水餃", "老師", "學校"])
     }
 }

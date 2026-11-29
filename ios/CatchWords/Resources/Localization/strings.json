@@ -13340,5 +13340,516 @@
   "es": "El eje horizontal es el tiempo real. Ambos empiezan cuando suena la voz, así puedes comparar tu duración con la del modelo.",
   "ko": "가로축은 실제 시간이에요. 목소리가 나온 순간을 맞춰서 기준과 나의 길이를 비교해요.",
   "vi": "Trục ngang là thời gian thật. Cả hai bắt đầu từ lúc có tiếng, nên bạn so được độ dài của mình với mẫu."
+ },
+ "{1} / {2} 問正解": {
+  "en": "{1} / {2} correct",
+  "zh-TW": "答對 {1} / {2} 題",
+  "es": "{1} / {2} correctas",
+  "ko": "{1} / {2}문제 정답",
+  "vi": "Đúng {1} / {2} câu"
+ },
+ "{1}と{2}を取り違えやすいようです（これまでに{3}回）。次は多めに出します。": {
+  "en": "You tend to mix up the {1} and the {2} ({3} times so far). They'll come up more next time.",
+  "zh-TW": "你似乎容易把{1}和{2}弄混（目前為止 {3} 次）。下次會多出一些。",
+  "es": "Parece que confundes el {1} y el {2} ({3} veces hasta ahora). La próxima vez saldrán más.",
+  "ko": "{1}과 {2}을 헷갈리기 쉬운 것 같아요(지금까지 {3}번). 다음에는 더 많이 낼게요.",
+  "vi": "Có vẻ bạn hay nhầm {1} với {2} (đến nay {3} lần). Lần sau sẽ ra nhiều hơn."
+ },
+ "もう一度聞く": {
+  "en": "Listen again",
+  "zh-TW": "再聽一次",
+  "es": "Escuchar otra vez",
+  "ko": "다시 듣기",
+  "vi": "Nghe lại"
+ },
+ "ネイティブ（{1}）": {
+  "en": "Native ({1})",
+  "zh-TW": "母語者（{1}）",
+  "es": "Nativo ({1})",
+  "ko": "원어민({1})",
+  "vi": "Người bản xứ ({1})"
+ },
+ "前回までに、{1}と{2}を取り違えやすいようでした（{3}回）。多めに出します。": {
+  "en": "Last time you tended to mix up the {1} and the {2} ({3} times). They'll come up more often.",
+  "zh-TW": "之前你似乎容易把{1}和{2}弄混（{3} 次），這次會多出一些。",
+  "es": "Antes parecías confundir el {1} y el {2} ({3} veces). Saldrán más a menudo.",
+  "ko": "지난번까지 {1}과 {2}을 헷갈리기 쉬웠던 것 같아요({3}번). 더 많이 낼게요.",
+  "vi": "Trước đây bạn hay nhầm {1} với {2} ({3} lần). Lần này sẽ ra nhiều hơn."
+ },
+ "取り違えはありませんでした": {
+  "en": "No mix-ups",
+  "zh-TW": "沒有弄混",
+  "es": "Sin confusiones",
+  "ko": "헷갈린 것이 없었어요",
+  "vi": "Không nhầm lần nào"
+ },
+ "声調だけが違う言葉を聞いて、どれかを当てます。いろいろな声で聞くほど、聞き分ける力がつきます。": {
+  "en": "Listen to words that differ only in tone and pick which one you heard. The more voices you hear, the better you get at telling them apart.",
+  "zh-TW": "聽只有聲調不同的詞，選出你聽到的是哪一個。聽越多不同的聲音，越能分辨。",
+  "es": "Escucha palabras que solo se diferencian en el tono y elige cuál oíste. Cuantas más voces escuches, mejor las distinguirás.",
+  "ko": "성조만 다른 말을 듣고 어느 것인지 맞혀요. 여러 목소리로 들을수록 구별하는 힘이 생겨요.",
+  "vi": "Nghe những từ chỉ khác nhau về thanh điệu và chọn từ bạn nghe được. Nghe càng nhiều giọng, bạn càng phân biệt tốt."
+ },
+ "始める": {
+  "en": "Start",
+  "zh-TW": "開始",
+  "es": "Empezar",
+  "ko": "시작하기",
+  "vi": "Bắt đầu"
+ },
+ "手本を聞く": {
+  "en": "Hear the model",
+  "zh-TW": "聽範本",
+  "es": "Escuchar el modelo",
+  "ko": "기준 듣기",
+  "vi": "Nghe mẫu"
+ },
+ "正解を聞く": {
+  "en": "Hear the answer",
+  "zh-TW": "聽正確答案",
+  "es": "Escuchar la respuesta",
+  "ko": "정답 듣기",
+  "vi": "Nghe đáp án"
+ },
+ "続けて聞き比べる": {
+  "en": "Compare back to back",
+  "zh-TW": "連續聽來比較",
+  "es": "Comparar seguidas",
+  "ko": "이어서 비교해 듣기",
+  "vi": "Nghe liền để so sánh"
+ },
+ "聞き分け": {
+  "en": "Tone listening",
+  "zh-TW": "聲調辨聽",
+  "es": "Distinguir tonos",
+  "ko": "성조 듣기 구별",
+  "vi": "Nghe phân biệt thanh"
+ },
+ "聞き分け（試作）": {
+  "en": "Tone listening (prototype)",
+  "zh-TW": "聲調辨聽（試作）",
+  "es": "Distinguir tonos (prototipo)",
+  "ko": "성조 듣기 구별(시제품)",
+  "vi": "Nghe phân biệt thanh (thử nghiệm)"
+ },
+ "聞こえたのは「{1} {2}」（{3}）でした": {
+  "en": "It was “{1} {2}” ({3})",
+  "zh-TW": "聽到的是「{1} {2}」（{3}）",
+  "es": "Era «{1} {2}» ({3})",
+  "ko": "들린 것은 ‘{1} {2}’({3})였어요",
+  "vi": "Đó là “{1} {2}” ({3})"
+ },
+ "聞こえたのはどれ？": {
+  "en": "Which did you hear?",
+  "zh-TW": "你聽到的是哪一個？",
+  "es": "¿Cuál oíste?",
+  "ko": "어느 것이 들렸나요?",
+  "vi": "Bạn nghe được từ nào?"
+ },
+ "自分の声はこの画面を閉じると消えます（保存しません）": {
+  "en": "Your voice is gone when you close this screen (it's never saved)",
+  "zh-TW": "關閉這個畫面後，你的聲音就會消失（不會儲存）",
+  "es": "Tu voz desaparece al cerrar esta pantalla (nunca se guarda)",
+  "ko": "이 화면을 닫으면 내 목소리는 사라져요(저장하지 않아요)",
+  "vi": "Giọng của bạn sẽ mất khi đóng màn hình này (không bao giờ được lưu)"
+ },
+ "自分の声を聞く": {
+  "en": "Hear my voice",
+  "zh-TW": "聽自己的聲音",
+  "es": "Escuchar mi voz",
+  "ko": "내 목소리 듣기",
+  "vi": "Nghe giọng mình"
+ },
+ "選んだ方を聞く": {
+  "en": "Hear my choice",
+  "zh-TW": "聽我選的",
+  "es": "Escuchar mi opción",
+  "ko": "고른 것 듣기",
+  "vi": "Nghe từ đã chọn"
+ },
+ "音声を読み込めませんでした": {
+  "en": "Couldn't load the audio",
+  "zh-TW": "無法載入聲音",
+  "es": "No se pudo cargar el audio",
+  "ko": "음성을 불러오지 못했어요",
+  "vi": "Không tải được âm thanh"
+ },
+ "発音でキャッチ": {
+  "en": "Catch by saying it",
+  "zh-TW": "用發音捕捉",
+  "es": "Atrapa diciéndolo",
+  "ko": "발음으로 캐치",
+  "vi": "Bắt bằng phát âm"
+ },
+ "発音でキャッチ（試作）": {
+  "en": "Catch by saying it (prototype)",
+  "zh-TW": "用發音捕捉（試作）",
+  "es": "Atrapa diciéndolo (prototipo)",
+  "ko": "발음으로 캐치 (시제품)",
+  "vi": "Bắt bằng phát âm (bản thử)"
+ },
+ "撮った物を1つ選んで、言ってキャッチしてみましょう（試作なので図鑑は変わりません）": {
+  "en": "Pick something you photographed and catch it by saying it. (This is a prototype, so your dex won't change.)",
+  "zh-TW": "選一個你拍過的東西，說出來把它捕捉起來（這是試作，圖鑑不會改變）。",
+  "es": "Elige algo que fotografiaste y atrápalo diciéndolo. (Es un prototipo: tu Dex no cambiará).",
+  "ko": "찍은 물건을 하나 골라 말해서 캐치해 보세요. (시제품이라 도감은 바뀌지 않아요)",
+  "vi": "Chọn một thứ bạn đã chụp và bắt nó bằng cách nói ra. (Đây là bản thử nên bộ sưu tập không thay đổi.)"
+ },
+ "キャッチ済み": {
+  "en": "Caught",
+  "zh-TW": "已捕捉",
+  "es": "Atrapada",
+  "ko": "캐치 완료",
+  "vi": "Đã bắt"
+ },
+ "影（明日また挑戦）": {
+  "en": "Shadow (try again tomorrow)",
+  "zh-TW": "影子（明天再挑戰）",
+  "es": "Sombra (inténtalo mañana)",
+  "ko": "그림자 (내일 다시 도전)",
+  "vi": "Bóng (thử lại ngày mai)"
+ },
+ "あとで言う": {
+  "en": "Say it later",
+  "zh-TW": "之後再說",
+  "es": "Decirlo después",
+  "ko": "나중에 말하기",
+  "vi": "Nói sau"
+ },
+ "のこり {1} 回": {
+  "en": "{1} tries left",
+  "zh-TW": "還剩 {1} 次",
+  "es": "Quedan {1} intentos",
+  "ko": "남은 횟수 {1}번",
+  "vi": "Còn {1} lượt"
+ },
+ "手本を聞いてから、マイクを押して言ってみましょう": {
+  "en": "Listen to the model, then tap the mic and say it.",
+  "zh-TW": "先聽範本，再按麥克風說說看。",
+  "es": "Escucha el modelo y luego toca el micrófono para decirlo.",
+  "ko": "기준을 들은 다음 마이크를 눌러 말해 보세요.",
+  "vi": "Nghe mẫu rồi nhấn micro và nói thử."
+ },
+ "キャッチ！（{1}点）試作なので図鑑はそのままです": {
+  "en": "Caught! ({1} points) This is a prototype, so your dex stays the same.",
+  "zh-TW": "捕捉成功！（{1} 分）這是試作，圖鑑不會改變。",
+  "es": "¡Atrapada! ({1} puntos) Es un prototipo: tu Dex no cambia.",
+  "ko": "캐치! ({1}점) 시제품이라 도감은 그대로예요.",
+  "vi": "Bắt được rồi! ({1} điểm) Đây là bản thử nên bộ sưu tập giữ nguyên."
+ },
+ "逃げられた…。影として図鑑に残り、明日からもう一度挑戦できます（試作）": {
+  "en": "It got away… It stays in your dex as a shadow, and you can try again from tomorrow. (prototype)",
+  "zh-TW": "被它逃走了……它會以影子留在圖鑑裡，明天起可以再挑戰（試作）。",
+  "es": "Se escapó… Queda en tu Dex como sombra y podrás intentarlo de nuevo desde mañana. (prototipo)",
+  "ko": "놓쳤어요… 도감에 그림자로 남고, 내일부터 다시 도전할 수 있어요. (시제품)",
+  "vi": "Nó chạy mất rồi… Nó sẽ nằm trong bộ sưu tập dưới dạng bóng, từ ngày mai bạn có thể thử lại. (bản thử)"
+ },
+ "保留にしました。ホームの「まだキャッチしていない物」で待っています（試作）": {
+  "en": "Saved for later. It will wait under “Not caught yet” on Home. (prototype)",
+  "zh-TW": "先保留。它會在首頁的「還沒捕捉的東西」等你（試作）。",
+  "es": "Guardada para después. Te esperará en «Aún sin atrapar», en Inicio. (prototipo)",
+  "ko": "보류했어요. 홈의 ‘아직 캐치하지 않은 것’에서 기다리고 있어요. (시제품)",
+  "vi": "Đã để dành. Nó sẽ chờ bạn ở mục “Chưa bắt” trên Trang chủ. (bản thử)"
+ },
+ "「{1}」に聞こえました。手本をもう一度聞いてみましょう": {
+  "en": "That sounded like “{1}”. Listen to the model again.",
+  "zh-TW": "聽起來像「{1}」。再聽一次範本吧。",
+  "es": "Sonó como «{1}». Escucha el modelo otra vez.",
+  "ko": "‘{1}’(으)로 들렸어요. 기준을 한 번 더 들어 보세요.",
+  "vi": "Nghe giống “{1}”. Hãy nghe lại mẫu nhé."
+ },
+ "{1}点。": {
+  "en": "{1} points. ",
+  "zh-TW": "{1} 分。",
+  "es": "{1} puntos. ",
+  "ko": "{1}점. ",
+  "vi": "{1} điểm. "
+ },
+ "ナイス！": {
+  "en": "Nice!",
+  "zh-TW": "不錯！",
+  "es": "¡Bien!",
+  "ko": "나이스!",
+  "vi": "Tốt lắm!"
+ },
+ "グレート！": {
+  "en": "Great!",
+  "zh-TW": "很棒！",
+  "es": "¡Genial!",
+  "ko": "그레이트!",
+  "vi": "Tuyệt!"
+ },
+ "エクセレント！": {
+  "en": "Excellent!",
+  "zh-TW": "太完美了！",
+  "es": "¡Excelente!",
+  "ko": "엑설런트!",
+  "vi": "Xuất sắc!"
+ },
+ "復習で発音": {
+  "en": "Review by speaking",
+  "zh-TW": "開口複習",
+  "es": "Repasa hablando",
+  "ko": "말하며 복습",
+  "vi": "Ôn tập bằng cách nói"
+ },
+ "復習で発音（試作）": {
+  "en": "Review by speaking (prototype)",
+  "zh-TW": "開口複習（試作）",
+  "es": "Repasa hablando (prototipo)",
+  "ko": "말하며 복습 (시제품)",
+  "vi": "Ôn tập bằng cách nói (bản thử)"
+ },
+ "写真を見て言う": {
+  "en": "Say it from the photo",
+  "zh-TW": "看照片說說看",
+  "es": "Dilo a partir de la foto",
+  "ko": "사진 보고 말하기",
+  "vi": "Nhìn ảnh và nói"
+ },
+ "使い方を言う": {
+  "en": "Say the phrase",
+  "zh-TW": "說出用法",
+  "es": "Di la expresión",
+  "ko": "쓰임 말하기",
+  "vi": "Nói cách dùng"
+ },
+ "あなたの単語で 8 問。写真を見て言う・使い方を言う・聞き分けを混ぜて出します。復習の予定は変わりません。": {
+  "en": "8 questions from your own words, mixing saying words from photos, saying phrases, and telling tones apart. Your review schedule won't change.",
+  "zh-TW": "用你的單字出 8 題，混合看照片說說看、說出用法和聲調辨別。複習的時程不會改變。",
+  "es": "8 preguntas con tus propias palabras: decir palabras a partir de fotos, decir expresiones y distinguir tonos. Tu calendario de repaso no cambia.",
+  "ko": "내 단어로 8문제. 사진 보고 말하기, 쓰임 말하기, 성조 구별하기를 섞어서 내요. 복습 일정은 바뀌지 않아요.",
+  "vi": "8 câu từ chính các từ của bạn, kết hợp nhìn ảnh và nói, nói cách dùng và phân biệt thanh điệu. Lịch ôn tập không thay đổi."
+ },
+ "言える単語がまだありません。写真と読みのある単語を撮ってから試してください。": {
+  "en": "No words to say yet. Catch a word with a photo and a reading first.",
+  "zh-TW": "還沒有可以說的單字。先拍下有照片和讀音的單字再來試試。",
+  "es": "Aún no hay palabras para decir. Primero atrapa una palabra con foto y lectura.",
+  "ko": "아직 말할 단어가 없어요. 사진과 읽는 법이 있는 단어를 먼저 찍어 주세요.",
+  "vi": "Chưa có từ nào để nói. Hãy chụp một từ có ảnh và cách đọc trước."
+ },
+ "{1} / {2} 問できました": {
+  "en": "{1} / {2} correct",
+  "zh-TW": "答對 {1} / {2} 題",
+  "es": "{1} / {2} correctas",
+  "ko": "{1} / {2}문제 성공",
+  "vi": "Đúng {1} / {2} câu"
+ },
+ "{1}点": {
+  "en": "{1} pts",
+  "zh-TW": "{1} 分",
+  "es": "{1} pts",
+  "ko": "{1}점",
+  "vi": "{1} điểm"
+ },
+ "ヒントを見る": {
+  "en": "Show hint",
+  "zh-TW": "看提示",
+  "es": "Ver pista",
+  "ko": "힌트 보기",
+  "vi": "Xem gợi ý"
+ },
+ "この使い方を言ってみましょう": {
+  "en": "Try saying this phrase.",
+  "zh-TW": "說說看這個用法。",
+  "es": "Intenta decir esta expresión.",
+  "ko": "이 쓰임을 말해 보세요.",
+  "vi": "Hãy thử nói cách dùng này."
+ },
+ "「{1}」— この使い方を言ってみましょう": {
+  "en": "“{1}” — try saying this phrase.",
+  "zh-TW": "「{1}」——說說看這個用法。",
+  "es": "«{1}»: intenta decir esta expresión.",
+  "ko": "‘{1}’ — 이 쓰임을 말해 보세요.",
+  "vi": "“{1}” — hãy thử nói cách dùng này."
+ },
+ "この物を中国語で言ってみましょう": {
+  "en": "Say this in Chinese.",
+  "zh-TW": "用中文說說看這個東西。",
+  "es": "Dilo en chino.",
+  "ko": "이 물건을 중국어로 말해 보세요.",
+  "vi": "Hãy nói vật này bằng tiếng Trung."
+ },
+ "「{1}」を中国語で言ってみましょう": {
+  "en": "Say “{1}” in Chinese.",
+  "zh-TW": "用中文說說看「{1}」。",
+  "es": "Di «{1}» en chino.",
+  "ko": "‘{1}’을(를) 중국어로 말해 보세요.",
+  "vi": "Hãy nói “{1}” bằng tiếng Trung."
+ },
+ "マイクを押して言ってみましょう": {
+  "en": "Tap the mic and say it.",
+  "zh-TW": "按麥克風說說看。",
+  "es": "Toca el micrófono y dilo.",
+  "ko": "마이크를 누르고 말해 보세요.",
+  "vi": "Nhấn micro và nói thử."
+ },
+ "もう一度言うこともできます": {
+  "en": "You can say it again.",
+  "zh-TW": "也可以再說一次。",
+  "es": "Puedes decirlo otra vez.",
+  "ko": "다시 말할 수도 있어요.",
+  "vi": "Bạn có thể nói lại."
+ },
+ "言えない": {
+  "en": "I can't say it",
+  "zh-TW": "說不出來",
+  "es": "No sé decirlo",
+  "ko": "말 못 하겠어요",
+  "vi": "Không nói được"
+ },
+ "毎日の発音練習": {
+  "en": "Daily pronunciation",
+  "zh-TW": "每日發音練習",
+  "es": "Pronunciación diaria",
+  "ko": "매일 발음 연습",
+  "vi": "Luyện phát âm mỗi ngày"
+ },
+ "毎日の発音練習（試作）": {
+  "en": "Daily pronunciation (prototype)",
+  "zh-TW": "每日發音練習（試作）",
+  "es": "Pronunciación diaria (prototipo)",
+  "ko": "매일 발음 연습 (시제품)",
+  "vi": "Luyện phát âm mỗi ngày (bản thử)"
+ },
+ "今日の 5 語": {
+  "en": "Today's 5 words",
+  "zh-TW": "今天的 5 個單字",
+  "es": "Las 5 palabras de hoy",
+  "ko": "오늘의 5단어",
+  "vi": "5 từ hôm nay"
+ },
+ "{1} 日連続": {
+  "en": "{1}-day streak",
+  "zh-TW": "連續 {1} 天",
+  "es": "Racha de {1} días",
+  "ko": "{1}일 연속",
+  "vi": "Chuỗi {1} ngày"
+ },
+ "今日はまだ言っていない単語から選びました。": {
+  "en": "Picked from words you haven't said today.",
+  "zh-TW": "從今天還沒說過的單字裡選出來的。",
+  "es": "Elegidas entre las palabras que aún no has dicho hoy.",
+  "ko": "오늘 아직 말하지 않은 단어에서 골랐어요.",
+  "vi": "Được chọn từ những từ hôm nay bạn chưa nói."
+ },
+ "苦手な声調の組み合わせ（{1}）の単語を先に出しています。": {
+  "en": "Words with your hardest tone pair ({1}) come first.",
+  "zh-TW": "先出你不擅長的聲調組合（{1}）的單字。",
+  "es": "Primero van las palabras con tu combinación de tonos más difícil ({1}).",
+  "ko": "어려워하는 성조 조합({1})의 단어를 먼저 내요.",
+  "vi": "Các từ có cặp thanh điệu bạn thấy khó nhất ({1}) được đưa lên trước."
+ },
+ "今日の分は全部言いました。色の表から、ほかの組み合わせも練習できます。": {
+  "en": "You've said all of today's words. You can practise other pairs from the color table.",
+  "zh-TW": "今天的單字都說完了。也可以從顏色表練習其他組合。",
+  "es": "Ya dijiste todas las palabras de hoy. Puedes practicar otras combinaciones desde la tabla de colores.",
+  "ko": "오늘 분량을 모두 말했어요. 색깔 표에서 다른 조합도 연습할 수 있어요.",
+  "vi": "Bạn đã nói hết các từ hôm nay. Có thể luyện các cặp khác từ bảng màu."
+ },
+ "練習を始める": {
+  "en": "Start practice",
+  "zh-TW": "開始練習",
+  "es": "Empezar a practicar",
+  "ko": "연습 시작",
+  "vi": "Bắt đầu luyện"
+ },
+ "今日 {1} 回言いました": {
+  "en": "Said {1} times today",
+  "zh-TW": "今天說了 {1} 次",
+  "es": "Hoy lo dijiste {1} veces",
+  "ko": "오늘 {1}번 말했어요",
+  "vi": "Hôm nay đã nói {1} lần"
+ },
+ "声調の組み合わせ": {
+  "en": "Tone pairs",
+  "zh-TW": "聲調組合",
+  "es": "Combinaciones de tonos",
+  "ko": "성조 조합",
+  "vi": "Cặp thanh điệu"
+ },
+ "縦が1つ目の音節、横が2つ目の音節の声調です。押すと、その組み合わせの単語を練習できます。": {
+  "en": "Rows are the first syllable's tone, columns the second's. Tap a cell to practise words with that pair.",
+  "zh-TW": "直的是第一個音節的聲調，橫的是第二個音節的聲調。點一下就能練習那個組合的單字。",
+  "es": "Las filas son el tono de la primera sílaba y las columnas el de la segunda. Toca una casilla para practicar palabras con esa combinación.",
+  "ko": "세로는 첫 번째 음절, 가로는 두 번째 음절의 성조예요. 누르면 그 조합의 단어를 연습할 수 있어요.",
+  "vi": "Hàng là thanh của âm tiết thứ nhất, cột là thanh của âm tiết thứ hai. Nhấn vào ô để luyện các từ có cặp đó."
+ },
+ "85点以上": {
+  "en": "85+",
+  "zh-TW": "85 分以上",
+  "es": "85 o más",
+  "ko": "85점 이상",
+  "vi": "Từ 85 điểm"
+ },
+ "70〜84点": {
+  "en": "70–84",
+  "zh-TW": "70〜84 分",
+  "es": "70–84",
+  "ko": "70~84점",
+  "vi": "70–84 điểm"
+ },
+ "70点未満": {
+  "en": "Under 70",
+  "zh-TW": "未滿 70 分",
+  "es": "Menos de 70",
+  "ko": "70점 미만",
+  "vi": "Dưới 70 điểm"
+ },
+ "色は 3 回以上言った組み合わせだけに付きます。": {
+  "en": "Only pairs you've said 3 or more times get a color.",
+  "zh-TW": "只有說過 3 次以上的組合才會上色。",
+  "es": "Solo se colorean las combinaciones que dijiste 3 veces o más.",
+  "ko": "3번 이상 말한 조합에만 색이 붙어요.",
+  "vi": "Chỉ những cặp đã nói từ 3 lần trở lên mới được tô màu."
+ },
+ "{1}、{2}点、単語 {3} 個": {
+  "en": "{1}, {2} points, {3} words",
+  "zh-TW": "{1}，{2} 分，{3} 個單字",
+  "es": "{1}, {2} puntos, {3} palabras",
+  "ko": "{1}, {2}점, 단어 {3}개",
+  "vi": "{1}, {2} điểm, {3} từ"
+ },
+ "声調ごと": {
+  "en": "By tone",
+  "zh-TW": "各聲調",
+  "es": "Por tono",
+  "ko": "성조별",
+  "vi": "Theo thanh điệu"
+ },
+ "{1}が一番苦手なようです。第3声の前の第3声は、第2声として数えています。": {
+  "en": "The {1} seems hardest for you. A 3rd tone before another 3rd tone is counted as a 2nd tone.",
+  "zh-TW": "你好像最不擅長{1}。第三聲在第三聲前面時，算作第二聲。",
+  "es": "El {1} parece ser el más difícil para ti. Un 3.er tono antes de otro 3.er tono cuenta como 2.º tono.",
+  "ko": "{1}을 가장 어려워하는 것 같아요. 3성 앞의 3성은 2성으로 세요.",
+  "vi": "Có vẻ {1} là khó nhất với bạn. Thanh 3 đứng trước thanh 3 được tính là thanh 2."
+ },
+ "第3声の前の第3声は、第2声として数えています。": {
+  "en": "A 3rd tone before another 3rd tone is counted as a 2nd tone.",
+  "zh-TW": "第三聲在第三聲前面時，算作第二聲。",
+  "es": "Un 3.er tono antes de otro 3.er tono cuenta como 2.º tono.",
+  "ko": "3성 앞의 3성은 2성으로 세요.",
+  "vi": "Thanh 3 đứng trước thanh 3 được tính là thanh 2."
+ },
+ "成長（2週間）": {
+  "en": "Progress (2 weeks)",
+  "zh-TW": "成長（2 週）",
+  "es": "Progreso (2 semanas)",
+  "ko": "성장 (2주)",
+  "vi": "Tiến bộ (2 tuần)"
+ },
+ "練習すると、1日の平均点がここに並びます。": {
+  "en": "Practise and your daily average score will appear here.",
+  "zh-TW": "練習之後，每天的平均分數會排在這裡。",
+  "es": "Cuando practiques, aquí aparecerá tu puntuación media de cada día.",
+  "ko": "연습하면 하루 평균 점수가 여기에 나타나요.",
+  "vi": "Khi bạn luyện tập, điểm trung bình mỗi ngày sẽ hiện ở đây."
+ },
+ "軽": {
+  "en": "N",
+  "zh-TW": "輕",
+  "es": "N",
+  "ko": "경",
+  "vi": "N"
  }
 }

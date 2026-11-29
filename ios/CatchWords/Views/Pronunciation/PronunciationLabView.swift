@@ -833,11 +833,15 @@ private struct LabExportTab: View {
 
 // MARK: - Shared pieces
 
-/// Plays a recording (from memory or a saved WAV).
+/// Plays recordings: one (from memory, a saved WAV or the AI voice's audio), or several one after another
+/// (「聞き比べ」: the model, then the learner).
 @MainActor
 @Observable
 final class LabPlayer {
     private var player: AVAudioPlayer?
+    private var sequence: Task<Void, Never>?
+    /// Which clip of a sequence is playing (nil: none).
+    private(set) var playingIndex: Int?
 
     func play(samples: [Float]) { play(data: AudioSamples.wav(samples)) }
 
@@ -846,17 +850,41 @@ final class LabPlayer {
         play(data: data)
     }
 
-    private func play(data: Data) {
+    func play(data: Data) {
         stop()
+        _ = start(data)
+    }
+
+    /// Plays the clips in order with a short pause between them.
+    func play(_ clips: [Data], gap: Double = 0.4) {
+        stop()
+        sequence = Task { @MainActor [weak self] in
+            for (i, clip) in clips.enumerated() {
+                guard let self, !Task.isCancelled else { return }
+                self.playingIndex = i
+                let length = self.start(clip)
+                try? await Task.sleep(for: .seconds(length + gap))
+            }
+            self?.playingIndex = nil
+        }
+    }
+
+    func stop() {
+        sequence?.cancel()
+        sequence = nil
+        playingIndex = nil
+        player?.stop()
+        player = nil
+    }
+
+    /// Starts one clip and says how long it lasts.
+    private func start(_ data: Data) -> Double {
+        player?.stop()
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
         player = try? AVAudioPlayer(data: data)
         player?.play()
-    }
-
-    func stop() {
-        player?.stop()
-        player = nil
+        return player?.duration ?? 0
     }
 }
 
