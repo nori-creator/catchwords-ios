@@ -13,6 +13,14 @@ enum PronunciationHistory {
         var syllables: [Int]? = nil
         /// 通じる度: the phone's own recognition heard the word (false: another word; nil: not checked).
         var understood: Bool? = nil
+        /// The parts of the score the skill chart is drawn from (0–100): 声調 (height and movement), リズム (length),
+        /// 強弱 (loudness), 子音 (the stops' breath), 母音 (the vowel's tongue and lips). nil when not measured — attempts
+        /// saved before 2026-11-29 evening, or a word without a stop / without a model to compare the vowels with.
+        var pitch: Int? = nil
+        var length: Int? = nil
+        var loudness: Int? = nil
+        var consonant: Int? = nil
+        var vowel: Int? = nil
     }
 
     private static let perWord = 30
@@ -35,6 +43,15 @@ enum PronunciationHistory {
     static func add(_ word: WordTones, score: ProsodyScore, understood: Bool? = nil) {
         add(word.headword, attempt: Attempt(at: Date(), score: score.total, tones: word.syllables.map(\.tone),
                                             syllables: score.syllables.map(\.total), understood: understood))
+    }
+
+    /// A judged try with every part the skill chart uses.
+    static func add(_ word: WordTones, verdict: SpeakVerdict) {
+        guard let score = verdict.score else { return }
+        add(word.headword, attempt: Attempt(at: Date(), score: score.total, tones: word.syllables.map(\.tone),
+                                            syllables: score.syllables.map(\.total), understood: verdict.understood,
+                                            pitch: score.pitch, length: score.length, loudness: score.loudness,
+                                            consonant: verdict.consonant, vowel: verdict.vowel))
     }
 
     static func add(_ headword: String, score: Int) {

@@ -689,4 +689,115 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(MouthVowel.of(pinyin: "nǐ"), .i)
         XCTAssertNil(MouthVowel.of(pinyin: "shī"), "the apical i has no lip shape of its own")
     }
+
+    // MARK: - 舌・唇・息の推定と発音の習熟度
+
+    /// A vowel: a pulse train at `f0` through a smoothed source and four resonators (the source–filter model).
+    func vowel(f0: Double, formants: [Double], seconds: Double = 0.4) -> [Float] {
+        let sr = PitchTracker.sampleRate
+        let n = Int(seconds * sr)
+        var y = [Double](repeating: 0, count: n)
+        var t = 0.0
+        while Int(t) < n { y[Int(t)] = 1; t += sr / f0 }
+        for _ in 0..<2 {
+            var prev = 0.0
+            for i in 0..<n { prev = y[i] + 0.95 * prev; y[i] = prev }
+        }
+        for (f, bw) in zip(formants, [60.0, 90, 120, 150]) {
+            let r = exp(-Double.pi * bw / sr), th = 2 * Double.pi * f / sr
+            let a1 = -2 * r * cos(th), a2 = r * r, g = 1 - r
+            var z1 = 0.0, z2 = 0.0
+            for i in 0..<n {
+                let z = g * y[i] - a1 * z1 - a2 * z2
+                z2 = z1; z1 = z; y[i] = z
+            }
+        }
+        let peak = y.map(abs).max() ?? 1
+        return y.map { Float(0.3 * $0 / peak) }
+    }
+
+    func testFormantsOfSyntheticVowels() throws {
+        let cases: [(String, Double, [Double])] = [
+            ("i", 120, [280, 2250, 2900, 3500]), ("a", 120, [750, 1250, 2600, 3500]),
+            ("i-f", 230, [320, 2750, 3300, 4200]), ("a-f", 230, [900, 1500, 2900, 4000]),
+        ]
+        for (name, f0, f) in cases {
+            let got = try XCTUnwrap(FormantTracker.formants(vowel(f0: f0, formants: f), from: 0.05, to: 0.35), name)
+            XCTAssertEqual(got.f1, f[0], accuracy: f[0] * 0.2, "\(name) F1")
+            XCTAssertEqual(got.f2, f[1], accuracy: f[1] * 0.1, "\(name) F2")
+        }
+        // The back rounded vowel's weak F3 is still found.
+        XCTAssertNotNil(FormantTracker.formants(vowel(f0: 120, formants: [320, 800, 2400, 3300]), from: 0.05, to: 0.35))
+    }
+
+    func testVowelPlacesAreTheSameForAManAndAWomanAndSayWhichWayToMove() throws {
+        func place(_ f0: Double, _ f: [Double]) throws -> VowelPlace {
+            VowelPlace(try XCTUnwrap(FormantTracker.formants(vowel(f0: f0, formants: f), from: 0.05, to: 0.35)))
+        }
+        let iMan = try place(120, [280, 2250, 2900, 3500]), iWoman = try place(230, [320, 2750, 3300, 4200])
+        let aMan = try place(120, [750, 1250, 2600, 3500]), uWoman = try place(230, [370, 900, 2700, 3800])
+        XCTAssertEqual(iMan.closeness, iWoman.closeness, accuracy: 0.3)
+        XCTAssertEqual(iMan.backness, iWoman.backness, accuracy: 0.3)
+        XCTAssertGreaterThan(iMan.tongueHeight, aMan.tongueHeight + 0.4)
+        XCTAssertGreaterThan(uWoman.tongueBack, iMan.tongueBack + 0.5)
+        // A learner saying a where the model says i: raise the tongue; the gap is the whole way.
+        let gap = VowelGap(learner: aMan, model: iWoman)
+        XCTAssertEqual(gap.fix, .raiseTongue)
+        XCTAssertEqual(gap.shortfall(\.closeness), 100)
+        XCTAssertLessThan(gap.score, 50)
+        XCTAssertEqual(VowelGap(learner: iMan, model: iWoman).fix, .none)
+        XCTAssertEqual(VowelGap(learner: iMan, model: uWoman).fix, .tongueBack)
+    }
+
+    func testPinyinIsCutIntoInitialFinalAndVowel() {
+        func parts(_ p: String) -> String {
+            guard let x = PinyinParts.parse(p) else { return "nil" }
+            return "\(x.initial)+\(x.final)"
+        }
+        XCTAssertEqual(parts("zhuāng"), "zh+uang")
+        XCTAssertEqual(parts("yuè"), "+üe")
+        XCTAssertEqual(parts("xué"), "x+üe")
+        XCTAssertEqual(parts("qù"), "q+ü")
+        XCTAssertEqual(parts("wǒ"), "+uo")
+        XCTAssertEqual(parts("yī"), "+i")
+        XCTAssertEqual(parts("yǒu"), "+iu")
+        XCTAssertEqual(parts("nǚ"), "n+ü")
+        XCTAssertEqual(PinyinParts.parse("tú")?.kind, .aspirated)
+        XCTAssertEqual(PinyinParts.parse("dì")?.kind, .unaspirated)
+        XCTAssertEqual(PinyinParts.parse("zhuāng")?.nucleus, .a)
+        XCTAssertNil(PinyinParts.parse("shī")?.nucleus, "the apical i has no lip shape of its own")
+        XCTAssertEqual(PinyinParts.parse("xué")?.nucleus, .e)
+        XCTAssertEqual(PinyinParts.parse("lǜ")?.nucleus, .ü)
+    }
+
+    func testMusclesFromTheFacesBlendShapes() {
+        let m = FacialMuscle.activations(["mouthPucker": 0.7, "mouthFunnel": 0.4, "jawOpen": 0.2,
+                                          "mouthStretch_L": 0.1, "mouthStretch_R": 0.3, "mouthSmile_L": 0.0])
+        XCTAssertEqual(m[.orbicularisOris] ?? 0, 0.7, accuracy: 1e-9)
+        XCTAssertEqual(m[.risorius] ?? 0, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(m[.jawOpeners] ?? 0, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(m[.zygomaticus] ?? 1, 0, accuracy: 1e-9)
+        XCTAssertGreaterThan(FacialMuscle.roles(.u)[.orbicularisOris] ?? 0, FacialMuscle.roles(.i)[.orbicularisOris] ?? 1)
+    }
+
+    func testSkillReportFromTries() {
+        let now = Date()
+        func a(_ daysAgo: Double, pitch: Int, consonant: Int?, understood: Bool) -> PronunciationHistory.Attempt {
+            PronunciationHistory.Attempt(at: now.addingTimeInterval(-daysAgo * 86_400), score: pitch, understood: understood,
+                                         pitch: pitch, length: 90, loudness: 80, consonant: consonant, vowel: nil)
+        }
+        let history = ["學校": [a(1, pitch: 70, consonant: nil, understood: true), a(2, pitch: 80, consonant: 60, understood: true),
+                               a(3, pitch: 90, consonant: 40, understood: false)],
+                       "地圖": [a(4, pitch: 60, consonant: 50, understood: true), a(20, pitch: 50, consonant: 30, understood: false),
+                               a(21, pitch: 50, consonant: 30, understood: false), a(22, pitch: 50, consonant: 30, understood: false)]]
+        let r = PronunciationSkills.report(history, now: now)
+        XCTAssertEqual(r.tries, 4)
+        XCTAssertEqual(r.values[.tone], 75)
+        XCTAssertEqual(r.values[.consonant], 50)
+        XCTAssertEqual(r.values[.intelligibility], 75)
+        XCTAssertNil(r.values[.vowel], "not measured")
+        XCTAssertEqual(r.before[.tone], 50)
+        XCTAssertEqual(r.focus, .consonant)
+        XCTAssertEqual(PronunciationSkills.trend(history, now: now).count, 4)
+    }
 }
