@@ -207,14 +207,7 @@ struct CaptureView: View {
                 pickerItem = nil
             }
         }
-        .onAppear {
-            takePendingRequest()
-            // The empty shelf's 「文字で撮る」.
-            if router.cameraTextMode {
-                router.cameraTextMode = false
-                textMode = true
-            }
-        }
+        .onAppear(perform: appeared)
         // The rewarded ad is loaded ahead once the day's last free catch is near (`CatchLimitSheet`).
         .task(id: plan.remainingToday) {
             if PlanStore.catchLimitEnabled, !plan.isPro, plan.remainingToday <= 1, plan.canEarnBonus {
@@ -222,30 +215,7 @@ struct CaptureView: View {
             }
         }
         .onChange(of: router.openPending) { _, _ in takePendingRequest() }
-        .fullScreenCover(item: $textScan) { item in
-            TextScanView(
-                model: TextScanModel(photo: item.image, owned: { [dex] headword in
-                    dex.stickers.contains { $0.word?.headword == headword }
-                }),
-                onClose: { textScan = nil },
-                onSwitchToPhoto: {
-                    textScan = nil
-                    textMode = false
-                },
-                onSaved: { bookId, stickerIds in
-                    // The book opens on the 図鑑 tab's shelf; the words' explanations are written one after another
-                    // (owner 2026-11-28: 「図鑑に追加された後に詳しい意味がどんどん追加されるように」).
-                    dex.fillBookWords(stickerIds)
-                    textScan = nil
-                    Task {
-                        await books.load(force: true)
-                        router.openBookId = bookId
-                        router.dexBooks = true
-                        router.tab = .dex
-                    }
-                }
-            )
-        }
+        .fullScreenCover(item: $textScan, content: textScanCover)
         .sheet(isPresented: $showPending) {
             PendingListView { item in
                 showPending = false
@@ -286,6 +256,44 @@ struct CaptureView: View {
                            },
                            onAgain: { vm.keepPendingAndReset() })
             }
+        }
+    }
+
+    private func appeared() {
+        takePendingRequest()
+        // The empty shelf's 「文字で撮る」.
+        if router.cameraTextMode {
+            router.cameraTextMode = false
+            textMode = true
+        }
+    }
+
+    /// 文字で撮る: the page read and its words added (its own function: inline, the screen's long chain of modifiers
+    /// was more than the compiler could type-check in time).
+    private func textScanCover(_ item: TextScanItem) -> some View {
+        TextScanView(
+            model: TextScanModel(photo: item.image, owned: { [dex] headword in
+                dex.stickers.contains { $0.word?.headword == headword }
+            }),
+            onClose: { textScan = nil },
+            onSwitchToPhoto: {
+                textScan = nil
+                textMode = false
+            },
+            onSaved: { bookId, stickerIds in textSaved(bookId: bookId, stickerIds: stickerIds) }
+        )
+    }
+
+    /// The book opens on the 図鑑 tab's shelf; the words' explanations are written one after another (owner 2026-11-28:
+    /// 「図鑑に追加された後に詳しい意味がどんどん追加されるように」).
+    private func textSaved(bookId: String, stickerIds: [String]) {
+        dex.fillBookWords(stickerIds)
+        textScan = nil
+        Task {
+            await books.load(force: true)
+            router.openBookId = bookId
+            router.dexBooks = true
+            router.tab = .dex
         }
     }
 
