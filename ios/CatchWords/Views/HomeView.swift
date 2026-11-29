@@ -362,6 +362,8 @@ struct HomeView: View {
                 .foregroundStyle(Theme.muted)
             Spacer()
             // しらべる (owner 2026-11-08: 「辞書の代わりになるようにしたい」): beside the calendar, the same round button.
+            // Hidden (`LookupFeature`): the owner asked the same night to redo it from scratch.
+            if LookupFeature.enabled {
             Button {
                 SoundService.shared.pon(open: true)
                 router.lookupOpen = true
@@ -376,6 +378,7 @@ struct HomeView: View {
             .disabled(albumEditing)
             .accessibilityLabel(L("しらべる"))
             .accessibilityIdentifier("home.lookup")
+            }
             Button {
                 SoundService.shared.pon(open: true)
                 calendarOpen = true
