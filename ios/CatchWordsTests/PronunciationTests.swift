@@ -60,7 +60,7 @@ final class PronunciationTests: XCTestCase {
     }
 
     /// A small deterministic generator (the tests must not change from run to run).
-    struct SplitMix {
+    struct SplitMix: RandomNumberGenerator {
         var state: UInt64
         init(seed: UInt64) { state = seed }
         mutating func next() -> UInt64 {
@@ -312,5 +312,47 @@ final class PronunciationTests: XCTestCase {
         XCTAssertTrue(WordRecognizer.matches("茶", headword: "茶"))
         XCTAssertFalse(WordRecognizer.matches("查茶", headword: "茶"), "one character must be the whole answer")
         XCTAssertFalse(WordRecognizer.matches("", headword: "茶"))
+    }
+
+    // MARK: - 聞き分け (段2)
+
+    func testListeningSetsDifferOnlyInTone() {
+        for set in ListeningDrill.sets {
+            XCTAssertGreaterThanOrEqual(set.choices.count, 2, set.id)
+            for c in set.choices { XCTAssertEqual(c.tones.count, c.text.count, "\(set.id) \(c.text)") }
+            XCTAssertEqual(Set(set.choices.map(\.tones)).count, set.choices.count, "\(set.id): every reading's tones differ")
+        }
+        XCTAssertEqual(ListeningDrill.sets.first?.choices.map(\.tones), [[1], [2], [3], [4]])
+    }
+
+    func testListeningSessionMixesVoicesAndNeverRepeatsASetInARow() {
+        var rng = SplitMix(seed: 3)
+        let aiOnly = ListeningDrill.session(count: 12, natives: [], stats: ListeningStats(), using: &rng)
+        XCTAssertEqual(aiOnly.count, 12)
+        XCTAssertTrue(aiOnly.allSatisfy { $0.voice == .ai })
+        for (a, b) in zip(aiOnly, aiOnly.dropFirst()) { XCTAssertNotEqual(a.setId, b.setId) }
+
+        let natives = labTakes()
+        XCTAssertEqual(ListeningDrill.nativeSets(natives).first?.set.choices.count, 4, "學校: 2-4, 4-4, 3-4, 2-1")
+        let mixed = ListeningDrill.session(count: 12, natives: natives, stats: ListeningStats(), using: &rng)
+        XCTAssertEqual(mixed.filter { if case .native = $0.voice { return true } else { return false } }.count, 6)
+        for q in mixed where q.voice != .ai {
+            XCTAssertEqual(q.choices[q.answer].text, "學校")
+        }
+    }
+
+    func testListeningStatsSteerTowardMisses() {
+        var stats = ListeningStats()
+        XCTAssertEqual(stats.weight(for: [2]), 1)
+        stats.record(heard: [2], chose: [3])
+        stats.record(heard: [2], chose: [3])
+        stats.record(heard: [3], chose: [2])
+        stats.record(heard: [1], chose: [1])
+        XCTAssertGreaterThan(stats.weight(for: [2]), stats.weight(for: [1]))
+        XCTAssertEqual(stats.weight(for: [1]), 1)
+        let worst = stats.worstPair
+        XCTAssertEqual(worst?.0, 2)
+        XCTAssertEqual(worst?.1, 3)
+        XCTAssertEqual(worst?.2, 3)
     }
 }

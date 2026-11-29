@@ -13340,5 +13340,138 @@
   "es": "El eje horizontal es el tiempo real. Ambos empiezan cuando suena la voz, así puedes comparar tu duración con la del modelo.",
   "ko": "가로축은 실제 시간이에요. 목소리가 나온 순간을 맞춰서 기준과 나의 길이를 비교해요.",
   "vi": "Trục ngang là thời gian thật. Cả hai bắt đầu từ lúc có tiếng, nên bạn so được độ dài của mình với mẫu."
+ },
+ "{1} / {2} 問正解": {
+  "en": "{1} / {2} correct",
+  "zh-TW": "答對 {1} / {2} 題",
+  "es": "{1} / {2} correctas",
+  "ko": "{1} / {2}문제 정답",
+  "vi": "Đúng {1} / {2} câu"
+ },
+ "{1}と{2}を取り違えやすいようです（これまでに{3}回）。次は多めに出します。": {
+  "en": "You tend to mix up the {1} and the {2} ({3} times so far). They'll come up more next time.",
+  "zh-TW": "你似乎容易把{1}和{2}弄混（目前為止 {3} 次）。下次會多出一些。",
+  "es": "Parece que confundes el {1} y el {2} ({3} veces hasta ahora). La próxima vez saldrán más.",
+  "ko": "{1}과 {2}을 헷갈리기 쉬운 것 같아요(지금까지 {3}번). 다음에는 더 많이 낼게요.",
+  "vi": "Có vẻ bạn hay nhầm {1} với {2} (đến nay {3} lần). Lần sau sẽ ra nhiều hơn."
+ },
+ "もう一度聞く": {
+  "en": "Listen again",
+  "zh-TW": "再聽一次",
+  "es": "Escuchar otra vez",
+  "ko": "다시 듣기",
+  "vi": "Nghe lại"
+ },
+ "ネイティブ（{1}）": {
+  "en": "Native ({1})",
+  "zh-TW": "母語者（{1}）",
+  "es": "Nativo ({1})",
+  "ko": "원어민({1})",
+  "vi": "Người bản xứ ({1})"
+ },
+ "前回までに、{1}と{2}を取り違えやすいようでした（{3}回）。多めに出します。": {
+  "en": "Last time you tended to mix up the {1} and the {2} ({3} times). They'll come up more often.",
+  "zh-TW": "之前你似乎容易把{1}和{2}弄混（{3} 次），這次會多出一些。",
+  "es": "Antes parecías confundir el {1} y el {2} ({3} veces). Saldrán más a menudo.",
+  "ko": "지난번까지 {1}과 {2}을 헷갈리기 쉬웠던 것 같아요({3}번). 더 많이 낼게요.",
+  "vi": "Trước đây bạn hay nhầm {1} với {2} ({3} lần). Lần này sẽ ra nhiều hơn."
+ },
+ "取り違えはありませんでした": {
+  "en": "No mix-ups",
+  "zh-TW": "沒有弄混",
+  "es": "Sin confusiones",
+  "ko": "헷갈린 것이 없었어요",
+  "vi": "Không nhầm lần nào"
+ },
+ "声調だけが違う言葉を聞いて、どれかを当てます。いろいろな声で聞くほど、聞き分ける力がつきます。": {
+  "en": "Listen to words that differ only in tone and pick which one you heard. The more voices you hear, the better you get at telling them apart.",
+  "zh-TW": "聽只有聲調不同的詞，選出你聽到的是哪一個。聽越多不同的聲音，越能分辨。",
+  "es": "Escucha palabras que solo se diferencian en el tono y elige cuál oíste. Cuantas más voces escuches, mejor las distinguirás.",
+  "ko": "성조만 다른 말을 듣고 어느 것인지 맞혀요. 여러 목소리로 들을수록 구별하는 힘이 생겨요.",
+  "vi": "Nghe những từ chỉ khác nhau về thanh điệu và chọn từ bạn nghe được. Nghe càng nhiều giọng, bạn càng phân biệt tốt."
+ },
+ "始める": {
+  "en": "Start",
+  "zh-TW": "開始",
+  "es": "Empezar",
+  "ko": "시작하기",
+  "vi": "Bắt đầu"
+ },
+ "手本を聞く": {
+  "en": "Hear the model",
+  "zh-TW": "聽範本",
+  "es": "Escuchar el modelo",
+  "ko": "기준 듣기",
+  "vi": "Nghe mẫu"
+ },
+ "正解を聞く": {
+  "en": "Hear the answer",
+  "zh-TW": "聽正確答案",
+  "es": "Escuchar la respuesta",
+  "ko": "정답 듣기",
+  "vi": "Nghe đáp án"
+ },
+ "続けて聞き比べる": {
+  "en": "Compare back to back",
+  "zh-TW": "連續聽來比較",
+  "es": "Comparar seguidas",
+  "ko": "이어서 비교해 듣기",
+  "vi": "Nghe liền để so sánh"
+ },
+ "聞き分け": {
+  "en": "Tone listening",
+  "zh-TW": "聲調辨聽",
+  "es": "Distinguir tonos",
+  "ko": "성조 듣기 구별",
+  "vi": "Nghe phân biệt thanh"
+ },
+ "聞き分け（試作）": {
+  "en": "Tone listening (prototype)",
+  "zh-TW": "聲調辨聽（試作）",
+  "es": "Distinguir tonos (prototipo)",
+  "ko": "성조 듣기 구별(시제품)",
+  "vi": "Nghe phân biệt thanh (thử nghiệm)"
+ },
+ "聞こえたのは「{1} {2}」（{3}）でした": {
+  "en": "It was “{1} {2}” ({3})",
+  "zh-TW": "聽到的是「{1} {2}」（{3}）",
+  "es": "Era «{1} {2}» ({3})",
+  "ko": "들린 것은 ‘{1} {2}’({3})였어요",
+  "vi": "Đó là “{1} {2}” ({3})"
+ },
+ "聞こえたのはどれ？": {
+  "en": "Which did you hear?",
+  "zh-TW": "你聽到的是哪一個？",
+  "es": "¿Cuál oíste?",
+  "ko": "어느 것이 들렸나요?",
+  "vi": "Bạn nghe được từ nào?"
+ },
+ "自分の声はこの画面を閉じると消えます（保存しません）": {
+  "en": "Your voice is gone when you close this screen (it's never saved)",
+  "zh-TW": "關閉這個畫面後，你的聲音就會消失（不會儲存）",
+  "es": "Tu voz desaparece al cerrar esta pantalla (nunca se guarda)",
+  "ko": "이 화면을 닫으면 내 목소리는 사라져요(저장하지 않아요)",
+  "vi": "Giọng của bạn sẽ mất khi đóng màn hình này (không bao giờ được lưu)"
+ },
+ "自分の声を聞く": {
+  "en": "Hear my voice",
+  "zh-TW": "聽自己的聲音",
+  "es": "Escuchar mi voz",
+  "ko": "내 목소리 듣기",
+  "vi": "Nghe giọng mình"
+ },
+ "選んだ方を聞く": {
+  "en": "Hear my choice",
+  "zh-TW": "聽我選的",
+  "es": "Escuchar mi opción",
+  "ko": "고른 것 듣기",
+  "vi": "Nghe từ đã chọn"
+ },
+ "音声を読み込めませんでした": {
+  "en": "Couldn't load the audio",
+  "zh-TW": "無法載入聲音",
+  "es": "No se pudo cargar el audio",
+  "ko": "음성을 불러오지 못했어요",
+  "vi": "Không tải được âm thanh"
  }
 }

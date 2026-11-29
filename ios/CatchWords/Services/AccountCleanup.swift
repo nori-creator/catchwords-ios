@@ -61,6 +61,7 @@ enum AccountCleanup {
         // Its voice range and pronunciation scores (the coach; numbers only, the voice is never kept).
         LearnerVoiceRange.removeRecords(userId: userId)
         PronunciationHistory.removeRecords(userId: userId)
+        ListeningRecords.removeRecords(userId: userId)
         // Which of its selfies had no person to cut out.
         if let userId { SelfieCutouts.shared.reset(deleting: userId) }
 

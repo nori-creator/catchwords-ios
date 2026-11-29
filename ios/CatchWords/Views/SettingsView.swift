@@ -335,6 +335,9 @@ struct SettingsView: View {
                 // 発音チェックの「ネイティブの範囲」を作る録音（彼女・友達が読む。2026-11-29）
                 devRow(icon: "waveform", title: L("発音ラボ"), id: "settings.nativeRecording") { adminScreen = .nativeRecording }
                 Divider().overlay(Theme.border)
+                // 発音の段2「聞き分け」の試作（統合まで開発者だけ。2026-11-29）
+                devRow(icon: "ear", title: L("聞き分け（試作）"), id: "settings.listening") { adminScreen = .listening }
+                Divider().overlay(Theme.border)
                 devRow(icon: "cpu", title: L("AI の設定（開発者）"), id: "settings.adminAi") { showAdminAi = true }
                 Divider().overlay(Theme.border)
                 devRow(icon: "sparkles", title: L("褒める演出とレビュー画面を試す"), id: "settings.praiseTrial") { tryPraise() }
@@ -785,7 +788,7 @@ struct SettingsToggle: View {
 
 /// The developer screens opened from 設定 › 開発者 (each a sheet with its own navigation).
 enum AdminScreen: String, Identifiable {
-    case analytics, appInfo, reports, nativeRecording
+    case analytics, appInfo, reports, nativeRecording, listening
     var id: String { rawValue }
 
     @ViewBuilder
@@ -795,6 +798,7 @@ enum AdminScreen: String, Identifiable {
         case .appInfo: AppInfoView()
         case .reports: AdminReportsView()
         case .nativeRecording: PronunciationLabView()
+        case .listening: ListeningDrillView()
         }
     }
 }
