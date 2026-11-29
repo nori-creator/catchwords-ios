@@ -252,9 +252,17 @@ nonisolated enum OrderPieces {
         }
         // Too many pieces is a puzzle, not a review: neighbours are joined until there are six at most.
         while pieces.count > 6 {
-            let i = (0..<(pieces.count - 1)).filter { pieces[$0] != word && pieces[$0 + 1] != word }
-                .min { pieces[$0].count + pieces[$0 + 1].count < pieces[$1].count + pieces[$1 + 1].count }
-            guard let i else { break }
+            // The shortest pair of neighbours, neither of them the word itself.
+            var best: Int?
+            var bestLength = Int.max
+            for i in 0..<(pieces.count - 1) where pieces[i] != word && pieces[i + 1] != word {
+                let length: Int = pieces[i].count + pieces[i + 1].count
+                if length < bestLength {
+                    bestLength = length
+                    best = i
+                }
+            }
+            guard let i = best else { break }
             pieces[i] += pieces[i + 1]
             pieces.remove(at: i + 1)
         }
