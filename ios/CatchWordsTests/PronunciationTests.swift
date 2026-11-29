@@ -868,4 +868,13 @@ final class PronunciationTests: XCTestCase {
         XCTAssertLessThan(after[1].slope, -1, "the second still falls")
         XCTAssertEqual(Double(made.count), Double(samples.count), accuracy: Double(samples.count) * 0.05, "same length")
     }
+    func testBreathLabFindsTheNativesLine() {
+        var r = BreathLab.Report()
+        r.aspirated = [0.070, 0.080, 0.065, 0.050, 0.020]
+        r.unaspirated = [0.012, 0.018, nil, 0.030]
+        XCTAssertEqual(r.aspiratedNoFix, 4, "20 ms is too little breath for an aspirated stop")
+        XCTAssertEqual(r.unaspiratedNoFix, 4, "no noise at all is right for an unaspirated one")
+        XCTAssertEqual(r.bestLine ?? 0, 0.031, accuracy: 1e-9, "just above every unaspirated one")
+        XCTAssertEqual(BreathLab.Report.median(r.unaspirated) ?? 1, 0.015, accuracy: 1e-9)
+    }
 }

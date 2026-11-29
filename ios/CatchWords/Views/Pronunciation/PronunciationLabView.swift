@@ -529,6 +529,7 @@ private struct LabAccuracyTab: View {
     @State private var progress = 0
     @State private var reference: LabReference = .otherSpeakers
     @State private var vowels: VowelLab.Report?
+    @State private var breath: BreathLab.Report?
 
     private var headwords: [String] { Array(Set(store.takes.map(\.headword))).sorted() }
 
@@ -554,6 +555,7 @@ private struct LabAccuracyTab: View {
                 ForEach(LabReference.allCases) { ref in summaryCard(ref) }
                 missesCard
                 vowelCard
+                breathCard
             }
             .padding(16)
         }
@@ -609,11 +611,41 @@ private struct LabAccuracyTab: View {
 
     private func evaluateVowels() async {
         let takes = store.takes
-        vowels = await Task.detached(priority: .utility) {
-            VowelLab.evaluate(VowelLab.samples(takes) { id in
-                (try? Data(contentsOf: LabStore.audioURL(id))).flatMap(AudioSamples.decode)
-            })
-        }.value
+        let audio: @Sendable (UUID) -> [Float]? = { id in
+            (try? Data(contentsOf: LabStore.audioURL(id))).flatMap(AudioSamples.decode)
+        }
+        vowels = await Task.detached(priority: .utility) { VowelLab.evaluate(VowelLab.samples(takes, audio: audio)) }.value
+        breath = await Task.detached(priority: .utility) { BreathLab.evaluate(takes, audio: audio) }.value
+    }
+
+    /// The breath check on the natives: aspirated heard as aspirated, unaspirated as not, and the natives' own line.
+    private var breathCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("子音（息の強さ）"))
+                .scaledFont(size: 15, weight: .bold)
+            Text(L("息から声までの時間で、有気音（p t k q ch c）と無気音（b d g j zh z）を見分けます。ネイティブの正しい読みで、息の直しが出ないかを確かめます。"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if let b = breath {
+                metric(L("有気音 → 息が足りていると判定"), b.aspiratedNoFix, b.aspirated.count, pass: LabEvaluation.correctPass)
+                metric(L("無気音 → 息が強すぎないと判定"), b.unaspiratedNoFix, b.unaspirated.count, pass: LabEvaluation.correctPass)
+                if let a = BreathLab.Report.median(b.aspirated), let u = BreathLab.Report.median(b.unaspirated) {
+                    Text(L("ネイティブの中央値：有気 \(Int((a * 1000).rounded())) ms・無気 \(Int((u * 1000).rounded())) ms"))
+                        .scaledFont(size: 12, monospacedDigit: true)
+                        .foregroundStyle(Theme.muted)
+                }
+                if let line = b.bestLine {
+                    Text(L("ネイティブをいちばんよく分ける境目：\(Int((line * 1000).rounded())) ms（今は \(Int((ConsonantMeasure.aspirationLine * 1000).rounded())) ms）"))
+                        .scaledFont(size: 12, weight: .semibold, monospacedDigit: true)
+                        .foregroundStyle(Theme.primaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                ProgressView()
+            }
+        }
+        .coachCard()
     }
 
     private func summaryCard(_ ref: LabReference) -> some View {

@@ -14992,5 +14992,47 @@
   "es": "B es la correcta",
   "ko": "B가 맞다",
   "vi": "B đúng"
+ },
+ "子音（息の強さ）": {
+  "en": "Consonants (breath)",
+  "zh-TW": "子音（送氣的強弱）",
+  "es": "Consonantes (aspiración)",
+  "ko": "자음 (숨의 세기)",
+  "vi": "Phụ âm (độ bật hơi)"
+ },
+ "息から声までの時間で、有気音（p t k q ch c）と無気音（b d g j zh z）を見分けます。ネイティブの正しい読みで、息の直しが出ないかを確かめます。": {
+  "en": "The time from the breath to the voice tells aspirated (p t k q ch c) from unaspirated (b d g j zh z) sounds. Native readings are checked for false breath corrections.",
+  "zh-TW": "用送氣到發聲的時間，分辨送氣音（p t k q ch c）和不送氣音（b d g j zh z）。用母語者的正確讀音，確認不會出現送氣的修正。",
+  "es": "El tiempo entre la aspiración y la voz distingue las consonantes aspiradas (p t k q ch c) de las no aspiradas (b d g j zh z). Se comprueba que las lecturas nativas no reciban correcciones de aspiración.",
+  "ko": "숨에서 목소리까지의 시간으로 유기음(p t k q ch c)과 무기음(b d g j zh z)을 구별합니다. 원어민의 올바른 읽기에 숨 교정이 나오지 않는지 확인합니다.",
+  "vi": "Thời gian từ hơi bật đến khi phát âm giúp phân biệt âm bật hơi (p t k q ch c) và không bật hơi (b d g j zh z). Kiểm tra để cách đọc của người bản xứ không bị sửa hơi."
+ },
+ "有気音 → 息が足りていると判定": {
+  "en": "Aspirated → judged with enough breath",
+  "zh-TW": "送氣音 → 判定為送氣足夠",
+  "es": "Aspiradas → con aspiración suficiente",
+  "ko": "유기음 → 숨이 충분하다고 판정",
+  "vi": "Bật hơi → được đánh giá là đủ hơi"
+ },
+ "無気音 → 息が強すぎないと判定": {
+  "en": "Unaspirated → judged not too breathy",
+  "zh-TW": "不送氣音 → 判定為送氣不會太強",
+  "es": "No aspiradas → sin exceso de aspiración",
+  "ko": "무기음 → 숨이 너무 세지 않다고 판정",
+  "vi": "Không bật hơi → được đánh giá là không quá nhiều hơi"
+ },
+ "ネイティブの中央値：有気 {1} ms・無気 {2} ms": {
+  "en": "Native medians: aspirated {1} ms, unaspirated {2} ms",
+  "zh-TW": "母語者的中位數：送氣 {1} ms、不送氣 {2} ms",
+  "es": "Medianas nativas: aspiradas {1} ms, no aspiradas {2} ms",
+  "ko": "원어민 중앙값: 유기 {1} ms·무기 {2} ms",
+  "vi": "Trung vị của người bản xứ: bật hơi {1} ms, không bật hơi {2} ms"
+ },
+ "ネイティブをいちばんよく分ける境目：{1} ms（今は {2} ms）": {
+  "en": "Line that best separates the natives: {1} ms (now {2} ms)",
+  "zh-TW": "最能區分母語者的界線：{1} ms（目前是 {2} ms）",
+  "es": "Umbral que mejor separa a los nativos: {1} ms (ahora {2} ms)",
+  "ko": "원어민을 가장 잘 나누는 경계: {1} ms (현재 {2} ms)",
+  "vi": "Ngưỡng phân tách người bản xứ tốt nhất: {1} ms (hiện là {2} ms)"
  }
 }
