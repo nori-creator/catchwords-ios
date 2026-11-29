@@ -10,6 +10,8 @@ struct BookReviewHome: View {
     @AppStorage("bookReview.scope") private var scopeId: String = ""
     @State private var quiz: BookQuizModel?
     @State private var quizTitle = ""
+    /// Today's wordbook reviews and new words, from the server's history (every phone of the account agrees).
+    @State private var today = BookDay.Counts(done: 0, newStarted: 0)
 
     private var scope: [Book] {
         if let b = books.book(scopeId) { return [b] }
@@ -45,9 +47,12 @@ struct BookReviewHome: View {
             }
             .scrollIndicators(.hidden)
         }
-        .task {
+        .task(id: quiz == nil) {
+            guard quiz == nil else { return }
             await books.load()
             await dex.loadBookWords(books.books.flatMap(\.stickerIds))
+            today = await BookDay.counts(stickerIds: books.books.flatMap(\.stickerIds))
+            await WritingLevels.sync()
         }
         .fullScreenCover(item: Binding(get: { quiz.map(QuizBox.init) }, set: { if $0 == nil { quiz = nil } })) { box in
             BookQuizView(model: box.model, title: quizTitle) { quiz = nil }
@@ -99,8 +104,8 @@ struct BookReviewHome: View {
         let due = list.filter { $0.reviewed && ($0.dueAt ?? .distantPast) <= now }.count
         let unseen = list.filter { !$0.reviewed }.count
         let newLeft = max(0, BookQuizPlan.newToday(minutes: profile.dailyMinutes, unseen: unseen, daysToExam: daysToExam)
-            - BookDay.newStarted())
-        let done = BookDay.done()
+            - today.newStarted)
+        let done = today.done
         return HStack(spacing: 0) {
             stat("\(due)", L("今日の復習"))
             Divider().frame(height: 36)

@@ -69,3 +69,26 @@ grant select, insert, update, delete on public.book_entries to authenticated;
 alter table public.stickers drop constraint if exists stickers_capture_type_check;
 alter table public.stickers add constraint stickers_capture_type_check
   check (capture_type = any (array['photo'::text, 'text'::text, 'voice'::text, 'scan'::text]));
+
+-- 4) writing_levels: 書く問題（④）の字ごとの段（1 なぞる・2 始点だけ・3 何も無し・4 聽寫。オーナー 2026-11-29
+--    「覚え具合は字ごと」）。端末を替えても続きから書けるように、本人の行として持つ。
+create table if not exists public.writing_levels (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  ch text not null check (char_length(ch) between 1 and 2),
+  level smallint not null check (level between 1 and 4),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, ch)
+);
+
+alter table public.writing_levels enable row level security;
+
+create policy "writing levels are read by their owner" on public.writing_levels
+  for select to authenticated using (user_id = auth.uid());
+create policy "writing levels are written by their owner" on public.writing_levels
+  for insert to authenticated with check (user_id = auth.uid());
+create policy "writing levels are changed by their owner" on public.writing_levels
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "writing levels are deleted by their owner" on public.writing_levels
+  for delete to authenticated using (user_id = auth.uid());
+
+grant select, insert, update, delete on public.writing_levels to authenticated;

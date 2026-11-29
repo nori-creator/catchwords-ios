@@ -92,8 +92,10 @@ final class BookQuizModel {
         let unseen = words.filter { !$0.reviewed }.count
         let exam = scope.compactMap(\.examDate).filter { $0 >= Calendar.current.startOfDay(for: Date()) }.min()
         let days = exam.map { Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: Date()), to: $0).day ?? 0 }
-        let newLeft = max(0, BookQuizPlan.newToday(minutes: minutes, unseen: unseen, daysToExam: days) - BookDay.newStarted())
-        let room = max(0, limit - BookDay.done())
+        let today = await BookDay.counts(stickerIds: books.books.flatMap(\.stickerIds))
+        await WritingLevels.sync()
+        let newLeft = max(0, BookQuizPlan.newToday(minutes: minutes, unseen: unseen, daysToExam: days) - today.newStarted)
+        let room = max(0, limit - today.done)
         let picked = BookQuizPlan.pick(words, newLeft: newLeft, limit: min(BookQuizPlan.roundSize, room))
         guard !picked.isEmpty else {
             if room == 0 {
@@ -335,11 +337,67 @@ final class BookQuizModel {
     #endif
 }
 
-/// Today's wordbook counts on this phone (Taiwan's day): the reviews done (the daily limit counts the 図鑑 and the 単語帳
-/// apart, owner 2026-11-28) and the new words started.
+/// Today's wordbook counts (Taiwan's day): the reviews done (the daily limit counts the 図鑑 and the 単語帳 apart, owner
+/// 2026-11-28) and the new words started. Read from the server's review history, so every phone of the account agrees;
+/// this phone's own count stands in when the history cannot be read.
 enum BookDay {
+    struct Counts: Equatable {
+        var done: Int
+        var newStarted: Int
+    }
+
+    private struct Row: Decodable { let sticker_id: String? }
+
+    /// The start of today in Taiwan.
+    static func todayStart(_ now: Date = Date()) -> Date {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Taipei") ?? .current
+        return cal.startOfDay(for: now)
+    }
+
+    /// Today's counts for these words (the books' stickers).
+    static func counts(stickerIds: [String]) async -> Counts {
+        let ids = Array(Set(stickerIds))
+        guard !ids.isEmpty else { return Counts(done: 0, newStarted: 0) }
+        let since = DexStore.enc(SupabaseDate.string(todayStart()))
+        do {
+            var today: [String] = []
+            for chunk in chunks(ids) {
+                today += try await rows("review_history?select=sticker_id&reviewed_at=gte.\(since)&sticker_id=in.(\(chunk.joined(separator: ",")))")
+            }
+            let reviewedToday = Array(Set(today))
+            var before: Set<String> = []
+            for chunk in chunks(reviewedToday) {
+                let path = "review_history?select=sticker_id&reviewed_at=lt.\(since)&sticker_id=in.(\(chunk.joined(separator: ",")))"
+                before.formUnion(try await rows(path))
+            }
+            return Counts(done: today.count, newStarted: reviewedToday.filter { !before.contains($0) }.count)
+        } catch {
+            return Counts(done: done(), newStarted: newStarted())
+        }
+    }
+
+    private static func chunks(_ ids: [String]) -> [[String]] {
+        stride(from: 0, to: ids.count, by: 80).map { Array(ids[$0..<min($0 + 80, ids.count)]) }
+    }
+
+    private static func rows(_ path: String) async throws -> [String] {
+        let data = try await SupabaseClient.shared.rest("GET", path)
+        return try JSONDecoder().decode([Row].self, from: data).compactMap(\.sticker_id)
+    }
+
     private static func key(_ what: String) -> String {
         "book.\(what).\(SupabaseClient.shared.userId ?? "-").\(SRS.taipeiDay(Date()))"
+    }
+
+    /// The deleted account's daily counts kept on this phone (the fallback when the server cannot be read).
+    static func removeRecords(userId: String?) {
+        guard let userId else { return }
+        let defaults = UserDefaults.standard
+        for key in defaults.dictionaryRepresentation().keys
+        where key.hasPrefix("book.done.\(userId).") || key.hasPrefix("book.new.\(userId).") {
+            defaults.removeObject(forKey: key)
+        }
     }
 
     static func done() -> Int { UserDefaults.standard.integer(forKey: key("done")) }
