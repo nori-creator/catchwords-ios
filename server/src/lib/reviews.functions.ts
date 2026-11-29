@@ -818,6 +818,11 @@ const GradeInput = z.object({
   correct: z.boolean(),
   blur_seen: z.boolean().default(false),
   response_ms: z.number().int().nonnegative().default(0),
+  /**
+   * どの形で答えたか（単語帳の復習 ③、2026-11-29「難しい形で正解した時ほど間隔を長く」）: `recall` は思い出して
+   * 作った答え（言う・書く・並べ替え・心の中で言う）で、伸びを半分にしない（`srs.ts` の冒頭）。省けば今までどおり 4択。
+   */
+  evidence: z.enum(["choice", "recall"]).default("choice"),
 });
 
 /** 採点の入力（iOS `ReviewStore.grade` と Web の復習が同じ形で送る）。 */
@@ -1018,8 +1023,9 @@ export async function gradeReviewWith(
   const srs = nextSrs(
     { ease: row.ease, interval_days: row.interval_days, repetitions: row.repetitions },
     score,
-    // 復習はすべて 4択（`LightModeCard`）。見分けた証拠なので伸びは控えめ（srs.ts の冒頭）。
-    { elapsedDays, evidence: "choice" },
+    // 図鑑の復習は 4択（`LightModeCard`）: 見分けた証拠なので伸びは控えめ（srs.ts の冒頭）。単語帳の復習の
+    // 思い出して作る答え（言う・書く…）は `recall` で、伸びを削らない。
+    { elapsedDays, evidence: data.evidence },
   );
 
   /**

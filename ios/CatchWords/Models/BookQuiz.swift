@@ -73,6 +73,9 @@ nonisolated enum BookQuizKind: String, Sendable, Equatable {
     var isSpoken: Bool { self == .say }
     var isWritten: Bool { self == .write }
     var isHeavy: Bool { self == .say || self == .order || self == .write }
+    /// Answered by producing the word (said, written, put in order, said in the head): graded as recall, which lengthens
+    /// the next interval more than a choice does (srs.ts: 難しい形で正解した時ほど間隔を長く).
+    var isRecall: Bool { self == .say || self == .sayInHead || self == .write || self == .order }
 
     var ask: String {
         switch self {

@@ -114,4 +114,13 @@ final class BookQuizPlanTests: XCTestCase {
         XCTAssertFalse(d.contains("垃圾"))
         XCTAssertTrue(d.allSatisfy { $0.count == 2 }, "same length first: \(d)")
     }
+
+    func testProducedAnswersAreGradedAsRecall() {
+        XCTAssertTrue(BookQuizKind.say.isRecall)
+        XCTAssertTrue(BookQuizKind.write.isRecall)
+        XCTAssertTrue(BookQuizKind.order.isRecall)
+        XCTAssertFalse(BookQuizKind.meaningToWord.isRecall)
+        XCTAssertFalse(BookQuizKind.listenMeaning.isRecall)
+        XCTAssertFalse(BookQuizKind.cloze.isRecall)
+    }
 }

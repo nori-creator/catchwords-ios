@@ -277,6 +277,7 @@ final class BookQuizModel {
             let g = try await NativeAPI.call("gradeReview", [
                 "review_id": rid, "correct": correct, "blur_seen": false,
                 "response_ms": Int(Date().timeIntervalSince(started) * 1000),
+                "evidence": item.kind.isRecall ? "recall" : "choice",
             ], as: Graded.self, timeout: 20)
             if correct { result.nextDays = g.intervalDays.map { max(1, Int($0.rounded())) } }
             await dex.reloadReviews()
