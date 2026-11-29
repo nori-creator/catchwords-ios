@@ -104,8 +104,9 @@ struct WordPictureStrip: View {
             Color.white.opacity(0.06)
                 .aspectRatio(WordPictureThumb.aspect(picture), contentMode: .fit)
                 .overlay { WordPictureImage(picture: picture) }
-                .frame(maxWidth: .infinity, maxHeight: picture.panels == 1 ? 132 : nil)
+                // Rounded on the picture itself (round the wider frame, a square picture kept its sharp corners).
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .frame(maxWidth: .infinity, maxHeight: picture.panels == 1 ? 132 : nil)
                 .accessibilityHidden(true)
             if picture.panels > 1 {
                 WordPictureCaptions(picture: picture, size: 13, color: .white.opacity(0.85))
@@ -174,7 +175,7 @@ struct WordPictureHeroControls: View {
         if pictures.enabled {
             let has = pictures.picture(job.headword) != nil
             let making = pictures.making.contains(job.headword)
-            ZStack(alignment: .bottomTrailing) {
+            ZStack {
                 if making {
                     pill(icon: nil, text: L("絵を作っています…"))
                         .frame(maxWidth: .infinity)
@@ -223,10 +224,14 @@ struct WordPictureHeroControls: View {
                     .padding(2)
                     .accessibilityLabel(L("絵を作り直す"))
                     .accessibilityIdentifier("detail.picture.remake")
+                    // On the picture's top corner, as 「元の写真」 is on a photo's: at the bottom it covered the last
+                    // panel's phrase (CI 2026-11-29, 很少).
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 }
             }
-            // Across the photo's width: the capsule in the middle, the round button on the right corner.
-            .frame(maxWidth: .infinity, alignment: .bottomTrailing)
+            // Over the whole photo: the capsule along the bottom, the round button in the top right corner. Only the
+            // buttons take touches; the rest of the photo keeps its own (the tap, the long press, the swipe).
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .animation(.easeInOut(duration: 0.25), value: making)
             .animation(.easeInOut(duration: 0.25), value: has)
             // A page opened from anywhere (not only its wordbook, which reads its words' pictures) reads this one's.

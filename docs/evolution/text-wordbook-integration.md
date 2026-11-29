@@ -38,7 +38,9 @@
    `addBookWords`・`listBooks`・`updateBook`・`deleteBook`・`removeBookWords`、`gradeReview` の `evidence`。
    数え方の変更: 順位・統計・分析は単語帳の語を数えない（`countsAsCollected`）。
 5. **TestFlight**（`ios-release.yml` を手で動かす）→ オーナーの iPhone で、毎日の予習と復習に使えるかを確かめる
-   （11-27 の合格の条件）。
+   （11-27 の合格の条件）。**2026-11-29 に 1.0.8 (1122) を送った**（このブランチ 4824da8。1.0.7 は審査を通って閉じたので
+   1.0.8 — 発音の作業の試験版と同じ版で、ビルド番号で分ける）。配るのはオーナーだけ（App Store Connect の内部テストの
+   グループで。「自動配信」がオンのグループに他の人がいれば外す）。
 6. **プライバシーポリシー**: 下書き（`docs/legal/privacy-policy.*.md`・`site/src/privacy.*.html`）をオーナーが読み、
    「最終更新」の日付を公開の日にする。`site.yml` は main だけが catchwords.app に出す。
    App Store の「App のプライバシー」の答えは変わらない見込み（声は端末の外に出さない、頁の写真は送らない。
