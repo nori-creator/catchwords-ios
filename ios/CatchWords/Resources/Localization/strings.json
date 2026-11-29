@@ -14362,5 +14362,236 @@
   "es": "Reproduce tu primer intento y luego el mejor.",
   "ko": "첫 녹음과 가장 좋은 녹음을 이어서 들려줘요.",
   "vi": "Phát lần thu đầu tiên rồi đến lần tốt nhất."
+ },
+ "発音の成長（試作）": {
+  "en": "Pronunciation progress (prototype)",
+  "zh-TW": "發音進步（試作）",
+  "es": "Progreso en pronunciación (prototipo)",
+  "ko": "발음 성장 (시제품)",
+  "vi": "Tiến bộ phát âm (bản thử)"
+ },
+ "発音の成長": {
+  "en": "Pronunciation progress",
+  "zh-TW": "發音進步",
+  "es": "Tu progreso en pronunciación",
+  "ko": "발음 성장",
+  "vi": "Tiến bộ phát âm"
+ },
+ "あなたの発音": {
+  "en": "Your pronunciation",
+  "zh-TW": "你的發音",
+  "es": "Tu pronunciación",
+  "ko": "내 발음",
+  "vi": "Phát âm của bạn"
+ },
+ "今週": {
+  "en": "This week",
+  "zh-TW": "本週",
+  "es": "Esta semana",
+  "ko": "이번 주",
+  "vi": "Tuần này"
+ },
+ "先週": {
+  "en": "Last week",
+  "zh-TW": "上週",
+  "es": "Semana pasada",
+  "ko": "지난주",
+  "vi": "Tuần trước"
+ },
+ "ネイティブ度": {
+  "en": "Native-likeness",
+  "zh-TW": "道地程度",
+  "es": "Cercanía al nativo",
+  "ko": "원어민 근접도",
+  "vi": "Độ giống bản xứ"
+ },
+ "ネイティブ度 {1}": {
+  "en": "Native-likeness {1}",
+  "zh-TW": "道地程度 {1}",
+  "es": "Cercanía al nativo: {1}",
+  "ko": "원어민 근접도 {1}",
+  "vi": "Độ giống bản xứ {1}"
+ },
+ "ネイティブ度の推移": {
+  "en": "Native-likeness over time",
+  "zh-TW": "道地程度的變化",
+  "es": "Evolución de tu cercanía al nativo",
+  "ko": "원어민 근접도 변화",
+  "vi": "Độ giống bản xứ theo thời gian"
+ },
+ "6つの要素の総合・ネイティブにどれだけ近いか": {
+  "en": "All six elements combined: how close you are to a native speaker",
+  "zh-TW": "六個要素的總分：你和母語者有多接近",
+  "es": "Los seis elementos en conjunto: qué tan cerca estás de un hablante nativo",
+  "ko": "6가지 요소의 종합: 원어민에 얼마나 가까운지",
+  "vi": "Tổng hợp 6 yếu tố: bạn gần người bản xứ đến mức nào"
+ },
+ "先週より +{1}": {
+  "en": "+{1} from last week",
+  "zh-TW": "比上週 +{1}",
+  "es": "+{1} desde la semana pasada",
+  "ko": "지난주보다 +{1}",
+  "vi": "+{1} so với tuần trước"
+ },
+ "先週より −{1}": {
+  "en": "−{1} from last week",
+  "zh-TW": "比上週 −{1}",
+  "es": "−{1} desde la semana pasada",
+  "ko": "지난주보다 −{1}",
+  "vi": "−{1} so với tuần trước"
+ },
+ "声調": {
+  "en": "Tones",
+  "zh-TW": "聲調",
+  "es": "Tonos",
+  "ko": "성조",
+  "vi": "Thanh điệu"
+ },
+ "変調・軽声": {
+  "en": "Tone changes & neutral tone",
+  "zh-TW": "變調與輕聲",
+  "es": "Cambios de tono y tono neutro",
+  "ko": "변조와 경성",
+  "vi": "Biến điệu và thanh nhẹ"
+ },
+ "子音": {
+  "en": "Consonants",
+  "zh-TW": "聲母",
+  "es": "Consonantes",
+  "ko": "자음",
+  "vi": "Phụ âm"
+ },
+ "母音": {
+  "en": "Vowels",
+  "zh-TW": "韻母",
+  "es": "Vocales",
+  "ko": "모음",
+  "vi": "Nguyên âm"
+ },
+ "強弱": {
+  "en": "Loudness",
+  "zh-TW": "輕重",
+  "es": "Intensidad",
+  "ko": "강약",
+  "vi": "Độ mạnh nhẹ"
+ },
+ "リズム": {
+  "en": "Rhythm",
+  "zh-TW": "節奏",
+  "es": "Ritmo",
+  "ko": "리듬",
+  "vi": "Nhịp điệu"
+ },
+ "1〜4声の高さと動き": {
+  "en": "Pitch and movement of tones 1–4",
+  "zh-TW": "第一到第四聲的高低與變化",
+  "es": "Altura y movimiento de los tonos 1 a 4",
+  "ko": "1~4성의 높낮이와 움직임",
+  "vi": "Độ cao và chuyển động của thanh 1–4"
+ },
+ "3声＋3声・一・不・軽声": {
+  "en": "3rd + 3rd tone, yi, bu, neutral tone",
+  "zh-TW": "三聲＋三聲、一、不、輕聲",
+  "es": "3.er + 3.er tono, yi, bu y tono neutro",
+  "ko": "3성+3성, yi, bu, 경성",
+  "vi": "Thanh 3 + thanh 3, yi, bu, thanh nhẹ"
+ },
+ "息の強さ（有気・無気）": {
+  "en": "Breath (aspirated or not)",
+  "zh-TW": "送氣的強弱（送氣／不送氣）",
+  "es": "Aire (aspirada o no aspirada)",
+  "ko": "숨의 세기 (유기음/무기음)",
+  "vi": "Luồng hơi (bật hơi hay không)"
+ },
+ "ü・e・-n と -ng": {
+  "en": "ü, e, -n and -ng",
+  "zh-TW": "ü、e、-n 與 -ng",
+  "es": "ü, e, -n y -ng",
+  "ko": "ü, e, -n과 -ng",
+  "vi": "ü, e, -n và -ng"
+ },
+ "音節ごとの強さの形": {
+  "en": "How loud each syllable is",
+  "zh-TW": "每個音節的輕重變化",
+  "es": "Intensidad de cada sílaba",
+  "ko": "음절마다의 강약",
+  "vi": "Độ mạnh nhẹ của từng âm tiết"
+ },
+ "音節の長さと速さ": {
+  "en": "Syllable length and speed",
+  "zh-TW": "音節的長短與速度",
+  "es": "Duración de las sílabas y velocidad",
+  "ko": "음절의 길이와 속도",
+  "vi": "Độ dài âm tiết và tốc độ"
+ },
+ "準備中": {
+  "en": "Coming soon",
+  "zh-TW": "準備中",
+  "es": "Próximamente",
+  "ko": "준비 중",
+  "vi": "Sắp có"
+ },
+ "あと {1} 音節": {
+  "en": "{1} more syllables",
+  "zh-TW": "還差 {1} 個音節",
+  "es": "Faltan {1} sílabas",
+  "ko": "{1}음절 더 필요해요",
+  "vi": "Còn {1} âm tiết"
+ },
+ "今週いちばん伸びた": {
+  "en": "Most improved this week",
+  "zh-TW": "本週進步最多",
+  "es": "Lo que más mejoró esta semana",
+  "ko": "이번 주 가장 많이 늘었어요",
+  "vi": "Tiến bộ nhiều nhất tuần này"
+ },
+ "次に伸ばすなら": {
+  "en": "Work on next",
+  "zh-TW": "下一步可以加強",
+  "es": "Lo siguiente para mejorar",
+  "ko": "다음에 늘릴 부분",
+  "vi": "Nên luyện tiếp"
+ },
+ "直近8週": {
+  "en": "Last 8 weeks",
+  "zh-TW": "最近 8 週",
+  "es": "Últimas 8 semanas",
+  "ko": "최근 8주",
+  "vi": "8 tuần gần nhất"
+ },
+ "ネイティブ": {
+  "en": "Native",
+  "zh-TW": "母語者",
+  "es": "Nativo",
+  "ko": "원어민",
+  "vi": "Người bản xứ"
+ },
+ "ネイティブ 約{1}": {
+  "en": "Native ≈{1}",
+  "zh-TW": "母語者 約{1}",
+  "es": "Nativo ≈{1}",
+  "ko": "원어민 약 {1}",
+  "vi": "Người bản xứ ≈{1}"
+ },
+ "1週間に声調を8音節以上言うと、ここに線が出ます。": {
+  "en": "Say at least 8 syllables with full tones in a week and a line appears here.",
+  "zh-TW": "一週內說出 8 個以上有聲調的音節，這裡就會出現折線。",
+  "es": "Di al menos 8 sílabas con tono en una semana y aparecerá una línea aquí.",
+  "ko": "일주일에 성조가 있는 음절을 8개 이상 말하면 여기에 선이 나타나요.",
+  "vi": "Nói từ 8 âm tiết có thanh điệu trở lên trong một tuần, đường biểu đồ sẽ hiện ở đây."
+ },
+ "第{1}声": {
+  "en": "Tone {1}",
+  "zh-TW": "第{1}聲",
+  "es": "Tono {1}",
+  "ko": "{1}성",
+  "vi": "Thanh {1}"
+ },
+ "数字はこの端末で言った語から出しています。声は残しません。": {
+  "en": "These numbers come from the words you said on this device. Your voice isn't saved.",
+  "zh-TW": "數字來自你在這台裝置上說過的詞，不會保留你的聲音。",
+  "es": "Estas cifras salen de las palabras que dijiste en este dispositivo. No guardamos tu voz.",
+  "ko": "숫자는 이 기기에서 말한 단어로 계산해요. 목소리는 저장하지 않아요.",
+  "vi": "Các con số được tính từ những từ bạn đã nói trên thiết bị này. Giọng nói của bạn không được lưu."
  }
 }
