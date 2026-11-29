@@ -780,25 +780,39 @@ final class PronunciationTests: XCTestCase {
         XCTAssertGreaterThan(FacialMuscle.roles(.u)[.orbicularisOris] ?? 0, FacialMuscle.roles(.i)[.orbicularisOris] ?? 1)
     }
 
-    func testSkillReportFromTries() {
+    func testHexagonSplitsTonesFromToneChangesAndCountsSyllables() {
         let now = Date()
-        func a(_ daysAgo: Double, pitch: Int, consonant: Int?, understood: Bool) -> PronunciationHistory.Attempt {
-            PronunciationHistory.Attempt(at: now.addingTimeInterval(-daysAgo * 86_400), score: pitch, understood: understood,
-                                         pitch: pitch, length: 90, loudness: 80, consonant: consonant, vowel: nil)
+        typealias Part = PronunciationHistory.Part
+        func a(_ daysAgo: Double, tones: [Int], parts: [Part]) -> PronunciationHistory.Attempt {
+            PronunciationHistory.Attempt(at: now.addingTimeInterval(-daysAgo * 86_400), score: 80, tones: tones,
+                                         syllables: parts.map(\.pitch), understood: true, parts: parts)
         }
-        let history = ["學校": [a(1, pitch: 70, consonant: nil, understood: true), a(2, pitch: 80, consonant: 60, understood: true),
-                               a(3, pitch: 90, consonant: 40, understood: false)],
-                       "地圖": [a(4, pitch: 60, consonant: 50, understood: true), a(20, pitch: 50, consonant: 30, understood: false),
-                               a(21, pitch: 50, consonant: 30, understood: false), a(22, pitch: 50, consonant: 30, understood: false)]]
+        // 雨傘 (3-3): the first syllable is a tone change (said 2), the second a plain 3rd.
+        let rain = (0..<5).map { _ in a(1, tones: [3, 3], parts: [Part(pitch: 60, length: 90, loudness: 80, consonant: nil),
+                                                                   Part(pitch: 90, length: 90, loudness: 80, consonant: nil)]) }
+        // 桌子 (1-5): 桌 a plain 1st with an unaspirated zh, 子 light.
+        let table = (0..<4).map { _ in a(2, tones: [1, 5], parts: [Part(pitch: 80, length: 70, loudness: 60, consonant: 100),
+                                                                    Part(pitch: 50, length: 70, loudness: 60, consonant: 70)]) }
+        // Last week: tones lower.
+        let old = (0..<8).map { _ in a(9, tones: [3, 3], parts: [Part(pitch: 50, length: 90, loudness: 80, consonant: nil),
+                                                                  Part(pitch: 70, length: 90, loudness: 80, consonant: nil)]) }
+        let history = ["雨傘": rain + old, "桌子": table]
         let r = PronunciationSkills.report(history, now: now)
-        XCTAssertEqual(r.tries, 4)
-        XCTAssertEqual(r.values[.tone], 75)
-        XCTAssertEqual(r.values[.consonant], 50)
-        XCTAssertEqual(r.values[.intelligibility], 75)
-        XCTAssertNil(r.values[.vowel], "not measured")
-        XCTAssertEqual(r.before[.tone], 50)
-        XCTAssertEqual(r.focus, .consonant)
-        XCTAssertEqual(PronunciationSkills.trend(history, now: now).count, 4)
+        XCTAssertEqual(r.values[.tone], 86, "5 × 90 and 4 × 80 over 9 syllables")
+        XCTAssertEqual(r.values[.sandhi], 56, "5 × 60 and 4 × 50")
+        XCTAssertEqual(r.values[.consonant], 85, "8 syllables with a stop: 4 × 100, 4 × 70")
+        XCTAssertNil(r.values[.vowel], "母音 is 準備中")
+        XCTAssertEqual(r.missing(.vowel), 0, "not measured is not 「あと n 音節」")
+        XCTAssertEqual(r.before[.tone], 70)
+        XCTAssertEqual(r.mostImproved, .tone)
+        XCTAssertNotNil(r.overall)
+        XCTAssertEqual(r.tries, 9)
+        // Too few syllables: no number, and how many are still needed.
+        let few = PronunciationSkills.report(["桌子": Array(table.prefix(2))], now: now)
+        XCTAssertNil(few.values[.tone])
+        XCTAssertEqual(few.missing(.tone), 6)
+        XCTAssertNil(few.overall, "ネイティブ度 needs 声調")
+        XCTAssertFalse(PronunciationSkills.trend(history, now: now).isEmpty)
     }
     func testNativeFaceTargetsPerVowel() {
         func syl(_ start: Double, _ end: Double) -> SyllableProsody {
@@ -876,5 +890,30 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(r.unaspiratedNoFix, 4, "no noise at all is right for an unaspirated one")
         XCTAssertEqual(r.bestLine ?? 0, 0.031, accuracy: 1e-9, "just above every unaspirated one")
         XCTAssertEqual(BreathLab.Report.median(r.unaspirated) ?? 1, 0.015, accuracy: 1e-9)
+    }
+    func testMouthTraceUsesTheLearnersOwnReach() throws {
+        // A small mouth: the jaw opens only to 0.4, the lips round to 0.5 and spread to 0.3.
+        let range = try XCTUnwrap(MouthRange.from([
+            .rest: MouthMeasures(open: 0.05, round: 0.05, spread: 0.05),
+            .open: MouthMeasures(open: 0.45, round: 0.05, spread: 0.1),
+            .round: MouthMeasures(open: 0.1, round: 0.55, spread: 0.0),
+            .spread: MouthMeasures(open: 0.05, round: 0.0, spread: 0.35),
+        ]))
+        let share = range.share(MouthMeasures(open: 0.35, round: 0.05, spread: 0.11))
+        XCTAssertEqual(share.open, 0.75, accuracy: 1e-9, "0.35 is three quarters of this learner's reach")
+        XCTAssertEqual(share.round, 0, accuracy: 1e-9)
+        // 「a」 needs 75 % of the reach open: this is just right; a quarter less is short.
+        let a = try XCTUnwrap(MouthModel.textbook[.a])
+        XCTAssertNil(MouthModel.worst(share, model: a, range: range))
+        let half = range.share(MouthMeasures(open: 0.2, round: 0.05, spread: 0.11))
+        let worst = try XCTUnwrap(MouthModel.worst(half, model: a, range: range))
+        XCTAssertEqual(worst.0, .open)
+        XCTAssertGreaterThan(worst.1, 0, "open more")
+        // The model drawn on this face asks for this face's own numbers.
+        XCTAssertEqual(range.blend(a)["jawOpen"] ?? 0, 0.35, accuracy: 1e-9)
+        // A movement not really made while measuring is not judged.
+        let flat = MouthRange(rest: .zero, peak: MouthMeasures(open: 0.5, round: 0.03, spread: 0.4))
+        XCTAssertFalse(flat.usable(.round))
+        XCTAssertNil(MouthModel.worst(MouthMeasures(open: 0.1, round: 0, spread: 0.65), model: MouthModel.textbook[.i]!, range: flat))
     }
 }

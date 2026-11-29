@@ -15034,5 +15034,425 @@
   "es": "Umbral que mejor separa a los nativos: {1} ms (ahora {2} ms)",
   "ko": "원어민을 가장 잘 나누는 경계: {1} ms (현재 {2} ms)",
   "vi": "Ngưỡng phân tách người bản xứ tốt nhất: {1} ms (hiện là {2} ms)"
+ },
+ "発音の成長": {
+  "en": "Pronunciation progress",
+  "zh-TW": "發音進步",
+  "es": "Tu progreso en pronunciación",
+  "ko": "발음 성장",
+  "vi": "Tiến bộ phát âm"
+ },
+ "ネイティブ度": {
+  "en": "Native-likeness",
+  "zh-TW": "道地程度",
+  "es": "Cercanía al nativo",
+  "ko": "원어민 근접도",
+  "vi": "Độ giống bản xứ"
+ },
+ "ネイティブ度の推移": {
+  "en": "Native-likeness over time",
+  "zh-TW": "道地程度的變化",
+  "es": "Evolución de tu cercanía al nativo",
+  "ko": "원어민 근접도 변화",
+  "vi": "Độ giống bản xứ theo thời gian"
+ },
+ "先週より +{1}": {
+  "en": "+{1} from last week",
+  "zh-TW": "比上週 +{1}",
+  "es": "+{1} desde la semana pasada",
+  "ko": "지난주보다 +{1}",
+  "vi": "+{1} so với tuần trước"
+ },
+ "先週より −{1}": {
+  "en": "−{1} from last week",
+  "zh-TW": "比上週 −{1}",
+  "es": "−{1} desde la semana pasada",
+  "ko": "지난주보다 −{1}",
+  "vi": "−{1} so với tuần trước"
+ },
+ "変調・軽声": {
+  "en": "Tone changes & neutral tone",
+  "zh-TW": "變調與輕聲",
+  "es": "Cambios de tono y tono neutro",
+  "ko": "변조와 경성",
+  "vi": "Biến điệu và thanh nhẹ"
+ },
+ "1〜4声の高さと動き": {
+  "en": "Pitch and movement of tones 1–4",
+  "zh-TW": "第一到第四聲的高低與變化",
+  "es": "Altura y movimiento de los tonos 1 a 4",
+  "ko": "1~4성의 높낮이와 움직임",
+  "vi": "Độ cao và chuyển động của thanh 1–4"
+ },
+ "3声＋3声・一・不・軽声": {
+  "en": "3rd + 3rd tone, yi, bu, neutral tone",
+  "zh-TW": "三聲＋三聲、一、不、輕聲",
+  "es": "3.er + 3.er tono, yi, bu y tono neutro",
+  "ko": "3성+3성, yi, bu, 경성",
+  "vi": "Thanh 3 + thanh 3, yi, bu, thanh nhẹ"
+ },
+ "息の強さ（有気・無気）": {
+  "en": "Breath (aspirated or not)",
+  "zh-TW": "送氣的強弱（送氣／不送氣）",
+  "es": "Aire (aspirada o no aspirada)",
+  "ko": "숨의 세기 (유기음/무기음)",
+  "vi": "Luồng hơi (bật hơi hay không)"
+ },
+ "ü・e・-n と -ng": {
+  "en": "ü, e, -n and -ng",
+  "zh-TW": "ü、e、-n 與 -ng",
+  "es": "ü, e, -n y -ng",
+  "ko": "ü, e, -n과 -ng",
+  "vi": "ü, e, -n và -ng"
+ },
+ "音節ごとの強さの形": {
+  "en": "How loud each syllable is",
+  "zh-TW": "每個音節的輕重變化",
+  "es": "Intensidad de cada sílaba",
+  "ko": "음절마다의 강약",
+  "vi": "Độ mạnh nhẹ của từng âm tiết"
+ },
+ "音節の長さと速さ": {
+  "en": "Syllable length and speed",
+  "zh-TW": "音節的長短與速度",
+  "es": "Duración de las sílabas y velocidad",
+  "ko": "음절의 길이와 속도",
+  "vi": "Độ dài âm tiết và tốc độ"
+ },
+ "準備中": {
+  "en": "Coming soon",
+  "zh-TW": "準備中",
+  "es": "Próximamente",
+  "ko": "준비 중",
+  "vi": "Sắp có"
+ },
+ "あと {1} 音節": {
+  "en": "{1} more syllables",
+  "zh-TW": "還差 {1} 個音節",
+  "es": "Faltan {1} sílabas",
+  "ko": "{1}음절 더 필요해요",
+  "vi": "Còn {1} âm tiết"
+ },
+ "今週いちばん伸びた": {
+  "en": "Most improved this week",
+  "zh-TW": "本週進步最多",
+  "es": "Lo que más mejoró esta semana",
+  "ko": "이번 주 가장 많이 늘었어요",
+  "vi": "Tiến bộ nhiều nhất tuần này"
+ },
+ "次に伸ばすなら": {
+  "en": "Work on next",
+  "zh-TW": "下一步可以加強",
+  "es": "Lo siguiente para mejorar",
+  "ko": "다음에 늘릴 부분",
+  "vi": "Nên luyện tiếp"
+ },
+ "直近8週": {
+  "en": "Last 8 weeks",
+  "zh-TW": "最近 8 週",
+  "es": "Últimas 8 semanas",
+  "ko": "최근 8주",
+  "vi": "8 tuần gần nhất"
+ },
+ "ネイティブ 約{1}": {
+  "en": "Native ≈{1}",
+  "zh-TW": "母語者 約{1}",
+  "es": "Nativo ≈{1}",
+  "ko": "원어민 약 {1}",
+  "vi": "Người bản xứ ≈{1}"
+ },
+ "1週間に声調を8音節以上言うと、ここに線が出ます。": {
+  "en": "Say at least 8 syllables with full tones in a week and a line appears here.",
+  "zh-TW": "一週內說出 8 個以上有聲調的音節，這裡就會出現折線。",
+  "es": "Di al menos 8 sílabas con tono en una semana y aparecerá una línea aquí.",
+  "ko": "일주일에 성조가 있는 음절을 8개 이상 말하면 여기에 선이 나타나요.",
+  "vi": "Nói từ 8 âm tiết có thanh điệu trở lên trong một tuần, đường biểu đồ sẽ hiện ở đây."
+ },
+ "数字はこの端末で言った語から出しています。声は残しません。": {
+  "en": "These numbers come from the words you said on this device. Your voice isn't saved.",
+  "zh-TW": "數字來自你在這台裝置上說過的詞，不會保留你的聲音。",
+  "es": "Estas cifras salen de las palabras que dijiste en este dispositivo. No guardamos tu voz.",
+  "ko": "숫자는 이 기기에서 말한 단어로 계산해요. 목소리는 저장하지 않아요.",
+  "vi": "Các con số được tính từ những từ bạn đã nói trên thiết bị này. Giọng nói của bạn không được lưu."
+ },
+ "この1週間の練習から。点線は先週です。": {
+  "en": "From this week's practice. The dotted line is last week.",
+  "zh-TW": "根據這一週的練習。虛線是上週。",
+  "es": "De la práctica de esta semana. La línea punteada es la semana pasada.",
+  "ko": "이번 주 연습에서. 점선은 지난주입니다.",
+  "vi": "Từ buổi luyện tuần này. Đường chấm là tuần trước."
+ },
+ "ü・e と、-n と -ng の言い分け。ネイティブの声で確かめて精度が足りるまで、数は出しません。": {
+  "en": "ü and e, and telling -n from -ng. No number is shown until it is accurate enough on native voices.",
+  "zh-TW": "ü、e，以及 -n 和 -ng 的區分。在用母語者的聲音確認精準度足夠之前，不顯示數字。",
+  "es": "La ü y la e, y distinguir -n de -ng. No se muestra ningún número hasta que sea lo bastante preciso con voces nativas.",
+  "ko": "ü·e와 -n과 -ng의 구별. 원어민 목소리로 확인해 정확도가 충분해질 때까지 숫자는 표시하지 않습니다.",
+  "vi": "ü, e và cách phân biệt -n với -ng. Chưa hiện con số cho đến khi đủ chính xác với giọng người bản xứ."
+ },
+ "いまの声の響きからの推定は、ネイティブの声でも直しが出てしまうため使っていません。": {
+  "en": "The current estimate from the voice's resonance is not used, because it corrects even native speakers.",
+  "zh-TW": "目前從聲音共鳴推估的方式，連母語者都會被修正，所以沒有使用。",
+  "es": "La estimación actual a partir de la resonancia de la voz no se usa, porque corrige incluso a hablantes nativos.",
+  "ko": "지금의 목소리 공명에서 추정하는 방법은 원어민에게도 교정이 나오기 때문에 사용하지 않습니다.",
+  "vi": "Cách ước tính hiện tại từ độ cộng hưởng của giọng không được dùng, vì nó sửa cả người bản xứ."
+ },
+ "舌は手本の形だけ（あなたの舌の推定は準備中）、唇と筋肉はカメラ（オンの時）、息は子音の時間から。手本の形は、ネイティブの録音（ラボ）が無い所は教科書の形です。": {
+  "en": "Tongue: the model's shape only (your tongue estimate is in preparation). Lips and muscles: the camera (when on). Breath: the consonant's timing. Where the lab has no native recordings, the model shape is the textbook one.",
+  "zh-TW": "舌頭只顯示示範的形狀（你的舌頭推估準備中），嘴唇和肌肉用相機（開啟時），送氣看子音的時間。實驗室沒有母語者錄音的地方，示範的形狀是教科書的形狀。",
+  "es": "Lengua: solo la forma del modelo (la estimación de tu lengua está en preparación). Labios y músculos: la cámara (si está activada). Aire: el tiempo de la consonante. Donde el laboratorio no tiene grabaciones nativas, el modelo es la forma del libro.",
+  "ko": "혀는 시범 모양만(내 혀의 추정은 준비 중), 입술과 근육은 카메라(켰을 때), 숨은 자음의 시간으로. 실험실에 원어민 녹음이 없는 곳은 교과서의 모양입니다.",
+  "vi": "Lưỡi: chỉ có hình mẫu (ước tính lưỡi của bạn đang chuẩn bị). Môi và cơ: camera (khi bật). Hơi: thời gian của phụ âm. Chỗ phòng thí nghiệm chưa có bản ghi người bản xứ thì hình mẫu là hình trong sách."
+ },
+ "舌の位置の推定は準備中です。ネイティブの声で確かめたところ、いまの推定ではネイティブにも直しが出てしまうため、精度が上がるまで手本の舌（青）だけを見せます。": {
+  "en": "The tongue position estimate is in preparation. Checked on native voices, the current estimate corrects even native speakers, so only the model's tongue (blue) is shown until it is more accurate.",
+  "zh-TW": "舌頭位置的推估還在準備中。用母語者的聲音確認後，目前的推估連母語者都會被修正，所以在精準度提高之前，只顯示示範的舌頭（藍色）。",
+  "es": "La estimación de la posición de la lengua está en preparación. Al comprobarla con voces nativas, corregía incluso a hablantes nativos, así que solo se muestra la lengua del modelo (azul) hasta que sea más precisa.",
+  "ko": "혀 위치의 추정은 준비 중입니다. 원어민 목소리로 확인해 보니 지금의 추정은 원어민에게도 교정이 나오기 때문에, 정확도가 올라갈 때까지 시범 혀(파랑)만 보여 줍니다.",
+  "vi": "Ước tính vị trí lưỡi đang được chuẩn bị. Khi kiểm tra bằng giọng người bản xứ, cách ước tính hiện tại sửa cả người bản xứ, nên chỉ hiện lưỡi mẫu (màu xanh) cho đến khi chính xác hơn."
+ },
+ "今週いちばん伸びた：{1} +{2}": {
+  "en": "Most improved this week: {1} +{2}",
+  "zh-TW": "本週進步最多：{1} +{2}",
+  "es": "Lo que más mejoró esta semana: {1} +{2}",
+  "ko": "이번 주 가장 많이 늘었어요: {1} +{2}",
+  "vi": "Tiến bộ nhiều nhất tuần này: {1} +{2}"
+ },
+ "次に伸ばすなら：{1}": {
+  "en": "Work on next: {1}",
+  "zh-TW": "下一步可以加強：{1}",
+  "es": "Lo siguiente para mejorar: {1}",
+  "ko": "다음에 늘릴 부분: {1}",
+  "vi": "Nên luyện tiếp: {1}"
+ },
+ "前後の音で声調が変わる所（第3声＋第3声、{1}、{2}）と、短く軽く言う軽声。": {
+  "en": "Where the tone changes with the next sound (3rd + 3rd tone, {1}, {2}), and the neutral tone said short and light.",
+  "zh-TW": "因前後的音而改變聲調的地方（第三聲＋第三聲、{1}、{2}），以及說得短而輕的輕聲。",
+  "es": "Donde el tono cambia según el sonido siguiente (3.er + 3.er tono, {1}, {2}) y el tono neutro, corto y suave.",
+  "ko": "앞뒤 소리에 따라 성조가 바뀌는 곳(3성＋3성, {1}, {2})과 짧고 가볍게 말하는 경성.",
+  "vi": "Chỗ thanh điệu thay đổi theo âm đứng sau (thanh 3 + thanh 3, {1}, {2}) và thanh nhẹ nói ngắn và nhẹ."
+ },
+ "この端末には前の Face ID のカメラが無いため、口の動きを追えません。": {
+  "en": "This device has no front Face ID camera, so it can't follow your mouth.",
+  "zh-TW": "這台裝置沒有前置 Face ID 相機，無法追蹤嘴巴的動作。",
+  "es": "Este dispositivo no tiene cámara frontal Face ID, así que no puede seguir tu boca.",
+  "ko": "이 기기에는 전면 Face ID 카메라가 없어서 입의 움직임을 따라갈 수 없습니다.",
+  "vi": "Thiết bị này không có camera Face ID phía trước nên không theo dõi được miệng."
+ },
+ "口を閉じる": {
+  "en": "Close",
+  "zh-TW": "閉嘴",
+  "es": "Cerrar",
+  "ko": "입 다물기",
+  "vi": "Ngậm miệng"
+ },
+ "すぼめる": {
+  "en": "Round",
+  "zh-TW": "嘟起",
+  "es": "Redondear",
+  "ko": "오므리기",
+  "vi": "Chu môi"
+ },
+ "大きく開く": {
+  "en": "Open wide",
+  "zh-TW": "張大",
+  "es": "Abrir mucho",
+  "ko": "크게 벌리기",
+  "vi": "Há to"
+ },
+ "横に引く": {
+  "en": "Spread",
+  "zh-TW": "往兩邊拉",
+  "es": "Estirar",
+  "ko": "옆으로 당기기",
+  "vi": "Kéo ngang"
+ },
+ "その形にしてから押す（2秒）": {
+  "en": "Make the shape, then tap (2 s)",
+  "zh-TW": "做好嘴型再按（2 秒）",
+  "es": "Haz la forma y luego toca (2 s)",
+  "ko": "그 모양을 만든 뒤 누르기(2초)",
+  "vi": "Tạo hình miệng rồi chạm (2 giây)"
+ },
+ "ちょうど": {
+  "en": "Right",
+  "zh-TW": "剛好",
+  "es": "Justo",
+  "ko": "딱 맞음",
+  "vi": "Vừa đúng"
+ },
+ "足りない": {
+  "en": "Short",
+  "zh-TW": "不夠",
+  "es": "Falta",
+  "ko": "부족",
+  "vi": "Chưa đủ"
+ },
+ "やり過ぎ": {
+  "en": "Too much",
+  "zh-TW": "過頭",
+  "es": "Demasiado",
+  "ko": "지나침",
+  "vi": "Quá mức"
+ },
+ "ちょうど手本の形です": {
+  "en": "Just like the model",
+  "zh-TW": "跟示範的嘴型一樣",
+  "es": "Igual que el modelo",
+  "ko": "시범과 같은 모양입니다",
+  "vi": "Đúng như hình mẫu"
+ },
+ "まず、あなたの口の動く幅をはかります": {
+  "en": "First, let's measure how far your mouth moves",
+  "zh-TW": "首先，量一下你的嘴巴能動多大",
+  "es": "Primero, midamos cuánto se mueve tu boca",
+  "ko": "먼저 입이 움직이는 폭을 재겠습니다",
+  "vi": "Trước tiên, hãy đo biên độ cử động của miệng bạn"
+ },
+ "口の大きさや動く幅は人によって違うので、4つの形をしてもらい、手本をあなたの幅に合わせます（数だけをこの端末に残します）。": {
+  "en": "Mouths differ in size and reach, so you make four shapes and the model is fitted to your reach (only numbers are kept on this device).",
+  "zh-TW": "每個人嘴巴的大小和能動的幅度都不同，所以請做出 4 種嘴型，讓示範配合你的幅度（只在這台裝置上保存數值）。",
+  "es": "El tamaño de la boca y su movimiento varían en cada persona, así que harás cuatro formas y el modelo se ajustará a ti (solo se guardan números en este dispositivo).",
+  "ko": "입의 크기와 움직이는 폭은 사람마다 다르므로, 4가지 모양을 만들어 시범을 내 폭에 맞춥니다(이 기기에 숫자만 남깁니다).",
+  "vi": "Kích thước và biên độ của miệng mỗi người khác nhau, nên bạn sẽ làm 4 hình miệng để hình mẫu khớp với biên độ của bạn (chỉ lưu các con số trên thiết bị này)."
+ },
+ "口の動きトレース（試作）": {
+  "en": "Mouth tracing (prototype)",
+  "zh-TW": "嘴巴動作追蹤（試作）",
+  "es": "Seguimiento de la boca (prototipo)",
+  "ko": "입 움직임 추적(시제품)",
+  "vi": "Theo dõi cử động miệng (thử nghiệm)"
+ },
+ "口の幅をはかり直す": {
+  "en": "Measure my reach again",
+  "zh-TW": "重新量嘴巴的幅度",
+  "es": "Volver a medir",
+  "ko": "입의 폭 다시 재기",
+  "vi": "Đo lại biên độ miệng"
+ },
+ "口の形の手本なし": {
+  "en": "No mouth model",
+  "zh-TW": "沒有嘴型示範",
+  "es": "Sin modelo de boca",
+  "ko": "입 모양 시범 없음",
+  "vi": "Không có hình mẫu miệng"
+ },
+ "口を {1}% 閉じましょう": {
+  "en": "Close your mouth {1}%",
+  "zh-TW": "嘴巴合起來 {1}%",
+  "es": "Cierra la boca un {1}%",
+  "ko": "입을 {1}% 다물어요",
+  "vi": "Khép miệng lại {1}%"
+ },
+ "口をあと {1}% 開けましょう": {
+  "en": "Open your mouth {1}% more",
+  "zh-TW": "嘴巴再張開 {1}%",
+  "es": "Abre la boca un {1}% más",
+  "ko": "입을 {1}% 더 벌려요",
+  "vi": "Mở miệng thêm {1}%"
+ },
+ "口をできるだけ大きく開けてください": {
+  "en": "Open your mouth as wide as you can",
+  "zh-TW": "請把嘴巴張到最大",
+  "es": "Abre la boca todo lo que puedas",
+  "ko": "입을 최대한 크게 벌려 주세요",
+  "vi": "Hãy há miệng to hết mức"
+ },
+ "口を追っています": {
+  "en": "Following your mouth",
+  "zh-TW": "正在追蹤嘴巴",
+  "es": "Siguiendo tu boca",
+  "ko": "입을 따라가고 있어요",
+  "vi": "Đang theo dõi miệng"
+ },
+ "唇の丸めを {1}% ゆるめましょう": {
+  "en": "Relax the rounding {1}%",
+  "zh-TW": "嘴唇圓度放鬆 {1}%",
+  "es": "Suelta el redondeo un {1}%",
+  "ko": "입술 오므림을 {1}% 풀어요",
+  "vi": "Thả lỏng độ tròn môi {1}%"
+ },
+ "唇をあと {1}% 丸く前へ": {
+  "en": "Round your lips {1}% more, forward",
+  "zh-TW": "嘴唇再圓一點、往前 {1}%",
+  "es": "Redondea los labios un {1}% más, hacia delante",
+  "ko": "입술을 {1}% 더 둥글게 앞으로",
+  "vi": "Chu môi tròn và đưa ra trước thêm {1}%"
+ },
+ "唇をあと {1}% 横に引きましょう": {
+  "en": "Spread your lips {1}% more",
+  "zh-TW": "嘴唇再往兩邊拉 {1}%",
+  "es": "Estira los labios un {1}% más",
+  "ko": "입술을 {1}% 더 옆으로 당겨요",
+  "vi": "Kéo môi sang ngang thêm {1}%"
+ },
+ "唇をできるだけ丸く、前へ突き出してください": {
+  "en": "Round your lips as much as you can and push them forward",
+  "zh-TW": "請把嘴唇盡量嘟圓、往前突出",
+  "es": "Redondea los labios al máximo y llévalos hacia delante",
+  "ko": "입술을 최대한 둥글게 앞으로 내밀어 주세요",
+  "vi": "Hãy chu môi tròn hết mức và đưa ra trước"
+ },
+ "唇をできるだけ横に引いてください（「イー」の口）": {
+  "en": "Pull your lips as wide as you can (as in “ee”)",
+  "zh-TW": "請把嘴唇盡量往兩邊拉（像說「一」）",
+  "es": "Estira los labios todo lo que puedas (como al decir «i»)",
+  "ko": "입술을 최대한 옆으로 당겨 주세요(‘이’ 입 모양)",
+  "vi": "Hãy kéo môi sang ngang hết mức (như khi nói “i”)"
+ },
+ "唇を横に {1}% 引きすぎています": {
+  "en": "Lips pulled {1}% too wide",
+  "zh-TW": "嘴唇往兩邊拉過頭 {1}%",
+  "es": "Labios estirados un {1}% de más",
+  "ko": "입술을 옆으로 {1}% 너무 당겼어요",
+  "vi": "Môi kéo ngang quá {1}%"
+ },
+ "唇を軽く閉じて、力を抜いてください": {
+  "en": "Close your lips gently and relax",
+  "zh-TW": "請輕輕閉上嘴唇，放鬆",
+  "es": "Cierra los labios con suavidad y relájate",
+  "ko": "입술을 가볍게 다물고 힘을 빼 주세요",
+  "vi": "Khép môi nhẹ nhàng và thả lỏng"
+ },
+ "手本はラボのネイティブの実測を、あなたの幅に直したものです。": {
+  "en": "The model is the natives measured in the lab, fitted to your reach.",
+  "zh-TW": "示範是實驗室裡母語者的實測，換算成你的幅度。",
+  "es": "El modelo es lo que se midió a hablantes nativos en el laboratorio, ajustado a ti.",
+  "ko": "시범은 실험실에서 잰 원어민의 실측을 내 폭에 맞춘 것입니다.",
+  "vi": "Hình mẫu là số đo thực của người bản xứ trong phòng thí nghiệm, quy đổi theo biên độ của bạn."
+ },
+ "手本は教科書の形を、あなたの幅に直したものです（ラボのネイティブの実測が入ると替わります）。": {
+  "en": "The model is the textbook shape fitted to your reach (it changes to natives' measurements once the lab has them).",
+  "zh-TW": "示範是教科書的嘴型，換算成你的幅度（實驗室有母語者的實測後會換掉）。",
+  "es": "El modelo es la forma del libro ajustada a ti (cambiará a las medidas de nativos cuando el laboratorio las tenga).",
+  "ko": "시범은 교과서의 모양을 내 폭에 맞춘 것입니다(실험실에 원어민 실측이 들어오면 바뀝니다).",
+  "vi": "Hình mẫu là hình trong sách quy đổi theo biên độ của bạn (sẽ thay bằng số đo người bản xứ khi phòng thí nghiệm có)."
+ },
+ "開き": {
+  "en": "Open",
+  "zh-TW": "張開",
+  "es": "Apertura",
+  "ko": "벌림",
+  "vi": "Mở"
+ },
+ "丸め": {
+  "en": "Round",
+  "zh-TW": "圓唇",
+  "es": "Redondeo",
+  "ko": "오므림",
+  "vi": "Tròn"
+ },
+ "音節ごとに、声調の点と、その母音の口の形（声が出ている間の真ん中）を並べています。": {
+  "en": "For each syllable: the tone score and the mouth shape for its vowel (the middle of the voiced part).",
+  "zh-TW": "每個音節並列聲調的分數，以及那個母音的嘴型（發聲時的中段）。",
+  "es": "Para cada sílaba: la nota del tono y la forma de la boca de su vocal (la mitad de la parte sonora).",
+  "ko": "음절마다 성조 점수와 그 모음의 입 모양(소리가 나는 동안의 가운데)을 나란히 보여 줍니다.",
+  "vi": "Với mỗi âm tiết: điểm thanh điệu và hình miệng của nguyên âm (đoạn giữa khi phát âm)."
+ },
+ "顔が見えませんでした": {
+  "en": "Your face wasn't visible",
+  "zh-TW": "看不到臉",
+  "es": "No se veía tu cara",
+  "ko": "얼굴이 보이지 않았어요",
+  "vi": "Không thấy khuôn mặt"
  }
 }

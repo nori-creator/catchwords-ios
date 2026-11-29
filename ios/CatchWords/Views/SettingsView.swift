@@ -349,6 +349,7 @@ struct SettingsView: View {
                 devRow(icon: "mouth", title: L("口の形（試作）"), id: "settings.mouthLab") { adminScreen = .mouthLab }
                 // 発音の段7・10「口と舌の3D」: 舌（声の響きから推定）・唇と筋肉（カメラ）・息を手本と重ねて 360 度で（2026-11-29）
                 devRow(icon: "cube.transparent", title: L("口と舌の3D（試作）"), id: "settings.articulationLab") { adminScreen = .articulationLab }
+                devRow(icon: "face.dashed", title: L("口の動きトレース（試作）"), id: "settings.mouthTrace") { adminScreen = .mouthTrace }
                 Divider().overlay(Theme.border)
                 devRow(icon: "cpu", title: L("AI の設定（開発者）"), id: "settings.adminAi") { showAdminAi = true }
                 Divider().overlay(Theme.border)
@@ -800,7 +801,7 @@ struct SettingsToggle: View {
 
 /// The developer screens opened from 設定 › 開発者 (each a sheet with its own navigation).
 enum AdminScreen: String, Identifiable {
-    case analytics, appInfo, reports, nativeRecording, listening, pronCatch, reviewSpeak, dailyPron, sentenceLab, mouthLab, articulationLab
+    case analytics, appInfo, reports, nativeRecording, listening, pronCatch, reviewSpeak, dailyPron, sentenceLab, mouthLab, articulationLab, mouthTrace
     var id: String { rawValue }
 
     @ViewBuilder
@@ -817,6 +818,7 @@ enum AdminScreen: String, Identifiable {
         case .sentenceLab: SentenceLabView()
         case .mouthLab: MouthLabView()
         case .articulationLab: ArticulationLabView()
+        case .mouthTrace: MouthTraceScreen()
         }
     }
 }

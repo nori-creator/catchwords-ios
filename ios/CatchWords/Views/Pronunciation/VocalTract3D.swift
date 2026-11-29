@@ -2,6 +2,13 @@ import SceneKit
 import SwiftUI
 import UIKit
 
+/// Whether the learner's tongue (height and front–back from the voice's resonances, `VowelPlace`) is shown and coached.
+/// Off: checked on real native voices (AISHELL-3, 111 speakers, 2026-11-29), the formant estimate gave 68 % of natives'
+/// own syllables a tongue fix, so the learner sees the model's tongue only until a vowel judge passes the lab's line.
+nonisolated enum TongueEstimate {
+    static let ready = false
+}
+
 /// Where the articulators are, 0…1 — the same numbers for the native model and the learner, so the two can be drawn
 /// on top of each other. Parts the phone could not measure keep the model's value and are marked as such on the page.
 nonisolated struct ArticulatorPose: Equatable, Sendable {
@@ -147,7 +154,9 @@ final class VocalTractScene {
     }
 
     /// Shows both poses (`learner` nil: only the model).
-    func apply(model: ArticulatorPose, learner: ArticulatorPose?, animated: Bool = true) {
+    /// `learnerTongue` false: the learner's lips, jaw and breath are drawn but not their tongue (its estimate is not yet
+    /// good enough to show — `TongueEstimate.ready`).
+    func apply(model: ArticulatorPose, learner: ArticulatorPose?, learnerTongue: Bool = true, animated: Bool = true) {
         SCNTransaction.begin()
         SCNTransaction.animationDuration = animated ? 0.45 : 0
         SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
@@ -164,11 +173,11 @@ final class VocalTractScene {
 
         nativeTongue.geometry = Self.extrude(Self.tongue(model, jawDrop: pose.jawOpen), depth: Self.width - 0.2,
                                              color: UIColor(red: 0.25, green: 0.62, blue: 1, alpha: 0.42), glowing: true)
-        if let learner {
-            learnerTongue.geometry = Self.extrude(Self.tongue(learner, jawDrop: learner.jawOpen), depth: Self.width - 0.6,
-                                                  color: UIColor(red: 0.98, green: 0.62, blue: 0.64, alpha: 1))
+        if let learner, learnerTongue {
+            self.learnerTongue.geometry = Self.extrude(Self.tongue(learner, jawDrop: learner.jawOpen), depth: Self.width - 0.6,
+                                                       color: UIColor(red: 0.98, green: 0.62, blue: 0.64, alpha: 1))
         }
-        learnerTongue.isHidden = learner == nil
+        self.learnerTongue.isHidden = learner == nil || !learnerTongue
         showAir(pose.airflow)
     }
 

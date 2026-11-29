@@ -14,6 +14,8 @@ nonisolated struct SpeakVerdict: Sendable, Equatable {
     var raw: ProsodyTake? = nil
     /// 子音: how right the breath of the word's stops and affricates was (0–100; nil: the word has none).
     var consonant: Int? = nil
+    /// The same per syllable (nil for a syllable without a stop or affricate), for the hexagon.
+    var consonants: [Int?] = []
     /// 母音: how close the vowels' tongue and lips were to the model's (0–100, an estimate; nil: not measured).
     var vowel: Int? = nil
 
@@ -46,13 +48,13 @@ enum SpeakJudge {
         guard let measured else { return SpeakVerdict(score: nil, heard: heard, take: [], trace: []) }
         let take = NormalizedSyllable.make(measured.take, range: range)
         let raw = measured.take
-        let consonant = await Task.detached(priority: .userInitiated) {
-            ConsonantScore.score(samples, take: raw, word: word)
+        let consonants = await Task.detached(priority: .userInitiated) {
+            ConsonantScore.perSyllable(samples, take: raw, word: word)
         }.value
         let vowel = await VowelScore.score(samples, take: raw, word: word)
         return SpeakVerdict(score: ProsodyScore.score(take, against: band), heard: heard, take: take,
                             trace: ProsodyChartView.trace(measured.pitch, range: range, from: 0), raw: raw,
-                            consonant: consonant, vowel: vowel)
+                            consonant: ConsonantScore.average(consonants), consonants: consonants, vowel: vowel)
     }
 
     /// The phone's own recognition of the try: the word, another word, or not available on this phone.

@@ -88,16 +88,28 @@ nonisolated enum NativeFace {
 @MainActor
 enum MuscleTargets {
     private static var cache: [MouthVowel: NativeFace.Target]?
+    private static var shareCache: [MouthVowel: MouthMeasures]?
 
-    static func forget() { cache = nil }
+    static func forget() {
+        cache = nil
+        shareCache = nil
+    }
+
+    private static func labTakes() -> [(take: LabTake, frames: [NativeFace.Frame])] {
+        LabStore.shared.correctTakes().compactMap { t in NativeFace.load(t.id).map { (take: t, frames: $0) } }
+    }
 
     static func native(_ vowel: MouthVowel) -> NativeFace.Target? {
-        if cache == nil {
-            let takes = LabStore.shared.correctTakes().compactMap { t in NativeFace.load(t.id).map { (take: t, frames: $0) } }
-            cache = NativeFace.targets(takes)
-        }
+        if cache == nil { cache = NativeFace.targets(labTakes()) }
         guard let t = cache?[vowel], t.syllables >= 2 else { return nil }
         return t
+    }
+
+    /// The model mouth for the trace (shares of a reach): the natives' when the lab has that vowel, else the textbook.
+    static func mouth(_ vowel: MouthVowel) -> (shape: MouthMeasures, native: Bool) {
+        if shareCache == nil { shareCache = NativeFace.shares(labTakes()) }
+        if native(vowel) != nil, let measured = shareCache?[vowel] { return (measured, true) }
+        return (MouthModel.textbook[vowel] ?? .zero, false)
     }
 
     /// The muscles that matter for the vowel and how hard each should pull, and whether natives were measured.
