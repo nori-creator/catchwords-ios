@@ -12,6 +12,7 @@ As with the formant metrics, the line is set where 5 % of natives' right vowels 
 wrong vowels (a native's ü judged as the i a word wanted, …) fall under it.
 
     python -I tools/pronunciation-lab/vowel_ai.py <aishell3 dir> <alignments.jsonl>
+    python -I tools/pronunciation-lab/vowel_ai.py <aishell3 dir> <alignments.jsonl> --export <weights.json> <fixture.json>
 """
 from __future__ import annotations
 
@@ -167,5 +168,66 @@ def main():
     (HERE / "results" / "vowel_ai.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
 
 
+def _cli():
+    if len(sys.argv) > 3 and sys.argv[3] == "--export":
+        export(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[4]), Path(sys.argv[5]))
+    else:
+        main()
+
+
+# MARK: - Export the chosen judge for the phone (`VowelJudge.swift`)
+
+def export(root: Path, aligned: Path, weights_out: Path, fixture_out: Path):
+    """Train the chosen judge (utterance-normalised log-mel + pitch → 64-unit network) on every syllable, set its line
+    from the speaker-held-out natives, and write the weights the phone multiplies, plus a test fixture."""
+    from sklearn.model_selection import GroupKFold
+    from sklearn.neural_network import MLPClassifier
+    from sklearn.preprocessing import StandardScaler
+
+    X, y, spk, _ = collect(root, aligned)
+    X = X[:, :121]
+    make = lambda: MLPClassifier((64,), alpha=1e-3, max_iter=600, random_state=0)  # noqa: E731
+    proba = np.zeros((len(y), len(VOWELS)))
+    for tr, te in GroupKFold(5).split(X, y, spk):
+        sc = StandardScaler().fit(X[tr])
+        m = make().fit(sc.transform(X[tr]), y[tr])
+        p = np.zeros((len(te), len(VOWELS)))
+        p[:, m.classes_] = m.predict_proba(sc.transform(X[te]))
+        proba[te] = p
+    native = proba[np.arange(len(y)), y]
+    line = float(np.quantile(native, 0.05))
+    sc = StandardScaler().fit(X)
+    m = make().fit(sc.transform(X), y)
+    weights = {
+        "about": "VowelJudge (tools/pronunciation-lab/vowel_ai.py export): AISHELL-3 (Apache 2.0) syllables, "
+                 f"{len(y)} from {len(set(spk))} speakers. Input: log-mel mean (40) and spread (40) of the vowel, its "
+                 "pitch in semitones over 100 Hz / 12, and the vowel's log-mel mean minus the whole recording's (40).",
+        "vowels": VOWELS, "melBands": 40, "fft": 512, "window": 400, "hop": 160, "fmin": 60, "fmax": 7600,
+        "filterbank": FB.tolist(),
+        "mean": sc.mean_.tolist(), "scale": sc.scale_.tolist(),
+        "hidden": {"weights": m.coefs_[0].T.tolist(), "bias": m.intercepts_[0].tolist()},
+        "output": {"weights": m.coefs_[1].T.tolist(), "bias": m.intercepts_[1].tolist()},
+        "line": line,
+        "heldOut": {"accuracy": float(np.mean(proba.argmax(1) == y))},
+    }
+    weights_out.write_text(json.dumps(weights, separators=(",", ":")))
+    # Fixture: a synthetic stretch through the front end, and three real inputs through the network.
+    rng = np.random.default_rng(7)
+    t = np.arange(int(0.6 * SR)) / SR
+    sig = 0.3 * np.sin(2 * np.pi * 220 * t) + 0.1 * np.sin(2 * np.pi * 1800 * t) + 0.01 * rng.normal(0, 1, len(t))
+    front = features(sig, 0.1, 0.5)
+    whole = features(sig, 0, len(sig) / SR)
+    picks = [int(np.where(y == k)[0][0]) for k in range(len(VOWELS)) if np.any(y == k)][:3]
+    fixture = {
+        "signal": np.round(sig, 6).tolist(), "start": 0.1, "end": 0.5,
+        "front": front.tolist(), "wholeMean": whole[:40].tolist(),
+        "inputs": [X[i].tolist() for i in picks],
+        "probabilities": m.predict_proba(sc.transform(X[picks])).tolist(),
+    }
+    fixture_out.write_text(json.dumps(fixture, separators=(",", ":")))
+    print("exported", weights_out, weights_out.stat().st_size // 1024, "KB; line", round(line, 4),
+          "held-out accuracy", round(weights["heldOut"]["accuracy"], 3))
+
+
 if __name__ == "__main__":
-    main()
+    _cli()
