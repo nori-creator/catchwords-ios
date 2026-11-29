@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+import {
+  FREE_PAGE_WORDS_PER_DAY,
+  PAGE_READ_MAX,
+  buildPageWordsPrompt,
+  isPageWord,
+  locatePageWord,
+  pageWindow,
+  pageWordEvents,
+  parsePageWordLine,
+  readingsOf,
+  wordsReadToday,
+  type PageWordEvent,
+} from "./page-words";
+import { correctTaiwanReading } from "./tw-reading.server";
+
+const PAGE = "減少垃圾，從生活開始台灣的垃圾車每天晚上都會播放音樂，大家聽到音樂就把垃圾拿出來。學生做資源回收，把紙類、寶特瓶和鐵鋁罐分開。";
+
+async function* chunksOf(text: string, size: number): AsyncGenerator<string> {
+  for (let i = 0; i < text.length; i += size) yield text.slice(i, i + size);
+}
+
+async function collect(opts: {
+  ai: string;
+  from?: number;
+  max?: number;
+  left?: number | null;
+  size?: number;
+}): Promise<{ events: PageWordEvent[]; stopped: boolean }> {
+  let stopped = false;
+  const events: PageWordEvent[] = [];
+  for await (const ev of pageWordEvents({
+    chunks: chunksOf(opts.ai, opts.size ?? 7),
+    text: PAGE,
+    from: opts.from ?? 0,
+    max: opts.max ?? PAGE_READ_MAX,
+    left: opts.left ?? null,
+    stop: () => {
+      stopped = true;
+    },
+    fixReading: (headword, item) => correctTaiwanReading("zh-TW", headword, item),
+  })) {
+    events.push(ev);
+  }
+  return { events, stopped };
+}
+
+describe("page words: the owner's numbers", () => {
+  it("reads 30 words at a time and 60 a day for free users", () => {
+    expect(PAGE_READ_MAX).toBe(30);
+    expect(FREE_PAGE_WORDS_PER_DAY).toBe(60);
+  });
+});
+
+describe("isPageWord", () => {
+  it("keeps content words", () => {
+    for (const w of ["減少", "垃圾", "寶特瓶", "資源回收"]) expect(isPageWord(w)).toBe(true);
+  });
+  it("drops grammar words, pronouns, numbers, latin and symbols", () => {
+    for (const w of ["的", "了", "嗎", "我", "你", "他們", "三十", "二〇二五", "abc", "jiǎn", "2025", "，", ""]) {
+      expect(isPageWord(w)).toBe(false);
+    }
+  });
+});
+
+describe("parsePageWordLine", () => {
+  it("reads the tab-separated line", () => {
+    expect(parsePageWordLine("減少\tjiǎn shǎo\t減らす\t語")).toEqual({
+      w: "減少",
+      pinyin: "jiǎn shǎo",
+      meaning: "減らす",
+      kind: "word",
+    });
+  });
+  it("marks proper nouns", () => {
+    expect(parsePageWordLine("台灣\tTái wān\t台湾\t名")?.kind).toBe("name");
+  });
+  it("reads a line whose tabs became spaces, and drops list marks", () => {
+    expect(parsePageWordLine("1. 垃圾  lè sè  ごみ  語")?.w).toBe("垃圾");
+  });
+  it("refuses lines without a meaning", () => {
+    expect(parsePageWordLine("減少")).toBeNull();
+    expect(parsePageWordLine("")).toBeNull();
+  });
+});
+
+describe("locatePageWord", () => {
+  it("finds the next place from the cursor, then from the top", () => {
+    const first = PAGE.indexOf("垃圾");
+    const second = PAGE.indexOf("垃圾", first + 1);
+    expect(locatePageWord(PAGE, "垃圾", 0)).toBe(first);
+    expect(locatePageWord(PAGE, "垃圾", first + 2)).toBe(second);
+    expect(locatePageWord(PAGE, "減少", 30)).toBe(0);
+    expect(locatePageWord(PAGE, "蘋果", 0)).toBe(-1);
+  });
+});
+
+describe("readingsOf", () => {
+  it("writes zhuyin from pinyin, and nothing for unreadable pinyin", () => {
+    expect(readingsOf("jiǎn shǎo")).toEqual({ pinyin: "jiǎn shǎo", zhuyin: "ㄐㄧㄢˇ ㄕㄠˇ" });
+    expect(readingsOf("???")).toEqual({ pinyin: "", zhuyin: "" });
+  });
+});
+
+describe("pageWordEvents", () => {
+  const AI = [
+    "減少\tjiǎn shǎo\t減らす\t語",
+    "垃圾\tlā jī\tごみ\t語",
+    "生活\tshēng huó\t生活\t語",
+    "台灣\tTái wān\t台湾\t名",
+    "的\tde\t〜の\t語",
+    "垃圾\tlè sè\tごみ\t語",
+    "蘋果\tpíng guǒ\tりんご\t語",
+    "音樂\tyīn yuè\t音楽\t語",
+  ].join("\n");
+
+  it("streams one word per finished line, in page order, once each", async () => {
+    const { events } = await collect({ ai: AI });
+    const words = events.filter((e) => e.t === "word") as Extract<PageWordEvent, { t: "word" }>[];
+    expect(words.map((w) => w.w)).toEqual(["減少", "垃圾", "生活", "台灣", "音樂"]);
+    expect(words.find((w) => w.w === "台灣")?.k).toBe("name");
+    expect(words.find((w) => w.w === "減少")?.at).toBe(0);
+    expect(words.find((w) => w.w === "音樂")?.at).toBe(PAGE.indexOf("音樂"));
+  });
+
+  it("gives Taiwan's reading of 垃圾 even when the AI writes the mainland one", async () => {
+    const { events } = await collect({ ai: AI });
+    const lese = events.find((e) => e.t === "word" && e.w === "垃圾") as Extract<PageWordEvent, { t: "word" }>;
+    expect(lese.p).toBe("lè sè");
+    expect(lese.z).toBe("ㄌㄜˋ ㄙㄜˋ");
+  });
+
+  it("ends with done: no continuation when the AI finished by itself", async () => {
+    const { events, stopped } = await collect({ ai: AI });
+    expect(stopped).toBe(false);
+    expect(events.at(-1)).toEqual({ t: "done", next: null, n: 5, left: null });
+  });
+
+  it("stops at the limit and says where to continue", async () => {
+    const { events, stopped } = await collect({ ai: AI, max: 2, left: 10 });
+    expect(stopped).toBe(true);
+    const done = events.at(-1) as Extract<PageWordEvent, { t: "done" }>;
+    expect(done.n).toBe(2);
+    expect(done.next).toBe(PAGE.indexOf("垃圾") + 2);
+    expect(done.left).toBe(8);
+  });
+
+  it("reads the last line even without a final line break", async () => {
+    const { events } = await collect({ ai: "減少\tjiǎn shǎo\t減らす\t語", size: 3 });
+    expect(events.filter((e) => e.t === "word")).toHaveLength(1);
+  });
+});
+
+describe("pageWindow and the prompt", () => {
+  it("shows the AI the text from the cursor", () => {
+    expect(pageWindow(PAGE, 4).startsWith("，從生活")).toBe(true);
+  });
+  it("asks for one word per line in the reader's language, with the limit", () => {
+    const p = buildPageWordsPrompt({ window: "減少垃圾", max: 30, readerName: "日本語", languageRule: "RULE" });
+    expect(p).toContain("1行に1語");
+    expect(p).toContain("日本語");
+    expect(p).toContain("最大 30 行");
+    expect(p).toContain("RULE");
+    expect(p.endsWith("減少垃圾")).toBe(true);
+  });
+});
+
+describe("wordsReadToday", () => {
+  it("adds up the words of today's rows and ignores broken ones", () => {
+    expect(wordsReadToday([{ meta: { words: 30 } }, { meta: { words: "12" } }, { meta: null }, {}])).toBe(42);
+  });
+});

@@ -1,0 +1,69 @@
+-- 文字で撮る単語帳（オーナー決定 2026-11-28〜29）。
+--
+-- 1) books: 単語帳1冊（撮った頁ごとに1冊、名前は頁の見出しから。前の冊にまとめることもできる）。
+--    表紙は本人が撮った写真か色（本人にだけ見える。cover_path は本人の置き場所の中）。
+-- 2) book_entries: 冊の中の1語。語そのものは今までと同じ stickers の行（1人1語に1行。図鑑にもある語は
+--    その行を指す）。crop_path はその語の所の文字の切り抜き（頁の写真全体はサーバーに上げない）。
+-- 3) stickers.capture_type に 'scan'（文字で撮った語）を足す。図鑑・ホームのアルバム・地図には出さず、
+--    単語帳と単語帳の復習に出す（iOS）。
+--
+-- 古い Web の wordbooks / wordbook_entries は使わない（CLAUDE.md「過去に作って消した物は使わない」）。
+
+create table if not exists public.books (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 80),
+  cover_path text check (cover_path is null or char_length(cover_path) <= 512),
+  cover_color text check (cover_color is null or cover_color ~ '^#[0-9A-Fa-f]{6}$'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists books_user_idx on public.books (user_id, created_at desc);
+
+create table if not exists public.book_entries (
+  id uuid primary key default gen_random_uuid(),
+  book_id uuid not null references public.books (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  sticker_id uuid not null references public.stickers (id) on delete cascade,
+  crop_path text check (crop_path is null or char_length(crop_path) <= 512),
+  position integer not null default 0,
+  created_at timestamptz not null default now(),
+  unique (book_id, sticker_id)
+);
+create index if not exists book_entries_user_idx on public.book_entries (user_id);
+create index if not exists book_entries_book_idx on public.book_entries (book_id, position);
+create index if not exists book_entries_sticker_idx on public.book_entries (sticker_id);
+
+alter table public.books enable row level security;
+alter table public.book_entries enable row level security;
+
+-- 本人の冊・語だけを読み書きできる。
+create policy "books are read by their owner" on public.books
+  for select to authenticated using (user_id = auth.uid());
+create policy "books are made by their owner" on public.books
+  for insert to authenticated with check (user_id = auth.uid());
+create policy "books are changed by their owner" on public.books
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "books are deleted by their owner" on public.books
+  for delete to authenticated using (user_id = auth.uid());
+
+-- 冊の語は、本人の冊に本人の語（stickers）だけを入れられる。
+create policy "book entries are read by their owner" on public.book_entries
+  for select to authenticated using (user_id = auth.uid());
+create policy "book entries are added by their owner" on public.book_entries
+  for insert to authenticated with check (
+    user_id = auth.uid()
+    and exists (select 1 from public.books b where b.id = book_id and b.user_id = auth.uid())
+    and exists (select 1 from public.stickers s where s.id = sticker_id and s.user_id = auth.uid())
+  );
+create policy "book entries are changed by their owner" on public.book_entries
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "book entries are deleted by their owner" on public.book_entries
+  for delete to authenticated using (user_id = auth.uid());
+
+grant select, insert, update, delete on public.books to authenticated;
+grant select, insert, update, delete on public.book_entries to authenticated;
+
+alter table public.stickers drop constraint if exists stickers_capture_type_check;
+alter table public.stickers add constraint stickers_capture_type_check
+  check (capture_type = any (array['photo'::text, 'text'::text, 'voice'::text, 'scan'::text]));

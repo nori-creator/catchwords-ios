@@ -797,9 +797,10 @@ const SaveStickerInput = z.object({
   /**
    * どう出会った語か（`stickers.capture_type`）。省けば今までどおり写真（`photo`）。
    * `text` = しらべる（辞書）で引いて図鑑に入れた語（2026-11-08）。写真が無いのでホームのアルバムには出さない（iOS）。
+   * `scan` = 文字で撮った単語帳の語（2026-11-29、`addBookWords`）。図鑑・アルバム・地図には出さない（iOS）。
    * 知らない値は写真として扱う（DB の制約は photo / text / voice）。
    */
-  capture_type: z.enum(["photo", "text"]).optional().catch(undefined),
+  capture_type: z.enum(["photo", "text", "scan"]).optional().catch(undefined),
 });
 
 /** 保存に使う撮った時。使えない値は null（列の既定 = 今）。 */
@@ -1449,8 +1450,9 @@ export const saveSticker = createServerFn({ method: "POST" })
       // 型定義は生成物で、`shelf_key` はそれより新しい列。
       // `current_level` のときと同じで、緩いクライアントとして扱う。
       ...(shelfKey ? { shelf_key: shelfKey } : {}),
-      // 写真の語は列の既定（photo）のまま。辞書で引いた語だけ text と書く。
-      ...(data.capture_type === "text" ? { capture_type: "text" } : {}),
+      // 写真の語は列の既定（photo）のまま。辞書で引いた語は text、文字で撮った単語帳の語は scan と書く
+      // （`20261129120000_books.sql`）。
+      ...(data.capture_type === "text" || data.capture_type === "scan" ? { capture_type: data.capture_type } : {}),
     } as Record<string, unknown>;
     let res = await supabase
       .from("stickers")
