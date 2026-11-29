@@ -1424,12 +1424,16 @@ final class DexStore {
         if r.unavailable == true { return }
         await ProfileStore.syncLanguageToServer()
         // Writing a new explanation uses the AI (`generateCard`): only with the AI consent.
+        // A word only in a wordbook counts against the free day's 10 (`book_card`); past it, its meaning and reading
+        // stay and the rest waits for tomorrow.
+        let bookWord = isBookOnly(wordId)
         guard AIConsent.shared.isGranted, ReaderLanguage.serverWritesIn(lang), ReaderLanguage.needsGeneration(r.picked, lang: lang, l1: l1, level: r.level),
-              let shared = sharedWords[wordId], !generatingWords.contains(wordId) else { return }
+              let shared = sharedWords[wordId], !generatingWords.contains(wordId),
+              !(bookWord && bookCardLimitedToday) else { return }
         generatingWords.insert(wordId)
         let write: () async -> Void = { [self] in
             defer { generatingWords.remove(wordId) }
-            await generateExplanation(word: shared, shown: r.picked, lang: lang, l1: l1)
+            await generateExplanation(word: shared, shown: r.picked, lang: lang, l1: l1, book: bookWord)
             guard lang == L10n.lang,
                   let again = try? await NativeAPI.call("getWordExplanation", ["word_id": wordId, "explain_lang": lang, "l1": l1],
                                                         as: Res.self, timeout: 20),
@@ -1443,9 +1447,28 @@ final class DexStore {
         if wait { await write() } else { Task { await write() } }
     }
 
-    private func generateExplanation(word: Word, shown: ReaderLanguage.Explanation?, lang: String, l1: String) async {
-        guard let raw = try? await NativeAPI.call("generateCard", ["headword": word.headword, "targetLanguage": word.language ?? language], timeout: 60),
-              let card = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
+    /// The free day's wordbook explanations are used up (`BOOK_CARD_DAILY`, owner 2026-11-29: 10 a day); Taiwan's date.
+    private(set) var bookCardLimitDay: String?
+    var bookCardLimitedToday: Bool { bookCardLimitDay == SRS.taipeiDay(Date()) }
+
+    /// A word that is only in a wordbook (read from a page), not in the dex.
+    func isBookOnly(_ wordId: String) -> Bool {
+        !stickers.contains { $0.wordId == wordId } && bookStickers.values.contains { $0.wordId == wordId }
+    }
+
+    private func generateExplanation(word: Word, shown: ReaderLanguage.Explanation?, lang: String, l1: String, book: Bool = false) async {
+        var body: [String: Any] = ["headword": word.headword, "targetLanguage": word.language ?? language]
+        if book { body["book"] = true }
+        let raw: Data
+        do {
+            raw = try await NativeAPI.call("generateCard", body, timeout: 60)
+        } catch APIError.limit(_) where book {
+            bookCardLimitDay = SRS.taipeiDay(Date())
+            return
+        } catch {
+            return
+        }
+        guard let card = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
               var fresh = card["extras"] as? [String: Any] else { return }
         // Keep what is already on screen and only fill what was empty (web keepShownFields), so the
         // chunks the learner is reading do not swap into different ones when the new notes arrive.
@@ -2312,6 +2335,12 @@ extension DexStore {
     private func fillNext() async {
         defer { fillRunning -= 1 }
         while !fillQueue.isEmpty {
+            if bookCardLimitedToday {
+                // The free day's explanations are used up: the rest are written when the book is opened tomorrow.
+                fillSeen.subtract(fillQueue)
+                fillQueue.removeAll()
+                return
+            }
             let id = fillQueue.removeFirst()
             if current(id) == nil { await loadBookWords([id]) }
             guard let s = current(id), !s.wordId.isEmpty, s.word != nil else { continue }

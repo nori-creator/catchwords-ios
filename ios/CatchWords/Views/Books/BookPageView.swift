@@ -162,6 +162,14 @@ struct BookPageView: View {
                             .foregroundStyle(Theme.muted)
                     }
                     .listRowBackground(Theme.card)
+                } else if dex.bookCardLimitedToday {
+                    // The free day's explanations (10) are used up: meanings and readings are all there; the rest of
+                    // the explanations are written tomorrow (owner 2026-11-29).
+                    Text(L("無料の詳しい解説は1日10語までです。残りは明日入ります。"))
+                        .scaledFont(size: 13.5, weight: .medium)
+                        .foregroundStyle(Theme.muted)
+                        .listRowBackground(Theme.card)
+                        .accessibilityIdentifier("book.cardLimit")
                 }
                 ForEach(book.entries, id: \.stickerId) { e in
                     if !dex.bookWordsDeleted.contains(e.stickerId) {

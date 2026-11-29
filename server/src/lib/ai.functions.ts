@@ -1056,6 +1056,8 @@ export const adminTestPhotoCandidates = createServerFn({ method: "POST" })
 export const CardInput = z.object({
   headword: z.string().min(1),
   targetLanguage: z.string().default(DEFAULT_TARGET_LANGUAGE),
+  /** 単語帳の語の解説（無料の人は1日10語まで — `DAILY_CAPS.book_card`）。省けば図鑑の語（今までどおり）。 */
+  book: z.boolean().optional().default(false),
   /**
    * 写真の候補の分類（`CATEGORY_KEYS` の鍵）。**決まった鍵だけ**を指示に入れる（2026-11-03 点検 A8: 自由な
    * 文字のまま指示に入り、その結果が共有の語に広がった）。鍵でない値は無かったことにする。
@@ -1439,6 +1441,20 @@ export const generateCard = createServerFn({ method: "POST" })
     {
       const held = await reservation;
       if (!held.ok) throw held.error;
+      // 単語帳の語の詳しい解説は、無料の人は1日10語まで（`DAILY_CAPS.book_card`）。ここまで来たのは AI で新しく
+      // 書く回だけ（控えを返す回は上で返した）。断られたら AI は呼ばず、確保した1回も返す。
+      if (data.book && !pro) {
+        try {
+          await reserveAiCallFor(context.userId, "book_card");
+        } catch (e) {
+          if (held.usageId != null) await releaseAiCall(held.usageId);
+          const m = (e as Error)?.message ?? "";
+          if (m.includes("AI_DAILY_CAP") || m.includes("1日の利用上限")) {
+            throw new Error("BOOK_CARD_DAILY: 無料の詳しい解説は1日10語までです。");
+          }
+          throw e;
+        }
+      }
     }
     const cardPreMs = Date.now() - cardStartedAt;
     const levelGoal = levels.goal;

@@ -14081,5 +14081,15 @@
   "de": "Ist es eine Seite aus einem Lehrbuch oder Buch? Dann lies sie als Text, um ihre Wörter in ein Vokabelheft zu übernehmen.",
   "fr": "Si c'est une page de manuel ou de livre, lis-la comme du texte pour mettre ses mots dans un carnet.",
   "id": "Kalau ini halaman buku pelajaran atau buku, baca sebagai teks agar kata-katanya bisa dimasukkan ke buku kata."
+ },
+ "無料の詳しい解説は1日10語までです。残りは明日入ります。": {
+  "en": "Free plans get detailed explanations for 10 words a day. The rest are added tomorrow.",
+  "zh-TW": "免費方案每天可產生 10 個單字的詳細解說，其餘的會在明天加入。",
+  "es": "El plan gratuito incluye explicaciones detalladas de 10 palabras al día. El resto se añade mañana.",
+  "ko": "무료 플랜은 하루에 10개 단어까지 자세한 해설을 만들어요. 나머지는 내일 추가돼요.",
+  "vi": "Gói miễn phí có giải thích chi tiết cho 10 từ mỗi ngày. Các từ còn lại sẽ được thêm vào ngày mai.",
+  "de": "Im kostenlosen Plan gibt es ausführliche Erklärungen für 10 Wörter am Tag. Der Rest kommt morgen dazu.",
+  "fr": "L'offre gratuite donne des explications détaillées pour 10 mots par jour. Les autres arrivent demain.",
+  "id": "Paket gratis mendapat penjelasan lengkap untuk 10 kata per hari. Sisanya ditambahkan besok."
  }
 }

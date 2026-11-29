@@ -263,6 +263,8 @@ export function statusForError(e: unknown): number {
   if (msg.includes("AI_TEST_DAILY_LIMIT")) return 429;
   // 文字で撮る単語帳の無料の1日の語数（`page-words.ts`）。
   if (msg.includes("PAGE_WORDS_DAILY")) return 429;
+  // 単語帳の語の詳しい解説の、無料の1日の数（`ai.functions.ts` の `generateCard`、`BOOK_CARD_DAILY`）。
+  if (msg.includes("BOOK_CARD_DAILY")) return 429;
   // 送った写真が、名前の写真と違う（`adminTestPhotoCandidates`。古い写真を覚えた端末など）。
   if (msg.includes("AI_TEST_PHOTO_MISMATCH")) return 400;
   if (
