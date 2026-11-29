@@ -1,0 +1,59 @@
+# 文字で撮る単語帳 ①〜④ を統合する時の手順
+
+最終更新: 2026-11-29 ／ 対象: オーナーと、統合の作業をする AI
+
+オーナーの決定（2026-11-29「またアプリに統合しないで、すべてできてから統合する」）: ①〜④ がそろい、オーナーが良いと
+言うまで、**main に入れない・本番のデータベースを変えない・本番のサーバーに出さない**。この頁は、その時が来たら漏れなく
+進めるための控え。ブランチは `claude/catchwords-app-evolution-w8z7t9`（PR #42、下書き）。
+
+## 用語
+
+| 言葉 | 意味 |
+|---|---|
+| main | 本番のアプリとサーバーの元になる枝。ここに入れると、サーバーは自動で本番に出る |
+| 移行（migration） | データベースの形（表・列・決まり）を変える手順書。`supabase/migrations/` の SQL |
+| TestFlight | App Store に出す前の試験版を、選んだ人の iPhone に配る Apple の仕組み |
+| 表示言語の PR #75 | ドイツ語・フランス語・インドネシア語を足す変更（ブランチ `l10n/add-id-20261128-0634`、下書き） |
+
+## 順番
+
+1. **CI がすべて緑**（iOS check の組み立て・単体テスト・画面の写真、UI test、Server、contract、Site）。画面の写真を
+   オーナーが見る（本棚・単語帳の頁・頁で解く復習・書く問題・文字のカメラ）。
+2. **PR #75 と合わせる**（どちらを先に main に入れても、後の方で必ず次をする）
+   - `ios/CatchWords/Resources/Localization/strings.json`: PR #75 は全部の行に de・fr・id を足し、このブランチは 167 行を
+     足した。2つの表を**行ごとに合わせる**（キーの和、言語の和）。このブランチの 167 行には、統合の前に de・fr・id の訳を
+     入れてある（`check_l10n.py` は `languages.json` にある言語だけを見るので、先に入れても壊れない）。
+   - `de.lproj`・`fr.lproj`・`id.lproj` の `InfoPlist.strings` に、マイクと音声認識の2つの文を足す
+     （`NSMicrophoneUsageDescription`・`NSSpeechRecognitionUsageDescription`。訳は下の「InfoPlist の訳」）。
+   - サーバー: 頁を読む口（`page-words.functions.ts`）が意味を書く言語は、ほかの解説と同じ
+     `explanationLanguageName`（PR #75 で de・fr・id を足した表）に従う。de・fr・id で意味が書かれるか、試験を1つ
+     足して確かめる。
+   - 合わせた後に `python3 scripts/check_l10n.py`・`check_server_text.py`・`check_native_contract.py`・サーバーの
+     `npm test` を流す。
+3. **本番のデータベースに移行を流す**: `supabase/migrations/20261129120000_books.sql`（単語帳 `books`・`book_entries`、
+   `stickers.capture_type` に `scan`、字ごとの書く段 `writing_levels`、どれも足すだけ）。流す前に Supabase の
+   バックアップの日時を確かめる。
+4. **main に入れる** → サーバーが自動で本番に出る（`server.yml` は main で配備）。新しい口: `readPageWords`（流す口）・
+   `addBookWords`・`listBooks`・`updateBook`・`deleteBook`・`removeBookWords`、`gradeReview` の `evidence`。
+   数え方の変更: 順位・統計・分析は単語帳の語を数えない（`countsAsCollected`）。
+5. **TestFlight**（`ios-release.yml` を手で動かす）→ オーナーの iPhone で、毎日の予習と復習に使えるかを確かめる
+   （11-27 の合格の条件）。
+6. **プライバシーポリシー**: 下書き（`docs/legal/privacy-policy.*.md`・`site/src/privacy.*.html`）をオーナーが読み、
+   「最終更新」の日付を公開の日にする。`site.yml` は main だけが catchwords.app に出す。
+   App Store の「App のプライバシー」の答えは変わらない見込み（声は端末の外に出さない、頁の写真は送らない。
+   書く段・単語帳は今までの「学習の記録」の中）— 公開の前に App Store Connect の答えと照らす。
+7. **App Store の審査に出す時のメモ**: マイクと音声認識の許可は、単語帳の復習で「声に出して言う」問題を出す時だけ
+   求める。聞き取りは端末の中だけ（`requiresOnDeviceRecognition`）。
+8. **CLAUDE.md** の「①〜④ を作った時に Claude が決めたこと」を「統合した」に書き換える。
+
+## 統合の前にオーナーの iPhone で試す方法（オーナーの判断）
+
+今のままでは、新しい機能はサーバーの関数と表が本番に無いので動かない。方法は3つ（費用は Supabase の公式の料金表、
+2026-11-29 に確かめた: 試験用のデータベース（ブランチ）は Micro の大きさで 1時間 0.01344 ドル、月およそ 10 ドル、
+使用量の上限の対象外）。
+
+| 案 | 何をするか | 良い所 | 気をつける所 |
+|---|---|---|---|
+| A 試験用のデータベース | Supabase のブランチを作り、そこに移行と新しいサーバーを入れ、試験版のアプリをそこに向ける | 本番に何も触れない | 月およそ 10 ドル。AI の鍵などの設定をブランチにも入れる。今の図鑑の語は無い（新しいアカウント） |
+| B 本番に「足すだけ」を先に入れる | 移行（足すだけ）とサーバーを先に本番へ。新しい画面のある試験版はオーナーだけに TestFlight で配る | 費用なし。自分の今の図鑑のまま試せる | 本番のサーバーが変わる（今のアプリには見えない口が増え、数え方の変更も出る）。オーナーの 11-29 の決定を変えることになる |
+| C 今のまま | 全部そろって統合してから試す | 手間が無い | 実機で試すのが統合の後になる |
