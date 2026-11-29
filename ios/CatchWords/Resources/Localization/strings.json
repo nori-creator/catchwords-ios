@@ -13585,5 +13585,117 @@
   "es": "¡Excelente!",
   "ko": "엑설런트!",
   "vi": "Xuất sắc!"
+ },
+ "復習で発音": {
+  "en": "Review by speaking",
+  "zh-TW": "開口複習",
+  "es": "Repasa hablando",
+  "ko": "말하며 복습",
+  "vi": "Ôn tập bằng cách nói"
+ },
+ "復習で発音（試作）": {
+  "en": "Review by speaking (prototype)",
+  "zh-TW": "開口複習（試作）",
+  "es": "Repasa hablando (prototipo)",
+  "ko": "말하며 복습 (시제품)",
+  "vi": "Ôn tập bằng cách nói (bản thử)"
+ },
+ "写真を見て言う": {
+  "en": "Say it from the photo",
+  "zh-TW": "看照片說說看",
+  "es": "Dilo a partir de la foto",
+  "ko": "사진 보고 말하기",
+  "vi": "Nhìn ảnh và nói"
+ },
+ "使い方を言う": {
+  "en": "Say the phrase",
+  "zh-TW": "說出用法",
+  "es": "Di la expresión",
+  "ko": "쓰임 말하기",
+  "vi": "Nói cách dùng"
+ },
+ "あなたの単語で 8 問。写真を見て言う・使い方を言う・聞き分けを混ぜて出します。復習の予定は変わりません。": {
+  "en": "8 questions from your own words, mixing saying words from photos, saying phrases, and telling tones apart. Your review schedule won't change.",
+  "zh-TW": "用你的單字出 8 題，混合看照片說說看、說出用法和聲調辨別。複習的時程不會改變。",
+  "es": "8 preguntas con tus propias palabras: decir palabras a partir de fotos, decir expresiones y distinguir tonos. Tu calendario de repaso no cambia.",
+  "ko": "내 단어로 8문제. 사진 보고 말하기, 쓰임 말하기, 성조 구별하기를 섞어서 내요. 복습 일정은 바뀌지 않아요.",
+  "vi": "8 câu từ chính các từ của bạn, kết hợp nhìn ảnh và nói, nói cách dùng và phân biệt thanh điệu. Lịch ôn tập không thay đổi."
+ },
+ "言える単語がまだありません。写真と読みのある単語を撮ってから試してください。": {
+  "en": "No words to say yet. Catch a word with a photo and a reading first.",
+  "zh-TW": "還沒有可以說的單字。先拍下有照片和讀音的單字再來試試。",
+  "es": "Aún no hay palabras para decir. Primero atrapa una palabra con foto y lectura.",
+  "ko": "아직 말할 단어가 없어요. 사진과 읽는 법이 있는 단어를 먼저 찍어 주세요.",
+  "vi": "Chưa có từ nào để nói. Hãy chụp một từ có ảnh và cách đọc trước."
+ },
+ "{1} / {2} 問できました": {
+  "en": "{1} / {2} correct",
+  "zh-TW": "答對 {1} / {2} 題",
+  "es": "{1} / {2} correctas",
+  "ko": "{1} / {2}문제 성공",
+  "vi": "Đúng {1} / {2} câu"
+ },
+ "{1}点": {
+  "en": "{1} pts",
+  "zh-TW": "{1} 分",
+  "es": "{1} pts",
+  "ko": "{1}점",
+  "vi": "{1} điểm"
+ },
+ "ヒントを見る": {
+  "en": "Show hint",
+  "zh-TW": "看提示",
+  "es": "Ver pista",
+  "ko": "힌트 보기",
+  "vi": "Xem gợi ý"
+ },
+ "この使い方を言ってみましょう": {
+  "en": "Try saying this phrase.",
+  "zh-TW": "說說看這個用法。",
+  "es": "Intenta decir esta expresión.",
+  "ko": "이 쓰임을 말해 보세요.",
+  "vi": "Hãy thử nói cách dùng này."
+ },
+ "「{1}」— この使い方を言ってみましょう": {
+  "en": "“{1}” — try saying this phrase.",
+  "zh-TW": "「{1}」——說說看這個用法。",
+  "es": "«{1}»: intenta decir esta expresión.",
+  "ko": "‘{1}’ — 이 쓰임을 말해 보세요.",
+  "vi": "“{1}” — hãy thử nói cách dùng này."
+ },
+ "この物を中国語で言ってみましょう": {
+  "en": "Say this in Chinese.",
+  "zh-TW": "用中文說說看這個東西。",
+  "es": "Dilo en chino.",
+  "ko": "이 물건을 중국어로 말해 보세요.",
+  "vi": "Hãy nói vật này bằng tiếng Trung."
+ },
+ "「{1}」を中国語で言ってみましょう": {
+  "en": "Say “{1}” in Chinese.",
+  "zh-TW": "用中文說說看「{1}」。",
+  "es": "Di «{1}» en chino.",
+  "ko": "‘{1}’을(를) 중국어로 말해 보세요.",
+  "vi": "Hãy nói “{1}” bằng tiếng Trung."
+ },
+ "マイクを押して言ってみましょう": {
+  "en": "Tap the mic and say it.",
+  "zh-TW": "按麥克風說說看。",
+  "es": "Toca el micrófono y dilo.",
+  "ko": "마이크를 누르고 말해 보세요.",
+  "vi": "Nhấn micro và nói thử."
+ },
+ "もう一度言うこともできます": {
+  "en": "You can say it again.",
+  "zh-TW": "也可以再說一次。",
+  "es": "Puedes decirlo otra vez.",
+  "ko": "다시 말할 수도 있어요.",
+  "vi": "Bạn có thể nói lại."
+ },
+ "言えない": {
+  "en": "I can't say it",
+  "zh-TW": "說不出來",
+  "es": "No sé decirlo",
+  "ko": "말 못 하겠어요",
+  "vi": "Không nói được"
  }
 }

@@ -14,7 +14,7 @@ struct ListeningDrillView: View {
     @State private var right = 0
     @State private var stats = ListeningRecords.current
     @State private var player = LabPlayer()
-    @State private var clips: [String: Data] = [:]
+    @State private var audio = ListeningAudio()
     @State private var loading = false
     @State private var failed = false
     @State private var finished = false
@@ -288,9 +288,25 @@ struct ListeningDrillView: View {
         Task { _ = await clip(upcoming, choice: upcoming.answer) }
     }
 
-    /// The audio of one reading of a question: the question's own voice for its answer; for another reading, the same
-    /// native if they recorded it, else another native, else (AI-voice sets) the AI voice.
-    private func clip(_ q: ListeningDrill.Question, choice: Int) async -> Data? {
+    private func clip(_ q: ListeningDrill.Question, choice: Int) async -> Data? { await audio.clip(q, choice: choice) }
+
+    private func voiceName(_ voice: ListeningDrill.Voice) -> String {
+        switch voice {
+        case .ai: L("AI 音声")
+        case .native(_, let speaker): L("ネイティブ（\(speaker)）")
+        }
+    }
+}
+
+/// The audio of the readings of listening questions (聞き分け and the review's listening items), kept while the screen is
+/// open so a replay does not ask the AI voice again.
+@MainActor
+final class ListeningAudio {
+    private var clips: [String: Data] = [:]
+
+    /// One reading of a question: the question's own voice for its answer; for another reading, the same native if
+    /// they recorded it, else another native, else (AI-voice sets) the AI voice.
+    func clip(_ q: ListeningDrill.Question, choice: Int) async -> Data? {
         let c = q.choices[choice]
         switch q.voice {
         case .ai:
@@ -309,13 +325,6 @@ struct ListeningDrillView: View {
             }
             guard let takeId else { return nil }
             return try? Data(contentsOf: LabStore.audioURL(takeId))
-        }
-    }
-
-    private func voiceName(_ voice: ListeningDrill.Voice) -> String {
-        switch voice {
-        case .ai: L("AI 音声")
-        case .native(_, let speaker): L("ネイティブ（\(speaker)）")
         }
     }
 }

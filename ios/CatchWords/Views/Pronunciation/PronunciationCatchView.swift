@@ -325,18 +325,13 @@ private struct CatchStage: View {
     private func judge(_ samples: [Float]) {
         guard let range, let band = reference?.band else { return }
         phase = .judging
-        let n = word.syllables.count
         Task {
-            let measured = await Task.detached(priority: .userInitiated) {
-                ProsodyAnalyzer.analyzeWithTrace(samples, syllables: n)
-            }.value
-            let heard = await Self.recognize(samples, headword: word.headword)
-            guard let measured,
-                  let score = ProsodyScore.score(NormalizedSyllable.make(measured.take, range: range), against: band) else {
+            let verdict = await SpeakJudge.judge(samples, word: word, range: range, band: band)
+            guard let score = verdict.score, let outcome = verdict.outcome else {
                 miss(L("うまく聞き取れませんでした。静かな所で、少し大きな声ではっきり言ってみてください。"))
                 return
             }
-            switch PronunciationCatch.outcome(score: score.total, heard: heard) {
+            switch outcome {
             case .caught(let tier):
                 Haptics.success()
                 withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.45, dampingFraction: 0.6)) {
@@ -360,16 +355,6 @@ private struct CatchStage: View {
             phase = left > 0 ? .missed(advice) : .escaped
         }
         if left == 0 { onRecord(CatchRecord(state: .escaped, at: Date(), score: nil)) }
-    }
-
-    /// The phone's own recognition of the try (never sent anywhere): the word, another word, or not available here.
-    static func recognize(_ samples: [Float], headword: String) async -> PronunciationCatch.Heard {
-        guard await WordRecognizer.authorize() else { return .unavailable }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("catch-\(UUID().uuidString).wav")
-        defer { try? FileManager.default.removeItem(at: url) }
-        guard (try? AudioSamples.wav(samples).write(to: url)) != nil else { return .unavailable }
-        guard let heard = await WordRecognizer.recognize(url) else { return .unavailable }
-        return WordRecognizer.matches(heard.text, headword: headword) ? .word : .other(heard.text)
     }
 
     static func tierName(_ tier: PronunciationCatch.Tier) -> String {

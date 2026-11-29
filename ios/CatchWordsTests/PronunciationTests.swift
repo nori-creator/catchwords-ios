@@ -385,4 +385,41 @@ final class PronunciationTests: XCTestCase {
         XCTAssertTrue(escaped.canRetry(now: nextDay, calendar: calendar))
         XCTAssertTrue(CatchRecord(state: .waiting, at: evening, score: nil).canRetry(now: later, calendar: calendar))
     }
+
+    // MARK: 段4 復習で発音
+
+    private func part(_ text: String, _ zhuyin: String?, slot: Bool? = nil) -> ChunkPart {
+        ChunkPart(text: text, pos: "v", slot: slot, zhuyin: zhuyin)
+    }
+
+    func testOnlyWholeReadFormulasCanBeSaid() {
+        let good = UsageChunk(parts: [part("撐", "ㄔㄥ"), part("傘", "ㄙㄢˇ")], ja: "傘をさす")
+        XCTAssertEqual(ReviewSpeak.speakable(good)?.text, "撐傘")
+        XCTAssertEqual(ReviewSpeak.speakable(good)?.meaning, "傘をさす")
+        // A swappable slot, a block without a reading, or a single character are not judged.
+        XCTAssertNil(ReviewSpeak.speakable(UsageChunk(parts: [part("跟", "ㄍㄣ"), part("男朋友", "ㄋㄢˊ ㄆㄥˊ ㄧㄡˇ", slot: true)], ja: "")))
+        XCTAssertNil(ReviewSpeak.speakable(UsageChunk(parts: [part("撐", nil), part("傘", "ㄙㄢˇ")], ja: "")))
+        XCTAssertNil(ReviewSpeak.speakable(UsageChunk(parts: [part("傘", "ㄙㄢˇ")], ja: "")))
+    }
+
+    func testReviewSessionPutsDueWordsFirstAndMixesKinds() {
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        let phrase = ReviewSpeak.Phrase(text: "撐傘", zhuyin: "ㄔㄥ ㄙㄢˇ", pinyin: nil, meaning: "傘をさす")
+        func word(_ id: String, due: Date?, chunks: [ReviewSpeak.Phrase] = []) -> ReviewSpeak.Source {
+            ReviewSpeak.Source(stickerId: id, headword: "雨傘", zhuyin: "ㄩˇ ㄙㄢˇ", pinyin: nil, meaning: "傘", chunks: chunks, dueAt: due)
+        }
+        let words = [word("new", due: nil), word("later", due: now.addingTimeInterval(3600)),
+                     word("overdue", due: now.addingTimeInterval(-7200)), word("due", due: now.addingTimeInterval(-60)),
+                     word("withChunk", due: nil, chunks: [phrase])]
+        var rng = SplitMix(seed: 7)
+        let items = ReviewSpeak.session(words, now: now, using: &rng)
+        XCTAssertEqual(items.first?.source?.stickerId, "overdue")
+        XCTAssertEqual(items.dropFirst().first?.source?.stickerId, "due")
+        XCTAssertEqual(items.filter { $0.kind == .listen }.count, 2)
+        XCTAssertEqual(items.first { $0.kind == .sayChunk }?.phrase?.text, "撐傘")
+        // Every word at most once.
+        let ids = items.compactMap { $0.source?.stickerId }
+        XCTAssertEqual(ids.count, Set(ids).count)
+        XCTAssertEqual(ids.count, words.count)
+    }
 }
