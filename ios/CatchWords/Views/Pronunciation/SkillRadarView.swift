@@ -273,7 +273,7 @@ struct SkillExplainSheet: View {
                     .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.muted)
             }
-            Text(SkillText.meaning(skill))
+            Text(SkillText.meaning(skill)) // lang-ok: L() の画面の文
                 .scaledFont(size: 14)
                 .foregroundStyle(Theme.foreground)
                 .fixedSize(horizontal: false, vertical: true)
