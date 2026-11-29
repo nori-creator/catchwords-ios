@@ -30,9 +30,9 @@
      足して確かめる。
    - 合わせた後に `python3 scripts/check_l10n.py`・`check_server_text.py`・`check_native_contract.py`・サーバーの
      `npm test` を流す。
-3. **本番のデータベースに移行を流す**: `supabase/migrations/20261129120000_books.sql`（単語帳 `books`・`book_entries`、
+3. **本番のデータベースに移行を流す**: `supabase/migrations/20261129103430_books.sql`（単語帳 `books`・`book_entries`、
    `stickers.capture_type` に `scan`、字ごとの書く段 `writing_levels`、どれも足すだけ）。流す前に Supabase の
-   バックアップの日時を確かめる。
+   バックアップの日時を確かめる。**2026-11-29 に流した**（案 B。`begin … rollback` で試してから。本番の版 `20261129103430`）。
 4. **main に入れる** → サーバーが自動で本番に出る（`server.yml` は main で配備）。新しい口: `readPageWords`（流す口）・
    `addBookWords`・`listBooks`・`updateBook`・`deleteBook`・`removeBookWords`、`gradeReview` の `evidence`。
    数え方の変更: 順位・統計・分析は単語帳の語を数えない（`countsAsCollected`）。

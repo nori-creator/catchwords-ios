@@ -1469,7 +1469,7 @@ export const saveSticker = createServerFn({ method: "POST" })
       // `current_level` のときと同じで、緩いクライアントとして扱う。
       ...(shelfKey ? { shelf_key: shelfKey } : {}),
       // 写真の語は列の既定（photo）のまま。辞書で引いた語は text、文字で撮った単語帳の語は scan と書く
-      // （`20261129120000_books.sql`）。
+      // （`20261129103430_books.sql`）。
       ...(data.capture_type === "text" || data.capture_type === "scan" ? { capture_type: data.capture_type } : {}),
     } as Record<string, unknown>;
     let res = await supabase
