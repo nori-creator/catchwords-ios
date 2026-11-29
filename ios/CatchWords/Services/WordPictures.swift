@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// 単語の絵 (Pro; owner 2026-11-29: 「すべての単語に画像をつけたい…すべての品詞に画像をつける」「BとAで」「みせない」).
 ///
@@ -44,12 +45,14 @@ final class WordPictures {
     /// When the links were read: they last 6 hours (server `SIGN_SECONDS`), so after 5 the words are read again (a
     /// picture already drawn once stays on the phone under its path and needs no link).
     private var askedAt = Date.distantPast
+    /// `-uiPreview`: the pictures on screen are the preview's own, drawn on the phone — nothing is read or made.
+    private var frozen = false
 
     func picture(_ headword: String) -> Picture? { enabled ? byWord[headword] : nil }
 
     /// Reads the pictures these words already have (nothing for those without Pro).
     func load(_ headwords: [String]) async {
-        guard enabled else { return }
+        guard enabled, !frozen else { return }
         if Date().timeIntervalSince(askedAt) > 5 * 3600 {
             asked = []
             askedAt = Date()
@@ -85,7 +88,7 @@ final class WordPictures {
     var limitedToday: Bool { limitDay == SRS.taipeiDay(Date()) }
 
     private func start() {
-        guard !running else { return }
+        guard !running, !frozen else { return }
         running = true
         Task { await run() }
     }
@@ -110,6 +113,17 @@ final class WordPictures {
         }
     }
 
+    #if DEBUG
+    /// `-uiPreview`: these pictures (drawn on the phone, kept in memory under their paths) and these words being made.
+    func preview(_ list: [Picture], images: [String: UIImage], making: Set<String> = []) {
+        enabled = true
+        frozen = true
+        for (path, image) in images { ImageCache.shared.set(image, for: path) }
+        for p in list { byWord[p.headword] = p }
+        self.making = making
+    }
+    #endif
+
     /// The account changed: nothing of the last one stays.
     func reset() {
         byWord = [:]
@@ -118,6 +132,7 @@ final class WordPictures {
         asked = []
         askedAt = .distantPast
         limitDay = nil
+        frozen = false
         enabled = false
     }
 }

@@ -275,6 +275,11 @@ struct UIPreviewRoot: View {
             case "shelf-plain": ShelfPreview(material: .none, layout: .two)
             case "shelf-empty": ShelfPreview(empty: true)
             case "book": BookPagePreview()
+            // 単語の絵 (Pro, 2026-11-29): on the book's rows, on the review's answer, and at the top of a word's page.
+            case "book-pictures": BookPagePicturesPreview()
+            case "bookquiz-picture": BookQuizPicturePreview()
+            case "wordpicture": WordPicturePagePreview(made: true)
+            case "wordpicture-make": WordPicturePagePreview(made: false)
             // The wordbook review (③, owner 2026-11-29: B 撮った頁で): a question on the page, its answer, the tones, the
             // microphone, the round's end, a word without its page, and the review tab's 単語帳 side.
             case "bookquiz": BookQuizPreview(scene: .ask)
