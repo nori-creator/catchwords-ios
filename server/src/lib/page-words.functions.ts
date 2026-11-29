@@ -230,3 +230,29 @@ export const addBookWords = createServerFn({ method: "POST" })
     await db.from("books").update({ updated_at: new Date().toISOString() }).eq("id", book.id);
     return { book, entries };
   });
+
+/** 本人の単語帳（新しく触った順）と語の数。保存先を選ぶ一覧・本棚が読む。 */
+export type BookSummary = { id: string; title: string; count: number; cover_path: string | null; cover_color: string | null; updated_at: string };
+
+export const listBooks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<BookSummary[]> => {
+    const db = context.supabase as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          order: (k: string, o: { ascending: boolean }) => {
+            limit: (n: number) => PromiseLike<{ data: Array<Omit<BookSummary, "count">> | null; error: { message: string } | null }>;
+          };
+          in: (k: string, v: string[]) => PromiseLike<{ data: Array<{ book_id: string }> | null }>;
+        };
+      };
+    };
+    const books = await db.from("books").select("id, title, cover_path, cover_color, updated_at").order("updated_at", { ascending: false }).limit(200);
+    if (books.error) throw new Error(`単語帳を読めませんでした: ${books.error.message}`);
+    const list = books.data ?? [];
+    if (list.length === 0) return [];
+    const entries = await db.from("book_entries").select("book_id").in("book_id", list.map((b) => b.id));
+    const counts = new Map<string, number>();
+    for (const e of entries.data ?? []) counts.set(e.book_id, (counts.get(e.book_id) ?? 0) + 1);
+    return list.map((b) => ({ ...b, count: counts.get(b.id) ?? 0 }));
+  });

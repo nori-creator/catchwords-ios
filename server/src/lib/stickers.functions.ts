@@ -1407,8 +1407,9 @@ export const saveSticker = createServerFn({ method: "POST" })
         .maybeSingle();
       if (existing) return { id: existing.id, word_id: existing.word_id, first_catch: false };
     }
-    // 辞書で引いた語がもう図鑑に在れば、その札を返すだけ（写真の無い「再会」は記録しない — 出会った写真が無い）。
-    if (data.capture_type === "text") {
+    // 辞書で引いた語・文字で撮った単語帳の語がもう在れば、その札を返すだけ（写真の無い「再会」は記録しない —
+    // 出会った写真が無い）。
+    if (data.capture_type === "text" || data.capture_type === "scan") {
       const { data: owned } = await supabase
         .from("stickers")
         .select("id")
@@ -1428,7 +1429,24 @@ export const saveSticker = createServerFn({ method: "POST" })
         lng: data.lng ?? null,
         location_name: data.location_name ?? null,
       });
-      if (reused) return { id: reused, word_id: wordId, first_catch: false, reencounter: true };
+      if (reused) {
+        // 文字で撮った単語帳だけにあった語を写真で撮った: 図鑑の語にする（写真が札の絵になる。冊の中の
+        // 文字の切り抜きは `book_entries.crop_path` に残る）。
+        if ((data.capture_type ?? "photo") === "photo") {
+          const photo = ownPath(data.object_path);
+          const cut = ownPath(data.cutout_path);
+          await supabase
+            .from("stickers")
+            .update({
+              capture_type: "photo",
+              ...(photo ? { object_image_url: photo } : {}),
+              ...(cut ? { cutout_image_url: cut } : {}),
+            } as never)
+            .eq("id", reused)
+            .eq("capture_type", "scan");
+        }
+        return { id: reused, word_id: wordId, first_catch: false, reencounter: true };
+      }
     }
 
     // §6 word tree: freeze the branch plan at save time so later extras
