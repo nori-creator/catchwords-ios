@@ -234,7 +234,9 @@ struct SentenceLabView: View {
                 guard !rough.isEmpty else { return nil }
                 let snapped = SentenceTiming.snap(rough, frames: frames)
                 let track = ProsodyAnalyzer.track(frames)
-                let pitch = zip(frames, track).compactMap { f, p in p.map { (f.time, $0) } }
+                let pitch: [(time: Double, semitones: Double)] = zip(frames, track).compactMap { f, p in
+                    p.map { (time: f.time, semitones: $0) }
+                }
                 return Outcome(engine: heard.engine, heardText: heard.text, rough: rough, snapped: snapped,
                                measured: SentenceTiming.syllables(snapped, frames: frames), pitch: pitch)
             }.value
