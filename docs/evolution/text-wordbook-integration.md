@@ -64,3 +64,23 @@ PR #42 には、11-08 に作った**しらべる**（ホームの右上の虫め
 | A 試験用のデータベース | Supabase のブランチを作り、そこに移行と新しいサーバーを入れ、試験版のアプリをそこに向ける | 本番に何も触れない | 月およそ 10 ドル。AI の鍵などの設定をブランチにも入れる。今の図鑑の語は無い（新しいアカウント） |
 | B 本番に「足すだけ」を先に入れる | 移行（足すだけ）とサーバーを先に本番へ。新しい画面のある試験版はオーナーだけに TestFlight で配る | 費用なし。自分の今の図鑑のまま試せる | 本番のサーバーが変わる（今のアプリには見えない口が増え、数え方の変更も出る）。オーナーの 11-29 の決定を変えることになる |
 | C 今のまま | 全部そろって統合してから試す | 手間が無い | 実機で試すのが統合の後になる |
+
+## InfoPlist の訳（PR #75 と合わせる時に de・fr・id の `InfoPlist.strings` へ足す）
+
+```
+de.lproj
+"NSMicrophoneUsageDescription" = "CatchWords nutzt das Mikrofon bei der Wiederholung deiner Vokabelhefte, um zu prüfen, ob du ein Wort gesagt hast. Deine Stimme wird nur auf diesem iPhone erkannt und nie übertragen.";
+"NSSpeechRecognitionUsageDescription" = "CatchWords nutzt die Spracherkennung bei der Wiederholung deiner Vokabelhefte, um die Wörter zu verstehen, die du sagst. Die Erkennung findet nur auf diesem iPhone statt, und deine Stimme wird nie übertragen.";
+
+fr.lproj
+"NSMicrophoneUsageDescription" = "CatchWords utilise le micro pendant les révisions de tes carnets pour vérifier si tu as bien dit le mot. Ta voix est reconnue uniquement sur cet iPhone et n’est jamais envoyée.";
+"NSSpeechRecognitionUsageDescription" = "CatchWords utilise la reconnaissance vocale pendant les révisions de tes carnets pour entendre les mots que tu prononces. La reconnaissance se fait uniquement sur cet iPhone, et ta voix n’est jamais envoyée.";
+
+id.lproj
+"NSMicrophoneUsageDescription" = "CatchWords menggunakan mikrofon saat pengulangan buku kata untuk mengecek apakah kamu sudah mengucapkan katanya. Suaramu hanya dikenali di iPhone ini dan tidak pernah dikirim.";
+"NSSpeechRecognitionUsageDescription" = "CatchWords menggunakan pengenalan ucapan saat pengulangan buku kata untuk mendengar kata yang kamu ucapkan. Pengenalan hanya dilakukan di iPhone ini, dan suaramu tidak pernah dikirim.";
+```
+
+訳の決め方（167 行）: 単語帳 = Vokabelheft / carnet / buku kata（どれも今の表の「単語帳」と同じ語）、聽寫 = Diktat /
+dictée / dikte、段 = Stufe / Niveau / Tahap、しらべる = Nachschlagen / Rechercher / Cari kata。フランス語の「Niveau」は
+TOCFL のレベルの訳とも同じ語なので、紛らわしければ「Étape」に替える。
