@@ -13,6 +13,9 @@ struct DailyPracticeView: View {
     /// The words being practised now (today's five, or one pair's words), and where in them.
     @State private var practice: [ReviewSpeak.Item] = []
     @State private var step = 0
+    /// 「聞いてから言う」: the words whose listening step is done (each word is heard as A/B before it is said).
+    @State private var listened: Set<String> = []
+    @AppStorage("pron.daily.listenFirst") private var listenFirst = true
     /// ビフォー・アフター: words whose best try beat the first, biggest gain first (read from this phone on appear).
     @State private var grown: [Grown] = []
 
@@ -179,6 +182,16 @@ struct DailyPracticeView: View {
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("daily.start")
+                Toggle(isOn: $listenFirst) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("聞いてから言う"))
+                            .scaledFont(size: 14, weight: .semibold)
+                        Text(L("言う前に、正しい言い方と声調を1か所変えた言い方を聞き分けます。"))
+                            .scaledFont(size: 11)
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
             Text(L("今日 \(done) 回言いました"))
                 .scaledFont(size: 12)
@@ -382,17 +395,25 @@ struct DailyPracticeView: View {
         }
         ProgressView(value: Double(step), total: Double(max(1, practice.count)))
             .tint(Theme.primary)
-        ReviewSpeakItem(item: item, recorder: recorder, range: range, showsWordFirst: true) { _ in
-            history = PronunciationHistory.everything()
-            withAnimation(.easeOut(duration: 0.25)) { step += 1 }
+        if listenFirst, !listened.contains(item.id), let source = item.source {
+            OwnWordListenView(source: source) {
+                withAnimation(.easeOut(duration: 0.25)) { _ = listened.insert(item.id) }
+            }
+            .id("listen-\(item.id)")
+        } else {
+            ReviewSpeakItem(item: item, recorder: recorder, range: range, showsWordFirst: true) { _ in
+                history = PronunciationHistory.everything()
+                withAnimation(.easeOut(duration: 0.25)) { step += 1 }
+            }
+            .id(item.id)
         }
-        .id(item.id)
     }
 
     private func start(_ list: [ReviewSpeak.Source]) {
         guard !list.isEmpty else { return }
         practice = list.map { ReviewSpeak.Item(id: "daily-\($0.stickerId)", kind: .sayWord, source: $0, phrase: nil, listening: nil) }
         step = 0
+        listened = []
     }
 
     private func stopPractice() {
@@ -400,6 +421,7 @@ struct DailyPracticeView: View {
         history = PronunciationHistory.everything()
         practice = []
         step = 0
+        listened = []
     }
 
     // MARK: Names and colours

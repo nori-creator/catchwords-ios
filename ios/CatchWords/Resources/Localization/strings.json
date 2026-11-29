@@ -14922,5 +14922,75 @@
   "es": "Se necesitan grabaciones de al menos dos hablantes nativos",
   "ko": "2명 이상의 원어민 녹음이 필요합니다",
   "vi": "Cần bản ghi của ít nhất hai người bản xứ"
+ },
+ "聞いてから言う": {
+  "en": "Listen, then say",
+  "zh-TW": "先聽再說",
+  "es": "Escuchar y luego decir",
+  "ko": "듣고 나서 말하기",
+  "vi": "Nghe rồi nói"
+ },
+ "言う前に、正しい言い方と声調を1か所変えた言い方を聞き分けます。": {
+  "en": "Before you say each word, tell the right version from one with a single tone changed.",
+  "zh-TW": "說之前，先分辨正確的說法和改了一個聲調的說法。",
+  "es": "Antes de decir cada palabra, distingue la versión correcta de otra con un tono cambiado.",
+  "ko": "말하기 전에 올바른 발음과 성조를 한 곳 바꾼 발음을 구별합니다.",
+  "vi": "Trước khi nói, hãy phân biệt cách nói đúng với cách nói đổi một thanh điệu."
+ },
+ "正しい言い方はどっち？": {
+  "en": "Which one is right?",
+  "zh-TW": "哪一個是正確的說法？",
+  "es": "¿Cuál es la correcta?",
+  "ko": "어느 쪽이 올바른 발음일까요?",
+  "vi": "Cách nói nào đúng?"
+ },
+ "1つは声調を1か所変えてあります。聞いてから言うと、言い方も良くなります。": {
+  "en": "One of them has one tone changed. Listening first also helps you say it better.",
+  "zh-TW": "其中一個改了一個聲調。先聽再說，說得也會更好。",
+  "es": "Una de ellas tiene un tono cambiado. Escuchar primero también te ayuda a decirla mejor.",
+  "ko": "하나는 성조를 한 곳 바꿨습니다. 먼저 들으면 말하기도 좋아집니다.",
+  "vi": "Một trong hai đã bị đổi một thanh điệu. Nghe trước cũng giúp bạn nói tốt hơn."
+ },
+ "正しいのは {1} でした": {
+  "en": "{1} was the right one",
+  "zh-TW": "正確的是 {1}",
+  "es": "La correcta era {1}",
+  "ko": "정답은 {1}였습니다",
+  "vi": "Đáp án đúng là {1}"
+ },
+ "{1} は「{2}」を{3}で言っています（正しくは{4}）。": {
+  "en": "{1} says “{2}” with the {3} (it should be the {4}).",
+  "zh-TW": "{1} 把「{2}」說成{3}（正確是{4}）。",
+  "es": "{1} dice «{2}» con el {3} (debería ser el {4}).",
+  "ko": "{1}는 “{2}”를 {3}으로 말하고 있습니다(올바른 것은 {4}).",
+  "vi": "{1} nói “{2}” bằng {3} (đúng ra là {4})."
+ },
+ "A を聞く": {
+  "en": "Play A",
+  "zh-TW": "聽 A",
+  "es": "Escuchar A",
+  "ko": "A 듣기",
+  "vi": "Nghe A"
+ },
+ "B を聞く": {
+  "en": "Play B",
+  "zh-TW": "聽 B",
+  "es": "Escuchar B",
+  "ko": "B 듣기",
+  "vi": "Nghe B"
+ },
+ "A が正しい": {
+  "en": "A is right",
+  "zh-TW": "A 是對的",
+  "es": "A es la correcta",
+  "ko": "A가 맞다",
+  "vi": "A đúng"
+ },
+ "B が正しい": {
+  "en": "B is right",
+  "zh-TW": "B 是對的",
+  "es": "B es la correcta",
+  "ko": "B가 맞다",
+  "vi": "B đúng"
  }
 }

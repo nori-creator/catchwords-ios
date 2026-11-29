@@ -847,4 +847,25 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(r.confusions.first, VowelLab.Confusion(said: .u, heard: .i, count: 1))
         XCTAssertEqual(r.perVowel[.u], [3, 4])
     }
+    func testToneVariantsChangeOnlyTheChosenSyllable() throws {
+        // 學校 (2-4): the commonest confusion first — the 2nd tone heard as a 3rd.
+        let change = try XCTUnwrap(ToneVariants.pick("學校", tones: [2, 4], worstPair: nil))
+        XCTAssertEqual(change, ToneVariants.Change(syllable: 0, from: 2, to: 3))
+        XCTAssertEqual(ToneVariants.pick("學校", tones: [2, 4], worstPair: (1, 4))?.to, 1, "the learner's own worst pair")
+        XCTAssertNil(ToneVariants.pick("一起", tones: [1, 3], worstPair: nil), "一 moves with its neighbour")
+        // 雨傘 (3-3) is said 2-3: the first syllable is a 2nd tone as said.
+        XCTAssertEqual(ToneVariants.pick("雨傘", tones: [3, 3], worstPair: nil)?.from, 2)
+
+        let samples = word([2, 4], low: 85, high: 170, seed: 5)
+        let take = try XCTUnwrap(ProsodyAnalyzer.analyze(samples, syllables: 2))
+        let range = try XCTUnwrap(ToneVariants.range(of: take))
+        let made = try XCTUnwrap(ToneVariants.make(samples, take: take, range: range,
+                                                   change: ToneVariants.Change(syllable: 0, from: 2, to: 4)))
+        let after = NormalizedSyllable.make(try XCTUnwrap(ProsodyAnalyzer.analyze(made, syllables: 2)), range: range)
+        let before = NormalizedSyllable.make(take, range: range)
+        XCTAssertGreaterThan(before[0].slope, 0, "the model's first syllable rose")
+        XCTAssertLessThan(after[0].slope, -1, "now it falls like a 4th")
+        XCTAssertLessThan(after[1].slope, -1, "the second still falls")
+        XCTAssertEqual(Double(made.count), Double(samples.count), accuracy: Double(samples.count) * 0.05, "same length")
+    }
 }

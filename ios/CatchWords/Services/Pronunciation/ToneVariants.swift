@@ -1,0 +1,71 @@
+import Foundation
+
+/// 「聞いてから言う」: before saying one of their own words, the learner hears it twice — once right, once with one
+/// syllable's tone changed — and picks the right one. Perception first: after perceptual training alone, learners'
+/// Mandarin tone production improved too, judged by natives and in the pitch tracks (Wang, Jongman & Sereno 2003,
+/// JASA 113), and training with the learner's own vocabulary keeps it tied to words they need.
+///
+/// The changed reading is made on the phone from the same model recording (a native's from 発音ラボ, else the AI voice):
+/// only that syllable's melody is moved, with the same TD-PSOLA as ゴールデンボイス, so the two versions differ in the
+/// tone and nothing else (the same voice, sounds and length) — a minimal pair for any word, not only for the few real
+/// words that happen to differ by one tone.
+nonisolated enum ToneVariants {
+    /// Each tone's melody in levels 1–5 (five points through the syllable), as Taiwan Mandarin says them: the third
+    /// tone low and falling without the rise of textbooks (Fon & Chiang 1999), the second a low start and a late rise.
+    static let templates: [Int: [Double]] = [
+        1: [4.5, 4.5, 4.5, 4.5, 4.5],
+        2: [2.9, 2.7, 3.0, 3.8, 4.6],
+        3: [2.3, 1.8, 1.4, 1.2, 1.2],
+        4: [4.8, 4.4, 3.5, 2.5, 1.6],
+    ]
+
+    nonisolated struct Change: Sendable, Equatable {
+        /// Which syllable, the tone it really has (as said), and the tone it gets in the changed version.
+        var syllable: Int
+        var from: Int
+        var to: Int
+    }
+
+    /// The change to play: one the learner has confused when listening (their worst pair) if the word allows it,
+    /// else the confusion learners make most for this word (`WrongTonePlan`). Only syllables with tones 1–4 change; words
+    /// with 一 or 不 are left out (their tone moves with the next syllable's, so "the right one" would depend on it).
+    static func pick(_ headword: String, tones: [Int], worstPair: (Int, Int)?) -> Change? {
+        guard !headword.contains(ToneSandhi.yi), !headword.contains(ToneSandhi.bu) else { return nil }
+        let said = WrongTonePlan.surface(tones)
+        let variants = WrongTonePlan.variants(of: tones).compactMap { v -> Change? in
+            let s = WrongTonePlan.surface(v)
+            guard let k = s.indices.first(where: { s[$0] != said[$0] }), (1...4).contains(said[k]), (1...4).contains(s[k])
+            else { return nil }
+            return Change(syllable: k, from: said[k], to: s[k])
+        }
+        if let (a, b) = worstPair, let hit = variants.first(where: { Set([$0.from, $0.to]) == Set([a, b]) }) {
+            return hit
+        }
+        return variants.first
+    }
+
+    /// The model recording with one syllable's melody moved to `change.to`, the others kept as they are; nil when the
+    /// syllables were not measured.
+    static func make(_ samples: [Float], take: ProsodyTake, range: SpeakerRange, change: Change,
+                     sampleRate: Double = PitchTracker.sampleRate) -> [Float]? {
+        guard take.syllables.indices.contains(change.syllable), let target = templates[change.to] else { return nil }
+        let frames = PitchTracker.frames(samples)
+        let pitch = ProsodyAnalyzer.track(frames)
+        guard let firstTime = frames.first?.time else { return nil }
+        let targets: [[Double]] = take.syllables.enumerated().map { k, s in
+            if k == change.syllable { return target }
+            let own = s.pitch.map { range.level($0) }
+            return own.isEmpty ? [3] : own
+        }
+        return GoldenVoice.remake(samples, pitch: pitch, firstFrameTime: firstTime, frameStep: ProsodyAnalyzer.frameSeconds,
+                                  syllables: take.syllables.map { (start: $0.start, end: $0.end) }, targets: targets,
+                                  range: range, ratios: Array(repeating: 1, count: take.syllables.count),
+                                  sampleRate: sampleRate)
+    }
+
+    /// The model voice's own scale: from its pitch percentiles, widened a little (as for the AI voice's band).
+    static func range(of take: ProsodyTake) -> SpeakerRange? {
+        guard take.pitchPercentiles.count == 3 else { return nil }
+        return SpeakerRange.fromSpeech(p05: take.pitchPercentiles[0] - 3, p95: take.pitchPercentiles[2] + 3)
+    }
+}
