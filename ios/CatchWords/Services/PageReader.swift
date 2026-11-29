@@ -32,8 +32,9 @@ nonisolated struct PageText: Sendable {
     }
 }
 
-/// Reads a page with Vision's text recognition (Traditional Chinese first), in the page's reading order: top to bottom,
-/// left to right within a row (縦書き is not read in this first version).
+/// Reads a page with Vision's text recognition (Traditional Chinese first), in the page's reading order (owner
+/// 2026-11-28): top to bottom and left to right within a row, or — a page written vertically (縦書き) — the columns from
+/// the right, each from the top.
 nonisolated enum PageReader {
     static func read(_ image: UIImage) async -> PageText {
         await Task.detached(priority: .userInitiated) { readNow(image) }.value
@@ -41,13 +42,16 @@ nonisolated enum PageReader {
 
     static func readNow(_ image: UIImage) -> PageText {
         guard let cg = upright(image).cgImage else { return .empty }
+        let aspect = CGFloat(cg.width) / CGFloat(max(1, cg.height))
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = ["zh-Hant", "zh-Hans", "en-US"]
         request.usesLanguageCorrection = true
         let handler = VNImageRequestHandler(cgImage: cg, options: [:])
         do { try handler.perform([request]) } catch { return .empty }
-        let lines = readingOrder(request.results ?? [])
+        let found = request.results ?? []
+        let lines = readingOrder(found.map(\.boundingBox), aspect: aspect).map { found[$0] }
+        let vertical = isVertical(found.map(\.boundingBox), aspect: aspect)
         var text = ""
         var boxes: [CGRect] = []
         var heading = ""
@@ -66,9 +70,11 @@ nonisolated enum PageReader {
                 idx = next
             }
             text += s
-            if i < 4, o.boundingBox.height > headingHeight, s.unicodeScalars.contains(where: { $0.properties.isIdeographic }) {
+            // The heading: the largest characters among the first lines (a vertical line's characters are as wide as it).
+            let size = vertical ? o.boundingBox.width * aspect : o.boundingBox.height
+            if i < 4, size > headingHeight, s.unicodeScalars.contains(where: { $0.properties.isIdeographic }) {
                 heading = s
-                headingHeight = o.boundingBox.height
+                headingHeight = size
             }
         }
         return PageText(text: text, boxes: boxes, heading: tidyHeading(heading))
@@ -94,22 +100,52 @@ nonisolated enum PageReader {
     /// A page rather than a thing: at least this many characters.
     static let pageHanCount = 24
 
-    /// Rows from the top (Vision's y grows upward), each row's lines from the left.
-    static func readingOrder(_ obs: [VNRecognizedTextObservation]) -> [VNRecognizedTextObservation] {
-        let sorted = obs.sorted { $0.boundingBox.midY > $1.boundingBox.midY }
-        var rows: [[VNRecognizedTextObservation]] = []
-        for o in sorted {
+    /// The lines' reading order (indices into `boxes`, Vision's boxes: y grows upward). Rows from the top, each row's
+    /// lines from the left; on a vertical page, columns from the right, each column's lines from the top.
+    static func readingOrder(_ boxes: [CGRect], aspect: CGFloat) -> [Int] {
+        if isVertical(boxes, aspect: aspect) {
+            let byX = boxes.indices.sorted { boxes[$0].midX > boxes[$1].midX }
+            var columns: [[Int]] = []
+            for i in byX {
+                if let first = columns.last?.first {
+                    let a = boxes[first], b = boxes[i]
+                    let overlap = min(a.maxX, b.maxX) - max(a.minX, b.minX)
+                    if overlap > min(a.width, b.width) * 0.5 {
+                        columns[columns.count - 1].append(i)
+                        continue
+                    }
+                }
+                columns.append([i])
+            }
+            return columns.flatMap { col in col.sorted { boxes[$0].maxY > boxes[$1].maxY } }
+        }
+        let byY = boxes.indices.sorted { boxes[$0].midY > boxes[$1].midY }
+        var rows: [[Int]] = []
+        for i in byY {
             if let first = rows.last?.first {
-                let a = first.boundingBox, b = o.boundingBox
+                let a = boxes[first], b = boxes[i]
                 let overlap = min(a.maxY, b.maxY) - max(a.minY, b.minY)
                 if overlap > min(a.height, b.height) * 0.5 {
-                    rows[rows.count - 1].append(o)
+                    rows[rows.count - 1].append(i)
                     continue
                 }
             }
-            rows.append([o])
+            rows.append([i])
         }
-        return rows.flatMap { $0.sorted { $0.boundingBox.minX < $1.boundingBox.minX } }
+        return rows.flatMap { row in row.sorted { boxes[$0].minX < boxes[$1].minX } }
+    }
+
+    /// A page written vertically: most of its lines are tall and narrow (measured on the photo, `aspect` = width /
+    /// height). Single characters, square either way, are not counted.
+    static func isVertical(_ boxes: [CGRect], aspect: CGFloat) -> Bool {
+        var tall = 0
+        var wide = 0
+        for b in boxes {
+            let w = b.width * aspect
+            let h = b.height
+            if h > w * 1.8 { tall += 1 } else if w > h * 1.8 { wide += 1 }
+        }
+        return tall >= 2 && tall > wide
     }
 
     /// A heading usable as a wordbook's name: trimmed, without a trailing mark, at most 24 characters.

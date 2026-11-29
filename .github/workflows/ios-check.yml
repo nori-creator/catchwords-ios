@@ -101,6 +101,7 @@ jobs:
             -only-testing:CatchWordsTests/QuizPoolTests \
             -only-testing:CatchWordsTests/BookQuizPlanTests \
             -only-testing:CatchWordsTests/StrokeMatchTests \
+            -only-testing:CatchWordsTests/PageReaderOrderTests \
             -only-testing:CatchWordsTests/CardCatchPickTests \
             -only-testing:CatchWordsTests/MeaningGlossTests \
             -only-testing:CatchWordsTests/CatchScanTests \
