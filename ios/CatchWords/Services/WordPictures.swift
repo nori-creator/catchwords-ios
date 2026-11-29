@@ -41,12 +41,19 @@ final class WordPictures {
     private var queue: [Job] = []
     private var running = false
     private var asked: Set<String> = []
+    /// When the links were read: they last 6 hours (server `SIGN_SECONDS`), so after 5 the words are read again (a
+    /// picture already drawn once stays on the phone under its path and needs no link).
+    private var askedAt = Date.distantPast
 
     func picture(_ headword: String) -> Picture? { enabled ? byWord[headword] : nil }
 
     /// Reads the pictures these words already have (nothing for those without Pro).
     func load(_ headwords: [String]) async {
         guard enabled else { return }
+        if Date().timeIntervalSince(askedAt) > 5 * 3600 {
+            asked = []
+            askedAt = Date()
+        }
         let want = Array(Set(headwords).subtracting(asked))
         guard !want.isEmpty else { return }
         asked.formUnion(want)
@@ -109,6 +116,7 @@ final class WordPictures {
         making = []
         queue = []
         asked = []
+        askedAt = .distantPast
         limitDay = nil
         enabled = false
     }
