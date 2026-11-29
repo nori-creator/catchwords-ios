@@ -57,7 +57,8 @@
 |---|---|---|---|
 | OpenAI GPT Image 2.6（Sunburst） | 1261〜1266（1位） | 出力 100万トークン 30 ドル。中くらいの画質でおよそ 0.03〜0.05 ドルの見込み（gpt-image-2 の中くらいは 0.053 ドル） | 指示どおりの場面・位置関係・同じ物で違いだけ変える比べる絵 |
 | Microsoft MAI-Image-2.7 | 約1216 | 未確認 | — |
-| Google Nano Banana 2.1 / Gemini 3.1 Flash Image | 約1176 | 0.067 ドル（まとめて頼むと 0.034） | 手本の絵を使った作り直し・同じ物を保つ |
+| Google Nano Banana 2.1（`gemini-nano-banana-2.1`、2026-10-06 正式版） | 約1176 | 0.0336 ドル（まとめて頼むと 0.0168） | 手本の絵を使った作り直し・同じ物を保つ。21:9・4:1 の比も受ける |
+| Google Gemini 3.1 Flash Image（前の版） | — | 0.067 ドル | `-preview` は 2026-06-25 に提供終了、`gemini-3.1-flash-image` も 10-06 に非推奨（後継が Nano Banana 2.1） |
 | Google Gemini 3.1 Flash-Lite Image | 未確認 | 0.0336 ドル（まとめて 0.0168） | 安さ |
 | ByteDance Seedream 5.5 | 約1134 | 0.02〜0.035 ドル（BytePlus） | 写真らしさ・安さ |
 | ByteDance Seedream 5.0 Flash | 未確認 | 0.018 ドル | 安さ |
@@ -70,7 +71,9 @@
 ## 決まったこと（オーナー 2026-11-29 夜）と作った物
 
 - **無料の人には見せない**（作れるのも見られるのも Pro。今は購入できないので、開発者のアカウントだけ — `WordPictures.enabled`）。
-- **AI は今の Google の API**（`gemini-3.1-flash-image-preview`、1枚 1K で約 0.067 ドル）。開発者の画面の「画像」→「単語の絵（Pro）」で、
+- **AI は今の Google の API**: **Nano Banana 2.1**（`gemini-nano-banana-2.1`、1枚 1K で約 0.034 ドル）。最初に書いた
+  `gemini-3.1-flash-image-preview` は 2026-06-25 に提供が終わっていたので、本番に出す前に替えた（本番の Google のモデル一覧に
+  この名前があることを確かめた）。開発者の画面の「画像」→「単語の絵（Pro）」で、
   会社（Google / OpenAI）とモデルを替えられる（`app_config.word_pictures`、`adminSetWordPictureModel`）。
 - **「AI」の印は付けない**。
 - サーバー: `word-pictures.ts`（品詞ごとの計画・指示・縦横の比）、`word-pictures.functions.ts`（`getWordPictures` は Pro だけ、
@@ -91,12 +94,12 @@
 |---|---|---|---|---|---|
 | 頁を読む（意味と発音） | 60語 | 無制限 | 30語で約 0.003 ドル | 無料 0.006 ドル | 上級の1課（50〜60語）が1日で入る |
 | 詳しい解説 | 10語（新しく AI で書く分だけ） | 200語（今の `card`） | 1語 約 0.035 ドル（Hydrogen） | 無料 0.35 ドル | MTC の1課 30〜60語を4〜7日 = 1日8〜10語で授業に遅れない。無料の撮影 1日5〜10枚と釣り合う |
-| 単語の絵 | なし | 30枚（新しく作る分だけ） | 1枚 約 0.067 ドル | Pro 2.0 ドル | 1課の語は2日で全部に絵が付く。語ごとに共有なので、同じ教科書の学生が増えるほど1人あたりは下がる |
+| 単語の絵 | なし | 30枚（新しく作る分だけ） | 1枚 約 0.034 ドル（Nano Banana 2.1） | Pro 1.0 ドル | 1課の語は2日で全部に絵が付く。語ごとに共有なので、同じ教科書の学生が増えるほど1人あたりは下がる |
 
 - 誰かのためにもう作られた解説・絵は AI を呼ばないので、どの上限にも数えない。
 - 解説の費用は AI のモデルで大きく変わる（3.8 Flash なら1語 約 0.008 ドル）。Hydrogen のままにするかはオーナーの判断（返事待ち）。
 
 出典: [Artificial Analysis の画像の順位](https://artificialanalysis.ai/image/leaderboard/text-to-image)・
 [OpenAI の料金](https://developers.openai.com/api/docs/pricing)・[OpenAI 画像生成](https://developers.openai.com/api/docs/guides/image-generation)・
-[Gemini API の料金](https://ai.google.dev/gemini-api/docs/pricing)・[BytePlus ModelArk の料金](https://console.byteplus.com/ark/region:ap-southeast-1/docs/model-pricing)・
+[Gemini API の料金](https://ai.google.dev/gemini-api/docs/pricing)・[Gemini API の終了予定](https://ai.google.dev/gemini-api/docs/deprecations)・[Firebase AI Logic の Nano Banana の例](https://firebase.google.com/docs/ai-logic/generate-images-gemini)・[BytePlus ModelArk の料金](https://console.byteplus.com/ark/region:ap-southeast-1/docs/model-pricing)・
 [Higgsfield API](https://higgsfield.ai/blog/higgsfield-api)

@@ -13,9 +13,13 @@
 export type PicturePanel = { caption: string; scene: string };
 export type PicturePlan = { kind: "one" | "panels"; panels: PicturePanel[] };
 
-/** 絵を作る AI の既定（オーナー 2026-11-29「とりあえず google の今の api で」）。開発者の画面で替えられる（`word_pictures`）。 */
+/**
+ * 絵を作る AI の既定（オーナー 2026-11-29「とりあえず google の今の api で」）。開発者の画面で替えられる（`word_pictures`）。
+ * Nano Banana 2.1（2026-10-06 に正式版、1K で1枚 約 0.034 ドル）。前の `gemini-3.1-flash-image-preview` は 2026-06-25 に
+ * 提供が終わり、`gemini-3.1-flash-image` も 10-06 に非推奨（後継がこれ）。21:9・4:1 の比も受ける。
+ */
 export const DEFAULT_WORD_PICTURE_PROVIDER = "google";
-export const DEFAULT_WORD_PICTURE_MODEL = "gemini-3.1-flash-image-preview";
+export const DEFAULT_WORD_PICTURE_MODEL = "gemini-nano-banana-2.1";
 
 /** 絵の計画を AI に頼む指示（語・読み・意味・例文から、品詞に合う形を選ばせる）。 */
 export function buildPicturePlanPrompt(w: { headword: string; pinyin?: string; meaning: string; sentence?: string | null }): string {
@@ -77,7 +81,7 @@ export function picturePrompt(plan: PicturePlan): string {
   return `One photo-realistic image made of ${n} equal side-by-side panels separated by thin white gaps. Every panel uses the same people, objects, setting, camera angle and lighting; only the described difference changes. ${parts} No panel labels. ${tail}`;
 }
 
-/** 縦横の比: 1枚は正方形、2枚は 21:9、3枚は 4:1（Gemini 3.1 Flash Image が受ける比）。 */
+/** 縦横の比: 1枚は正方形、2枚は 21:9、3枚は 4:1（Nano Banana 2.1 が受ける比）。 */
 export function pictureAspect(plan: PicturePlan): "1:1" | "21:9" | "4:1" {
   if (plan.kind === "one") return "1:1";
   return plan.panels.length >= 3 ? "4:1" : "21:9";

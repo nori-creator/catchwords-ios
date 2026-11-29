@@ -19,7 +19,7 @@ struct AdminWordPictureModelCard: View {
                     Text(verbatim: "OpenAI").tag("openai")
                 }
                 .pickerStyle(.segmented)
-                TextField(provider == "google" ? "gemini-3.1-flash-image-preview" : "gpt-image-2", text: $model)
+                TextField(provider == "google" ? "gemini-nano-banana-2.1" : "gpt-image-2", text: $model)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .scaledFont(size: 15)
@@ -68,7 +68,7 @@ struct AdminWordPictureModelCard: View {
         notice = nil
         error = nil
         let m = model.trimmingCharacters(in: .whitespaces)
-        let fallback = provider == "google" ? "gemini-3.1-flash-image-preview" : "gpt-image-2"
+        let fallback = provider == "google" ? "gemini-nano-banana-2.1" : "gpt-image-2"
         do {
             let c = try await NativeAPI.call("adminSetWordPictureModel", ["provider": provider, "model": m.isEmpty ? fallback : m],
                                              as: Config.self, timeout: 20)
