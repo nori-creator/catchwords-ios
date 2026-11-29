@@ -62,14 +62,17 @@ nonisolated enum BookQuizKind: String, Sendable, Equatable {
     case sayInHead
     /// 段3: a sentence with the word missing → four words.
     case cloze
-    /// 段4 until the writing questions (④): hear the word → four words of the same length.
+    /// 段4: write the word by finger (④), each character at its own level, or in 聽寫 once every character is.
+    case write
+    /// 段4 when writing is off (今は書けない) or its share is used: hear the word → four words of the same length.
     case listenWord
     /// 段5: the example sentence's pieces put back in order.
     case order
 
-    /// Spoken questions: at most 3 in a round, never two in a row.
+    /// Spoken questions: at most 3 in a round; written ones at most 2; never two heavy ones in a row.
     var isSpoken: Bool { self == .say }
-    var isHeavy: Bool { self == .say || self == .order }
+    var isWritten: Bool { self == .write }
+    var isHeavy: Bool { self == .say || self == .order || self == .write }
 
     var ask: String {
         switch self {
@@ -79,6 +82,7 @@ nonisolated enum BookQuizKind: String, Sendable, Equatable {
         case .say: L("中国語で言ってみよう")
         case .sayInHead: L("心の中で言ってから、めくる")
         case .cloze: L("空いている所に入る語は？")
+        case .write: L("書いてみよう")
         case .listenWord: L("聞いて、字を選ぶ")
         case .order: L("並べて文にする")
         }
@@ -114,6 +118,7 @@ nonisolated struct BookQuizItem: Sendable, Equatable, Identifiable {
 nonisolated enum BookQuizPlan {
     static let roundSize = 10
     static let maxSpoken = 3
+    static let maxWritten = 2
 
     /// New words a day for a day's study time (owner's first question): about 0.6 a minute — the reviews they bring come
     /// to about ten times as many questions a day (Anki's manual), about 10 s each.
@@ -139,21 +144,25 @@ nonisolated enum BookQuizPlan {
 
     /// Each word's question: its stage's form, kept light — at most three spoken, no two heavy ones in a row — and the
     /// form the learner can do now (`canSpeak`: not 今は話せない and the phone can recognise speech).
-    static func items(_ words: [BookQuizWord], canSpeak: Bool, seed: Int) -> [BookQuizItem] {
+    static func items(_ words: [BookQuizWord], canSpeak: Bool, canWrite: Bool = true, seed: Int) -> [BookQuizItem] {
         var out: [BookQuizItem] = []
         var spoken = 0
+        var written = 0
         for (i, w) in words.enumerated() {
             let stage = BookStage.of(intervalDays: w.intervalDays, reviewed: w.reviewed, memory: w.memory)
             let lastHeavy = out.last?.kind.isHeavy ?? false
             let kind = kindFor(w, stage: stage, canSpeak: canSpeak && spoken < maxSpoken && !lastHeavy,
+                               canWrite: canWrite && written < maxWritten && !lastHeavy,
                                heavyOK: !lastHeavy, flip: (seed &+ i) % 2 == 0)
             if kind.isSpoken { spoken += 1 }
+            if kind.isWritten { written += 1 }
             out.append(BookQuizItem(id: "\(w.stickerId)-\(i)", word: w, stage: stage, kind: kind))
         }
         return out
     }
 
-    static func kindFor(_ w: BookQuizWord, stage: BookStage, canSpeak: Bool, heavyOK: Bool, flip: Bool) -> BookQuizKind {
+    static func kindFor(_ w: BookQuizWord, stage: BookStage, canSpeak: Bool, canWrite: Bool = false, heavyOK: Bool,
+                        flip: Bool) -> BookQuizKind {
         let hasSentence = sentenceHolds(w)
         let tones = !Tones.of(zhuyin: w.zhuyin).isEmpty
         switch stage {
@@ -166,7 +175,7 @@ nonisolated enum BookQuizPlan {
             if hasSentence { return .cloze }
             return .sayInHead
         case .write:
-            return .listenWord
+            return canWrite ? .write : .listenWord
         case .use:
             if heavyOK, hasSentence, OrderPieces.split(w.sentence ?? "", keeping: w.headword).count >= 3 { return .order }
             if hasSentence { return .cloze }
@@ -182,7 +191,8 @@ nonisolated enum BookQuizPlan {
     /// The same word asked again three questions later, one stage easier, after a wrong answer.
     static func again(_ item: BookQuizItem, canSpeak: Bool, at index: Int) -> BookQuizItem {
         let stage = item.stage.easier
-        let kind = kindFor(item.word, stage: stage, canSpeak: canSpeak && !item.kind.isSpoken, heavyOK: false, flip: index % 2 == 0)
+        let kind = kindFor(item.word, stage: stage, canSpeak: canSpeak && !item.kind.isSpoken, canWrite: false, heavyOK: false,
+                           flip: index % 2 == 0)
         return BookQuizItem(id: item.word.stickerId + "-again-\(index)", word: item.word, stage: stage, kind: kind, again: true)
     }
 

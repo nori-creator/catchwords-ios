@@ -13403,5 +13403,138 @@
   "es": "Hablar",
   "ko": "말하기",
   "vi": "Nói"
+ },
+ "{1}字": {
+  "en": "{1} characters",
+  "zh-TW": "{1} 個字",
+  "es": "{1} caracteres",
+  "ko": "{1}글자",
+  "vi": "{1} chữ"
+ },
+ "できた": {
+  "en": "Good",
+  "zh-TW": "不錯",
+  "es": "Bien",
+  "ko": "잘했어요",
+  "vi": "Tốt"
+ },
+ "もう一度練習しましょう": {
+  "en": "Let's practise it again",
+  "zh-TW": "再練習一次吧",
+  "es": "Practiquémosla otra vez",
+  "ko": "한 번 더 연습해요",
+  "vi": "Hãy luyện lại nhé"
+ },
+ "もう少し": {
+  "en": "Almost",
+  "zh-TW": "再加油",
+  "es": "Casi",
+  "ko": "조금만 더",
+  "vi": "Gần được rồi"
+ },
+ "今は書けない": {
+  "en": "Can't write now",
+  "zh-TW": "現在不方便寫字",
+  "es": "Ahora no puedo escribir",
+  "ko": "지금은 쓸 수 없어요",
+  "vi": "Giờ không viết được"
+ },
+ "完ぺき": {
+  "en": "Perfect",
+  "zh-TW": "完美",
+  "es": "Perfecto",
+  "ko": "완벽해요",
+  "vi": "Hoàn hảo"
+ },
+ "星{1}つ": {
+  "en": "{1} stars",
+  "zh-TW": "{1} 顆星",
+  "es": "{1} estrellas",
+  "ko": "별 {1}개",
+  "vi": "{1} sao"
+ },
+ "書いてみよう": {
+  "en": "Write it",
+  "zh-TW": "寫寫看",
+  "es": "Escríbela",
+  "ko": "써 보세요",
+  "vi": "Hãy viết thử"
+ },
+ "書き順を見る": {
+  "en": "Show stroke order",
+  "zh-TW": "看筆順",
+  "es": "Ver el orden de trazos",
+  "ko": "획순 보기",
+  "vi": "Xem thứ tự nét"
+ },
+ "書く枠": {
+  "en": "Writing box",
+  "zh-TW": "書寫框",
+  "es": "Recuadro para escribir",
+  "ko": "쓰기 칸",
+  "vi": "Ô viết"
+ },
+ "書けた": {
+  "en": "I wrote it",
+  "zh-TW": "寫出來了",
+  "es": "La escribí",
+  "ko": "썼어요",
+  "vi": "Viết được"
+ },
+ "書けなかった": {
+  "en": "I couldn't",
+  "zh-TW": "沒寫出來",
+  "es": "No pude",
+  "ko": "못 썼어요",
+  "vi": "Không viết được"
+ },
+ "書けました": {
+  "en": "Written",
+  "zh-TW": "寫出來了",
+  "es": "Escrita",
+  "ko": "썼어요",
+  "vi": "Đã viết được"
+ },
+ "聞いて書こう（聽寫）": {
+  "en": "Listen and write (dictation)",
+  "zh-TW": "聽了寫下來（聽寫）",
+  "es": "Escucha y escribe (dictado)",
+  "ko": "듣고 쓰기 (받아쓰기)",
+  "vi": "Nghe và viết (chính tả)"
+ },
+ "聽寫の練習": {
+  "en": "Dictation practice",
+  "zh-TW": "聽寫練習",
+  "es": "Práctica de dictado",
+  "ko": "받아쓰기 연습",
+  "vi": "Luyện chính tả"
+ },
+ "書き順のデータ": {
+  "en": "Stroke order data",
+  "zh-TW": "筆順資料",
+  "es": "Datos del orden de trazos",
+  "ko": "획순 데이터",
+  "vi": "Dữ liệu thứ tự nét"
+ },
+ "書く問題の字の形と書き順は、次のデータから作っています。書き順は台湾の教育部の標準字體に合わせてあります。": {
+  "en": "The character shapes and stroke orders in the writing questions are made from the data below. The stroke order follows the standard of Taiwan's Ministry of Education.",
+  "zh-TW": "書寫題的字形與筆順，是用下列資料製作的。筆順依照教育部的國字標準字體。",
+  "es": "Las formas de los caracteres y el orden de los trazos de las preguntas de escritura se basan en los datos siguientes. El orden sigue el estándar del Ministerio de Educación de Taiwán.",
+  "ko": "쓰기 문제의 글자 모양과 획순은 아래 데이터로 만들었어요. 획순은 대만 교육부의 표준을 따릅니다.",
+  "vi": "Hình chữ và thứ tự nét trong câu hỏi viết được làm từ dữ liệu dưới đây. Thứ tự nét theo chuẩn của Bộ Giáo dục Đài Loan."
+ },
+ "書き順": {
+  "en": "Stroke order",
+  "zh-TW": "筆順",
+  "es": "Orden de trazos",
+  "ko": "획순",
+  "vi": "Thứ tự nét"
+ },
+ "字の形": {
+  "en": "Character shapes",
+  "zh-TW": "字形",
+  "es": "Formas de los caracteres",
+  "ko": "글자 모양",
+  "vi": "Hình chữ"
  }
 }

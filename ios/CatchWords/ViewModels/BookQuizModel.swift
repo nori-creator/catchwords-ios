@@ -37,6 +37,10 @@ final class BookQuizModel {
     private(set) var choices: [String: [String]] = [:]
     /// 今は話せない: until when the spoken questions are done in the head (an hour).
     private(set) var silentUntil: Date?
+    /// 今は書けない: until when the written questions are heard and chosen instead (an hour).
+    private(set) var noWriteUntil: Date?
+    /// 聽寫の練習 (a book's page): every question is the word written from its sound, and nothing is graded.
+    let dictation: Bool
 
     @ObservationIgnored private let books: BookStore
     @ObservationIgnored private let dex: DexStore
@@ -46,14 +50,17 @@ final class BookQuizModel {
     @ObservationIgnored private var started = Date()
     @ObservationIgnored let speech = SpeechCheck()
 
-    init(bookId: String?, books: BookStore, dex: DexStore, minutes: Int, dailyLimit: Int) {
+    init(bookId: String?, books: BookStore, dex: DexStore, minutes: Int, dailyLimit: Int, dictation: Bool = false) {
         self.bookId = bookId
+        self.dictation = dictation
         self.books = books
         self.dex = dex
         self.minutes = minutes
         self.limit = dailyLimit
         let until = UserDefaults.standard.double(forKey: Self.silentKey)
         if until > Date().timeIntervalSince1970 { silentUntil = Date(timeIntervalSince1970: until) }
+        let noWrite = UserDefaults.standard.double(forKey: Self.noWriteKey)
+        if noWrite > Date().timeIntervalSince1970 { noWriteUntil = Date(timeIntervalSince1970: noWrite) }
     }
 
     var current: BookQuizItem? { items.indices.contains(index) ? items[index] : nil }
@@ -61,6 +68,7 @@ final class BookQuizModel {
     var correctCount: Int { results.filter { $0.correct }.count }
     var isSilent: Bool { (silentUntil ?? .distantPast) > Date() }
     var canSpeak: Bool { !isSilent && speech.isAvailable }
+    var canWrite: Bool { (noWriteUntil ?? .distantPast) <= Date() }
 
     /// The books the round draws from.
     var scope: [Book] {
@@ -77,6 +85,10 @@ final class BookQuizModel {
         let ids = scope.flatMap(\.stickerIds)
         await dex.loadBookWords(ids)
         let words = Self.words(scope, dex: dex)
+        if dictation {
+            startDictation(words)
+            return
+        }
         let unseen = words.filter { !$0.reviewed }.count
         let exam = scope.compactMap(\.examDate).filter { $0 >= Calendar.current.startOfDay(for: Date()) }.min()
         let days = exam.map { Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: Date()), to: $0).day ?? 0 }
@@ -94,12 +106,31 @@ final class BookQuizModel {
             return
         }
         seed = Int.random(in: 0..<10_000)
-        items = BookQuizPlan.items(picked, canSpeak: canSpeak, seed: seed)
+        items = BookQuizPlan.items(picked, canSpeak: canSpeak, canWrite: canWrite, seed: seed)
         index = 0
         results = []
         outcome = nil
         started = Date()
         prepareChoices()
+        phase = .asking
+    }
+
+    /// 聽寫の練習: the book's words, the least written first, ten at a time, each written from its sound.
+    private func startDictation(_ words: [BookQuizWord]) {
+        guard !words.isEmpty else {
+            phase = .empty(L("この単語帳にはまだ言葉がありません。"))
+            return
+        }
+        let ranked = words.sorted {
+            WritingLevels.level(word: $0.headword).rawValue < WritingLevels.level(word: $1.headword).rawValue
+        }
+        items = ranked.prefix(BookQuizPlan.roundSize).enumerated().map { i, w in
+            BookQuizItem(id: "\(w.stickerId)-dictation-\(i)", word: w, stage: .write, kind: .write)
+        }
+        index = 0
+        results = []
+        outcome = nil
+        started = Date()
         phase = .asking
     }
 
@@ -146,7 +177,7 @@ final class BookQuizModel {
             return BookQuizPlan.rotate([item.word.meaning] + wrong, by: n)
         case .order:
             return BookQuizPlan.rotate(OrderPieces.split(item.word.sentence ?? "", keeping: item.word.headword), by: n)
-        case .tone, .say, .sayInHead:
+        case .tone, .say, .sayInHead, .write:
             return []
         }
     }
@@ -177,6 +208,25 @@ final class BookQuizModel {
         Task { await grade(SpeechCheck.matches(heard, expected: item.word.headword, pinyin: pinyin)) }
     }
 
+    /// The word written (④): right when its characters average two stars or more.
+    func answerWritten(_ stars: [Int]) {
+        guard phase == .asking, !stars.isEmpty else { return }
+        let avg = Double(stars.reduce(0, +)) / Double(stars.count)
+        Task { await grade(avg >= 2) }
+    }
+
+    /// 今は書けない: for an hour the written questions are heard and chosen instead (this round's too).
+    func goNoWrite() {
+        let until = Date().addingTimeInterval(3600)
+        noWriteUntil = until
+        UserDefaults.standard.set(until.timeIntervalSince1970, forKey: Self.noWriteKey)
+        items = items.enumerated().map { i, item in
+            guard i >= index, item.kind == .write, !dictation else { return item }
+            return BookQuizItem(id: item.id, word: item.word, stage: item.stage, kind: .listenWord, again: item.again)
+        }
+        for item in items where choices[item.id] == nil { choices[item.id] = drawChoices(item) }
+    }
+
     /// 心の中で言ってから、めくる: the learner's own mark after turning the card.
     func selfGrade(_ knew: Bool) {
         guard phase == .asking else { return }
@@ -203,6 +253,11 @@ final class BookQuizModel {
         let r = dex.reviews[item.word.stickerId]
         var result = Outcome(correct: correct, memoryBefore: item.word.memory, nextDays: nil)
         results.append((item, correct))
+        if dictation {
+            // 聽寫の練習 is practice: not graded, nothing asked again.
+            outcome = result
+            return
+        }
         if !correct {
             // Three questions later, one stage easier.
             let again = BookQuizPlan.again(item, canSpeak: canSpeak, at: index)
@@ -249,14 +304,16 @@ final class BookQuizModel {
     }
 
     private static let silentKey = "bookQuiz.silentUntil"
+    private static let noWriteKey = "bookQuiz.noWriteUntil"
 
     /// A fixed round for the UI previews: nothing is read or sent.
     @ObservationIgnored private var isPreview = false
 
     #if DEBUG
     static func preview(books: BookStore, dex: DexStore, items: [BookQuizItem], index: Int, answered: Bool? = nil,
-                        finished: Bool = false) -> BookQuizModel {
-        let m = BookQuizModel(bookId: "preview-book-0", books: books, dex: dex, minutes: 10, dailyLimit: 20)
+                        finished: Bool = false, dictation: Bool = false) -> BookQuizModel {
+        let m = BookQuizModel(bookId: "preview-book-0", books: books, dex: dex, minutes: 10, dailyLimit: 20,
+                              dictation: dictation)
         m.isPreview = true
         m.items = items
         for it in items { m.choices[it.id] = m.drawChoices(it) }

@@ -54,7 +54,7 @@ enum BookReviewPreviewData {
 }
 
 struct BookQuizPreview: View {
-    enum Scene { case ask, answered, tone, say, done, card }
+    enum Scene { case ask, answered, tone, say, done, card, write, dictation }
     let scene: Scene
     @Environment(BookStore.self) private var books
     @Environment(DexStore.self) private var dex
@@ -78,6 +78,11 @@ struct BookQuizPreview: View {
             case .say: model = .preview(books: books, dex: dex, items: items, index: 4)
             case .done: model = .preview(books: books, dex: dex, items: items, index: 0, finished: true)
             case .card: model = .preview(books: books, dex: dex, items: items, index: 0)
+            case .write, .dictation:
+                // ④: 段4 書ける on 紙類-like two characters (減少 from the page), traced, or written from the sound.
+                let w = words[0]
+                let item = BookQuizItem(id: "preview-write", word: w, stage: .write, kind: .write)
+                model = .preview(books: books, dex: dex, items: [item] + items, index: 0, dictation: scene == .dictation)
             }
         }
     }

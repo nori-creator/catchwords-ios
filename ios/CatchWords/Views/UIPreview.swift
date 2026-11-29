@@ -283,6 +283,9 @@ struct UIPreviewRoot: View {
             case "bookquiz-say": BookQuizPreview(scene: .say)
             case "bookquiz-done": BookQuizPreview(scene: .done)
             case "bookquiz-card": BookQuizPreview(scene: .card)
+            // ④ the writing question (なぞる on the page) and 聽寫の練習.
+            case "bookquiz-write": BookQuizPreview(scene: .write)
+            case "bookquiz-dictation": BookQuizPreview(scene: .dictation)
             case "bookreview": BookReviewHomePreview()
             case "lookup": LookupSearchPreview(answered: false)
             case "lookup-results": LookupSearchPreview(answered: true)

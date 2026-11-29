@@ -81,16 +81,29 @@ struct BookQuizView: View {
 
     @ViewBuilder private var question: some View {
         if let item = model.current {
-            VStack(spacing: 0) {
+            GeometryReader { g in
+                questionBody(item, tall: g.size.height > 700)
+            }
+        }
+    }
+
+    /// A short screen (iPhone SE) writes without the page above the pad.
+    private func questionBody(_ item: BookQuizItem, tall: Bool) -> some View {
+        let writing = item.kind == .write
+        let stageHeight: CGFloat = writing ? (tall ? 150 : 0) : (tall ? 250 : 190)
+        return VStack(spacing: 0) {
                 caption(item)
                     .padding(.horizontal, 20)
                     .padding(.top, 4)
-                BookQuizStage(model: model, height: 250)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 8)
+                if stageHeight > 0 {
+                    BookQuizStage(model: model, height: stageHeight)
+                        .padding(.horizontal, 14)
+                        .padding(.top, 8)
+                }
                 Group {
                     if model.phase == .answered, let outcome = model.outcome {
-                        BookQuizResult(item: item, outcome: outcome, last: model.index + 1 >= model.total) { model.next() }
+                        BookQuizResult(item: item, outcome: outcome, last: model.index + 1 >= model.total,
+                                       practice: model.dictation) { model.next() }
                     } else {
                         BookQuizAsk(model: model, item: item)
                     }
@@ -101,8 +114,8 @@ struct BookQuizView: View {
                 .id(item.id + (model.phase == .answered ? "-a" : "-q"))
                 .transition(.opacity)
             }
+            .environment(\.writingPadSide, tall ? 300 : 236)
             .animation(.easeInOut(duration: 0.25), value: model.phase)
-        }
     }
 
     /// The book the word is from, and when its page was taken.
@@ -181,11 +194,16 @@ private struct BookQuizAsk: View {
 
     private var word: Word? { dex.current(item.word.stickerId)?.word }
 
+    /// Written from the sound alone: 聽寫の練習, or a word whose every character has reached 聽寫.
+    private var dictating: Bool {
+        item.kind == .write && (model.dictation || WritingLevels.level(word: item.word.headword) == .dictation)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(item.kind.ask)
+                    Text(dictating ? L("聞いて書こう（聽寫）") : item.kind.ask)
                         .scaledFont(size: 13, weight: .semibold)
                         .foregroundStyle(.white.opacity(0.6))
                     prompt
@@ -206,7 +224,11 @@ private struct BookQuizAsk: View {
 
     @ViewBuilder private var prompt: some View {
         switch item.kind {
-        case .meaningToWord, .say, .sayInHead:
+        case .write where dictating:
+            Text(L("\(item.word.headword.count)字"))
+                .scaledFont(size: 20, weight: .bold)
+                .foregroundStyle(.white.opacity(0.55))
+        case .meaningToWord, .say, .sayInHead, .write:
             Text(item.word.meaning)
                 .scaledFont(size: 24, weight: .bold)
                 .foregroundStyle(.white)
@@ -249,6 +271,15 @@ private struct BookQuizAsk: View {
             inHeadArea
         case .order:
             orderArea
+        case .write:
+            WriteWordArea(word: item.word.headword, dictation: dictating) { stars in model.answerWritten(stars) }
+            if !model.dictation {
+                Button(L("今は書けない")) { model.goNoWrite() }
+                    .scaledFont(size: 14, weight: .semibold)
+                    .foregroundStyle(Theme.primaryBright)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("bookquiz.nowrite")
+            }
         }
     }
 
@@ -508,6 +539,8 @@ private struct BookQuizResult: View {
     let item: BookQuizItem
     let outcome: BookQuizModel.Outcome
     let last: Bool
+    /// 聽寫の練習: not graded, so no memory line.
+    var practice = false
     let onNext: () -> Void
 
     @Environment(DexStore.self) private var dex
@@ -567,6 +600,7 @@ private struct BookQuizResult: View {
     }
 
     private var detail: String {
+        if practice { return outcome.correct ? L("書けました") : L("もう一度練習しましょう") }
         if !outcome.correct { return L("3問あとに段\(item.stage.easier.rawValue)で") }
         let mem = outcome.memoryBefore.map { L("記憶 \($0)% → 100%") } ?? L("記憶 100%")
         guard let d = outcome.nextDays else { return mem }
@@ -629,41 +663,5 @@ private struct BookQuizSummary: View {
             .padding(.bottom, 12)
         }
         .padding(.horizontal, 20)
-    }
-}
-
-/// Pieces laid out in rows that wrap (the order question).
-struct FlowRow: Layout {
-    var spacing: CGFloat = 6
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? 320
-        var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0
-        for v in subviews {
-            let s = v.sizeThatFits(.unspecified)
-            if x > 0 && x + s.width > width {
-                x = 0
-                y += row + spacing
-                row = 0
-            }
-            x += s.width + spacing
-            row = max(row, s.height)
-        }
-        return CGSize(width: width, height: y + row)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX, y = bounds.minY, row: CGFloat = 0
-        for v in subviews {
-            let s = v.sizeThatFits(.unspecified)
-            if x > bounds.minX && x + s.width > bounds.maxX {
-                x = bounds.minX
-                y += row + spacing
-                row = 0
-            }
-            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
-            x += s.width + spacing
-            row = max(row, s.height)
-        }
     }
 }

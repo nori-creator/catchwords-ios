@@ -113,23 +113,31 @@ struct BookPageView: View {
                     .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                Button {
-                    SoundService.shared.pon(open: true)
-                    quiz = BookQuizModel(bookId: book.id, books: store, dex: dex, minutes: profile.dailyMinutes,
-                                         dailyLimit: profile.effectiveReviewLimit)
-                } label: {
-                    Text(L("復習する"))
-                        .scaledFont(size: 16, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(Theme.primary, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                HStack(spacing: 10) {
+                    Button { startQuiz(book, dictation: false) } label: {
+                        Text(L("復習する"))
+                            .scaledFont(size: 16, weight: .semibold)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .background(Theme.primary, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("book.review")
+                    // 聽寫の練習 (owner 2026-11-29: MTC の授業に聽寫はある): the book's words written from their sound.
+                    Button { startQuiz(book, dictation: true) } label: {
+                        Text(L("聽寫の練習"))
+                            .scaledFont(size: 16, weight: .semibold)
+                            .foregroundStyle(Theme.primaryInk)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .background(Theme.inset, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("book.dictation")
                 }
-                .buttonStyle(.plain)
                 .disabled(book.entries.isEmpty)
                 .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 8, trailing: 20))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-                .accessibilityIdentifier("book.review")
             }
             Section {
                 examRows(book)
@@ -256,6 +264,12 @@ struct BookPageView: View {
             .redacted(reason: .placeholder)
             .accessibilityHidden(true)
         }
+    }
+
+    private func startQuiz(_ book: Book, dictation: Bool) {
+        SoundService.shared.pon(open: true)
+        quiz = BookQuizModel(bookId: book.id, books: store, dex: dex, minutes: profile.dailyMinutes,
+                             dailyLimit: profile.effectiveReviewLimit, dictation: dictation)
     }
 
     // MARK: Cover
