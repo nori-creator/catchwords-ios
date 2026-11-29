@@ -376,7 +376,8 @@ def tongue(pose: V.Pose) -> Mesh:
                 z += groove * math.sin(abs(th)) ** 2 * (1 - abs(c) ** 6)
             ring.append((math.sin(th) * w, y, z))
         rings.append(ring)
-    return sweep(np.array(rings))
+    # The side rings close onto the medial line by themselves: no end caps (a fan over a curved line would poke out).
+    return sweep(np.array(rings), end_caps=False)
 
 
 # ---- Lips ---------------------------------------------------------------------------------------------------------
