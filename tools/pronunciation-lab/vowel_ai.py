@@ -84,6 +84,7 @@ def collect(root: Path, aligned: Path, per_speaker_vowel=30, seed=3):
             continue
         _, x = wavfile.read(root / "test" / "wav" / u["spk"] / u["utt"])
         x = x.astype(np.float64) / 32768
+        whole = features(x, 0, len(x) / SR)
         frames = V.frames(x)
         pitch = E.track(frames)
         times = [f.time for f in frames]
@@ -97,11 +98,14 @@ def collect(root: Path, aligned: Path, per_speaker_vowel=30, seed=3):
             if feat is None:
                 continue
             st = float(np.median([pitch[i] for i in idx]))
-            X.append(np.concatenate([feat, [st / 12]]))
+            fm = V.formants(x, a + 0.3 * d, b - 0.3 * d, order=18)
+            utt_norm = feat[:40] - whole[:40] if whole is not None else feat[:40]
+            fmv = [np.log2(v) / 10 for v in fm] if fm else [0.0, 0.0, 0.0]
+            X.append(np.concatenate([feat, [st / 12], utt_norm, fmv, [1.0 if fm else 0.0]]))
             y.append(VOWELS.index(v))
             spk.append(u["spk"])
             f0s.append(st)
-            formants.append(V.formants(x, a + 0.3 * d, b - 0.3 * d, order=18))
+            formants.append(fm)
             count[(u["spk"], v)] += 1
     return np.array(X), np.array(y), np.array(spk), formants
 
@@ -123,11 +127,18 @@ def main():
     X, y, spk, formants = collect(root, aligned)
     print("syllables", len(y), "speakers", len(set(spk)), "by vowel", {v: int((y == i).sum()) for i, v in enumerate(VOWELS)})
     out = {}
+    # Columns: 0–79 the vowel's log-mel mean and spread, 80 pitch, 81–120 the mean minus the whole utterance's
+    # (speaker and channel out), 121–123 log formants (order 18), 124 whether they were found.
+    sets = {"mel": list(range(81)), "mel + utterance-normalised": list(range(121)),
+            "mel + utterance-normalised + formants": list(range(125))}
+    full_X = X
     models = {
         "logistic": lambda: make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, C=0.5)),
         "mlp 64": lambda: make_pipeline(StandardScaler(), MLPClassifier((64,), alpha=1e-3, max_iter=600, random_state=0)),
     }
-    for name, make in models.items():
+    for (feat_name, cols), (model_name, make) in [(f, m) for f in sets.items() for m in models.items()]:
+        name = f"{feat_name} / {model_name}"
+        X = full_X[:, cols]
         proba = np.zeros((len(y), len(VOWELS)))
         for tr, te in GroupKFold(5).split(X, y, spk):
             m = make().fit(X[tr], y[tr])
@@ -142,7 +153,7 @@ def main():
             wrong[f"{target}←{said}"] = list(proba[y == si, ti])
         line, caught = judge_rates(native, wrong)
         out[name] = dict(accuracy=acc, line=line, caught=caught, mean_caught=float(np.mean(list(caught.values()))))
-        print(f"{name:9s} vowel right (unseen speakers) {acc * 100:5.1f}%  line {line:.3f}  wrong vowels caught at 5 % "
+        print(f"{name:52s} vowel right (unseen speakers) {acc * 100:5.1f}%  line {line:.3f}  wrong vowels caught at 5 % "
               f"natives: mean {out[name]['mean_caught'] * 100:5.1f}%  "
               + "  ".join(f"{k} {v * 100:.0f}%" for k, v in caught.items()))
     # The app's formant comparison on the very same syllables, judged the same way (vowel_real.evaluate).
