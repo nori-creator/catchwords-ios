@@ -57,7 +57,7 @@ nonisolated enum ToneSandhi {
     }
 
     static func surface(_ word: WordTones) -> [Syllable] {
-        surface(word.syllables.map { Character($0.char) }, tones: word.syllables.map(\.tone))
+        surface(word.syllables.map { $0.char.first ?? " " }, tones: word.syllables.map(\.tone))
     }
 
     /// Only the tones as said.
