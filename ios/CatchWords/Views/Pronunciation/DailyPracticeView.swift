@@ -13,6 +13,16 @@ struct DailyPracticeView: View {
     /// The words being practised now (today's five, or one pair's words), and where in them.
     @State private var practice: [ReviewSpeak.Item] = []
     @State private var step = 0
+    /// ビフォー・アフター: words whose best try beat the first, biggest gain first (read from this phone on appear).
+    @State private var grown: [Grown] = []
+
+    struct Grown: Identifiable {
+        let headword: String
+        let pair: PronunciationKeeps.Pair
+        var id: String { headword }
+        var gain: Int { (pair.best?.score ?? 0) - (pair.first?.score ?? 0) }
+    }
+    @State private var player = LabPlayer()
 
     var body: some View {
         NavigationStack {
@@ -45,7 +55,19 @@ struct DailyPracticeView: View {
                 }
             }
         }
-        .onDisappear { recorder.cancel() }
+        .task { loadGrown() }
+        .onDisappear {
+            recorder.cancel()
+            player.stop()
+        }
+    }
+
+    private func loadGrown() {
+        let heads = Array(Set(words.map(\.headword)))
+        grown = heads.compactMap { h in
+            PronunciationKeeps.pair(h).flatMap { $0.improved ? Grown(headword: h, pair: $0) : nil }
+        }
+        .sorted { $0.gain > $1.gain }
     }
 
     // MARK: Data
@@ -79,6 +101,7 @@ struct DailyPracticeView: View {
             pairTable(pairs, words: byPair)
             toneCard(tones, own: own)
             growthCard
+            if !grown.isEmpty { grownCard }
         }
     }
 
@@ -274,6 +297,40 @@ struct DailyPracticeView: View {
                     .scaledFont(size: 11)
                     .foregroundStyle(Theme.muted)
             }
+        }
+        .coachCard()
+    }
+
+    /// The words that improved most: the first try and the best one, to hear the difference.
+    private var grownCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L("伸びた語"))
+                .scaledFont(size: 17, weight: .heavy)
+                .foregroundStyle(Theme.foreground)
+            ForEach(Array(grown.prefix(3))) { item in
+                HStack(spacing: 10) {
+                    Text(item.headword)
+                        .scaledFont(size: 20, weight: .bold)
+                        .foregroundStyle(Theme.foreground)
+                    Text(verbatim: "\(item.pair.first?.score ?? 0) → \(item.pair.best?.score ?? 0)")
+                        .scaledFont(size: 14, weight: .semibold, monospacedDigit: true)
+                        .foregroundStyle(Theme.ok)
+                    Spacer()
+                    Button {
+                        let clips = [PronunciationKeeps.Which.first, .best].compactMap {
+                            try? Data(contentsOf: PronunciationKeeps.audioURL(item.headword, $0))
+                        }
+                        player.play(clips, gap: 0.6)
+                    } label: {
+                        Label(L("聞き比べる"), systemImage: "play.circle.fill")
+                            .scaledFont(size: 13, weight: .bold)
+                            .foregroundStyle(Theme.primaryInk)
+                    }
+                }
+            }
+            Text(L("最初の録音と一番よい録音を続けて流します。"))
+                .scaledFont(size: 11)
+                .foregroundStyle(Theme.muted)
         }
         .coachCard()
     }

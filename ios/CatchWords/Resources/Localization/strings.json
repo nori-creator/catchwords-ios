@@ -14334,5 +14334,33 @@
   "es": "Estás estirando demasiado los labios",
   "ko": "입술을 너무 옆으로 당기고 있어요",
   "vi": "Bạn đang kéo môi quá rộng"
+ },
+ "自分 → 正しい自分": {
+  "en": "You → you, corrected",
+  "zh-TW": "自己 → 修正後的自己",
+  "es": "Tú → tú corregido",
+  "ko": "나 → 고친 나",
+  "vi": "Bạn → bạn đã sửa"
+ },
+ "伸びた語": {
+  "en": "Most improved",
+  "zh-TW": "進步最多的詞",
+  "es": "Las que más mejoraron",
+  "ko": "많이 늘어난 단어",
+  "vi": "Từ tiến bộ nhiều nhất"
+ },
+ "聞き比べる": {
+  "en": "Compare",
+  "zh-TW": "比較聽聽",
+  "es": "Comparar",
+  "ko": "비교해 듣기",
+  "vi": "Nghe so sánh"
+ },
+ "最初の録音と一番よい録音を続けて流します。": {
+  "en": "Plays your first try, then your best.",
+  "zh-TW": "依序播放第一次和最好的錄音。",
+  "es": "Reproduce tu primer intento y luego el mejor.",
+  "ko": "첫 녹음과 가장 좋은 녹음을 이어서 들려줘요.",
+  "vi": "Phát lần thu đầu tiên rồi đến lần tốt nhất."
  }
 }

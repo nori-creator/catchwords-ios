@@ -225,6 +225,8 @@ struct ReviewSpeakItem: View {
     @State private var hint = false
     @State private var problem: String?
     @State private var lastTake: [Float] = []
+    /// ゴールデンボイス for the last try (only in memory).
+    @State private var golden: [Float]?
 
     private var tones: WordTones? {
         guard let s = item.spoken else { return nil }
@@ -329,14 +331,25 @@ struct ReviewSpeakItem: View {
                     .fixedSize(horizontal: false, vertical: true)
                 ProsodyChartView(syllables: tones.syllables, band: reference?.band, take: verdict.take,
                                  totals: score.syllables.map(\.total), trace: verdict.trace, height: 200)
-                Button {
-                    player.play(samples: lastTake)
-                } label: {
-                    Label(L("自分の声を聞く"), systemImage: "play.fill")
-                        .scaledFont(size: 13, weight: .bold)
-                        .foregroundStyle(Theme.primaryInk)
+                HStack(spacing: 16) {
+                    Button {
+                        player.play(samples: lastTake)
+                    } label: {
+                        Label(L("自分の声を聞く"), systemImage: "play.fill")
+                            .scaledFont(size: 13, weight: .bold)
+                            .foregroundStyle(Theme.primaryInk)
+                    }
+                    .disabled(lastTake.isEmpty)
+                    if let golden, !Self.passed(verdict) {
+                        Button {
+                            player.play([AudioSamples.wav(lastTake), AudioSamples.wav(golden)], gap: 0.5)
+                        } label: {
+                            Label(L("自分 → 正しい自分"), systemImage: "wand.and.stars")
+                                .scaledFont(size: 13, weight: .bold)
+                                .foregroundStyle(Theme.primaryInk)
+                        }
+                    }
                 }
-                .disabled(lastTake.isEmpty)
             }
         }
         .coachCard()
@@ -428,7 +441,9 @@ struct ReviewSpeakItem: View {
 
     private func judge(_ samples: [Float]) {
         guard let tones, let band = reference?.band else { return }
+        let range = self.range
         lastTake = samples
+        golden = nil
         judging = true
         Task {
             let v = await SpeakJudge.judge(samples, word: tones, range: range, band: band)
@@ -442,6 +457,12 @@ struct ReviewSpeakItem: View {
             withAnimation(.easeOut(duration: 0.3)) { verdict = v }
             if (best?.score?.total ?? -1) < score.total || (Self.passed(v) && !(best.map(Self.passed) ?? false)) { best = v }
             if Self.passed(v) { Haptics.success() } else { Haptics.selection() }
+            if !Self.passed(v), let raw = v.raw {
+                let made = await Task.detached(priority: .userInitiated) {
+                    GoldenVoice.make(samples, take: raw, band: band, range: range)
+                }.value
+                if lastTake == samples { golden = made }
+            }
         }
     }
 }
