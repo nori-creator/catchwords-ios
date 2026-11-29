@@ -88,6 +88,7 @@ final class BookQuizModel {
         // again, or their answers could not be graded (no review id) and the same words would come back.
         if ids.contains(where: { dex.reviews[$0] == nil }) { await dex.reloadReviews() }
         let words = Self.words(scope, dex: dex)
+        await WordPictures.shared.load(words.map(\.headword))
         if dictation {
             startDictation(words)
             return

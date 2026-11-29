@@ -548,6 +548,10 @@ private struct BookQuizResult: View {
     var body: some View {
         let w = dex.current(item.word.stickerId)?.word
         VStack(alignment: .leading, spacing: 14) {
+            // The word's picture after the answer (Pro, owner 2026-11-29: every word, every part of speech).
+            if let p = WordPictures.shared.picture(item.word.headword) {
+                WordPictureStrip(picture: p)
+            }
             HStack(alignment: .bottom, spacing: 10) {
                 ZhuyinWordView(headword: item.word.headword, zhuyin: item.word.zhuyin, size: 36, color: .white,
                                readingColor: .white.opacity(0.7), pinyin: w?.pinyin, language: "zh-TW")
@@ -663,5 +667,40 @@ private struct BookQuizSummary: View {
             .padding(.bottom, 12)
         }
         .padding(.horizontal, 20)
+    }
+}
+
+/// A word's picture across the card: one picture, or a row of panels with each one's phrase under it.
+struct WordPictureStrip: View {
+    let picture: WordPictures.Picture
+
+    var body: some View {
+        VStack(spacing: 6) {
+            if let url = URL(string: picture.url) {
+                AsyncImage(url: url) { phase in
+                    if let img = phase.image {
+                        img.resizable().scaledToFit()
+                    } else {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.06))
+                    }
+                }
+                .aspectRatio(WordPictureThumb.aspect(picture), contentMode: .fit)
+                .frame(maxWidth: .infinity, maxHeight: picture.panels == 1 ? 132 : nil)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityHidden(true)
+            }
+            if picture.panels > 1 {
+                HStack(spacing: 0) {
+                    ForEach(Array(picture.captions.prefix(picture.panels).enumerated()), id: \.offset) { _, c in
+                        Text(verbatim: c)
+                            .scaledFont(size: 13, weight: .semibold)
+                            .foregroundStyle(.white.opacity(0.85))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
     }
 }
