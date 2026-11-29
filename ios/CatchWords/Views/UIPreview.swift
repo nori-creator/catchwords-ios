@@ -275,6 +275,15 @@ struct UIPreviewRoot: View {
             case "shelf-plain": ShelfPreview(material: .none, layout: .two)
             case "shelf-empty": ShelfPreview(empty: true)
             case "book": BookPagePreview()
+            // The wordbook review (③, owner 2026-11-29: B 撮った頁で): a question on the page, its answer, the tones, the
+            // microphone, the round's end, a word without its page, and the review tab's 単語帳 side.
+            case "bookquiz": BookQuizPreview(scene: .ask)
+            case "bookquiz-answered": BookQuizPreview(scene: .answered)
+            case "bookquiz-tone": BookQuizPreview(scene: .tone)
+            case "bookquiz-say": BookQuizPreview(scene: .say)
+            case "bookquiz-done": BookQuizPreview(scene: .done)
+            case "bookquiz-card": BookQuizPreview(scene: .card)
+            case "bookreview": BookReviewHomePreview()
             case "lookup": LookupSearchPreview(answered: false)
             case "lookup-results": LookupSearchPreview(answered: true)
             case "lookup-entry": LookupEntryPreview()

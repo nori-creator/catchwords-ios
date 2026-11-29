@@ -52,6 +52,7 @@ final class PageStore {
 
     /// The page's photo, read from this phone.
     func image(_ page: StoredPage) async -> UIImage? {
+        if let shown = previewImages[page.id] { return shown }
         guard let uid = SupabaseClient.shared.userId else { return nil }
         let url = Self.dir(uid).appendingPathComponent("\(page.id).jpg")
         return await Task.detached(priority: .userInitiated) { UIImage(contentsOfFile: url.path) }.value
@@ -119,6 +120,17 @@ final class PageStore {
             .appendingPathComponent("pages", isDirectory: true)
         try? FileManager.default.removeItem(at: root)
     }
+
+    /// Pages shown by the UI previews (never on disk).
+    @ObservationIgnored private var previewImages: [String: UIImage] = [:]
+
+    #if DEBUG
+    func preview(_ page: StoredPage, image: UIImage) {
+        loadIfNeeded()
+        pages[page.id] = page
+        previewImages[page.id] = image
+    }
+    #endif
 
     private func loadIfNeeded() {
         let uid = SupabaseClient.shared.userId

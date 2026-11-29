@@ -13081,5 +13081,327 @@
   "es": "Negro",
   "ko": "블랙",
   "vi": "Đen"
+ },
+ "10問はじめる": {
+  "en": "Start 10 questions",
+  "zh-TW": "開始 10 題",
+  "es": "Empezar 10 preguntas",
+  "ko": "10문제 시작",
+  "vi": "Bắt đầu 10 câu"
+ },
+ "3問あとに段{1}で": {
+  "en": "Again in 3 questions, at stage {1}",
+  "zh-TW": "3 題後用第 {1} 段再考",
+  "es": "De nuevo en 3 preguntas, en el nivel {1}",
+  "ko": "3문제 뒤 {1}단계로 다시",
+  "vi": "Làm lại sau 3 câu, ở bậc {1}"
+ },
+ "{1}声": {
+  "en": "Tone {1}",
+  "zh-TW": "{1}聲",
+  "es": "Tono {1}",
+  "ko": "{1}성",
+  "vi": "Thanh {1}"
+ },
+ "軽声": {
+  "en": "Neutral",
+  "zh-TW": "輕聲",
+  "es": "Neutro",
+  "ko": "경성",
+  "vi": "Thanh nhẹ"
+ },
+ "あとでもう一度": {
+  "en": "Again later",
+  "zh-TW": "等一下再考",
+  "es": "Otra vez más tarde",
+  "ko": "나중에 다시",
+  "vi": "Làm lại sau"
+ },
+ "この単語帳にはまだ言葉がありません。": {
+  "en": "This wordbook has no words yet.",
+  "zh-TW": "這本單字本還沒有詞。",
+  "es": "Este cuaderno aún no tiene palabras.",
+  "ko": "이 단어장에는 아직 단어가 없어요.",
+  "vi": "Sổ từ vựng này chưa có từ nào."
+ },
+ "すべての単語帳": {
+  "en": "All wordbooks",
+  "zh-TW": "所有單字本",
+  "es": "Todos los cuadernos",
+  "ko": "모든 단어장",
+  "vi": "Tất cả sổ từ vựng"
+ },
+ "めくる": {
+  "en": "Flip",
+  "zh-TW": "翻開",
+  "es": "Dar la vuelta",
+  "ko": "뒤집기",
+  "vi": "Lật"
+ },
+ "もう10問": {
+  "en": "10 More",
+  "zh-TW": "再 10 題",
+  "es": "10 más",
+  "ko": "10문제 더",
+  "vi": "Thêm 10 câu"
+ },
+ "もう一度聞く": {
+  "en": "Listen again",
+  "zh-TW": "再聽一次",
+  "es": "Escuchar otra vez",
+  "ko": "다시 듣기",
+  "vi": "Nghe lại"
+ },
+ "マイクと音声認識を許可すると、声で答えられます。": {
+  "en": "Allow the microphone and speech recognition to answer out loud.",
+  "zh-TW": "允許使用麥克風和語音辨識後，就能用聲音作答。",
+  "es": "Permite el micrófono y el reconocimiento de voz para responder en voz alta.",
+  "ko": "마이크와 음성 인식을 허용하면 소리 내어 답할 수 있어요.",
+  "vi": "Cho phép micrô và nhận dạng giọng nói để trả lời bằng giọng nói."
+ },
+ "並べて文にする": {
+  "en": "Put the sentence in order",
+  "zh-TW": "排成句子",
+  "es": "Ordena la frase",
+  "ko": "순서대로 문장 만들기",
+  "vi": "Sắp xếp thành câu"
+ },
+ "中国語で心の中で言ってみてから、めくって確かめます。": {
+  "en": "Say it in Chinese in your head, then flip to check.",
+  "zh-TW": "先在心裡用中文說說看，再翻開確認。",
+  "es": "Dilo en chino mentalmente y luego da la vuelta para comprobarlo.",
+  "ko": "마음속으로 중국어로 말해 본 다음, 뒤집어서 확인해요.",
+  "vi": "Hãy nói thầm bằng tiếng Trung, rồi lật để kiểm tra."
+ },
+ "中国語で言ってみよう": {
+  "en": "Say it in Chinese",
+  "zh-TW": "用中文說說看",
+  "es": "Dilo en chino",
+  "ko": "중국어로 말해 보세요",
+  "vi": "Hãy nói bằng tiếng Trung"
+ },
+ "今は復習する言葉がありません。": {
+  "en": "Nothing to review right now.",
+  "zh-TW": "現在沒有要複習的詞。",
+  "es": "Ahora no hay nada que repasar.",
+  "ko": "지금은 복습할 단어가 없어요.",
+  "vi": "Hiện chưa có từ nào cần ôn."
+ },
+ "今は話せない": {
+  "en": "Can't speak now",
+  "zh-TW": "現在不方便說話",
+  "es": "Ahora no puedo hablar",
+  "ko": "지금은 말할 수 없어요",
+  "vi": "Giờ không nói được"
+ },
+ "今日できた数": {
+  "en": "Done today",
+  "zh-TW": "今天完成",
+  "es": "Hechos hoy",
+  "ko": "오늘 한 수",
+  "vi": "Đã làm hôm nay"
+ },
+ "今日の単語帳の復習は上限まで終わりました。": {
+  "en": "You've done today's wordbook reviews up to your daily limit.",
+  "zh-TW": "今天的單字本複習已經達到上限。",
+  "es": "Ya hiciste los repasos del cuaderno hasta el límite de hoy.",
+  "ko": "오늘 단어장 복습을 한도까지 마쳤어요.",
+  "vi": "Bạn đã ôn sổ từ vựng đến giới hạn hôm nay."
+ },
+ "今日は聽寫の日": {
+  "en": "Dictation is today",
+  "zh-TW": "今天是聽寫日",
+  "es": "Hoy es el dictado",
+  "ko": "오늘은 받아쓰기 날",
+  "vi": "Hôm nay là ngày chính tả"
+ },
+ "見て分かる": {
+  "en": "Recognize",
+  "zh-TW": "看得懂",
+  "es": "Reconocer",
+  "ko": "보고 알기",
+  "vi": "Nhìn là hiểu"
+ },
+ "聞いて分かる": {
+  "en": "Hear it",
+  "zh-TW": "聽得懂",
+  "es": "Entender al oír",
+  "ko": "듣고 알기",
+  "vi": "Nghe là hiểu"
+ },
+ "言える": {
+  "en": "Say it",
+  "zh-TW": "說得出",
+  "es": "Decirla",
+  "ko": "말하기",
+  "vi": "Nói được"
+ },
+ "書ける": {
+  "en": "Write it",
+  "zh-TW": "寫得出",
+  "es": "Escribirla",
+  "ko": "쓰기",
+  "vi": "Viết được"
+ },
+ "使える": {
+  "en": "Use it",
+  "zh-TW": "用得上",
+  "es": "Usarla",
+  "ko": "활용하기",
+  "vi": "Dùng được"
+ },
+ "保存できませんでした。この語はあとでもう一度出ます。": {
+  "en": "Couldn't save. This word will come up again later.",
+  "zh-TW": "無法儲存。這個詞之後會再出現。",
+  "es": "No se pudo guardar. Esta palabra volverá a salir más tarde.",
+  "ko": "저장하지 못했어요. 이 단어는 나중에 다시 나와요.",
+  "vi": "Không lưu được. Từ này sẽ xuất hiện lại sau."
+ },
+ "単語帳の復習": {
+  "en": "Wordbook Review",
+  "zh-TW": "單字本複習",
+  "es": "Repaso del cuaderno",
+  "ko": "단어장 복습",
+  "vi": "Ôn sổ từ vựng"
+ },
+ "声調を選ぶ": {
+  "en": "Choose the tones",
+  "zh-TW": "選聲調",
+  "es": "Elige los tonos",
+  "ko": "성조를 고르세요",
+  "vi": "Chọn thanh điệu"
+ },
+ "心の中で言ってから、めくる": {
+  "en": "Say it in your head, then flip",
+  "zh-TW": "在心裡說說看，再翻開",
+  "es": "Dilo mentalmente y da la vuelta",
+  "ko": "마음속으로 말한 뒤 뒤집기",
+  "vi": "Nói thầm rồi lật"
+ },
+ "意味から字を選ぶ": {
+  "en": "Choose the word for the meaning",
+  "zh-TW": "看意思選詞",
+  "es": "Elige la palabra por su significado",
+  "ko": "뜻을 보고 단어 고르기",
+  "vi": "Chọn từ theo nghĩa"
+ },
+ "押してから、中国語で言ってください": {
+  "en": "Tap, then say it in Chinese",
+  "zh-TW": "按下後，用中文說",
+  "es": "Toca y dilo en chino",
+  "ko": "누른 다음 중국어로 말하세요",
+  "vi": "Nhấn rồi nói bằng tiếng Trung"
+ },
+ "撮った頁・{1}": {
+  "en": "Page photo · {1}",
+  "zh-TW": "拍的那一頁 · {1}",
+  "es": "Página fotografiada · {1}",
+  "ko": "찍은 페이지 · {1}",
+  "vi": "Trang đã chụp · {1}"
+ },
+ "新しい語": {
+  "en": "New",
+  "zh-TW": "新詞",
+  "es": "Nuevas",
+  "ko": "새 단어",
+  "vi": "Từ mới"
+ },
+ "次は{1}日後": {
+  "en": "next in {1} days",
+  "zh-TW": "{1} 天後再複習",
+  "es": "próximo en {1} días",
+  "ko": "{1}일 뒤 다음 복습",
+  "vi": "lần sau sau {1} ngày"
+ },
+ "段{1} {2}": {
+  "en": "Stage {1} · {2}",
+  "zh-TW": "第 {1} 段 {2}",
+  "es": "Nivel {1} · {2}",
+  "ko": "{1}단계 {2}",
+  "vi": "Bậc {1} · {2}"
+ },
+ "空いている所に入る語は？": {
+  "en": "Which word fills the blank?",
+  "zh-TW": "空格裡要填哪個詞？",
+  "es": "¿Qué palabra va en el hueco?",
+  "ko": "빈칸에 들어갈 단어는?",
+  "vi": "Từ nào điền vào chỗ trống?"
+ },
+ "聞いて、字を選ぶ": {
+  "en": "Listen and choose the word",
+  "zh-TW": "聽了選詞",
+  "es": "Escucha y elige la palabra",
+  "ko": "듣고 단어 고르기",
+  "vi": "Nghe rồi chọn từ"
+ },
+ "聞いて、意味を選ぶ": {
+  "en": "Listen and choose the meaning",
+  "zh-TW": "聽了選意思",
+  "es": "Escucha y elige el significado",
+  "ko": "듣고 뜻 고르기",
+  "vi": "Nghe rồi chọn nghĩa"
+ },
+ "聞いています…": {
+  "en": "Listening…",
+  "zh-TW": "正在聽…",
+  "es": "Escuchando…",
+  "ko": "듣고 있어요…",
+  "vi": "Đang nghe…"
+ },
+ "聞き取れませんでした。もう一度押してください。": {
+  "en": "Couldn't hear that. Tap and try again.",
+  "zh-TW": "沒有聽清楚，請再按一次。",
+  "es": "No se oyó bien. Toca e inténtalo de nuevo.",
+  "ko": "잘 듣지 못했어요. 다시 눌러 주세요.",
+  "vi": "Không nghe rõ. Hãy nhấn lại."
+ },
+ "聽寫まであと{1}日": {
+  "en": "{1} days to dictation",
+  "zh-TW": "離聽寫還有 {1} 天",
+  "es": "Faltan {1} días para el dictado",
+  "ko": "받아쓰기까지 {1}일",
+  "vi": "Còn {1} ngày đến buổi chính tả"
+ },
+ "覚え具合": {
+  "en": "How well you know them",
+  "zh-TW": "記憶程度",
+  "es": "Cuánto las sabes",
+  "ko": "외운 정도",
+  "vi": "Mức độ nhớ"
+ },
+ "言えた": {
+  "en": "I said it",
+  "zh-TW": "說出來了",
+  "es": "La dije",
+  "ko": "말했어요",
+  "vi": "Nói được"
+ },
+ "言えなかった": {
+  "en": "I couldn't",
+  "zh-TW": "沒說出來",
+  "es": "No pude",
+  "ko": "못 했어요",
+  "vi": "Không nói được"
+ },
+ "記憶 100%": {
+  "en": "Memory 100%",
+  "zh-TW": "記憶 100%",
+  "es": "Memoria 100 %",
+  "ko": "기억 100%",
+  "vi": "Trí nhớ 100%"
+ },
+ "記憶 {1}% → 100%": {
+  "en": "Memory {1}% → 100%",
+  "zh-TW": "記憶 {1}% → 100%",
+  "es": "Memoria {1} % → 100 %",
+  "ko": "기억 {1}% → 100%",
+  "vi": "Trí nhớ {1}% → 100%"
+ },
+ "話す": {
+  "en": "Speak",
+  "zh-TW": "說話",
+  "es": "Hablar",
+  "ko": "말하기",
+  "vi": "Nói"
  }
 }

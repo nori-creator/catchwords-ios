@@ -75,6 +75,8 @@ final class AppRouter {
     }
     /// The 図鑑 tab shows the wordbooks' shelf (its 図鑑｜単語帳 switch, owner 2026-11-28: 図鑑と単語帳は分ける).
     var dexBooks = false
+    /// The 復習 tab shows the wordbooks' review (its own 図鑑｜単語帳 switch).
+    var reviewBooks = false
     /// A wordbook the shelf opens when it shows (a page's words just added to it, `TextScanView`).
     var openBookId: String?
     /// The camera opens in 文字 mode (the empty shelf's 「文字で撮る」).
@@ -141,8 +143,10 @@ final class AppRouter {
     var detailZoomed: Bool = false
     /// The camera tab's icon is still flying into the shutter: the real shutter waits hidden until it lands.
     var shutterFlying: Bool = false
-    /// A word page's 「いま復習する」: the review tab brings this sticker in as the next card, due or not.
-    var reviewNow: String?
+    /// A word page's 「いま復習する」: the review tab brings this sticker in as the next card, due or not (on its 図鑑 side).
+    var reviewNow: String? {
+        didSet { if reviewNow != nil { reviewBooks = false } }
+    }
     /// A one-line notice over every tab (a catch's background save reports a failure here: the camera
     /// screen, which has its own toast, is gone by then).
     var notice: String?
@@ -368,7 +372,12 @@ struct MainTabView: View {
                                     ? AnyTransition.asymmetric(insertion: .opacity,
                                                                removal: AnyTransition.opacity.animation(.linear(duration: 0.01).delay(0.45)))
                                     : AnyTransition.opacity)
-                case .review: ReviewView()
+                case .review:
+                    if router.reviewBooks && router.tour == .off {
+                        BookReviewHome().transition(.opacity)
+                    } else {
+                        ReviewView()
+                    }
                 case .settings: SettingsView()
                 }
             }

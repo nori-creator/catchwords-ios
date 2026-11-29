@@ -11,6 +11,8 @@ struct BookPageView: View {
     @Environment(BookStore.self) private var store
     @Environment(DexStore.self) private var dex
     @Environment(AppRouter.self) private var router
+    @Environment(ProfileStore.self) private var profile
+    @State private var quiz: BookQuizModel?
     @State private var renaming = false
     @State private var newTitle = ""
     @State private var confirmDelete = false
@@ -83,6 +85,9 @@ struct BookPageView: View {
                 setCover(image)
             }
         }
+        .fullScreenCover(item: Binding(get: { quiz.map(BookReviewHome.QuizBox.init) }, set: { if $0 == nil { quiz = nil } })) { box in
+            BookQuizView(model: box.model, title: book?.title ?? "") { quiz = nil }
+        }
         .sheet(isPresented: $choosingColor) {
             ClothPicker(selected: book.map(BookCloth.value(for:))) { v in
                 choosingColor = false
@@ -108,6 +113,23 @@ struct BookPageView: View {
                     .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
+                Button {
+                    SoundService.shared.pon(open: true)
+                    quiz = BookQuizModel(bookId: book.id, books: store, dex: dex, minutes: profile.dailyMinutes,
+                                         dailyLimit: profile.effectiveReviewLimit)
+                } label: {
+                    Text(L("復習する"))
+                        .scaledFont(size: 16, weight: .semibold)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Theme.primary, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .disabled(book.entries.isEmpty)
+                .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 8, trailing: 20))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .accessibilityIdentifier("book.review")
             }
             Section {
                 examRows(book)

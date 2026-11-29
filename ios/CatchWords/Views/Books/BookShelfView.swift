@@ -1,16 +1,19 @@
 import SwiftUI
 
-/// The 図鑑 tab's top switch: 図鑑｜単語帳 (owner 2026-11-28: 図鑑と単語帳は分ける, the switch at the top of the tab).
+/// The 図鑑 and 復習 tabs' top switch: 図鑑｜単語帳 (owner 2026-11-28: 図鑑と単語帳は分ける, the switch at the top of the
+/// tab; the review too: 復習も「図鑑｜単語帳」).
 struct DexBookSwitch: View {
+    enum Tab { case dex, review }
     let books: Bool
+    var tab: Tab = .dex
     /// On the shelf's dark woods the glass is dark.
     var dark = false
     @Environment(AppRouter.self) private var router
 
     var body: some View {
         HStack(spacing: 0) {
-            segment(L("図鑑"), on: !books, id: "dex.switch.dex") { show(false) }
-            segment(L("単語帳"), on: books, id: "dex.switch.books") { show(true) }
+            segment(L("図鑑"), on: !books, id: tab == .dex ? "dex.switch.dex" : "review.switch.dex") { show(false) }
+            segment(L("単語帳"), on: books, id: tab == .dex ? "dex.switch.books" : "review.switch.books") { show(true) }
         }
         .padding(3)
         .glassCard(20)
@@ -39,10 +42,13 @@ struct DexBookSwitch: View {
     }
 
     private func show(_ books: Bool) {
-        guard router.dexBooks != books else { return }
+        let now = tab == .dex ? router.dexBooks : router.reviewBooks
+        guard now != books else { return }
         SoundService.shared.pon(open: true)
         Haptics.selection()
-        withAnimation(.easeInOut(duration: 0.25)) { router.dexBooks = books }
+        withAnimation(.easeInOut(duration: 0.25)) {
+            if tab == .dex { router.dexBooks = books } else { router.reviewBooks = books }
+        }
     }
 }
 

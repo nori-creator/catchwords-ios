@@ -296,6 +296,11 @@ struct ReviewView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
+            // 図鑑｜単語帳 (owner 2026-11-28: 復習も「図鑑｜単語帳」). Not during the first-run tour (its steps are the 図鑑's).
+            if router.tour == .off {
+                DexBookSwitch(books: false, tab: .review)
+                    .padding(.bottom, 4)
+            }
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("今日の復習")).scaledFont(size: 26, weight: .heavy).foregroundStyle(Theme.foreground)
