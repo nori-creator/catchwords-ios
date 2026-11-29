@@ -9,10 +9,10 @@ struct TextScanView: View {
     @State var model: TextScanModel
     /// Back to the camera (✕).
     let onClose: () -> Void
-    /// The words were added: the book they went into and their stickers (the 図鑑 tab's shelf opens it).
-    var onSaved: (_ bookId: String, _ stickerIds: [String]) -> Void = { _, _ in }
     /// 「写真に切り替える」 for a photo with no characters (taken in 文字 mode by mistake).
     let onSwitchToPhoto: () -> Void
+    /// The words were added: the book they went into and their stickers (the 図鑑 tab's shelf opens it).
+    var onSaved: (_ bookId: String, _ stickerIds: [String]) -> Void = { _, _ in }
 
     @Environment(\.appReduceMotion) private var reduceMotion
     @State private var renaming = false
