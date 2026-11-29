@@ -891,4 +891,29 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(r.bestLine ?? 0, 0.031, accuracy: 1e-9, "just above every unaspirated one")
         XCTAssertEqual(BreathLab.Report.median(r.unaspirated) ?? 1, 0.015, accuracy: 1e-9)
     }
+    func testMouthTraceUsesTheLearnersOwnReach() throws {
+        // A small mouth: the jaw opens only to 0.4, the lips round to 0.5 and spread to 0.3.
+        let range = try XCTUnwrap(MouthRange.from([
+            .rest: MouthMeasures(open: 0.05, round: 0.05, spread: 0.05),
+            .open: MouthMeasures(open: 0.45, round: 0.05, spread: 0.1),
+            .round: MouthMeasures(open: 0.1, round: 0.55, spread: 0.0),
+            .spread: MouthMeasures(open: 0.05, round: 0.0, spread: 0.35),
+        ]))
+        let share = range.share(MouthMeasures(open: 0.35, round: 0.05, spread: 0.11))
+        XCTAssertEqual(share.open, 0.75, accuracy: 1e-9, "0.35 is three quarters of this learner's reach")
+        XCTAssertEqual(share.round, 0, accuracy: 1e-9)
+        // 「a」 needs 75 % of the reach open: this is just right; a quarter less is short.
+        let a = try XCTUnwrap(MouthModel.textbook[.a])
+        XCTAssertNil(MouthModel.worst(share, model: a, range: range))
+        let half = range.share(MouthMeasures(open: 0.2, round: 0.05, spread: 0.11))
+        let worst = try XCTUnwrap(MouthModel.worst(half, model: a, range: range))
+        XCTAssertEqual(worst.0, .open)
+        XCTAssertGreaterThan(worst.1, 0, "open more")
+        // The model drawn on this face asks for this face's own numbers.
+        XCTAssertEqual(range.blend(a)["jawOpen"] ?? 0, 0.35, accuracy: 1e-9)
+        // A movement not really made while measuring is not judged.
+        let flat = MouthRange(rest: .zero, peak: MouthMeasures(open: 0.5, round: 0.03, spread: 0.4))
+        XCTAssertFalse(flat.usable(.round))
+        XCTAssertNil(MouthModel.worst(MouthMeasures(open: 0.1, round: 0, spread: 0.65), model: MouthModel.textbook[.i]!, range: flat))
+    }
 }

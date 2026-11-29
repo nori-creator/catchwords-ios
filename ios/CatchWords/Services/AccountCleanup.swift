@@ -66,6 +66,7 @@ enum AccountCleanup {
         CatchRecords.removeRecords(userId: userId)
         PronunciationKeeps.removeAll(userId: userId)
         MouthCalibration.removeRecords(userId: userId)
+        MouthRangeStore.removeRecords(userId: userId)
         // Which of its selfies had no person to cut out.
         if let userId { SelfieCutouts.shared.reset(deleting: userId) }
 
