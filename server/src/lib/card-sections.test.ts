@@ -263,6 +263,10 @@ describe("missingSections", () => {
         etymology: "雨+傘",
         mnemonic: "雨の傘",
         taiwan_note: "台湾では",
+        // 単語帳の語の詳しい解説（2026-11-30）。
+        core_nuance: { core: "雨を防ぐ道具", scenes: ["雨の日に"] },
+        word_contrasts: [{ word: "陽傘", note: "日よけ" }],
+        char_origin: { chars: [{ char: "傘", meaning: "かさ", story: "広げた形" }], why: "" },
         // 英語のカードの節も埋める。**片方の言語だけ埋めて緑にしない** —
         // それでは「作り終わったのに作り直し続ける」を捕まえられない。
         countability: { kind: "countable", article: "an", note: "" },

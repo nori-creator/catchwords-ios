@@ -2711,6 +2711,10 @@ export const DICT: Record<string, Record<UiLang, string>> = {
   "card.etymologyOnly": { ja: "語源", en: "Word origin", "zh-TW": "字源" },
   "card.mnemonic": { ja: "覚え方", en: "Memory hook", "zh-TW": "記憶方法" },
   "card.taiwan_note": { ja: "台湾メモ", en: "Taiwan note", "zh-TW": "台灣筆記" },
+  // 単語帳の語の詳しい解説（2026-11-30、`book-deep.ts`）。
+  "card.core_nuance": { ja: "ニュアンス", en: "Nuance", "zh-TW": "語感" },
+  "card.word_contrast": { ja: "似た語との違い", en: "Similar Words", "zh-TW": "近義詞辨析" },
+  "card.char_origin": { ja: "由来", en: "Origin", "zh-TW": "字源" },
   "card.real_usage": { ja: "実際の使われ方", en: "Seen in the wild", "zh-TW": "實際上怎麼用" },
   // --- 英語のカードだけの節 ------------------------------------------------
   // 台湾華語のカードには出ない。**それでも3言語ぶん訳す** — 英語を学ぶ

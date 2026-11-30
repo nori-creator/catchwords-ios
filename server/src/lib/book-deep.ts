@@ -106,6 +106,9 @@ export function buildBookDeepPrompt(d: BookDeepInput & { langRule: string; style
 
 export type BookDeepSection = "core_nuance" | "word_contrast" | "char_origin";
 
+/** 単語帳の語の詳しい解説の節（`card-sections.ts` の名前）。 */
+export const BOOK_DEEP_SECTIONS: readonly BookDeepSection[] = ["core_nuance", "word_contrast", "char_origin"];
+
 /** 項目1つの作り直し（↻・古い単語帳の語の穴埋め）の指示と、受ける形。 */
 export function bookDeepSectionPrompt(
   section: BookDeepSection,
@@ -211,6 +214,7 @@ export function bookFormulaRule(headword: string, nl: string): string {
     `「${headword}」は必ず決まった語として入れる。例: [{"text":"非"},{"text":"名詞","slot":true}] / ` +
     `[{"text":"除非"},{"text":"条件","slot":true},{"text":"，否則"},{"text":"結果","slot":true}] / ` +
     `[{"text":"因為"},{"text":"原因","slot":true},{"text":"，所以"},{"text":"結果","slot":true}]。` +
-    `parts（具体的な型）は、その公式に一番よく入る語で埋めた1つ。`
+    `parts（具体的な型）は、その公式に一番よく入る語で埋めた1つ（長さの決まりは上のまま。接続詞の型など長くなる時は、` +
+    `公式の前半だけを具体語で埋めてよい — 例: 公式 因為 [原因]，所以 [結果] の parts は 因為＋下雨）。`
   );
 }

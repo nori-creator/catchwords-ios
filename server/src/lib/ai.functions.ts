@@ -123,7 +123,14 @@ import {
 } from "./ai-test-photos";
 import { claude5ThinkingOff } from "./claude-thinking";
 import { chunkExamplesTimeout, fillChunkExamples } from "./chunk-example-fill";
-import { bookDeepSectionPrompt, bookFormulaRule, buildBookDeepPrompt, parseBookDeep } from "./book-deep";
+import {
+  BOOK_DEEP_SECTIONS,
+  bookDeepSectionPrompt,
+  bookFormulaRule,
+  buildBookDeepPrompt,
+  parseBookDeep,
+  type BookDeep,
+} from "./book-deep";
 import {
   locateInstruction,
   objectsNeedingBoxes,
@@ -1400,12 +1407,18 @@ export const generateCard = createServerFn({ method: "POST" })
             .then((r) => r?.example_sentence ?? null)
         : Promise.resolve(null)
       : legacyMain;
+    // 単語帳の語の詳しい解説（コア・似た語との違い・由来・型の公式、オーナー 2026-11-30。`book-deep.ts`）。台湾華語の語だけ。
+    const bookDeep = !!data.book && targetProfile(data.targetLanguage).code.startsWith("zh");
+    // 単語帳の語では詳しい解説の欄を落とさない（節の一覧を送ってくる古いアプリは、この節を知らない — `stripUnrequested`）。
+    const cardSections = bookDeep && data.sections ? [...data.sections, ...BOOK_DEEP_SECTIONS] : data.sections;
     const genKey: CardGenKey = {
       v: CARD_REUSE_VERSION,
       levels: band ? bandGenLevels(band) : `${levels.current}>${levels.goal}`,
       model: pro ? ai.modelRichPremium : ai.modelRich,
       pro,
       sections: data.sections ? [...data.sections].sort() : null,
+      // 単語帳の語は詳しい解説まで（`book-deep.ts`）。台湾華語の語だけ。
+      ...(bookDeep ? { book: true } : {}),
     };
     {
       const readerKey = explanationKey(explainLang, l1Info.code);
@@ -1427,7 +1440,7 @@ export const generateCard = createServerFn({ method: "POST" })
           currentMain,
           language: targetProfile(data.targetLanguage).code,
         });
-      const reply = reused && fits ? reusedCardReply(reused, data.headword, data.sections) : null;
+      const reply = reused && fits ? reusedCardReply(reused, data.headword, cardSections) : null;
       if (reused && fits && reply) {
         // 確保した1回は返事の後で返す（確保が終わるのを待たない — 待つと確保の往復ぶん遅くなる）。
         void runAfterResponse("generateCard: release the reservation (reuse)", async () => {
@@ -1591,7 +1604,7 @@ ${
   そのまま声に出せる形にする。「${data.headword}」自体を必ず**1つのパーツとして**含める（別の語の中に埋めない。短い形の例外は上のとおり）。
   ${cardProfile.chunkPrompt.styleRule}
   **${learnerL1}が崩しやすい型を優先する**（ただし ja は訳だけ — 注意書きを混ぜない）。
-  ${CHUNK_SELF_CHECK_RULE}
+  ${CHUNK_SELF_CHECK_RULE}${bookDeep ? `\n${bookFormulaRule(data.headword, NL)}` : ""}
 ${l1Gram}`
     : ""
 }
@@ -1653,7 +1666,9 @@ ${data.hintCategory && data.hintCategory !== "other" ? `カテゴリのヒント
       `extras{ ` +
       [
         want("usage_chunks") &&
-          "usage_chunks[{parts:[{text,pos,slot,ja?,pinyin?,zhuyin?,alts?:[{text,ja,pinyin?,zhuyin?}]}],ja,note,short_form?,fits,why}]",
+          (bookDeep
+            ? "usage_chunks[{parts:[{text,pos,slot,ja?,pinyin?,zhuyin?,alts?:[{text,ja,pinyin?,zhuyin?}]}],formula:[{text,slot?}],ja,note,short_form?,fits,why}]"
+            : "usage_chunks[{parts:[{text,pos,slot,ja?,pinyin?,zhuyin?,alts?:[{text,ja,pinyin?,zhuyin?}]}],ja,note,short_form?,fits,why}]"),
         // 口語/書面の札（register_tag / register_scale）はもう頼まない（オーナー決定 2026-10-15）。
         "usage_context, frequency_level, encounter_labels[{kind,label}]",
         "scene_weights, season_months, region_scope, region_scope_kind, image_query, image_avoid[]",
@@ -1838,6 +1853,34 @@ ${data.hintCategory && data.hintCategory !== "other" ? `カテゴリのヒント
         (e.examples_extra?.length ?? 0) > 0;
       return !filled;
     };
+    /**
+     * **単語帳の語の詳しい解説は、本体と同時に別の1回で**（オーナー 2026-11-30、`book-deep.ts`）。本体の返事を長くしない
+     * （カードの待ち時間は本番で中央値 12.7 秒・90% 17 秒）— 同時に走るので、待ち時間は長い方だけ。締め切りは iOS の
+     * 60 秒に間に合う所まで。書けなければその欄は空のまま（単語の頁が ↻ と同じ口で後から埋める）。
+     */
+    const deepStartedAt = Date.now();
+    const deepTask: Promise<BookDeep | null> | null = bookDeep
+      ? cardTargets[0]
+          .generate(
+            buildBookDeepPrompt({
+              headword: data.headword,
+              nl: NL,
+              targetName: cardProfile.promptName,
+              langRule,
+              styleRule,
+            }),
+            AbortSignal.timeout(Math.max(8_000, 50_000 - (Date.now() - cardStartedAt))),
+          )
+          .then((r) => parseBookDeep(parseJsonFromAiText(r.text), data.headword))
+          .catch((e: unknown) => {
+            console.warn("generateCard: 単語帳の詳しい解説を書けなかった", {
+              headword: data.headword,
+              ms: Date.now() - deepStartedAt,
+              error: e instanceof Error ? e.message.slice(0, 160) : String(e).slice(0, 160),
+            });
+            return null;
+          })
+      : null;
     const aiStartedAt = Date.now();
     const generate = async (): Promise<GeneratedCardReply> => {
       // 形が合わなかったときも**1度だけ**やり直す。以前は一発勝負で、
@@ -2071,6 +2114,33 @@ ${data.hintCategory && data.hintCategory !== "other" ? `カテゴリのヒント
       }
     }
 
+    // 単語帳の語の詳しい解説を足す（同時に走らせた1回、上の `deepTask`）。見出し語が入力と変わった回（母語で打った語）は、
+    // 別の語の解説なので使わない。似た語の読みは辞書で検める。
+    if (deepTask) {
+      const deep = await deepTask;
+      if (deep && sameHeadword(resolvedHead, data.headword, cardLanguage)) {
+        const { withContrastReadings } = await import("./chunk-readings.server");
+        card = {
+          ...card,
+          extras: {
+            ...(card.extras ?? emptyExtras()),
+            ...(deep.core_nuance ? { core_nuance: deep.core_nuance } : {}),
+            ...(deep.word_contrasts.length > 0
+              ? { word_contrasts: withContrastReadings(deep.word_contrasts, cardLanguage) }
+              : {}),
+            ...(deep.char_origin ? { char_origin: deep.char_origin } : {}),
+          },
+        };
+        console.info("generateCard: 単語帳の詳しい解説", {
+          headword: resolvedHead,
+          ms: Date.now() - deepStartedAt,
+          core: !!deep.core_nuance,
+          contrasts: deep.word_contrasts.length,
+          origin: deep.char_origin?.chars.length ?? 0,
+        });
+      }
+    }
+
     /**
      * **級は辞書が正**（オーナー指摘 2026-08-27 ⑭）。
      *
@@ -2188,7 +2258,7 @@ ${data.hintCategory && data.hintCategory !== "other" ? `カテゴリのヒント
         ...stripNotGenerated(
           stripUnrequested(
             scrubExtrasForReader(scrubForeignNotes(card.extras ?? {}, explainLang), explainLang),
-            data.sections,
+            cardSections,
           ),
         ),
         // **辞書の事実で上書きする。** AI が書いた物より後に置く。
