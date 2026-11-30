@@ -420,19 +420,21 @@ private struct MemoBox: Layout {
     }
 }
 
-/// The memo's string (built once for a text, size, line height and appearance) and its heights by width.
-@MainActor
-private final class MemoText {
+/// The memo's string (built once for a text, size, line height and appearance) and its heights by width. Not tied to
+/// the main actor: a `Layout` asks for the height from wherever SwiftUI measures (the string never changes once built;
+/// the heights are behind a lock).
+private nonisolated final class MemoText: @unchecked Sendable {
     let string: NSAttributedString
     let lift: CGFloat
     let marks: [NSRange]
     let lineHeight: CGFloat
     private var heights: [CGFloat: CGFloat] = [:]
+    private let lock = NSLock()
 
-    private static var made: [String: MemoText] = [:]
-    private static let markFill = UIColor(red: 0, green: 0x83 / 255, blue: 1, alpha: 0.16)
+    @MainActor private static var made: [String: MemoText] = [:]
+    @MainActor private static let markFill = UIColor(red: 0, green: 0x83 / 255, blue: 1, alpha: 0.16)
 
-    static func shared(text: String, size: CGFloat, lineHeight: CGFloat, dark: Bool) -> MemoText {
+    @MainActor static func shared(text: String, size: CGFloat, lineHeight: CGFloat, dark: Bool) -> MemoText {
         let key = "\(text)\u{1}\(size)\u{1}\(lineHeight)\u{1}\(dark)"
         if let m = made[key] { return m }
         if made.count > 40 { made.removeAll() }
@@ -473,6 +475,8 @@ private final class MemoText {
 
     /// Whole lines: the text's height at this width, rounded to the line height.
     func height(width: CGFloat) -> CGFloat {
+        lock.lock()
+        defer { lock.unlock() }
         if let h = heights[width] { return h }
         let box = string.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
                                       options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
@@ -483,8 +487,8 @@ private final class MemoText {
     }
 
     /// The marks' light blue band first, exactly round each marked run's glyph box (the font's ascent to its descent,
-    /// 2 pt of air), then the glyphs, both lifted by `lift`. Into the current UIKit context.
-    func draw(width: CGFloat) {
+    /// 2 pt of air), then the glyphs, both lifted by `lift`. Into the current UIKit context (the Canvas, on the main actor).
+    @MainActor func draw(width: CGFloat) {
         guard width > 0, string.length > 0 else { return }
         let storage = NSTextStorage(attributedString: string)
         let layout = NSLayoutManager()
