@@ -341,7 +341,7 @@ struct ExampleSentenceView<Trailing: View>: View {
 // MARK: - Taiwan memo (§7)
 
 /// The Taiwan memo as a ruled notebook page (§7): 15 pt with every line 1.95 × the size apart, a faint line under
-/// each, one sentence per paragraph and an empty line between two — no red margin, no marks. A UILabel holds the line
+/// each, one sentence per paragraph and an empty line between two — no red margin, no marks. TextKit holds the line
 /// height exactly (SwiftUI's Text lets a Han or kana fallback font make a line taller, so the rules would drift).
 struct RuledMemo: View {
     let text: String
@@ -356,7 +356,7 @@ struct RuledMemo: View {
         let lineHeight = (size * 1.95).rounded()
         // One sentence a line, no blank line between them (owner 2026-10-26: 「謎の空白の行」).
         let paragraphs = Sentences.split(text).joined(separator: "\n")
-        RuledLabel(text: paragraphs, size: size, lineHeight: lineHeight)
+        MemoCanvas(text: paragraphs, size: size, lineHeight: lineHeight, dark: colorScheme == .dark)
             .background(alignment: .top) {
                 Canvas { context, canvasSize in
                     let rule = colorScheme == .dark ? Color(white: 0.95, opacity: 0.16) : Color(red: 11 / 255, green: 18 / 255, blue: 26 / 255, opacity: 0.13)
@@ -375,136 +375,120 @@ struct RuledMemo: View {
     }
 }
 
-/// The memo's text with a fixed line height (min = max), sized to the width SwiftUI gives it, drawn by TextKit in
-/// `MemoLabel` so the marks' light blue sits exactly behind their glyphs (owner 2026-11-07: 「マーカーが上に偏ってる」 —
-/// UILabel's `.backgroundColor` attribute drew the band at the line's own place while the glyphs were lifted by
-/// `.baselineOffset`, so the band stood above the words).
-private struct RuledLabel: UIViewRepresentable {
+/// The memo's text with a fixed line height (min = max), drawn by TextKit so the marks' light blue sits exactly behind
+/// their glyphs (owner 2026-11-07: 「マーカーが上に偏ってる」 — UILabel's `.backgroundColor` attribute drew the band at the
+/// line's own place while the glyphs were lifted by `.baselineOffset`, so the band stood above the words).
+///
+/// SwiftUI only, no UIKit view inside (2026-11-30): the page's sections sit in a `LazyVStack`, and a UIKit view there
+/// (the memo used to be a `UIViewRepresentable`) left the lazy stack switching that view's host on and off without end
+/// while it sized the scroll view — the word page stopped answering a moment after a scroll brought 台湾メモ in
+/// (UI test en/zh and ja/zh, 2026-11-03 and again from 11-30: only pages that learn Mandarin, the only ones with this
+/// memo; the main thread inside `LazyLayoutViewCache.updateItemPhase` → `PlatformViewChild.updateValue` for minutes).
+/// The size is worked out by a `Layout` from the width alone (the same width always gives the same height) and the
+/// text is drawn into a `Canvas`.
+private struct MemoCanvas: View {
     let text: String
     let size: CGFloat
     let lineHeight: CGFloat
+    let dark: Bool
 
-    func makeUIView(context: Context) -> MemoLabel {
-        let label = MemoLabel()
-        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        label.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        return label
-    }
-
-    /// The text, size and line height last built, the string built from them, and the key last given to the label.
-    final class Coordinator {
-        var key: String?
-        var text = NSAttributedString()
-        var shown: String?
-    }
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    private var key: String { "\(text)\u{1}\(size)\u{1}\(lineHeight)" }
-
-    /// The string for the current text, built once per change and kept on the coordinator.
-    private func current(_ coordinator: Coordinator) -> NSAttributedString {
-        if coordinator.key != key {
-            coordinator.key = key
-            coordinator.text = attributed
+    var body: some View {
+        let memo = MemoText.shared(text: text, size: size, lineHeight: lineHeight, dark: dark)
+        MemoBox(memo: memo) {
+            Canvas { context, canvasSize in
+                context.withCGContext { cg in
+                    UIGraphicsPushContext(cg)
+                    memo.draw(width: canvasSize.width)
+                    UIGraphicsPopContext()
+                }
+            }
         }
-        return coordinator.text
+    }
+}
+
+/// The memo's size: the width it is given, and as many lines as the text takes at that width.
+private struct MemoBox: Layout {
+    let memo: MemoText
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 300
+        return CGSize(width: width, height: memo.height(width: width))
     }
 
-    func updateUIView(_ label: MemoLabel, context: Context) {
-        // Set only when something changed. The light / dark colours follow by themselves (dynamic UIColors).
-        let string = current(context.coordinator)
-        guard context.coordinator.shown != key else { return }
-        UITestTrace.geometry("memo.show", "\(text.prefix(6))")
-        context.coordinator.shown = key
-        label.show(string, lift: lift, marks: MemoMarks.parse(text).ranges)
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for v in subviews { v.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
+    }
+}
+
+/// The memo's string (built once for a text, size, line height and appearance) and its heights by width.
+@MainActor
+private final class MemoText {
+    let string: NSAttributedString
+    let lift: CGFloat
+    let marks: [NSRange]
+    let lineHeight: CGFloat
+    private var heights: [CGFloat: CGFloat] = [:]
+
+    private static var made: [String: MemoText] = [:]
+    private static let markFill = UIColor(red: 0, green: 0x83 / 255, blue: 1, alpha: 0.16)
+
+    static func shared(text: String, size: CGFloat, lineHeight: CGFloat, dark: Bool) -> MemoText {
+        let key = "\(text)\u{1}\(size)\u{1}\(lineHeight)\u{1}\(dark)"
+        if let m = made[key] { return m }
+        if made.count > 40 { made.removeAll() }
+        let m = MemoText(text: text, size: size, lineHeight: lineHeight, dark: dark)
+        made[key] = m
+        return m
     }
 
-    /// The glyphs sit a little above the rule, as handwriting on a ruled page.
-    private var lift: CGFloat {
-        max(0, (lineHeight - UIFont.systemFont(ofSize: size).lineHeight) / 2 - 1)
-    }
-
-    /// The height comes from the text alone (the same width always gives the same height), never from the label's
-    /// own state: on the word page (display English, learning 中文) the label's size moved each time SwiftUI placed
-    /// it, the page measured again, and it went round without end — the app stopped answering after a scroll to the
-    /// 台湾メモ (UI test test_3_en_zh, 2026-11-03, twice).
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: MemoLabel, context: Context) -> CGSize? {
-        guard let width = proposal.width, width > 0, width.isFinite else { return nil }
-        let box = current(context.coordinator).boundingRect(
-            with: CGSize(width: width, height: .greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading],
-            context: nil
-        )
-        let lines = max(1, (ceil(box.height) / lineHeight).rounded())
-        UITestTrace.geometry("memo.fits", "\(width) → \(lines * lineHeight)")
-        return CGSize(width: width, height: lines * lineHeight)
-    }
-
-    private var attributed: NSAttributedString {
+    private init(text: String, size: CGFloat, lineHeight: CGFloat, dark: Bool) {
+        self.lineHeight = lineHeight
+        // The glyphs sit a little above the rule, as handwriting on a ruled page.
+        lift = max(0, (lineHeight - UIFont.systemFont(ofSize: size).lineHeight) / 2 - 1)
         let font = UIFont.systemFont(ofSize: size)
         let paragraph = NSMutableParagraphStyle()
         paragraph.minimumLineHeight = lineHeight
         paragraph.maximumLineHeight = lineHeight
         paragraph.lineBreakStrategy = .standard
-        // Theme.foreground at 90 %, as a UIKit colour that follows light / dark by itself.
-        let ink = UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0xF2 / 255, green: 0xF6 / 255, blue: 0xF8 / 255, alpha: 0.9)
-                : UIColor(red: 0x0B / 255, green: 0x12 / 255, blue: 0x1A / 255, alpha: 0.9)
-        }
+        // Theme.foreground at 90 %; the marks primaryInk, bold (版25 §7). Resolved for the page's appearance here: the
+        // text is drawn into a Canvas, where a dynamic colour would not follow light / dark.
+        let ink = dark
+            ? UIColor(red: 0xF2 / 255, green: 0xF6 / 255, blue: 0xF8 / 255, alpha: 0.9)
+            : UIColor(red: 0x0B / 255, green: 0x12 / 255, blue: 0x1A / 255, alpha: 0.9)
+        let markInk = dark
+            ? UIColor(red: 0x6F / 255, green: 0xB0 / 255, blue: 1, alpha: 1)
+            : UIColor(red: 0, green: 0x53 / 255, blue: 0xD4 / 255, alpha: 1)
         let marked = MemoMarks.parse(text)
         let out = NSMutableAttributedString(string: marked.plain, attributes: [
             .font: font,
             .foregroundColor: ink,
             .paragraphStyle: paragraph,
         ])
-        // The phrase to remember (版25 §7): primaryInk, bold, on a light blue (primary 16 %, drawn by `MemoLabel`).
-        let markInk = UIColor { $0.userInterfaceStyle == .dark
-            ? UIColor(red: 0x6F / 255, green: 0xB0 / 255, blue: 1, alpha: 1)
-            : UIColor(red: 0, green: 0x53 / 255, blue: 0xD4 / 255, alpha: 1) }
         for r in marked.ranges {
-            out.addAttributes([
-                .font: UIFont.systemFont(ofSize: size, weight: .bold),
-                .foregroundColor: markInk,
-            ], range: r)
+            out.addAttributes([.font: UIFont.systemFont(ofSize: size, weight: .bold), .foregroundColor: markInk], range: r)
         }
-        return out
-    }
-}
-
-/// Draws the memo with TextKit: the marks' light blue band first, exactly round each marked run's glyph box (the
-/// font's ascent to its descent, 2 pt of air), then the glyphs, both lifted by `lift`. Never asks to be measured
-/// again: no size of its own (SwiftUI's `sizeThatFits` gives it), and a new width or text does not tell the layout
-/// above it that its size moved (the word page went round without end when it did, 2026-11-03).
-final class MemoLabel: UIView {
-    private var string = NSAttributedString()
-    private var lift: CGFloat = 0
-    private var marks: [NSRange] = []
-    private static let markFill = UIColor(red: 0, green: 0x83 / 255, blue: 1, alpha: 0.16)
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        isOpaque = false
-        backgroundColor = .clear
-        contentMode = .redraw
-    }
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: UIView.noIntrinsicMetric) }
-    override func invalidateIntrinsicContentSize() {}
-
-    func show(_ string: NSAttributedString, lift: CGFloat, marks: [NSRange]) {
-        self.string = string
-        self.lift = lift
-        self.marks = marks
-        setNeedsDisplay()
+        string = out
+        marks = marked.ranges
     }
 
-    override func draw(_ rect: CGRect) {
-        guard bounds.width > 0, string.length > 0 else { return }
+    /// Whole lines: the text's height at this width, rounded to the line height.
+    func height(width: CGFloat) -> CGFloat {
+        if let h = heights[width] { return h }
+        let box = string.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
+                                      options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+        let h = max(1, (ceil(box.height) / lineHeight).rounded()) * lineHeight
+        if heights.count > 8 { heights.removeAll() }
+        heights[width] = h
+        return h
+    }
+
+    /// The marks' light blue band first, exactly round each marked run's glyph box (the font's ascent to its descent,
+    /// 2 pt of air), then the glyphs, both lifted by `lift`. Into the current UIKit context.
+    func draw(width: CGFloat) {
+        guard width > 0, string.length > 0 else { return }
         let storage = NSTextStorage(attributedString: string)
         let layout = NSLayoutManager()
-        let container = NSTextContainer(size: CGSize(width: bounds.width, height: .greatestFiniteMagnitude))
+        let container = NSTextContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
         container.lineFragmentPadding = 0
         container.lineBreakMode = .byWordWrapping
         layout.addTextContainer(container)
@@ -518,7 +502,7 @@ final class MemoLabel: UIView {
                 layout.enumerateEnclosingRects(forGlyphRange: glyphs, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
                                                in: container) { piece, _ in
                     // The band hugs the glyphs' own box on this line, not the (taller) line fragment.
-                    let first = self.firstGlyph(in: piece, of: glyphs, layout)
+                    let first = Self.firstGlyph(in: piece, of: glyphs, layout)
                     let fragment = layout.lineFragmentRect(forGlyphAt: first, effectiveRange: nil)
                     let baseline = fragment.minY + layout.location(forGlyphAt: first).y
                     let font = (storage.attribute(.font, at: layout.characterIndexForGlyph(at: first), effectiveRange: nil) as? UIFont)
@@ -536,7 +520,7 @@ final class MemoLabel: UIView {
     }
 
     /// The first glyph of `glyphs` that lies on the line `piece` belongs to.
-    private func firstGlyph(in piece: CGRect, of glyphs: NSRange, _ layout: NSLayoutManager) -> Int {
+    private static func firstGlyph(in piece: CGRect, of glyphs: NSRange, _ layout: NSLayoutManager) -> Int {
         var g = glyphs.location
         while g < NSMaxRange(glyphs) {
             let fragment = layout.lineFragmentRect(forGlyphAt: g, effectiveRange: nil)
