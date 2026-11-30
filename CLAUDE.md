@@ -229,6 +229,14 @@
       `word_contrast` / `char_origin`。10-15 に消した「語源・部首」とは別の項目（あちらは戻さない）。
     - **発音の試作（開発者の欄）が見えない件**: 発音の作業のビルド（TestFlight 1120 など、`claude/pronunciation-coach-phase1`）にしか
       入っていない。TestFlight は1台に1つのビルドなので、1122 を入れると見えなくなる（統合は全部できてから — 11-29 の決定のまま）。
+    - **台湾華語の単語の頁がスクロールの後に止まる件（11-30、UI テスト ja/zh・en/zh、発音の作業の枝でも同じ）**: 原因は台湾メモ
+      だけが UIKit の部品（`UIViewRepresentable`）だったこと。単語の頁の項目は `LazyVStack` に並び、スクロールで台湾メモが入った直後、
+      スクロールビューの大きさを測る間に LazyVStack がその部品の出し入れ（`updateItemPhase` → `PlatformViewChild`）を数分続けた
+      （台湾メモは台湾華語の頁にだけある。11-03 に同じ所で止まり、大きさを文字だけから出す直しでは残っていた）。台湾メモは
+      **SwiftUI だけで描く**（`MemoBox` の Layout が幅から高さ、`MemoText` が Canvas に TextKit で描く。見た目は同じ）。
+      **単語の頁の項目に UIKit の部品をはめ込まない**（足し直さない）。測った記録: `UITestTrace.tick`（body の回数）と
+      項目の作られた・捨てられた時（`section.appear`）。UI テストは手動で1つだけ何回か動かせる（ios-uitest.yml の only・iterations）。
+      CI の Mac では頁を開く時に iOS の記号の絵の読み込み（CoreUI）で 10〜50 秒待つ回がある（ディスク待ち。止まりとは別）。
 - **しらべる（辞書、2026-11-08）**: ホームの右上の虫めがね。日本語・漢字・読み（声調なし可）で引く（`lookupWord`、
   `server/src/lib/dictionary.functions.ts`）。打っている間は自分の図鑑の語だけがすぐ出て、AI で引くのは検索の時だけ。
   1語ごとに辞書の土台（見出し・読み・意味・使う場・固有名詞の印）と AI にしか書けない物（字ごとの意味となぜその意味に
