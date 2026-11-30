@@ -229,12 +229,13 @@
       `word_contrast` / `char_origin`。10-15 に消した「語源・部首」とは別の項目（あちらは戻さない）。
     - **発音の試作（開発者の欄）が見えない件**: 発音の作業のビルド（TestFlight 1120 など、`claude/pronunciation-coach-phase1`）にしか
       入っていない。TestFlight は1台に1つのビルドなので、1122 を入れると見えなくなる（統合は全部できてから — 11-29 の決定のまま）。
-    - **台湾華語の単語の頁がスクロールの後に止まる件（11-30、UI テスト ja/zh・en/zh、発音の作業の枝でも同じ）**: 原因は台湾メモ
-      だけが UIKit の部品（`UIViewRepresentable`）だったこと。単語の頁の項目は `LazyVStack` に並び、スクロールで台湾メモが入った直後、
-      スクロールビューの大きさを測る間に LazyVStack がその部品の出し入れ（`updateItemPhase` → `PlatformViewChild`）を数分続けた
-      （台湾メモは台湾華語の頁にだけある。11-03 に同じ所で止まり、大きさを文字だけから出す直しでは残っていた）。台湾メモは
-      **SwiftUI だけで描く**（`MemoBox` の Layout が幅から高さ、`MemoText` が Canvas に TextKit で描く。見た目は同じ）。
-      **単語の頁の項目に UIKit の部品をはめ込まない**（足し直さない）。測った記録: `UITestTrace.tick`（body の回数）と
+    - **台湾華語の単語の頁がスクロールの後に止まる件（11-30、UI テスト ja/zh・en/zh、発音の作業の枝でも同じ）**: スクロールで頁の
+      終わり（台湾メモ）が入った直後、スクロールビューの大きさを測る間に `LazyVStack` が項目の「作る／しまう」を数分続けた
+      （`LazyLayoutViewCache.updateItemPhase` ← `ScrollViewLayoutComputer.sizeThatFits`。11-03・11-04 の止まりも同じ所）。
+      最初は台湾メモの UIKit の部品を疑って **SwiftUI だけで描く**形にした（`MemoBox` の Layout が幅から高さ、`MemoText` が
+      Canvas に TextKit で描く。見た目は同じ。そのまま使う）が、それでも止まったので、**単語の頁の項目の列は `LazyVStack` を
+      やめて `VStack`**（10-31 の「見えている所だけ作る」を取りやめ。使い方の行は一度測った幅から大きさを決めるので、全部を作っても
+      開く速さは `ios-word-open.yml` で比べる）。**単語の頁の項目の列を LazyVStack に戻さない**。測った記録: `UITestTrace.tick`（body の回数）と
       項目の作られた・捨てられた時（`section.appear`）。UI テストは手動で1つだけ何回か動かせる（ios-uitest.yml の only・iterations）。
       CI の Mac では頁を開く時に iOS の記号の絵の読み込み（CoreUI）で 10〜50 秒待つ回がある（ディスク待ち。止まりとは別）。
 - **しらべる（辞書、2026-11-08）**: ホームの右上の虫めがね。日本語・漢字・読み（声調なし可）で引く（`lookupWord`、
@@ -531,8 +532,8 @@
   名前の後に区。**ホームから単語の詳細を開く遅れ**を無くす（「高速で表示して」）: チャンク・例文・言語は語ごとに一度だけ
   計算する（`WordDetailView.derived`）。開く速さは `ios-word-open.yml` で測る。測った結果、遅れの本体は SwiftUI が
   画面の外の項目まで一度に大きさを測ること（チャンクの1行に収める `ViewThatFits` など）だったので、単語の頁の項目は
-  **見えている所だけ作る**（`LazyVStack`）。チャンクの1行は9通りの大きさを順に測らず、一度測った幅から大きさを決める
-  （`ChunkLineView.fit`、見た目は同じ）。
+  **見えている所だけ作る**（`LazyVStack`。**2026-11-30 に取りやめて `VStack`** — スクロールの後に止まる件の原因。下の 11-30 の項）。
+  チャンクの1行は9通りの大きさを順に測らず、一度測った幅から大きさを決める（`ChunkLineView.fit`、見た目は同じ）。
   **撮った場所の名前（店・公園・駅・区）は現地の表記のまま、どの表示言語でも出す**（同日「お店は現地の名前表記通りでいい。
   言語混ざるとかではなく、その地名や具体的な名前はそのまま表記して。英語でも中国語でも」。`LocationService.properName`、
   `docs/language-rules.md` R24 の例外。言語の混ざりとして数えない — UI テストの点検は `place.name` を飛ばす）。

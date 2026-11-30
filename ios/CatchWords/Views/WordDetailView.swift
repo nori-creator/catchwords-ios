@@ -214,8 +214,8 @@ struct WordDetailView: View {
             .onChange(of: scrollTarget) { _, target in
                 guard let target else { return }
                 scrollTarget = nil
-                // The cards are built lazily: the examples' card is brought on screen first (an example inside a card
-                // not built yet cannot be scrolled to), then the example itself.
+                // The examples' card is brought on screen first, then the example itself (kept from when the cards were
+                // built lazily: it also reads well as two short moves).
                 guard target.hasPrefix("example-") else {
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { proxy.scrollTo(target, anchor: .center) }
                     return
@@ -248,10 +248,14 @@ struct WordDetailView: View {
     /// A column of the page's cards: its margins, its width (exactly the screen's on the iPhone, `PageColumnWidth`), and
     /// the page's text size and review mode.
     private func pageColumn<Content: View>(width: CGFloat?, @ViewBuilder _ content: () -> Content) -> some View {
-        // Lazy: only the cards on screen are built and measured when the page opens. All of them were, each chunk row
-        // up to nine times (`ChunkLineView`'s sizes to fit one line) — the page came up 2–3 s after the tap on the CI
-        // simulator (owner 2026-10-31: 「ホームの画像をタップしてから、単語の詳細が表示されるまでのラグがある」).
-        LazyVStack(spacing: 14) { content() }
+        // Not lazy (2026-11-30). A `LazyVStack` here (2026-10-31, when every chunk row was still measured up to nine
+        // times) kept a word page that learns Mandarin busy for minutes after a scroll brought its last cards (台湾メモ)
+        // in: sizing the scroll view, the lazy stack kept switching its cards between built and put away
+        // (`LazyLayoutViewCache.updateItemPhase` under `ScrollViewLayoutComputer.sizeThatFits`, the main thread never
+        // free — UI tests ja/zh and en/zh, 11-03, 11-04 and again from 11-30, on every branch). A chunk row now works out
+        // its size once (`ChunkLineView.fit`), so the plain stack builds the whole page; its opening time is measured by
+        // `ios-word-open.yml`.
+        VStack(spacing: 14) { content() }
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 40)
