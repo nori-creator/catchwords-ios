@@ -112,7 +112,26 @@ def build(head_obj: str) -> Face:
     if copies:
         lower[len(lower) - len(copies):] = True
         lower[src] = False
-    return Face(v, faces, lower, red, front)
+    return Face(v, faces, lower, soften(red, faces, len(v)), front)
+
+
+def soften(values: np.ndarray, faces: list, n: int, rounds: int = 3) -> np.ndarray:
+    """Blur a per-point value over the mesh (each round: half its own, half its neighbours' mean), so the lips' red has
+    a soft edge instead of the mesh's stair steps."""
+    from scipy.sparse import coo_matrix
+
+    rows, cols = [], []
+    for fc in faces:
+        for i in range(len(fc)):
+            rows += [fc[i], fc[(i + 1) % len(fc)]]
+            cols += [fc[(i + 1) % len(fc)], fc[i]]
+    adj = coo_matrix((np.ones(len(rows)), (rows, cols)), shape=(n, n)).tocsr()
+    adj.data[:] = 1.0
+    deg = np.maximum(np.asarray(adj.sum(axis=1)).ravel(), 1.0)
+    out = values.astype(float)
+    for _ in range(rounds):
+        out = 0.5 * out + 0.5 * (adj @ out) / deg
+    return out
 
 
 def jaw_weight(y, z):
@@ -132,11 +151,16 @@ def deform(v: np.ndarray, lower: np.ndarray, front: np.ndarray, p: V.Pose) -> np
     near = np.exp(-(r / 0.9) ** 2) * front
     corner = np.exp(-(((np.abs(x) - CORNER_X) / 9.0) ** 2) - ((z - zc) / 9.0) ** 2) * front
     edge = np.exp(-((z - slit_z(x)) / 3.5) ** 2) * front * (np.abs(x) < CORNER_X + 2)
-    dx = -0.30 * x * near * p.lipRound + 0.13 * x * corner * p.lipSpread
+    # Rounding purses the whole mouth toward the middle: flat across the lips, fading into the cheeks, so the corners
+    # come in by about a third (lip-tracking: the mouth ≈ 30–35 mm wide for [u] against ≈ 50 mm spread).
+    purse = np.exp(-(np.abs(x) / (CORNER_X + 8)) ** 4 - ((z - zc) / 14.0) ** 2) * front
+    dx = -0.45 * x * purse * p.lipRound + 0.13 * x * corner * p.lipSpread
     dy = -6.0 * near * p.lipRound + 2.6 * corner * p.lipSpread
-    # Rounded lips part a little in the middle and pout; spread lips thin.
+    # Rounded lips leave a small round opening in the middle (≈ 4 mm high, ≈ 15 mm wide for [u]) and stay closed
+    # toward the corners; spread lips thin.
     sign = np.where(lower, -1.0, 1.0)
-    dz = sign * edge * (0.9 * p.lipRound - 0.6 * p.lipSpread) + 1.2 * corner * p.lipSpread
+    hole = np.clip(1 - (x / 11.0) ** 2, 0, 1) ** 0.6
+    dz = sign * edge * (2.0 * hole * p.lipRound - 0.6 * p.lipSpread) + 1.2 * corner * p.lipSpread
     dy -= 1.2 * edge * p.lipRound
     # Cheeks: lifted by the smile muscles when spreading, drawn in a little when rounding.
     cheek = np.exp(-(((np.abs(x) - 32) / 10.0) ** 2) - ((z - 1462) / 12.0) ** 2) * (y < -120)
