@@ -1,0 +1,152 @@
+[
+ {
+  "condition": "cafe_fused",
+  "panels": 8,
+  "seconds": 45.9,
+  "right": 648,
+  "right_in_range": 635,
+  "right_rate": 0.98,
+  "right_rate_panels": [
+   1.0,
+   1.0,
+   0.988,
+   0.975,
+   1.0,
+   1.0,
+   0.877,
+   1.0
+  ],
+  "changed": 648,
+  "detected": 645,
+  "located": 639,
+  "detect_rate": 0.995,
+  "detect_rate_panels": [
+   1.0,
+   0.988,
+   1.0,
+   0.988,
+   1.0,
+   1.0,
+   0.988,
+   1.0
+  ],
+  "unjudged": 0,
+  "failed": {
+   "right": 0,
+   "changed": 0
+  },
+  "boundary_ms_median": 0.0,
+  "boundary_over_50ms": 0.021,
+  "pitch_gross_error": 0.0057,
+  "per_word": {
+   "書": {
+    "right": "23/24",
+    "changed": "24/24"
+   },
+   "茶": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "水": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "菜": {
+    "right": "23/24",
+    "changed": "24/24"
+   },
+   "飛機": {
+    "right": "23/24",
+    "changed": "24/24"
+   },
+   "中文": {
+    "right": "23/24",
+    "changed": "24/24"
+   },
+   "鉛筆": {
+    "right": "23/24",
+    "changed": "24/24"
+   },
+   "音樂": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "時間": {
+    "right": "23/24",
+    "changed": "24/24"
+   },
+   "銀行": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "牛奶": {
+    "right": "24/24",
+    "changed": "21/24"
+   },
+   "學校": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "老師": {
+    "right": "23/24",
+    "changed": "24/24"
+   },
+   "小孩": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "雨傘": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "考試": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "麵包": {
+    "right": "23/24",
+    "changed": "24/24"
+   },
+   "地圖": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "電腦": {
+    "right": "23/24",
+    "changed": "24/24"
+   },
+   "電視": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "桌子": {
+    "right": "23/24",
+    "changed": "24/24"
+   },
+   "房子": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "椅子": {
+    "right": "23/24",
+    "changed": "24/24"
+   },
+   "筷子": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "捷運站": {
+    "right": "24/24",
+    "changed": "24/24"
+   },
+   "珍珠奶茶": {
+    "right": "23/24",
+    "changed": "24/24"
+   },
+   "便利商店": {
+    "right": "23/24",
+    "changed": "24/24"
+   }
+  }
+ }
+]

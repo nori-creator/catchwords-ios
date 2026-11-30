@@ -1,0 +1,202 @@
+{
+ "app dry / dry": {
+  "right": 0.98559670781893,
+  "changed": 0.9917695473251029,
+  "length": 99.85390946502058,
+  "last_length": 99.85791127909587,
+  "tempo_median": -0.005589764461064227,
+  "slow_hint": 0.006172839506172839,
+  "overshoot_median_ms": 3.6525925005177484,
+  "overshoot_50ms": 0.0
+ },
+ "app dry / small room": {
+  "right": 0.9794238683127572,
+  "changed": 0.9876543209876543,
+  "length": 97.62551440329219,
+  "last_length": 97.68663208074366,
+  "tempo_median": 0.08990851732132962,
+  "slow_hint": 0.030864197530864196,
+  "overshoot_median_ms": 23.934975213907194,
+  "overshoot_50ms": 0.31069958847736623
+ },
+ "app dry / big room": {
+  "right": 0.8209876543209876,
+  "changed": 0.9876543209876543,
+  "length": 82.9753086419753,
+  "last_length": 82.75997540871633,
+  "tempo_median": 0.23173128916381097,
+  "slow_hint": 0.21604938271604937,
+  "overshoot_median_ms": 106.80795846202979,
+  "overshoot_50ms": 0.5802469135802469
+ },
+ "app small / small": {
+  "right": 0.9794238683127572,
+  "changed": 0.98559670781893,
+  "length": 98.54938271604938,
+  "last_length": 98.49587478924408,
+  "tempo_median": -0.0007473473334965428,
+  "slow_hint": 0.01440329218106996,
+  "overshoot_median_ms": 24.462316536752017,
+  "overshoot_50ms": 0.3148148148148148
+ },
+ "echo_trim_10 dry / dry": {
+  "right": 0.9876543209876543,
+  "changed": 0.9917695473251029,
+  "length": 99.72633744855968,
+  "last_length": 99.72762189172471,
+  "tempo_median": -0.005953428399954391,
+  "slow_hint": 0.01440329218106996,
+  "overshoot_median_ms": -9.482565603399218,
+  "overshoot_50ms": 0.0
+ },
+ "echo_trim_10 dry / small room": {
+  "right": 0.9835390946502057,
+  "changed": 0.9876543209876543,
+  "length": 99.6358024691358,
+  "last_length": 99.6969343170395,
+  "tempo_median": 0.020913600637582318,
+  "slow_hint": 0.00205761316872428,
+  "overshoot_median_ms": -8.120323146539876,
+  "overshoot_50ms": 0.0
+ },
+ "echo_trim_10 dry / big room": {
+  "right": 0.9156378600823045,
+  "changed": 0.9876543209876543,
+  "length": 95.90946502057614,
+  "last_length": 95.80887583273419,
+  "tempo_median": 0.026080249077213596,
+  "slow_hint": 0.02263374485596708,
+  "overshoot_median_ms": -6.380970209060477,
+  "overshoot_50ms": 0.06584362139917696
+ },
+ "echo_trim_10 small / small": {
+  "right": 0.9835390946502057,
+  "changed": 0.9897119341563786,
+  "length": 99.44444444444444,
+  "last_length": 99.43926434323849,
+  "tempo_median": 0.00040096945321678944,
+  "slow_hint": 0.00411522633744856,
+  "overshoot_median_ms": -8.503817502518164,
+  "overshoot_50ms": 0.00411522633744856
+ },
+ "echo_trim_12 dry / dry": {
+  "right": 0.9876543209876543,
+  "changed": 0.9917695473251029,
+  "length": 99.72633744855968,
+  "last_length": 99.72454633408354,
+  "tempo_median": -0.0037048323625004263,
+  "slow_hint": 0.012345679012345678,
+  "overshoot_median_ms": -4.763859126880043,
+  "overshoot_50ms": 0.0
+ },
+ "echo_trim_12 dry / small room": {
+  "right": 0.98559670781893,
+  "changed": 0.9876543209876543,
+  "length": 99.57201646090535,
+  "last_length": 99.63636807483276,
+  "tempo_median": 0.016078338351168574,
+  "slow_hint": 0.00205761316872428,
+  "overshoot_median_ms": -3.1628211242336057,
+  "overshoot_50ms": 0.0
+ },
+ "echo_trim_12 dry / big room": {
+  "right": 0.9156378600823045,
+  "changed": 0.9876543209876543,
+  "length": 95.80246913580247,
+  "last_length": 95.69290862394254,
+  "tempo_median": 0.027603084904223807,
+  "slow_hint": 0.0205761316872428,
+  "overshoot_median_ms": -1.0512892402915197,
+  "overshoot_50ms": 0.06790123456790123
+ },
+ "echo_trim_12 small / small": {
+  "right": 0.9835390946502057,
+  "changed": 0.9897119341563786,
+  "length": 99.440329218107,
+  "last_length": 99.42614313709358,
+  "tempo_median": 0.00020651786743942558,
+  "slow_hint": 0.0,
+  "overshoot_median_ms": -3.0416253930946047,
+  "overshoot_50ms": 0.00411522633744856
+ },
+ "echo_trim_15 dry / dry": {
+  "right": 0.9876543209876543,
+  "changed": 0.9917695473251029,
+  "length": 99.69753086419753,
+  "last_length": 99.70027802456865,
+  "tempo_median": 0.0006852018793534124,
+  "slow_hint": 0.00823045267489712,
+  "overshoot_median_ms": -0.9043730160958052,
+  "overshoot_50ms": 0.0
+ },
+ "echo_trim_15 dry / small room": {
+  "right": 0.9876543209876543,
+  "changed": 0.9876543209876543,
+  "length": 99.46913580246914,
+  "last_length": 99.52967324114013,
+  "tempo_median": 0.019131614025701113,
+  "slow_hint": 0.00205761316872428,
+  "overshoot_median_ms": 2.218578571206886,
+  "overshoot_50ms": 0.0
+ },
+ "echo_trim_15 dry / big room": {
+  "right": 0.9156378600823045,
+  "changed": 0.9876543209876543,
+  "length": 95.27366255144032,
+  "last_length": 95.16294821618833,
+  "tempo_median": 0.03852529558443099,
+  "slow_hint": 0.01646090534979424,
+  "overshoot_median_ms": 6.181780563363604,
+  "overshoot_50ms": 0.102880658436214
+ },
+ "echo_trim_15 small / small": {
+  "right": 0.98559670781893,
+  "changed": 0.98559670781893,
+  "length": 99.4156378600823,
+  "last_length": 99.38981353325174,
+  "tempo_median": 0.0,
+  "slow_hint": 0.00411522633744856,
+  "overshoot_median_ms": 2.0556657767828446,
+  "overshoot_50ms": 0.00411522633744856
+ },
+ "echo_trim_20 dry / dry": {
+  "right": 0.98559670781893,
+  "changed": 0.9917695473251029,
+  "length": 99.81893004115226,
+  "last_length": 99.8214770140956,
+  "tempo_median": 0.000135331642638848,
+  "slow_hint": 0.00823045267489712,
+  "overshoot_median_ms": 1.6681665067598828,
+  "overshoot_50ms": 0.0
+ },
+ "echo_trim_20 dry / small room": {
+  "right": 0.9835390946502057,
+  "changed": 0.9876543209876543,
+  "length": 99.20987654320987,
+  "last_length": 99.2682767924602,
+  "tempo_median": 0.03120150220911409,
+  "slow_hint": 0.00205761316872428,
+  "overshoot_median_ms": 8.849482209402126,
+  "overshoot_50ms": 0.01440329218106996
+ },
+ "echo_trim_20 dry / big room": {
+  "right": 0.911522633744856,
+  "changed": 0.9876543209876543,
+  "length": 92.63991769547324,
+  "last_length": 92.53265725875947,
+  "tempo_median": 0.09995623816670796,
+  "slow_hint": 0.043209876543209874,
+  "overshoot_median_ms": 27.324570333505772,
+  "overshoot_50ms": 0.3786008230452675
+ },
+ "echo_trim_20 small / small": {
+  "right": 0.98559670781893,
+  "changed": 0.98559670781893,
+  "length": 99.24691358024691,
+  "last_length": 99.22250209410464,
+  "tempo_median": 0.00014693428747638386,
+  "slow_hint": 0.00205761316872428,
+  "overshoot_median_ms": 8.241625244982288,
+  "overshoot_50ms": 0.0102880658436214
+ }
+}

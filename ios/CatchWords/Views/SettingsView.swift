@@ -332,6 +332,25 @@ struct SettingsView: View {
                 Divider().overlay(Theme.border)
                 devRow(icon: "exclamationmark.bubble", title: L("報告された誤り"), id: "settings.adminReports") { adminScreen = .reports }
                 Divider().overlay(Theme.border)
+                // 発音チェックの「ネイティブの範囲」を作る録音（彼女・友達が読む。2026-11-29）
+                devRow(icon: "waveform", title: L("発音ラボ"), id: "settings.nativeRecording") { adminScreen = .nativeRecording }
+                Divider().overlay(Theme.border)
+                // 発音の段2「聞き分け」の試作（統合まで開発者だけ。2026-11-29）
+                devRow(icon: "ear", title: L("聞き分け（試作）"), id: "settings.listening") { adminScreen = .listening }
+                // 発音の段3「発音でキャッチ」の試作（統合まで開発者だけ。図鑑は変わらない。2026-11-29）
+                devRow(icon: "mic.circle", title: L("発音でキャッチ（試作）"), id: "settings.pronCatch") { adminScreen = .pronCatch }
+                // 発音の段4「復習で発音」の試作（統合まで開発者だけ。復習の予定は変わらない。2026-11-29）
+                devRow(icon: "rectangle.and.text.magnifyingglass", title: L("復習で発音（試作）"), id: "settings.reviewSpeak") { adminScreen = .reviewSpeak }
+                // 発音の段5「毎日の発音練習」の試作（統合まで開発者だけ。2026-11-29）
+                devRow(icon: "calendar.badge.clock", title: L("毎日の発音練習（試作）"), id: "settings.dailyPron") { adminScreen = .dailyPron }
+                // 発音の段8「文」の土台: 端末の音声認識の字ごとの時刻で文を区切る（ラボで測ってから採点に使う。2026-11-29）
+                devRow(icon: "text.word.spacing", title: L("文の区切り（試作）"), id: "settings.sentenceLab") { adminScreen = .sentenceLab }
+                // 発音の段7「口元」の試作: TrueDepth で口の開き・丸め・横に引くを自分の形と比べる（数だけ端末に。2026-11-29）
+                devRow(icon: "mouth", title: L("口の形（試作）"), id: "settings.mouthLab") { adminScreen = .mouthLab }
+                // 発音の段7・10「口と舌の3D」: 舌（声の響きから推定）・唇と筋肉（カメラ）・息を手本と重ねて 360 度で（2026-11-29）
+                devRow(icon: "cube.transparent", title: L("口と舌の3D（試作）"), id: "settings.articulationLab") { adminScreen = .articulationLab }
+                devRow(icon: "face.dashed", title: L("口の動きトレース（試作）"), id: "settings.mouthTrace") { adminScreen = .mouthTrace }
+                Divider().overlay(Theme.border)
                 devRow(icon: "cpu", title: L("AI の設定（開発者）"), id: "settings.adminAi") { showAdminAi = true }
                 Divider().overlay(Theme.border)
                 devRow(icon: "sparkles", title: L("褒める演出とレビュー画面を試す"), id: "settings.praiseTrial") { tryPraise() }
@@ -782,7 +801,7 @@ struct SettingsToggle: View {
 
 /// The developer screens opened from 設定 › 開発者 (each a sheet with its own navigation).
 enum AdminScreen: String, Identifiable {
-    case analytics, appInfo, reports
+    case analytics, appInfo, reports, nativeRecording, listening, pronCatch, reviewSpeak, dailyPron, sentenceLab, mouthLab, articulationLab, mouthTrace
     var id: String { rawValue }
 
     @ViewBuilder
@@ -791,6 +810,15 @@ enum AdminScreen: String, Identifiable {
         case .analytics: AdminAnalyticsView()
         case .appInfo: AppInfoView()
         case .reports: AdminReportsView()
+        case .nativeRecording: PronunciationLabView()
+        case .listening: ListeningDrillView()
+        case .pronCatch: PronunciationCatchView()
+        case .reviewSpeak: ReviewSpeakView()
+        case .dailyPron: DailyPracticeView()
+        case .sentenceLab: SentenceLabView()
+        case .mouthLab: MouthLabView()
+        case .articulationLab: ArticulationLabView()
+        case .mouthTrace: MouthTraceScreen()
         }
     }
 }
