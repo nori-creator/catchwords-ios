@@ -33,6 +33,54 @@ def _grid(air, res: float):
     return ys, zs, inside
 
 
+def shortest_route(air, start, end, res: float = 0.4):
+    """The route down the middle of `air` (a shapely geometry in (y, z)) from `start` to `end`: a shortest path on a
+    grid that pays more near the walls (1 / (distance + 0.3)²) and much more through tissue (so a closure is crossed
+    at its thinnest, with width 0 there). Returns the points (smoothed, every 1 mm) and the half-width at each."""
+    from scipy import ndimage
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+
+    import shapely
+
+    y0, z0, y1, z1 = air.bounds
+    y0, z0 = min(y0, start[0], end[0]) - 3, min(z0, start[1], end[1]) - 3
+    y1, z1 = max(y1, start[0], end[0]) + 3, max(z1, start[1], end[1]) + 3
+    ys, zs = np.arange(y0, y1, res), np.arange(z0, z1, res)
+    yy, zz = np.meshgrid(ys, zs, indexing="ij")
+    inside = shapely.contains_xy(air, yy, zz)
+    dist = ndimage.distance_transform_edt(inside) * res
+    ny, nz = inside.shape
+    cost = np.where(inside, 1.0 / (dist + 0.3) ** 2, 60.0)
+    idx = np.arange(ny * nz).reshape(ny, nz)
+    rows, cols, w = [], [], []
+    for dy, dz in ((1, 0), (0, 1), (1, 1), (1, -1)):
+        a = idx[max(0, -dy):ny - max(0, dy), max(0, -dz):nz - max(0, dz)]
+        b = idx[max(0, dy):ny + min(0, dy), max(0, dz):nz + min(0, dz)]
+        c = 0.5 * (cost.ravel()[a.ravel()] + cost.ravel()[b.ravel()]) * res * np.hypot(dy, dz)
+        rows += [a.ravel(), b.ravel()]
+        cols += [b.ravel(), a.ravel()]
+        w += [c, c]
+    g = coo_matrix((np.concatenate(w), (np.concatenate(rows), np.concatenate(cols))), shape=(ny * nz, ny * nz)).tocsr()
+
+    def node(q):
+        return idx[int(np.clip(round((q[0] - y0) / res), 0, ny - 1)), int(np.clip(round((q[1] - z0) / res), 0, nz - 1))]
+
+    a, b = node(start), node(end)
+    _, pred = dijkstra(g, indices=a, return_predecessors=True)
+    seq = [b]
+    while seq[-1] != a and pred[seq[-1]] >= 0:
+        seq.append(pred[seq[-1]])
+    seq = np.array(seq[::-1])
+    pts = np.c_[ys[seq // nz], zs[seq % nz]]
+    hw = dist.ravel()[seq]
+    pts = np.c_[ndimage.gaussian_filter1d(pts[:, 0], 3, mode="nearest"),
+                ndimage.gaussian_filter1d(pts[:, 1], 3, mode="nearest")]
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
+    t = np.arange(0, s[-1], 1.0)
+    return np.c_[np.interp(t, s, pts[:, 0]), np.interp(t, s, pts[:, 1])], np.interp(t, s, hw)
+
+
 def path(posed: dict, res: float = 0.4) -> Flow:
     from scipy import ndimage
     from scipy.sparse import coo_matrix

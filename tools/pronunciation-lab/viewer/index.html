@@ -1,0 +1,724 @@
+<title>発音3D ビューア</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: the 3D stage first (square, phone-width), its controls under it, then the sound picker, then notes. */
+:root {
+  --bg: #f1f5fb;
+  --surface: #ffffff;
+  --ink: #0f1d3a;
+  --muted: #56658a;
+  --line: #dbe3f1;
+  --accent: #1f62f2;
+  --accent-soft: #e4edff;
+  --stage-top: #eef4fd;
+  --stage-bottom: #c6d8f1;
+  --chip-bg: rgba(255, 255, 255, 0.93);
+  --chip-ink: #0f1d3a;
+  --font-display: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --font-body: "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1222; --surface: #121b30; --ink: #e7edf9; --muted: #9aa9c6; --line: #24324d;
+    --accent: #6d9dff; --accent-soft: #18264a; --stage-top: #eef4fd; --stage-bottom: #c6d8f1;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1222; --surface: #121b30; --ink: #e7edf9; --muted: #9aa9c6; --line: #24324d;
+  --accent: #6d9dff; --accent-soft: #18264a; --stage-top: #eef4fd; --stage-bottom: #c6d8f1;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.7;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 56px;
+}
+main { max-width: 1080px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2 { font-family: var(--font-display); margin: 0; line-height: 1.35; text-wrap: balance; }
+h1 { font-size: clamp(22px, 4vw, 32px); }
+h2 { font-size: 19px; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 46em; }
+header { display: grid; gap: 6px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; color: var(--accent); font-weight: 700; }
+
+.top { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 820px) { .top { grid-template-columns: 1fr; } }
+.stage { position: relative; aspect-ratio: 1 / 1; max-width: 100%; border-radius: 22px; overflow: hidden;
+  background: radial-gradient(120% 90% at 30% 20%, var(--stage-top), var(--stage-bottom)); touch-action: none; }
+.stage canvas { width: 100% !important; height: 100% !important; display: block; }
+.chip { position: absolute; transform: translate(-50%, calc(-100% - 14px)); font-size: 12px; font-weight: 700; line-height: 1.3;
+  color: var(--chip-ink); background: var(--chip-bg); border-radius: 8px; padding: 3px 9px; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(10, 30, 80, .18); pointer-events: none; transition: opacity .2s; }
+.chip::after { content: ""; position: absolute; left: calc(50% - 5px); bottom: -15px; width: 6px; height: 6px; border-radius: 50%;
+  background: #1f62f2; border: 2px solid #fff; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: #3b4f7a; font-weight: 700; }
+.badge { position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+.badge span { font-size: 12px; font-weight: 700; background: rgba(255,255,255,.85); color: #22345e; border-radius: 999px; padding: 2px 10px; }
+.badge .voice-on { background: #1f62f2; color: #fff; }
+
+.panel { display: grid; gap: 14px; min-width: 0; }
+.now { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.now .py { font-family: var(--font-data); font-size: 34px; font-weight: 500; color: var(--accent); }
+.now .hz { font-family: var(--font-display); font-size: 30px; font-weight: 700; }
+.how { font-size: 16px; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.steps span { font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--muted); background: var(--surface); }
+.steps span.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; padding: 6px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700;
+  border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.legend { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.legend b { color: var(--ink); }
+
+.picker { display: grid; gap: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.grid button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 6px 4px;
+  font: inherit; cursor: pointer; display: grid; gap: 0; justify-items: center; }
+.grid button .p { font-family: var(--font-data); font-size: 15px; }
+.grid button .h { font-size: 12px; color: var(--muted); }
+.grid button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.grid button[aria-pressed="true"] .p { color: var(--accent); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 8px; min-width: 0; }
+.card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 14px; }
+.mono { font-family: var(--font-data); }
+</style>
+
+<main>
+  <header>
+    <span class="eyebrow">発音コーチ ・ すりガラス案</span>
+    <h1>発音を3Dで見る</h1>
+    <p class="lede">ネイティブが台湾華語の音を出す時の、舌・歯・唇・息の動きです。舌の位置とすき間は研究の数から計算しています。指で回せます。</p>
+  </header>
+
+  <div class="top">
+    <div class="stage" id="stage">
+      <div class="loading" id="loading">読み込み中…</div>
+      <div class="badge"><span id="b-voice">声</span><span id="b-air">息</span><span id="b-nose" hidden>鼻から</span></div>
+      <span class="chip" id="chip" hidden></span>
+    </div>
+    <div class="panel">
+      <div class="now"><span class="py" id="py">—</span><span class="hz" id="hz"></span></div>
+      <p class="how" id="how"></p>
+      <div class="steps" id="steps"></div>
+      <div class="row">
+        <button class="btn primary" id="play" type="button">もう一度</button>
+        <div class="seg" id="speed" role="group" aria-label="速さ">
+          <button type="button" data-v="1">1倍</button><button type="button" data-v="0.5" aria-pressed="true">ゆっくり</button><button type="button" data-v="0.25">とてもゆっくり</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="seg" id="viewseg" role="group" aria-label="向き">
+          <button type="button" data-v="side" aria-pressed="true">横から</button><button type="button" data-v="quarter">斜め</button><button type="button" data-v="front">正面</button><button type="button" data-v="turn">回す</button>
+        </div>
+        <label class="toggle"><input type="checkbox" id="cut" checked> 断面</label>
+        <label class="toggle"><input type="checkbox" id="loop" checked> くり返す</label>
+      </div>
+      <div class="legend">
+        <span><b>ピンク</b> 舌（口の中で動く部分）　<b>白い流れ</b> 息（狭い所ほど速く細い）</span>
+        <span><b>青い輪</b> 声帯がふるえている（声が出ている）　<b>青い点</b> ふさぐ・狭める所</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="picker" aria-labelledby="pk">
+    <h2 id="pk">音を選ぶ</h2>
+    <div><p class="lede">声母（子音）は、それぞれを習う時の音節で。</p></div>
+    <div class="grid" id="g-initial"></div>
+    <div><p class="lede">韻母（母音・二重母音・-n / -ng）</p></div>
+    <div class="grid" id="g-final"></div>
+  </section>
+
+  <section class="notes" aria-label="この版について">
+    <div class="card">
+      <h2>見やすさの違い（AI 画像との比較）</h2>
+      <ul>
+        <li>AI の絵は<b>顔の半分だけ</b>を描いている（真ん中で切った断面）。前の版は左右両方の歯や骨が重なって、舌の上に歯の影が何重にも出ていた。</li>
+        <li>AI の絵は<b>舌だけが濃い色</b>で、ほかは淡いガラス。前の版は舌も薄く、ほかのガラスと同じ明るさで埋もれていた。</li>
+        <li>AI の絵は<b>口の中の空間</b>（上あご・のど）がはっきりした輪郭で見える。前の版は上あごが薄く、空気の通る所が分からなかった。</li>
+        <li>AI の絵は<b>真横からの1枚</b>で、輪郭が強い。前の版は斜めの角度と弱い輪郭で、形が読み取りにくかった。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>この版で変えたこと</h2>
+      <ul>
+        <li>「断面」で顔の手前半分を消し、真ん中の断面を見せる（回す時は全体）。</li>
+        <li>舌を明るいピンクの実体に。喉の奥の根元は描かない。歯は歯ぐきと根を消し、白い冠だけ。</li>
+        <li>唇の色と厚みを消し、口の位置を直した（歯のデータが顔より 約7 mm 上・前にずれていた）。透明な目を入れた。</li>
+        <li>息は声帯から流れ、狭い所で速く、ふさぐと止まって溜まり、離すと吹き出す。鼻音は鼻から出る。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>数のもと</h2>
+      <ul>
+        <li>母音の舌: 話している時の MRI・超音波の研究（Story ほか 1996、Lee &amp; Zee 2003）。i・ü・u の一番狭い所は <span class="mono">4.4〜4.7 mm</span>。</li>
+        <li>子音: 発音する場所と、ふさぐ（0 mm）・こする（約1 mm）・近づける（約2.5 mm）を舌に当てて計算。zh ch sh r は台湾の舌先を反らさない言い方。</li>
+        <li>息の時間: 有気音（p t k q ch c）は離した後 約0.09秒の強い息、無気音は 約0.015秒。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const $ = (id) => document.getElementById(id);
+const stage = $("stage");
+const [meta, packed] = await Promise.all([fetch("data/meta.json").then((r) => r.json()), fetch("data/geometry.json").then((r) => r.json())]);
+const bin = async (name, T) => { const s = atob(packed[name]); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer); };
+const [Cx, Cy, Cz] = meta.center;
+
+// BodyParts3D mm (x left, y back, z up) → world (X = x, Y = up, Z = toward the face's front)
+const W = (x, y, z) => new THREE.Vector3(x - Cx, z - Cz, -(y - Cy));
+function world16(i16) {
+  const out = new Float32Array(i16.length);
+  for (let i = 0; i < i16.length; i += 3) { out[i] = i16[i] / 100; out[i + 1] = i16[i + 2] / 100; out[i + 2] = -i16[i + 1] / 100; }
+  return out;
+}
+
+// ---- renderer, camera ----
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.localClippingEnabled = true;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(28, 1, 1, 3000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 180; controls.maxDistance = 900;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8c8e6, 1.0));
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(250, 300, 250); scene.add(key);
+const fill = new THREE.DirectionalLight(0xdfe9ff, 0.8); fill.position.set(-250, 80, -150); scene.add(fill);
+
+const cut = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.0);  // removes the near half (x > 0)
+let planes = [cut];
+
+function glass({ tint, rim, a0, a1, power = 2.2, fade = null }) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { tint: { value: new THREE.Color(tint) }, rimColor: { value: new THREE.Color(rim) }, a0: { value: a0 }, a1: { value: a1 },
+      power: { value: power }, fadeY: { value: fade ? new THREE.Vector2(fade[0], fade[1]) : new THREE.Vector2(-1e4, -1e4 + 1) } },
+    vertexShader: `#include <common>
+#include <clipping_planes_pars_vertex>
+varying vec3 vN; varying vec3 vView; varying float vY;
+void main() {
+  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+  vN = normalize(normalMatrix * normal); vView = normalize(-mvPosition.xyz); vY = position.y;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <clipping_planes_vertex>
+}`,
+    fragmentShader: `#include <common>
+#include <clipping_planes_pars_fragment>
+uniform vec3 tint; uniform vec3 rimColor; uniform float a0; uniform float a1; uniform float power; uniform vec2 fadeY;
+varying vec3 vN; varying vec3 vView; varying float vY;
+void main() {
+  #include <clipping_planes_fragment>
+  float f = pow(1.0 - abs(dot(normalize(vN), normalize(vView))), power);
+  float a = mix(a0, a1, f) * smoothstep(fadeY.x, fadeY.y, vY);
+  gl_FragColor = vec4(mix(tint, rimColor, f), a);
+  #include <colorspace_fragment>
+}`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: true,
+  });
+  m.clippingPlanes = planes;
+  return m;
+}
+
+function mesh(pos, idx, material, colors = null) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  if (colors) g.setAttribute("color", new THREE.BufferAttribute(colors, 4));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, material);
+  scene.add(m);
+  return m;
+}
+
+const alphaColors = (n, alpha8) => { const c = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c[4 * i] = c[4 * i + 1] = c[4 * i + 2] = 1; c[4 * i + 3] = alpha8[i] / 255; } return c; };
+
+// ---- static parts ----
+const pharynx = mesh(world16(await bin("pharynx_pos.bin", Int16Array)), await bin("pharynx_idx.bin", Uint32Array),
+  glass({ tint: "#f3c9d3", rim: "#ffe6ee", a0: 0.10, a1: 0.45 }));
+pharynx.renderOrder = 1;
+const palate = mesh(world16(await bin("palate_pos.bin", Int16Array)), await bin("palate_idx.bin", Uint32Array),
+  glass({ tint: "#f6cdd8", rim: "#ffffff", a0: 0.28, a1: 0.85, power: 1.6 }));
+palate.renderOrder = 2;
+
+const toothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0, emissive: new THREE.Color(0xfff8f0),
+  emissiveIntensity: 0.32, transparent: true, vertexColors: true, clippingPlanes: planes, envMapIntensity: 0.6 });
+const upperTeeth = mesh(world16(await bin("teeth_upper_pos.bin", Int16Array)), await bin("teeth_upper_idx.bin", Uint32Array), toothMat,
+  null);
+const lowPos16 = await bin("teeth_lower_pos.bin", Int16Array);
+const lowerTeeth = mesh(world16(lowPos16), await bin("teeth_lower_idx.bin", Uint32Array), toothMat, null);
+for (const [m, n] of [[upperTeeth, "upper"], [lowerTeeth, "lower"]]) {
+  const crown = await bin(`teeth_${n}_crown.bin`, Uint8Array);
+  m.geometry.setAttribute("color", new THREE.BufferAttribute(alphaColors(crown.length, crown), 4));
+  m.renderOrder = 3;
+}
+// the lower teeth turn with the jaw: about the jaw's centre (in the midline plane), forward slide with opening
+const jawPivot = new THREE.Group(); scene.add(jawPivot);
+scene.remove(lowerTeeth); jawPivot.add(lowerTeeth);
+const jc = W(0, meta.jaw.center[0], meta.jaw.center[1]);
+lowerTeeth.position.set(-jc.x, -jc.y, -jc.z); jawPivot.position.copy(jc);
+
+// eyes: clear glass balls with a faint iris ring
+for (const e of meta.eyes) {
+  const p = W(e[0], e[1], e[2]);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(meta.eye_r, 48, 32), glass({ tint: "#e8f2ff", rim: "#ffffff", a0: 0.06, a1: 0.7, power: 2.6 }));
+  ball.position.copy(p); ball.renderOrder = 6; scene.add(ball);
+  const iris = new THREE.Mesh(new THREE.RingGeometry(3.2, 5.4, 48), new THREE.MeshBasicMaterial({ color: 0x8fb4ff, transparent: true, opacity: 0.35,
+    side: THREE.DoubleSide, depthWrite: false, clippingPlanes: planes }));
+  iris.position.set(p.x, p.y, p.z + meta.eye_r - 0.6); iris.renderOrder = 7; scene.add(iris);
+}
+
+// ---- posed parts ----
+const N = meta.counts;
+const face16 = await bin("face_pos.bin", Int16Array);
+const faceBase = world16(face16);
+const faceRest = new Float32Array(face16.length);  // BodyParts3D mm
+for (let i = 0; i < face16.length; i += 3) { faceRest[i] = face16[i] / 100 + Cx; faceRest[i + 1] = face16[i + 1] / 100 + Cy; faceRest[i + 2] = face16[i + 2] / 100 + Cz; }
+const faceLower = await bin("face_lower.bin", Uint8Array), faceFront = await bin("face_front.bin", Uint8Array), facePairs = await bin("face_pairs.bin", Uint32Array);
+let minY = 1e9; for (let i = 1; i < faceBase.length; i += 3) minY = Math.min(minY, faceBase[i]);
+const face = mesh(faceBase.slice(), await bin("face_idx.bin", Uint32Array),
+  glass({ tint: "#cddff7", rim: "#ffffff", a0: 0.10, a1: 0.78, power: 2.0, fade: [minY + 4, minY + 30] }));
+face.renderOrder = 8;
+
+const tongueFrames = await bin("tongue_frames.bin", Int16Array);
+const tongueFade = await bin("tongue_fade.bin", Uint8Array);
+const tongueMat = new THREE.MeshPhysicalMaterial({ color: 0xff6b8e, roughness: 0.32, clearcoat: 0.55, clearcoatRoughness: 0.3,
+  sheen: 0.6, sheenColor: new THREE.Color(0xffc6d4), emissive: new THREE.Color(0xff2d63), emissiveIntensity: 0.16,
+  transparent: true, vertexColors: true, envMapIntensity: 0.7 });
+const tongue = mesh(new Float32Array(N.tongue * 3), await bin("tongue_idx.bin", Uint32Array), tongueMat, alphaColors(N.tongue, tongueFade));
+tongue.renderOrder = 4;
+// the tongue's surface: fine bumps (papillae) and a little colour variation, fixed to the tongue (its rest shape)
+{
+  const rest = new Float32Array(N.tongue * 3);
+  for (let i = 0; i < N.tongue * 3; i += 3) { rest[i] = tongueFrames[i] / 100; rest[i + 1] = tongueFrames[i + 1] / 100; rest[i + 2] = tongueFrames[i + 2] / 100; }
+  tongue.geometry.setAttribute("rest", new THREE.BufferAttribute(rest, 3));
+  tongueMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 rest; varying vec3 vRest;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = rest;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vRest;
+float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vnoise(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+  diffuseColor.rgb *= mix(0.88, 1.07, vnoise(vRest * 0.35)) * mix(0.94, 1.03, vnoise(vRest * 1.7));`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+  {
+    float h = vnoise(vRest * 1.6) * 0.6 + vnoise(vRest * 3.4) * 0.4;
+    vec3 vp = -vViewPosition; vec3 dpx = dFdx(vp); vec3 dpy = dFdy(vp);
+    float hx = dFdx(h); float hy = dFdy(h);
+    vec3 r1 = cross(dpy, normal); vec3 r2 = cross(normal, dpx); float det = dot(dpx, r1);
+    vec3 grad = sign(det) * (hx * r1 + hy * r2);
+    normal = normalize(abs(det) * normal - grad * 0.22);
+  }`);
+  };
+}
+const velumFrames = await bin("velum_frames.bin", Int16Array);
+const velum = mesh(new Float32Array(N.velum * 3), await bin("velum_idx.bin", Uint32Array),
+  glass({ tint: "#f6b9c9", rim: "#fff0f4", a0: 0.35, a1: 0.85, power: 1.6 }));
+velum.renderOrder = 2;
+
+// ---- the midline cut: flat filled shapes just behind the cut plane (like a half-head model), a pink far wall, the
+// face's outline as a bright line ----
+const cutGroup = new THREE.Group(); scene.add(cutGroup);
+const SOFT = "#eb8e9c", BONE = "#f3cdbf", EDGE = "#c45a6c";
+function flatShape(points, x, color, edge = true, opacity = 1) {
+  const contour = points.map((q) => new THREE.Vector2(q[0], q[1]));
+  const tri = THREE.ShapeUtils.triangulateShape(contour, []);
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array(points.length * 3);
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setIndex(tri.flat());
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, side: THREE.DoubleSide, transparent: opacity < 1, opacity,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  m.renderOrder = 0; cutGroup.add(m);
+  let line = null;
+  if (edge) { line = new THREE.LineLoop(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(pos, 3)),
+    new THREE.LineBasicMaterial({ color: EDGE, transparent: true, opacity: 0.8 })); cutGroup.add(line); }
+  const set = (pts) => { for (let i = 0; i < pts.length; i++) { const v = W(x, pts[i][0], pts[i][1]); pos[3 * i] = v.x; pos[3 * i + 1] = v.y; pos[3 * i + 2] = v.z; }
+    g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); if (line) line.geometry.attributes.position.needsUpdate = true; };
+  set(points);
+  return set;
+}
+const cs = meta.cut_static;
+flatShape(cs.backdrop, -30, "#c98390", false, 0.55);
+flatShape(cs.palate, -0.05, BONE);
+flatShape(cs.wall, -0.05, SOFT);
+const cutSetters = {};
+for (const [k, color] of [["upper_lip", SOFT], ["lower_lip", SOFT], ["velum", "#f19aaa"], ["jaw", BONE], ["floor", SOFT]]) cutSetters[k] = flatShape(meta.cut[0][k], -0.05, color);
+function lerpPts(A, B, w) { return A.map((q, i) => [q[0] + (B[i][0] - q[0]) * w, q[1] + (B[i][1] - q[1]) * w]); }
+// the face's outline at the cut: two bright ribbons (forehead → upper lip, lower lip → neck)
+const ribbons = [0, 1].map(() => {
+  const n = 160, g = new THREE.BufferGeometry(), pos = new Float32Array(n * 2 * 3), idx = [];
+  for (let i = 0; i < n - 1; i++) { const a = 2 * i; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
+  m.renderOrder = 10; cutGroup.add(m); return { g, pos, n };
+});
+function setRibbon(r, pts, halfW = 0.55) {
+  for (let i = 0; i < r.n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(r.n - 1, i + 1)];
+    let ty = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(ty, tz) || 1; ty /= l; tz /= l;
+    const ny = -tz * halfW, nz = ty * halfW;
+    const p1 = W(0.3, pts[i][0] + ny, pts[i][1] + nz), p2 = W(0.3, pts[i][0] - ny, pts[i][1] - nz);
+    r.pos.set([p1.x, p1.y, p1.z], 6 * i); r.pos.set([p2.x, p2.y, p2.z], 6 * i + 3);
+  }
+  r.g.attributes.position.needsUpdate = true; r.g.computeBoundingSphere();
+}
+
+// The face, moved by the same fields as face3d.deform (lips round/spread, cheeks, the jaw), then b p m close the slit
+// and f tucks the lower lip under the upper incisors.
+const MZ = meta.mouth.z, CXm = meta.mouth.corner, JC = meta.jaw.center, JMAX = meta.jaw.max_deg, JSL = meta.jaw.slide;
+const sstep = (a, b, x) => { let t = (x - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const slitZ = (x) => MZ + 0.8 * Math.min(Math.abs(x) / CXm, 1) ** 2;
+function deformFace(jaw, R, S, close, lab) {
+  const pos = face.geometry.attributes.position.array, n = faceRest.length / 3;
+  const ys = new Float32Array(n), zs = new Float32Array(n), xs = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = faceRest[3 * i], y = faceRest[3 * i + 1], z = faceRest[3 * i + 2], fr = faceFront[i], lo = faceLower[i];
+    let dx = 0, dy = 0, dz = 0;
+    if (fr) {
+      const r = Math.hypot(x / (CXm + 6), (z - MZ) / 16), near = Math.exp(-((r / 0.9) ** 2));
+      const corner = Math.exp(-(((Math.abs(x) - CXm) / 9) ** 2) - ((z - MZ) / 9) ** 2);
+      const edge = Math.abs(x) < CXm + 2 ? Math.exp(-(((z - slitZ(x)) / 3.5) ** 2)) : 0;
+      const purse = Math.exp(-((Math.abs(x) / (CXm + 8)) ** 4) - ((z - MZ) / 14) ** 2);
+      const sg = lo ? -1 : 1, hole = Math.max(0, 1 - (x / 11) ** 2) ** 0.6;
+      dx = -0.45 * x * purse * R + 0.13 * x * corner * S;
+      dy = -6.0 * near * R + 2.6 * corner * S - 1.2 * edge * R;
+      dz = sg * edge * (2.0 * hole * R - 0.6 * S) + 1.2 * corner * S;
+    }
+    if (y < -120) {
+      const cheek = Math.exp(-(((Math.abs(x) - 32) / 10) ** 2) - ((z - 1462) / 12) ** 2);
+      dz += 1.5 * cheek * S; dx += Math.sign(x) * cheek * (0.8 * S - 1.0 * R);
+    }
+    let X = x + dx, Y = y + dy, Z = z + dz;
+    if (jaw > 0) {
+      const zsl = slitZ(X);
+      const wv = Math.abs(X) <= CXm ? (lo ? 1 : 0) : sstep(zsl + 3, zsl - 20, Z);
+      const jw = (0.35 + 0.65 * clamp01((Y + 110) / -60)) * sstep(-86, -104, Y) * sstep(1386, 1414, Z);
+      const w = wv * jw;
+      if (w > 0) {
+        const a = THREE.MathUtils.degToRad(jaw * JMAX * w), c = Math.cos(a), s2 = Math.sin(a);
+        const d1 = Y - JC[0], d2 = Z - JC[1];
+        Y = JC[0] + d1 * c - d2 * s2 - JSL * jaw * w; Z = JC[1] + d1 * s2 + d2 * c;
+      }
+    }
+    if (lab > 0 && lo && fr) { const nr = Math.exp(-((X / 20) ** 4) - ((Z - (MZ - 5)) / 8) ** 2) * lab; Y += 5 * nr; Z += 2.5 * nr; }
+    xs[i] = X; ys[i] = Y; zs[i] = Z;
+  }
+  if (close > 0) for (let k = 0; k < facePairs.length; k += 2) {
+    const a = facePairs[k], b = facePairs[k + 1];
+    for (const arr of [xs, ys, zs]) { const m = 0.5 * (arr[a] + arr[b]); arr[a] += (m - arr[a]) * close; arr[b] += (m - arr[b]) * close; }
+  }
+  for (let i = 0; i < n; i++) { pos[3 * i] = xs[i] - Cx; pos[3 * i + 1] = zs[i] - Cz; pos[3 * i + 2] = -(ys[i] - Cy); }
+  face.geometry.attributes.position.needsUpdate = true;
+  face.geometry.computeVertexNormals();
+}
+
+function setFrame(mesh, frames, n, a, b, w, base = null, idx = null) {
+  const pos = mesh.geometry.attributes.position.array;
+  const oa = a * n * 3, ob = b * n * 3;
+  if (idx) {
+    for (let k = 0; k < n; k++) {
+      const i = idx[k] * 3, ia = oa + 3 * k, ib = ob + 3 * k;
+      const x = (frames[ia] + (frames[ib] - frames[ia]) * w) / 100, y = (frames[ia + 1] + (frames[ib + 1] - frames[ia + 1]) * w) / 100,
+        z = (frames[ia + 2] + (frames[ib + 2] - frames[ia + 2]) * w) / 100;
+      pos[i] = x; pos[i + 1] = z; pos[i + 2] = -y;
+    }
+  } else {
+    for (let k = 0; k < n; k++) {
+      const ia = oa + 3 * k, ib = ob + 3 * k, i = 3 * k;
+      const x = (frames[ia] + (frames[ib] - frames[ia]) * w) / 100, y = (frames[ia + 1] + (frames[ib + 1] - frames[ia + 1]) * w) / 100,
+        z = (frames[ia + 2] + (frames[ib + 2] - frames[ia + 2]) * w) / 100;
+      pos[i] = x; pos[i + 1] = z; pos[i + 2] = -y;
+    }
+  }
+  mesh.geometry.attributes.position.needsUpdate = true;
+  mesh.geometry.computeVertexNormals();
+}
+
+// ---- air ----
+const NP = 700;
+const air = { s: new Float32Array(NP), ox: new Float32Array(NP), oz: new Float32Array(NP), life: new Float32Array(NP), nasal: new Uint8Array(NP), puff: new Float32Array(NP) };
+for (let i = 0; i < NP; i++) { air.s[i] = Math.random(); air.ox[i] = Math.random() * 2 - 1; air.oz[i] = Math.random() * 2 - 1; air.life[i] = 0; }
+const airGeo = new THREE.BufferGeometry();
+const airPos = new Float32Array(NP * 3), airAlpha = new Float32Array(NP);
+airGeo.setAttribute("position", new THREE.BufferAttribute(airPos, 3));
+airGeo.setAttribute("alpha", new THREE.BufferAttribute(airAlpha, 1));
+const airMat = new THREE.ShaderMaterial({
+  uniforms: { size: { value: 3.2 }, scale: { value: 600 }, color: { value: new THREE.Color("#7fd0ff") } },
+  vertexShader: `attribute float alpha; varying float vA; uniform float size; uniform float scale;
+void main(){ vA = alpha; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * scale / -mv.z; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `varying float vA; uniform vec3 color;
+void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d); if (r > 0.5) discard;
+  float core = smoothstep(0.5, 0.0, r); vec3 c = mix(color, vec3(1.0), core * 0.7);
+  gl_FragColor = vec4(c, vA * core); }`,
+  transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+});
+const airPts = new THREE.Points(airGeo, airMat); airPts.renderOrder = 5; airPts.frustumCulled = false; scene.add(airPts);
+
+// the stream: a band down the middle of the airway, as wide as the air space, with bright pulses that travel at the
+// air's speed (each point's "arrival time" τ = Σ distance / speed, speed ∝ 1 / width): they race through narrow places
+function makeStream(n) {
+  const g = new THREE.BufferGeometry(), pos = new Float32Array(n * 2 * 3), tau = new Float32Array(n * 2), side = new Float32Array(n * 2),
+    along = new Float32Array(n * 2), idx = [];
+  for (let i = 0; i < n; i++) { side[2 * i] = -1; side[2 * i + 1] = 1; }
+  for (let i = 0; i < n - 1; i++) { const a = 2 * i; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("tau", new THREE.BufferAttribute(tau, 1));
+  g.setAttribute("side", new THREE.BufferAttribute(side, 1)); g.setAttribute("along", new THREE.BufferAttribute(along, 1)); g.setIndex(idx);
+  const m = new THREE.ShaderMaterial({
+    uniforms: { time: { value: 0 }, strength: { value: 0 }, stop: { value: 2 }, exitAt: { value: 1 }, color: { value: new THREE.Color("#6cc6ff") } },
+    vertexShader: `attribute float tau; attribute float side; attribute float along; varying float vT; varying float vS; varying float vA;
+void main() { vT = tau; vS = side; vA = along; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float time; uniform float strength; uniform float stop; uniform float exitAt; uniform vec3 color;
+varying float vT; varying float vS; varying float vA;
+void main() {
+  if (vA > stop) discard;
+  float pulse = fract(vT * 2.2 - time);
+  float band = smoothstep(0.0, 0.18, pulse) * (1.0 - smoothstep(0.32, 0.6, pulse));
+  float edge = 1.0 - smoothstep(0.35, 1.0, abs(vS));
+  float beyond = vA > exitAt ? max(0.0, 1.0 - (vA - exitAt) * 10.0) : 1.0;
+  float a = strength * edge * beyond * (0.22 + 0.78 * band);
+  gl_FragColor = vec4(mix(color, vec3(1.0), band * 0.6), a);
+}`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+  });
+  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 9; mesh.frustumCulled = false; scene.add(mesh);
+  return { g, m, pos, tau, along, n };
+}
+const streamO = makeStream(160), streamN = makeStream(160);
+function setStream(st, route, flow, stopAt, time) {
+  let T = 0;
+  for (let i = 0; i < st.n; i++) {
+    const y = route.p[2 * i], z = route.p[2 * i + 1];
+    const j = Math.min(st.n - 1, i + 1), k = Math.max(0, i - 1);
+    let ty = route.p[2 * j] - route.p[2 * k], tz = route.p[2 * j + 1] - route.p[2 * k + 1]; const l = Math.hypot(ty, tz) || 1; ty /= l; tz /= l;
+    const h = Math.max(1.4, route.h[i] * 0.85) * (i > route.exit ? 1 + (i - route.exit) * 0.12 : 1);
+    const p1 = W(0.25, y - tz * h, z + ty * h), p2 = W(0.25, y + tz * h, z - ty * h);
+    st.pos.set([p1.x, p1.y, p1.z], 6 * i); st.pos.set([p2.x, p2.y, p2.z], 6 * i + 3);
+    if (i > 0) { const ds = Math.hypot(y - route.p[2 * i - 2], z - route.p[2 * i - 1]); T += ds * Math.max(2 * route.h[i], 2.4) / 6000; }
+    st.tau[2 * i] = st.tau[2 * i + 1] = T * 6;  // seconds of travel → pulses
+    st.along[2 * i] = st.along[2 * i + 1] = i / (st.n - 1);
+  }
+  st.g.attributes.position.needsUpdate = true; st.g.attributes.tau.needsUpdate = true; st.g.attributes.along.needsUpdate = true;
+  st.m.uniforms.time.value = time; st.m.uniforms.strength.value = flow; st.m.uniforms.stop.value = stopAt; st.m.uniforms.exitAt.value = route.exit / (st.n - 1);
+}
+
+// voicing rings at the vocal folds, and the glow where the air is held or squeezed
+const gl = W(0, meta.glottis[0], meta.glottis[1]);
+const rings = [0, 1, 2].map((k) => {
+  const r = new THREE.Mesh(new THREE.TorusGeometry(3.5 + 2.4 * k, 0.35, 8, 48), new THREE.MeshBasicMaterial({ color: 0x2f7bff, transparent: true, opacity: 0, depthWrite: false }));
+  r.rotation.x = Math.PI / 2; r.position.copy(gl); r.renderOrder = 9; scene.add(r); return r;
+});
+const mark = new THREE.Mesh(new THREE.SphereGeometry(3.2, 24, 16), new THREE.MeshBasicMaterial({ color: 0x1f62f2, transparent: true, opacity: 0, depthWrite: false }));
+mark.renderOrder = 9; scene.add(mark);
+
+// ---- clips ----
+const poses = meta.poses, clips = meta.clips;
+let clip = null, t0 = 0, speed = 0.5, loop = true, ended = false, fixedT = null;
+function routeAt(pa, pb, w, which) {
+  const A = pa[which], B = pb[which], n = A.p.length, p = new Float32Array(n * 2), h = new Float32Array(n);
+  for (let i = 0; i < n; i++) { p[2 * i] = A.p[i][0] + (B.p[i][0] - A.p[i][0]) * w; p[2 * i + 1] = A.p[i][1] + (B.p[i][1] - A.p[i][1]) * w; h[i] = A.h[i] + (B.h[i] - A.h[i]) * w; }
+  const pick = w < 0.5 ? A : B;
+  return { p, h, n, closure: pick.closure, narrow: pick.narrow, exit: pick.exit };
+}
+function state(tms) {
+  const keys = clip.keys; let t = 0;
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i], dur = k.move + k.hold;
+    if (tms < t + dur || i === keys.length - 1) {
+      const into = Math.max(0, tms - t);
+      let w = k.move > 0 ? Math.min(1, into / k.move) : 1;
+      w = w * w * (3 - 2 * w);
+      const prev = i > 0 ? keys[i - 1] : k;
+      return { i, k, prev, w, into, dur };
+    }
+    t += dur;
+  }
+}
+const clipLength = (c) => c.keys.reduce((a, k) => a + k.move + k.hold, 0);
+
+const STEP_JA = { rest: "", build: "ふさぐ（息が溜まる）", burst: "ぱっと離す", aspirate: "強い息", frication: "すき間で息をこする", voice: "声", nasal: "鼻から声", lateral: "舌の両脇から声", none: "" };
+function showClip(c) {
+  clip = c; t0 = performance.now(); ended = false;
+  $("py").textContent = c.label; $("hz").textContent = c.hanzi; $("how").textContent = c.text;
+  const steps = $("steps"); steps.innerHTML = "";
+  c.keys.forEach((k, i) => {
+    const label = k.air === "voice" ? (k.name === "-i" ? "舌はそのまま声" : `母音 ${k.name.replace("_front", "").replace("_back", "").replace("schwa", "ə").replace(/^I$/, "i").replace(/^U$/, "u")}`)
+      : (k.name.startsWith("-") && k.air === "nasal" ? `${k.name} で閉じて鼻から` : STEP_JA[k.air]);
+    if (!label) return;
+    const s = document.createElement("span"); s.textContent = label; s.dataset.i = i; steps.append(s);
+  });
+  for (const b of document.querySelectorAll(".grid button")) b.setAttribute("aria-pressed", String(b.dataset.label === c.label));
+}
+
+// ---- UI ----
+function fillGrid(el, group) {
+  for (const c of clips.filter((x) => x.group === group)) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.label = c.label;
+    b.innerHTML = `<span class="p">${group === "initial" ? c.initial : c.label}</span><span class="h">${group === "initial" ? c.label + " " : ""}${c.hanzi}</span>`;
+    b.addEventListener("click", () => showClip(c)); el.append(b);
+  }
+}
+fillGrid($("g-initial"), "initial"); fillGrid($("g-final"), "final");
+$("play").addEventListener("click", () => { t0 = performance.now(); ended = false; });
+for (const b of $("speed").querySelectorAll("button")) b.addEventListener("click", () => {
+  for (const x of $("speed").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
+  speed = Number(b.dataset.v); t0 = performance.now(); ended = false;
+});
+$("loop").addEventListener("change", (e) => { loop = e.target.checked; if (loop) { t0 = performance.now(); ended = false; } });
+const VIEWS = { side: [315, 6, -16], quarter: [230, 110, 195], front: [0, 20, 360], turn: [250, 60, 250] };
+function setView(v) {
+  for (const x of $("viewseg").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.dataset.v === v));
+  const p = VIEWS[v]; camera.position.set(p[0], p[1], p[2]); controls.target.set(0, 2, -14); controls.update();
+  controls.autoRotate = v === "turn"; controls.autoRotateSpeed = 1.6;
+  const on = v === "side" || v === "quarter";
+  $("cut").checked = on; setCut(on);
+}
+function setCut(on) { cut.constant = on ? 0 : 1e5; cutGroup.visible = on; }
+for (const b of $("viewseg").querySelectorAll("button")) b.addEventListener("click", () => setView(b.dataset.v));
+$("cut").addEventListener("change", (e) => setCut(e.target.checked));
+
+function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); airMat.uniforms.scale.value = r.height * 1.1; }
+new ResizeObserver(resize).observe(stage); resize();
+setView("side");
+showClip(clips.find((c) => c.label === new URLSearchParams(location.hash.slice(1)).get("s")) || clips.find((c) => c.label === "de"));
+$("loading").remove();
+
+// ---- frame loop ----
+let last = performance.now(), phase = 0, streamTime = 0;
+const tmp = new THREE.Vector3();
+function at(route, s) {
+  const f = Math.min(Math.max(s, 0), 0.99999) * (route.n - 1), i = Math.floor(f), u = f - i;
+  const y = route.p[2 * i] + (route.p[2 * i + 2] - route.p[2 * i]) * u, z = route.p[2 * i + 1] + (route.p[2 * i + 3] - route.p[2 * i + 1]) * u;
+  const ty = route.p[2 * i + 2] - route.p[2 * i], tz = route.p[2 * i + 3] - route.p[2 * i + 1], tl = Math.hypot(ty, tz) || 1;
+  return { y, z, ny: -tz / tl, nz: ty / tl, h: route.h[i] + (route.h[i + 1] - route.h[i]) * u, i };
+}
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; phase += dt;
+  const total = clipLength(clip);
+  let tms = fixedT !== null ? fixedT : (now - t0) * speed;
+  if (fixedT === null && tms > total + 500) { if (loop) { t0 = now; tms = 0; } else { tms = total; ended = true; } }
+  const st = state(Math.min(tms, total - 1));
+  const pa = st.prev.pose, pb = st.k.pose, w = st.w;
+  const P = poses[pa], Q = poses[pb], mix = (k) => P[k] + (Q[k] - P[k]) * w, flag = (o, v) => (o.lips === v ? 1 : 0);
+  deformFace(mix("jaw"), mix("round"), mix("spread"), flag(P, "close") + (flag(Q, "close") - flag(P, "close")) * w,
+    flag(P, "labiodental") + (flag(Q, "labiodental") - flag(P, "labiodental")) * w);
+  setFrame(tongue, tongueFrames, N.tongue, pa, pb, w);
+  setFrame(velum, velumFrames, N.velum, pa, pb, w);
+  for (const k in cutSetters) cutSetters[k](lerpPts(meta.cut[pa][k], meta.cut[pb][k], w));
+  for (let j = 0; j < 2; j++) setRibbon(ribbons[j], lerpPts(meta.profile[pa][j], meta.profile[pb][j], w));
+  const jaw = poses[pa].jaw + (poses[pb].jaw - poses[pa].jaw) * w;
+  // jaw: the chin goes down and back (vt2d.rotate: + opens) and slides forward a little
+  jawPivot.rotation.x = THREE.MathUtils.degToRad(jaw * meta.jaw.max_deg);
+  jawPivot.position.set(jc.x, jc.y, jc.z + meta.jaw.slide * jaw);
+  for (const s of $("steps").children) s.classList.toggle("on", Number(s.dataset.i) === st.i);
+
+  // air: how much flows, whether the voice is on, through the mouth or the nose
+  const a = st.k.air, voiced = st.k.voiced && a !== "none";
+  const nasalNow = a === "nasal";
+  const flow = { none: 0, build: 0.55, burst: 3.2, aspirate: 2.1, frication: 1.5, voice: 1.0, nasal: 1.0, lateral: 1.0 }[a];
+  const oral = routeAt(poses[pa], poses[pb], w, "oral"), nas = routeAt(poses[pa], poses[pb], w, "nasal");
+  const holdAt = a === "build" && oral.closure >= 0 ? oral.closure / (oral.n - 1) : null;
+  const turbFrom = a === "frication" || a === "aspirate" ? oral.narrow / (oral.n - 1) : 2;
+  const lateral = poses[pb].lateral && a === "lateral";
+  const lenO = 160, lenN = 200;
+  let k = 0;
+  for (let i = 0; i < NP; i++) {
+    const useN = nasalNow ? i % 5 !== 0 : false;  // a little air still sits in the mouth during a nasal
+    const route = useN ? nas : oral;
+    if (air.life[i] <= 0) {
+      if (flow > 0 && Math.random() < 0.25 * flow + 0.02) { air.s[i] = Math.random() * 0.04; air.life[i] = 1; air.ox[i] = Math.random() * 2 - 1; air.oz[i] = Math.random() * 2 - 1; air.nasal[i] = useN ? 1 : 0; }
+      airAlpha[i] = 0; continue;
+    }
+    const r = air.nasal[i] ? nas : oral;
+    const q = at(r, air.s[i]);
+    // the same flow through a narrower place goes faster (mm/s, capped so the eye can follow), slowed with playback
+    const v = Math.min(2600, (nasalNow && !air.nasal[i] ? 0.05 : flow) * 6000 / Math.max(2 * q.h, 2.4)) * Math.max(speed, 0.25);
+    let ns = air.s[i] + v * dt / (air.nasal[i] ? lenN : lenO);
+    if (holdAt !== null && !air.nasal[i] && ns > holdAt - 0.01) ns = holdAt - 0.01 - Math.random() * 0.04;  // held behind the closure
+    if (!air.nasal[i] && nasalNow && ns > 0.55) ns = 0.55;
+    air.s[i] = ns;
+    if (ns >= 1 || flow === 0 && Math.random() < dt * 2) { air.life[i] = 0; airAlpha[i] = 0; continue; }
+    const out = air.s[i] > r.exit / (r.n - 1);
+    let spread = Math.min(q.h, 5) * 0.8 + 0.4, lat = air.ox[i] * (Math.min(q.h, 6) + 2.5);
+    let jit = 0;
+    if (!air.nasal[i] && air.s[i] > turbFrom) jit = Math.min(3, (air.s[i] - turbFrom) * 60) * (Math.sin(phase * 40 + i) * 0.5 + 0.5);
+    if (lateral && Math.abs(air.s[i] * (r.n - 1) - r.narrow) < 14) lat = Math.sign(air.ox[i] || 1) * (9 + 3 * Math.abs(air.ox[i]));
+    if (out) { spread += (air.s[i] - r.exit / (r.n - 1)) * 160; lat *= 1 + (air.s[i] - r.exit / (r.n - 1)) * 18; }
+    const y = q.y + q.ny * (air.oz[i] * spread + jit * (Math.random() - 0.5));
+    const z = q.z + q.nz * (air.oz[i] * spread + jit * (Math.random() - 0.5));
+    tmp.copy(W(lat + jit * (Math.random() - 0.5), y, z));
+    airPos[3 * i] = tmp.x; airPos[3 * i + 1] = tmp.y; airPos[3 * i + 2] = tmp.z;
+    airAlpha[i] = (out ? Math.max(0, 1 - (air.s[i] - r.exit / (r.n - 1)) * 9) : 1) * 0.55 * Math.min(1, air.life[i]);
+    k++;
+  }
+  airGeo.attributes.position.needsUpdate = true; airGeo.attributes.alpha.needsUpdate = true;
+  streamTime += dt * Math.max(speed, 0.25) * (a === "burst" ? 3 : a === "aspirate" ? 1.8 : a === "frication" ? 1.5 : 1);
+  const sOral = { none: 0, build: 0.55, burst: 0.95, aspirate: 0.85, frication: 0.8, voice: 0.6, nasal: 0.12, lateral: 0.6 }[a];
+  setStream(streamO, oral, sOral, holdAt !== null ? holdAt : (nasalNow ? 0.55 : 2), streamTime);
+  setStream(streamN, nas, nasalNow ? 0.75 : 0, 2, streamTime);
+  airMat.uniforms.color.value.set(a === "frication" || a === "aspirate" || a === "burst" ? "#bfe6ff" : "#7fd0ff");
+
+  for (let j = 0; j < 3; j++) {
+    const m = rings[j];
+    const pulse = 0.5 + 0.5 * Math.sin(phase * 14 - j * 1.3);
+    m.material.opacity = voiced ? 0.25 + 0.6 * pulse : 0;
+    m.scale.setScalar(voiced ? 1 + 0.12 * pulse : 1);
+  }
+  // the place: where it closes (build), squeezes (frication), or the narrowest (voice)
+  // the place: the tongue's narrowest gap to the roof (or the lips, for b p m f)
+  const labial = clip.initial && "bpmf".includes(clip.initial) && st.k.name.startsWith(clip.initial);
+  const ga = poses[pa].gap, gb = poses[pb].gap;
+  let my = ga[0] + (gb[0] - ga[0]) * w, mz = ga[1] + (gb[1] - ga[1]) * w, gapMm = ga[2] + (gb[2] - ga[2]) * w;
+  if (labial) { const mi = oral.closure >= 0 ? oral.closure : oral.exit; const mq = at(oral, mi / (oral.n - 1)); my = mq.y; mz = mq.z; gapMm = 2 * mq.h; }
+  mark.position.copy(W(0, my, mz));
+  const showMark = a !== "none" && a !== "aspirate";
+  mark.material.opacity = showMark ? 0.55 + 0.3 * Math.sin(phase * 6) : 0;
+  const chip = $("chip");
+  const chipText = { build: "ここでふさぐ", burst: "ここを離す", frication: "ここを狭く（約1 mm）", nasal: "口はふさぎ、鼻から", lateral: "舌先はつけたまま",
+    voice: st.k.name === "-i" ? "舌は子音の所のまま" : `舌と上あごのすき間 約${gapMm.toFixed(gapMm < 3 ? 1 : 0)} mm` }[a];
+  if (showMark && chipText) {
+    const sp = mark.position.clone().project(camera);
+    if (sp.z < 1) { chip.hidden = false; chip.textContent = chipText; chip.style.left = ((sp.x + 1) / 2 * 100) + "%"; chip.style.top = ((1 - sp.y) / 2 * 100) + "%"; }
+  } else chip.hidden = true;
+  $("b-voice").className = voiced ? "voice-on" : ""; $("b-voice").textContent = voiced ? "声 あり" : "声 なし";
+  $("b-air").textContent = flow > 1.6 ? "息 強い" : flow > 0.2 ? "息" : "息 止まる";
+  $("b-nose").hidden = !nasalNow;
+
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+window.__viewer = { showClip: (label) => showClip(clips.find((c) => c.label === label)), setView, clips,
+  speedSet: (v) => { speed = v; t0 = performance.now(); },
+  freeze: (label, key, frac = 0.7) => { const c = clips.find((x) => x.label === label); showClip(c); let t = 0;
+    for (let i = 0; i < key; i++) t += c.keys[i].move + c.keys[i].hold; fixedT = t + c.keys[key].move + c.keys[key].hold * frac; },
+  run: () => { fixedT = null; t0 = performance.now(); } };
+</script>

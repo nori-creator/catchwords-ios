@@ -272,7 +272,10 @@ VOWELS = {
     "o": Pose(jawOpen=0.45, tongueHeight=0.45, tongueBack=0.9, lipRound=0.75, lipSpread=0.0),
     "e": Pose(jawOpen=0.45, tongueHeight=0.45, tongueBack=0.7, lipRound=0.05, lipSpread=0.3),
     "i": Pose(jawOpen=0.12, tongueHeight=0.95, tongueBack=0.05, lipRound=0.0, lipSpread=0.8),
-    "u": Pose(jawOpen=0.15, tongueHeight=0.9, tongueBack=0.95, lipRound=0.95, lipSpread=0.0),
+    # u: the back of the tongue ≈ 4.4 mm from the soft palate's oral side, like i's gap at the hard palate (MRI area
+    # functions give the two vowels similar narrowest areas). It was 0.9 (1.5 mm, nearly a fricative) while `check`
+    # measured the gap to the velum's nasal side by mistake (fixed 2026-11-30).
+    "u": Pose(jawOpen=0.15, tongueHeight=0.68, tongueBack=0.95, lipRound=0.95, lipSpread=0.0),
     "ü": Pose(jawOpen=0.12, tongueHeight=0.92, tongueBack=0.08, lipRound=0.85, lipSpread=0.0),
     "sh": Pose(jawOpen=0.15, tongueHeight=0.7, tongueBack=0.3, tongueTip=0.85, lipRound=0.3),
     "ng": Pose(jawOpen=0.2, tongueHeight=0.85, tongueBack=0.9, velum=1.0),
@@ -290,16 +293,18 @@ def check() -> dict:
     from shapely.geometry import LineString, Polygon
 
     rest_area = area(tongue(VOWELS["rest"]))
-    palate = LineString(np.vstack([PALATE, velum(Pose())[:12]]))
     wall = LineString(PHARYNX_WALL)
     out = {}
     for name, p in VOWELS.items():
         t = tongue(p)
         poly = Polygon(t)
         li, ui = lower_incisor(p), upper_incisor(p)
+        vel = velum(p)
+        k = int(np.argmin(vel[:, 1]))  # the uvula's tip: the oral side runs from here back to the PNS
+        roof = LineString(np.vstack([PALATE, vel[k:][::-1]]))
         out[name] = {
             "tongue_area_vs_rest": round(area(t) / rest_area, 3),
-            "palate_gap_mm": round(poly.exterior.distance(palate), 1),
+            "palate_gap_mm": round(poly.exterior.distance(roof), 1),
             "pharynx_gap_mm": round(poly.exterior.distance(wall), 1),
             "incisor_gap_mm": round(float(np.linalg.norm(li[3] - ui[3])), 1),
             "valid": poly.is_valid,

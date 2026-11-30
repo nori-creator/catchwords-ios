@@ -329,12 +329,12 @@ def floor_z(y: float, pose: V.Pose) -> float:
     return z
 
 
-def tongue(pose: V.Pose) -> Mesh:
+def tongue(pose: V.Pose, outline: np.ndarray | None = None) -> Mesh:
     """The 2D midline outline inflated sideways: each outline point sweeps out to the side, closing in on the tongue's
     core (a shrunken copy of the outline), flat across the top and round underneath. The part under the floor of the
     mouth is not drawn (it sits inside the jaw). [i] raises the sides against the upper molars (a groove down the
     middle), [a] leaves them flat."""
-    out = V.tongue(pose)
+    out = V.tongue(pose) if outline is None else outline  # `phones` passes an outline shaped for a consonant
     n = len(out)
     # The underside: only what shows above the floor of the mouth — a smooth curve from the root's foot forward under
     # the body to the tip (the genioglossus below it sits inside the jaw).

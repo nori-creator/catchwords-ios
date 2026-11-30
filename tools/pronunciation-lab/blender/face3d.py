@@ -52,6 +52,7 @@ class Face:
     lower: np.ndarray  # bool per vertex: below the slit (moves with the jaw fully)
     red: np.ndarray  # 0…1 per vertex: the lips' red (for the colour)
     front: np.ndarray  # bool per vertex: on the face's front around the mouth
+    pairs: np.ndarray = None  # (k, 2): each point on the slit's upper side and its copy on the lower side
 
 
 def build(head_obj: str) -> Face:
@@ -112,7 +113,8 @@ def build(head_obj: str) -> Face:
     if copies:
         lower[len(lower) - len(copies):] = True
         lower[src] = False
-    return Face(v, faces, lower, soften(red, faces, len(v)), front)
+    pairs = np.array([[a, b] for a, b in copies.items()], dtype=int).reshape(-1, 2)
+    return Face(v, faces, lower, soften(red, faces, len(v)), front, pairs)
 
 
 def soften(values: np.ndarray, faces: list, n: int, rounds: int = 3) -> np.ndarray:
