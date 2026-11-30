@@ -230,25 +230,33 @@ struct ChunkLineView: View {
     /// width is measured where it cannot widen anything (an overlay).
     private var fittedLine: some View {
         let _ = measured   // read, so a measurement draws the line again
+        // A line built again (the word page's lazy stack drops a card scrolled away and builds it anew) starts from the
+        // room last measured for it, so it comes back at its final size at once: a line that first stood at another
+        // height and then changed shifted the stack, went out of view, came back… and the page never settled (UI test
+        // 2026-11-30, en/zh: the main thread busy for minutes after scrolling the word page).
+        let known = room > 0 ? room : (Self.rooms[widthKey] ?? 0)
         return ZStack(alignment: .leading) {
             Color.clear
                 .frame(maxWidth: .infinity, maxHeight: 1)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
-            if let natural = Self.widths[widthKey], room > 0 {
-                let f = Self.fit(natural: natural, room: room, looseExtra: looseExtra)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+                    room = w
+                    if w > 0 { Self.rooms[widthKey] = w }
+                }
+            if let natural = Self.widths[widthKey], known > 0 {
+                let f = Self.fit(natural: natural, room: known, looseExtra: looseExtra)
                 oneLine(tight: f.tight, scale: f.scale)
             } else {
-                Color.clear
-                    .frame(width: 1, height: charSize(1) * 1.6)
-                    .overlay(alignment: .leading) {
-                        oneLine(tight: true, scale: 1)
-                            .opacity(0)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
-                                guard w > 0 else { return }
-                                Self.widths[widthKey] = w
-                                measured += 1   // draw again, now at its size
-                            }
+                // Measured unseen at its own height (only its width is kept out of the layout), so the row does not
+                // change height when the line appears.
+                oneLine(tight: true, scale: 1)
+                    .opacity(0)
+                    .fixedSize()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+                        guard w > 0 else { return }
+                        Self.widths[widthKey] = w
+                        measured += 1   // draw again, now at its size
                     }
+                    .frame(width: 1, alignment: .leading)
             }
         }
     }
@@ -282,6 +290,8 @@ struct ChunkLineView: View {
 
     /// Lines' widths tight at full size, by `widthKey`: a page opened again draws its chunks at once.
     private static var widths: [String: CGFloat] = [:]
+    /// The room last measured for each line (`widthKey`): a line built again lays out at its final size at once.
+    private static var rooms: [String: CGFloat] = [:]
 
     private func oneLine(tight: Bool, scale: CGFloat) -> some View {
         HStack(alignment: .hanCenter, spacing: 0) {
