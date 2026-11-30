@@ -25,6 +25,10 @@ export const OPTIONAL_EXTRA_KEYS: Partial<Record<SectionId, readonly string[]>> 
   measure_words: ["measure_words"],
   pronunciation_tips: ["pronunciation_tips"],
   taiwan_note: ["taiwan_note"],
+  // 単語帳の語の詳しい解説（2026-11-30）。頼むのは単語帳の語だけ（`generateCard` の `book`）。
+  core_nuance: ["core_nuance"],
+  word_contrast: ["word_contrasts"],
+  char_origin: ["char_origin"],
   culture_note: ["culture_note"],
   etymology: ["etymology", "etymology_relatives", "radicals", "etymology_diagram"],
   mnemonic: ["mnemonic"],

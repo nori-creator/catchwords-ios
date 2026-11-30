@@ -123,6 +123,7 @@ import {
 } from "./ai-test-photos";
 import { claude5ThinkingOff } from "./claude-thinking";
 import { chunkExamplesTimeout, fillChunkExamples } from "./chunk-example-fill";
+import { bookDeepSectionPrompt, bookFormulaRule, buildBookDeepPrompt, parseBookDeep } from "./book-deep";
 import {
   locateInstruction,
   objectsNeedingBoxes,
@@ -3024,6 +3025,20 @@ async function runSectionRegen(
       translation: extraOpts.translation,
     });
 
+  const deepInput = {
+    headword: head,
+    meaning: (word.meaning_ja as string | null) ?? null,
+    partOfSpeech: (word.part_of_speech as string | null) ?? null,
+    nl: NL,
+    targetName,
+  };
+  const bookDeepSpecs = () =>
+    Object.fromEntries(
+      (["core_nuance", "word_contrast", "char_origin"] as const).map((id) => {
+        const s = bookDeepSectionPrompt(id, deepInput);
+        return [id, { prompt: `${base}\n${s.rule}\n${s.shape}`, schema: s.schema }];
+      }),
+    ) as Record<"core_nuance" | "word_contrast" | "char_origin", { prompt: string; schema: z.ZodTypeAny }>;
   // 各項目のプロンプトと出力形。extras へのマージで反映する。
   const spec: Record<RegenSection, { prompt: string; schema: z.ZodTypeAny }> = {
     meaning: {
@@ -3325,6 +3340,8 @@ async function runSectionRegen(
       prompt: `${base}\n${JA_SECTION_RULES.word_origin(NL)}\n{"word_origin":""}`,
       schema: z.object({ word_origin: z.string().min(1) }),
     },
+    // 単語帳の語の詳しい解説（2026-11-30、`book-deep.ts`）: カードと同じ指示で1項目だけ。
+    ...bookDeepSpecs(),
     // 日本の一言メモ。何を書くかは `target-profile.ts` の `noteRule` が唯一の正。
     japan_note: {
       prompt: `${base}\n${regenProfile.capture.noteRule}(${NL}で)\n{"japan_note":""}`,
@@ -3356,6 +3373,21 @@ async function runSectionRegen(
    */
   if (data.section === "measure_words" && Array.isArray(out.measure_words) && out.measure_words.length === 0) {
     return { ok: true, section: data.section, filled: false };
+  }
+  // 単語帳の語の詳しい解説: 似た語の並びと由来の字を整え、似た語の読みを辞書で検める（生成と同じ。`book-deep.ts`）。
+  if (data.section === "word_contrast" || data.section === "char_origin" || data.section === "core_nuance") {
+    const tidied = parseBookDeep(out, head);
+    if (data.section === "word_contrast") {
+      if (tidied.word_contrasts.length === 0) return { ok: true, section: data.section, filled: false };
+      const { withContrastReadings } = await import("./chunk-readings.server");
+      out = { word_contrasts: withContrastReadings(tidied.word_contrasts, regenProfile.code) };
+    } else if (data.section === "char_origin") {
+      if (!tidied.char_origin) return { ok: true, section: data.section, filled: false };
+      out = { char_origin: tidied.char_origin };
+    } else {
+      if (!tidied.core_nuance) return { ok: true, section: data.section, filled: false };
+      out = { core_nuance: tidied.core_nuance };
+    }
   }
   // 作り直した型にも札ごとの読み（拼音・注音）を付ける（生成と同じ。`chunk-readings.server.ts`）。
   if (data.section === "usage_chunks" && Array.isArray(out.usage_chunks)) {
