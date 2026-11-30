@@ -14291,5 +14291,55 @@
   "de": "Kein Cover gefunden. Ziehe die Ecken auf die vier Ecken des Covers.",
   "fr": "Couverture introuvable. Faites glisser les coins pour les aligner sur les siens.",
   "id": "Sampul tidak ditemukan. Geser sudut-sudutnya agar pas dengan keempat sudut sampul."
+ },
+ "ニュアンス": {
+  "en": "Nuance",
+  "zh-TW": "語感",
+  "es": "Matiz",
+  "ko": "뉘앙스",
+  "vi": "Sắc thái",
+  "de": "Nuance",
+  "fr": "Nuance",
+  "id": "Nuansa"
+ },
+ "似た語との違い": {
+  "en": "Similar Words",
+  "zh-TW": "近義詞的差別",
+  "es": "Palabras parecidas",
+  "ko": "비슷한 말과의 차이",
+  "vi": "Phân biệt từ gần nghĩa",
+  "de": "Ähnliche Wörter",
+  "fr": "Mots proches",
+  "id": "Kata yang mirip"
+ },
+ "由来": {
+  "en": "Origin",
+  "zh-TW": "字源",
+  "es": "Origen",
+  "ko": "유래",
+  "vi": "Nguồn gốc",
+  "de": "Herkunft",
+  "fr": "Origine",
+  "id": "Asal-usul"
+ },
+ "台湾の人が使う場面": {
+  "en": "When people in Taiwan use it",
+  "zh-TW": "台灣人什麼時候會用",
+  "es": "Cuándo lo usan en Taiwán",
+  "ko": "대만 사람들이 쓰는 상황",
+  "vi": "Khi nào người Đài Loan dùng",
+  "de": "Wann man es in Taiwan sagt",
+  "fr": "Quand on l'emploie à Taïwan",
+  "id": "Kapan orang Taiwan memakainya"
+ },
+ "なぜこの意味になるか": {
+  "en": "Why it means this",
+  "zh-TW": "為什麼是這個意思",
+  "es": "Por qué significa esto",
+  "ko": "왜 이런 뜻이 되었나",
+  "vi": "Vì sao có nghĩa này",
+  "de": "Warum es das bedeutet",
+  "fr": "Pourquoi ce sens",
+  "id": "Mengapa artinya begini"
  }
 }

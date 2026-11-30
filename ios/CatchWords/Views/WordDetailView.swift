@@ -1501,6 +1501,9 @@ struct WordDetailView: View {
         case .pitchAccent: !(extras?.pitchAccent ?? "").isEmpty
         case .wordOrigin: !(extras?.wordOrigin ?? "").isEmpty
         case .japanNote: !(extras?.japanNote ?? "").isEmpty
+        case .coreNuance: extras?.coreNuance?.hasContent ?? false
+        case .wordContrast: (extras?.wordContrasts ?? []).contains { !$0.isSelf }
+        case .charOrigin: extras?.charOrigin?.hasContent ?? false
         }
     }
 
@@ -1575,6 +1578,17 @@ struct WordDetailView: View {
         case .pitchAccent: textCard(s.title, icon: s.icon, extras?.pitchAccent ?? "")
         case .wordOrigin: textCard(s.title, icon: s.icon, extras?.wordOrigin ?? "")
         case .japanNote: textCard(s.title, icon: s.icon, extras?.japanNote ?? "")
+        // 単語帳の語の詳しい解説 (owner 2026-11-30, `BookDeepViews.swift`).
+        case .coreNuance:
+            if let n = extras?.coreNuance {
+                SectionCard(title: s.title, icon: s.icon) { CoreNuanceBody(nuance: n) }
+            }
+        case .wordContrast:
+            SectionCard(title: s.title, icon: s.icon) { WordContrastBody(items: extras?.wordContrasts ?? []) }
+        case .charOrigin:
+            if let o = extras?.charOrigin {
+                SectionCard(title: s.title, icon: s.icon) { CharOriginBody(origin: o) }
+            }
         }
     }
 
@@ -1611,7 +1625,7 @@ struct WordDetailView: View {
         let head = r.headForm(headword)
         // docs/chunk-rules.md: one word is one block (C7), a Mandarin adjective gets its degree word (C8).
         let c = UsageChunk(parts: ChunkRules.tidy(r.parts, headword: head, target: learningLang, reader: L10n.lang), ja: r.ja,
-                           note: r.note, shortForm: head == headword ? nil : head)
+                           note: r.note, shortForm: head == headword ? nil : head, formula: r.formula)
         guard ChunkRules.isPattern(original: r.parts, tidied: c.parts) else { return nil }
         let text = c.text
         if tooLong(r) || text == headword || text == head { return nil }
@@ -1663,8 +1677,12 @@ struct WordDetailView: View {
         // Writing the missing sections uses the AI: not without the consent (they stay empty, never "filling").
         guard AIConsent.shared.isGranted else { return }
         // 「例文」 shows the examples the card came with (the main one and `examples_extra`); more are never fetched here.
+        // The textbook word's own sections (ニュアンス・似た語との違い・由来) only for a word read from a page whose explanation is
+        // written (not a photo word, nor a free day's 11th word still without one — they cost an AI call each).
+        let bookCardWritten = current.isBookOnly && (hasContent(.example) || hasContent(.usageChunks))
         let missing = visibleSections.filter {
             !$0.isExternal && !hasContent($0) && Self.wantsAutoFill($0, extras: extras, partOfSpeech: word?.partOfSpeech)
+                && (!$0.isBookDeep || bookCardWritten)
         }
         guard !missing.isEmpty else { return }
         let wordId = current.wordId
@@ -1704,7 +1722,8 @@ struct WordDetailView: View {
     /// Web reportAndFixSection (item = auto): the AI finds the wrong item among what is on screen.
     /// What can be reported: the reading, the part of speech and every section shown with content.
     private var reportItems: [String] {
-        ["pronunciation"] + visibleSections.filter { !$0.isExternal && hasContent($0) }.map(\.rawValue)
+        // The textbook word's own sections are put right with ↻ (the report's fixer does not know them yet).
+        ["pronunciation"] + visibleSections.filter { !$0.isExternal && !$0.isBookDeep && hasContent($0) }.map(\.rawValue)
     }
 
     private func reportAndFix(item: String = "auto") {
@@ -1821,10 +1840,18 @@ struct WordDetailView: View {
                            supportsLayerEffects: false) {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(chunks.enumerated()), id: \.offset) { i, c in
-                    ChunkLineView(chunk: c, headword: c.headForm(headword), target: learningLang, number: i + 1,
-                                  onNumber: numberAction(i), showCoach: coach == i,
-                                  dismissCoach: { withAnimation(.easeOut(duration: 0.2)) { swapCoachSeen = true } },
-                                  reviewKey: "chunk-\(i)")
+                    VStack(alignment: .leading, spacing: 6) {
+                        // A textbook word's formula over its chunk (owner 2026-11-30: 「公式みたいにしたい」).
+                        if let f = c.formula {
+                            ChunkFormulaLine(formula: f, headword: c.headForm(headword))
+                                .padding(.leading, 34)
+                                .padding(.top, 2)
+                        }
+                        ChunkLineView(chunk: c, headword: c.headForm(headword), target: learningLang, number: i + 1,
+                                      onNumber: numberAction(i), showCoach: coach == i,
+                                      dismissCoach: { withAnimation(.easeOut(duration: 0.2)) { swapCoachSeen = true } },
+                                      reviewKey: "chunk-\(i)")
+                    }
                         .padding(.top, 10)
                         .padding(.bottom, 10)
                         .padding(.leading, 8)
