@@ -50,7 +50,9 @@ nonisolated struct ArticulatorPose: Equatable, Sendable {
         case .o: p.jawOpen = 0.45; p.tongueHeight = 0.45; p.tongueBack = 0.9; p.lipRound = 0.75; p.lipSpread = 0
         case .e: p.jawOpen = 0.45; p.tongueHeight = 0.45; p.tongueBack = 0.7; p.lipRound = 0.05; p.lipSpread = 0.3
         case .i: p.jawOpen = 0.12; p.tongueHeight = 0.95; p.tongueBack = 0.05; p.lipRound = 0; p.lipSpread = 0.8
-        case .u: p.jawOpen = 0.15; p.tongueHeight = 0.9; p.tongueBack = 0.95; p.lipRound = 0.95; p.lipSpread = 0
+        // u: 0.68 leaves about 4.6 mm between the back of the tongue and the soft palate in the lab's model (vt2d), like
+        // i (4.4) and ü (4.7); 0.9 left 1.5 mm, nearly a hiss.
+        case .u: p.jawOpen = 0.15; p.tongueHeight = 0.68; p.tongueBack = 0.95; p.lipRound = 0.95; p.lipSpread = 0
         case .ü: p.jawOpen = 0.12; p.tongueHeight = 0.92; p.tongueBack = 0.08; p.lipRound = 0.85; p.lipSpread = 0
         case nil: p.jawOpen = 0.2; p.tongueHeight = 0.7; p.tongueBack = 0.3
         }
