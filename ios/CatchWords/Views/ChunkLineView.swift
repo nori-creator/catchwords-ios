@@ -98,7 +98,6 @@ struct ChunkLineView: View {
                 if let number { numberView(number) }
                 fittedLine
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
                 .reviewBlur(reviewKey + "-zh", .target)
                 DetailSpeakButton(text: ChunkRules.spoken(shown, target: target), style: size == .large ? .normal : .small)
             }
@@ -224,20 +223,33 @@ struct ChunkLineView: View {
     /// remembered — not by building and measuring every size in turn (a `ViewThatFits` of nine): that held the word page
     /// for seconds as it opened (owner 2026-10-31: 「単語の詳細が表示されるまでのラグがある」). Until the width is known
     /// the line is laid out unseen, for a frame.
-    @ViewBuilder
+    ///
+    /// The room is measured on a sibling that takes the width offered (`Color.clear`), never on the line or a frame around
+    /// it: a frame around a line that never wraps grows with the line, so a long one (墨西哥碗＋加＋酪梨) measured its own
+    /// width as its room, was judged to fit, and pushed the whole card off the screen (owner 2026-11-30). The line's own
+    /// width is measured where it cannot widen anything (an overlay).
     private var fittedLine: some View {
         let _ = measured   // read, so a measurement draws the line again
-        if let natural = Self.widths[widthKey], room > 0 {
-            let f = Self.fit(natural: natural, room: room, looseExtra: looseExtra)
-            oneLine(tight: f.tight, scale: f.scale)
-        } else {
-            oneLine(tight: true, scale: 1)
-                .opacity(0)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
-                    guard w > 0 else { return }
-                    Self.widths[widthKey] = w
-                    measured += 1   // draw again, now at its size
-                }
+        return ZStack(alignment: .leading) {
+            Color.clear
+                .frame(maxWidth: .infinity, maxHeight: 1)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
+            if let natural = Self.widths[widthKey], room > 0 {
+                let f = Self.fit(natural: natural, room: room, looseExtra: looseExtra)
+                oneLine(tight: f.tight, scale: f.scale)
+            } else {
+                Color.clear
+                    .frame(width: 1, height: charSize(1) * 1.6)
+                    .overlay(alignment: .leading) {
+                        oneLine(tight: true, scale: 1)
+                            .opacity(0)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+                                guard w > 0 else { return }
+                                Self.widths[widthKey] = w
+                                measured += 1   // draw again, now at its size
+                            }
+                    }
+            }
         }
     }
 

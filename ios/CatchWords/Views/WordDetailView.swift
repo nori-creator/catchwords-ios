@@ -1663,7 +1663,9 @@ struct WordDetailView: View {
         // Writing the missing sections uses the AI: not without the consent (they stay empty, never "filling").
         guard AIConsent.shared.isGranted else { return }
         // 「例文」 shows the examples the card came with (the main one and `examples_extra`); more are never fetched here.
-        let missing = visibleSections.filter { !$0.isExternal && !hasContent($0) && Self.wantsAutoFill($0, extras: extras) }
+        let missing = visibleSections.filter {
+            !$0.isExternal && !hasContent($0) && Self.wantsAutoFill($0, extras: extras, partOfSpeech: word?.partOfSpeech)
+        }
         guard !missing.isEmpty else { return }
         let wordId = current.wordId
         guard !Task.isCancelled else { return }
@@ -1682,11 +1684,21 @@ struct WordDetailView: View {
 
     /// Whether an empty visible section is filled in by the server (`regenerateCardSection` only_if_empty): only the
     /// sections still on the page.
-    static func wantsAutoFill(_ s: CardSection, extras: WordExtras?) -> Bool {
+    static func wantsAutoFill(_ s: CardSection, extras: WordExtras?, partOfSpeech: String? = nil) -> Bool {
         // Off the page, never asked for (their absence is not something to fill): 発音のコツ・覚え方・ネットの画像 and
         // 語源・部首 (owner 2026-10-15; the server stops writing them), and the extra examples — 「例文」 shows those the card
         // came with, and nothing ever fetches more on its own (owner 2026-10-15).
-        !s.isRemoved
+        guard !s.isRemoved else { return false }
+        // 量詞 only for a noun (or a word whose part of speech is not known): a word read from a textbook page can be a verb
+        // (刪減 V) — its empty 量詞 is right, and asking for one made the server fail (Sentry 2026-11-30).
+        if s == .measureWords, !Self.mayCount(partOfSpeech) { return false }
+        return true
+    }
+
+    /// The card's part of speech allows a measure word: a noun (N, Nb, Nc…) or none known (photo words, older cards).
+    static func mayCount(_ partOfSpeech: String?) -> Bool {
+        guard let p = partOfSpeech?.trimmingCharacters(in: .whitespaces), !p.isEmpty else { return true }
+        return p.uppercased().hasPrefix("N") || p.contains("名詞") || p.lowercased().contains("noun")
     }
 
     /// Web reportAndFixSection (item = auto): the AI finds the wrong item among what is on screen.

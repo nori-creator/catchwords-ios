@@ -25,10 +25,16 @@ struct BookReviewHome: View {
             AppBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    DexBookSwitch(books: true, tab: .review)
-                    Text(L("単語帳の復習"))
-                        .scaledFont(size: 26, weight: .heavy)
-                        .foregroundStyle(Theme.foreground)
+                    // The switch at the top right, as on the 図鑑 side of the review (owner 2026-11-30).
+                    HStack(alignment: .center, spacing: 10) {
+                        Text(L("単語帳の復習"))
+                            .scaledFont(size: 26, weight: .heavy)
+                            .foregroundStyle(Theme.foreground)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Spacer(minLength: 8)
+                        DexBookSwitch(books: true, tab: .review)
+                    }
                     if !books.hasLoaded {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 200)
                     } else if books.books.isEmpty {

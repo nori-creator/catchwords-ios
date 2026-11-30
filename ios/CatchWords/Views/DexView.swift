@@ -169,12 +169,6 @@ struct DexView: View {
         return true
     }
 
-    /// The header's count held back during a catch's landing (film v6: it rolls after the impact).
-    private var headerLag: Int {
-        guard let l = router.landing, !l.alreadyCaught, l.ticks < 2 else { return 0 }
-        return galleryMemo.wordLag(dex.stickers, version: dex.stickersVersion, lang: lang, without: l.stickerId)
-    }
-
     /// The gallery's squares are drawn. Always, except on a page built ahead and not yet put where the word will land
     /// (`warmSquares`) — and only while that page is unseen: on the 図鑑's tab, or with a landing on, they are there.
     private var showsSquares: Bool {
@@ -294,30 +288,22 @@ struct DexView: View {
 
     private var header: some View {
         VStack(spacing: 10) {
-            // .dex-head: h2 24 pt 900 + .dex-prog 12 pt 600 #5C646F; the round buttons on the right
-            // 図鑑｜単語帳 (owner 2026-11-28: the wordbooks are the tab's other side, switched at its top). A row of its own:
-            // beside the view buttons it ran out of room in English and Spanish.
-            DexBookSwitch(books: false)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 0) {
-                    // N枚 counts words (one per headword, like the prototype's S.dex), not stickers. During a catch's
-                    // landing it still shows the dex before it until it rolls (film v6: impact + .42). No 影 count any
-                    // more (owner 2026-10-20: 「図鑑の影の数字は消して」).
-                    Text(L("\(galleryMemo.wordCount(dex.stickers, version: dex.stickersVersion, lang: lang) - headerLag)枚"))
-                        .scaledFont(size: 12, weight: .semibold)
-                        .foregroundStyle(Theme.muted)
-                        .contentTransition(.numericText())
-                        // Large text on a small iPhone: wrap instead of cutting the counts off.
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+            // 図鑑｜単語帳 at the top left, the views on the right (owner 2026-11-30: 「237枚ってところを消していいから、そこに
+            // 置いて一番上に来るように…全体的に下がってるけど元に戻して」 — the count went, the switch took its place, and the
+            // page is back up where it was before the switch had a row of its own). A row of its own again only where both do
+            // not fit (English and Spanish on a small iPhone, very large text).
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 10) {
+                    DexBookSwitch(books: false)
+                    Spacer(minLength: 8)
+                    modeSegment
                 }
-                .layoutPriority(1)
-                Spacer(minLength: 0)
-                DexModeSegment(mode: $mode) { m in
-                    // Every kind of view opens like a tab: the same pon and tap as the tab bar (owner 2026-10-16).
-                    SoundService.shared.pon(open: true)
-                    withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { mode = m }
+                VStack(alignment: .leading, spacing: 10) {
+                    DexBookSwitch(books: false)
+                    HStack {
+                        Spacer(minLength: 0)
+                        modeSegment
+                    }
                 }
             }
             .padding(.horizontal, 2)
@@ -353,6 +339,15 @@ struct DexView: View {
             } else {
                 headerHeight = h
             }
+        }
+    }
+
+    /// The kinds of view (cover, map, gallery, list).
+    private var modeSegment: some View {
+        DexModeSegment(mode: $mode) { m in
+            // Every kind of view opens like a tab: the same pon and tap as the tab bar (owner 2026-10-16).
+            SoundService.shared.pon(open: true)
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { mode = m }
         }
     }
 

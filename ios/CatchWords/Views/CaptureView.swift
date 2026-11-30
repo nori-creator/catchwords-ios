@@ -41,6 +41,9 @@ struct CaptureView: View {
     /// 写真｜文字 (owner 2026-11-28: 「写真と動画みたいにモードの切り替えで」): in 文字 the shutter reads the page's text into a
     /// wordbook (`TextScanView`) instead of catching an object.
     @State private var textMode: Bool = false
+    /// When the mode was last switched (its name shows in the viewfinder for a moment); nil: not shown.
+    @State private var modeBanner: Double?
+    @Namespace private var modeNS
     /// The page photographed in 文字 mode, on its way to `TextScanView`.
     @State private var textScan: TextScanItem?
 
@@ -352,6 +355,11 @@ struct CaptureView: View {
                     // Zoom only means something on a live camera: not over 「許可されていません」/「起動できませんでした」.
                     if cameraLive { zoomPills.padding(.bottom, 12).transition(.opacity) }
                 }
+                .overlay {
+                    if modeBanner != nil, vm.step == .camera {
+                        modeBannerView.transition(.scale(scale: 0.9).combined(with: .opacity))
+                    }
+                }
                 .clipShape(.rect(cornerRadius: 24, style: .continuous))
                 .padding(.horizontal, 10)
                 .padding(.top, 8)
@@ -594,16 +602,10 @@ struct CaptureView: View {
                 .buttonStyle(PressableStyle(scale: 0.9))
             }
             Spacer()
-            ShutterButton(enabled: canShoot && !tourHoldsShutter, arriving: router.shutterFlying) { shoot() }
-                .overlay {
-                    if textMode, vm.step == .camera {
-                        Image(systemName: "text.viewfinder")
-                            .font(.system(size: 24, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .allowsHitTesting(false)
-                            .transition(.opacity)
-                    }
-                }
+            // 文字 mode: the shutter is a magnifying glass (owner 2026-11-30: 「文字モードの時は虫眼鏡のアイコンにシャッター
+            // ボタンが切り替わるように」 — a second icon laid over the camera made both unreadable).
+            ShutterButton(enabled: canShoot && !tourHoldsShutter, arriving: router.shutterFlying,
+                          icon: textMode && vm.step == .camera ? "magnifyingglass" : "camera") { shoot() }
                 .opacity(shooting ? 0 : 1)
                 .allowsHitTesting(!shooting)
                 // The first tour's 撮る step lights the shutter and dims the rest. With the camera denied or
@@ -657,10 +659,12 @@ struct CaptureView: View {
     /// 写真｜文字 under the viewfinder, as the system camera's modes: the chosen one in yellow, a tap or a sideways swipe
     /// switches.
     private var modeStrip: some View {
-        HStack(spacing: 22) {
-            modeButton(L("カメラの切り替え：写真"), on: !textMode) { setTextMode(false) }
-            modeButton(L("カメラの切り替え：文字"), on: textMode) { setTextMode(true) }
+        HStack(spacing: 10) {
+            modeButton(L("カメラの切り替え：写真"), icon: "camera", on: !textMode) { setTextMode(false) }
+            modeButton(L("カメラの切り替え：文字"), icon: "magnifyingglass", on: textMode) { setTextMode(true) }
         }
+        .padding(3)
+        .background(.white.opacity(0.08), in: Capsule())
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 20).onEnded { g in
@@ -669,14 +673,26 @@ struct CaptureView: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func modeButton(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+    /// One mode: the chosen one yellow on a capsule that slides between them (owner 2026-11-30: 「切り替えの時に見づらいから
+    /// ちゃんと切り替えたって分かるように」 — yellow text alone was easy to miss).
+    private func modeButton(_ title: String, icon: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
-                .scaledFont(size: 14, weight: .semibold)
-                .foregroundStyle(on ? Color(hex: 0xFFD60A) : .white.opacity(0.75))
-                .padding(.horizontal, 6)
-                .frame(minHeight: 30)
+            HStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 12, weight: .bold))
+                Text(title).scaledFont(size: 14, weight: .semibold)
+            }
+            .foregroundStyle(on ? Color(hex: 0xFFD60A) : .white.opacity(0.75))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 32)
+            .background {
+                if on {
+                    Capsule().fill(.white.opacity(0.16))
+                        .matchedGeometryEffect(id: "camera.mode", in: modeNS)
+                }
+            }
+            .contentShape(Capsule())
         }
+        .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier(on ? "camera.mode.on" : "camera.mode")
     }
@@ -684,7 +700,30 @@ struct CaptureView: View {
     private func setTextMode(_ on: Bool) {
         guard textMode != on else { return }
         Haptics.selection()
-        withAnimation(.easeOut(duration: 0.2)) { textMode = on }
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { textMode = on }
+        // The mode said once in the middle of the viewfinder, as the system camera does.
+        let shownAt = CCClock.now
+        withAnimation(.easeOut(duration: 0.18)) { modeBanner = shownAt }
+        Task {
+            try? await Task.sleep(for: .milliseconds(1100))
+            if modeBanner == shownAt { withAnimation(.easeIn(duration: 0.3)) { modeBanner = nil } }
+        }
+    }
+
+    /// The mode just chosen, in the middle of the viewfinder for a moment.
+    private var modeBannerView: some View {
+        HStack(spacing: 8) {
+            Image(systemName: textMode ? "magnifyingglass" : "camera")
+                .font(.system(size: 17, weight: .bold))
+            Text(textMode ? L("カメラの切り替え：文字") : L("カメラの切り替え：写真"))
+                .scaledFont(size: 17, weight: .bold)
+        }
+        .foregroundStyle(Color(hex: 0xFFD60A))
+        .padding(.horizontal, 18)
+        .frame(minHeight: 44)
+        .background(.black.opacity(0.55), in: Capsule())
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     /// 文字 mode's shutter: the page goes to `TextScanView` (read on this phone, its words streamed in). Its own daily
@@ -1100,6 +1139,8 @@ struct ShutterButton: View {
     var enabled: Bool
     /// The tab bar's camera icon is still on its way here (MainTabView's shutter flight).
     var arriving: Bool = false
+    /// The disc's symbol: the camera, or the magnifying glass in 文字 mode.
+    var icon: String = "camera"
     let action: () -> Void
     @State private var pressed: Bool = false
     @State private var ring: CGFloat = 1
@@ -1121,7 +1162,12 @@ struct ShutterButton: View {
                 Circle()
                     .fill(Self.discFill)
                     .frame(width: Self.discSize, height: Self.discSize)
-                    .overlay(Image(systemName: "camera").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white))
+                    .overlay(
+                        Image(systemName: icon)
+                            .font(.system(size: icon == "camera" ? 22 : 24, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .contentTransition(.symbolEffect(.replace))
+                    )
                     .scaleEffect(pressed ? 0.88 : 1)
             }
             .frame(width: 88, height: 88)
@@ -1133,6 +1179,7 @@ struct ShutterButton: View {
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.45)
         .accessibilityLabel(L("撮影"))
+        .animation(.easeInOut(duration: 0.25), value: icon)
         .onAppear { if arriving { ring = 0 } }
         .onChange(of: arriving) { _, isArriving in
             guard !isArriving else { ring = 0; return }

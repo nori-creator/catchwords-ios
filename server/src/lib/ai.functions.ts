@@ -3031,18 +3031,17 @@ async function runSectionRegen(
       schema: z.object({ meaning_ja: z.string().min(1) }),
     },
     measure_words: {
-      prompt: `${base}\nこの名詞に使う量詞を1〜3個。複数ある場合は使い分けを note に書く。\n**note は必ず${NL}で書く。中国語で書かない**(word/zhuyin/pinyin だけが中国語)。\n{"measure_words":[{"word":"一張","zhuyin":"ㄧ ㄓㄤ","pinyin":"yī zhāng","note":"平らな物に"}]}`,
+      prompt: `${base}\nこの名詞に使う量詞を1〜3個。複数ある場合は使い分けを note に書く。\n**note は必ず${NL}で書く。中国語で書かない**(word/zhuyin/pinyin だけが中国語)。\n名詞でない語（動詞・形容詞・副詞など、量詞で数えない語）なら空の配列 {"measure_words":[]} を返す。\n{"measure_words":[{"word":"一張","zhuyin":"ㄧ ㄓㄤ","pinyin":"yī zhāng","note":"平らな物に"}]}`,
+      // 空も正しい答え（単語帳の動詞 刪減 など。2026-11-30、`min(1)` で 500 になっていた — 下の「量詞の無い語」）。
       schema: z.object({
-        measure_words: z
-          .array(
-            z.object({
-              word: z.string(),
-              zhuyin: z.string().catch(""),
-              pinyin: z.string().catch(""),
-              note: z.string().catch(""),
-            }),
-          )
-          .min(1),
+        measure_words: z.array(
+          z.object({
+            word: z.string(),
+            zhuyin: z.string().catch(""),
+            pinyin: z.string().catch(""),
+            note: z.string().catch(""),
+          }),
+        ),
       }),
     },
     /**
@@ -3350,6 +3349,13 @@ async function runSectionRegen(
     out = schema.parse(parseJsonFromAiText(result.text)) as Record<string, unknown>;
   } catch {
     throw new Error("AIが項目を生成できませんでした。もう一度お試しください");
+  }
+  /**
+   * **量詞の無い語**（2026-11-30 Sentry: 単語帳の動詞 刪減 の頁が空の「量詞」を埋めに来て、AI が正しく空を返したのに
+   * `min(1)` で 500 になった）。空は失敗ではない — 何も書かずに「埋めなかった」と返す。
+   */
+  if (data.section === "measure_words" && Array.isArray(out.measure_words) && out.measure_words.length === 0) {
+    return { ok: true, section: data.section, filled: false };
   }
   // 作り直した型にも札ごとの読み（拼音・注音）を付ける（生成と同じ。`chunk-readings.server.ts`）。
   if (data.section === "usage_chunks" && Array.isArray(out.usage_chunks)) {
