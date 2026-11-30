@@ -25,15 +25,33 @@ final class WordCardPrefsTests: XCTestCase {
     /// saved while it was inside 「使い方」; an order that already places it keeps it there.
     @MainActor
     func testExampleCardComesBackUnderTheChunks() {
+        // 2026-11-30: the textbook word's sections (ニュアンス under 意味, 似た語との違い・由来 after 例文) are in the list too.
         XCTAssertEqual(CardSection.sections(for: "zh-TW"),
-                       [.meaning, .usageChunks, .example, .measureWords, .relatedWords, .taiwanNote, .realUsage])
+                       [.meaning, .coreNuance, .usageChunks, .example, .wordContrast, .charOrigin, .measureWords,
+                        .relatedWords, .taiwanNote, .realUsage])
         XCTAssertEqual(CardSection.defaultOrder(for: "zh-TW"),
-                       [.meaning, .usageChunks, .example, .measureWords, .relatedWords, .taiwanNote, .realUsage])
+                       [.meaning, .coreNuance, .usageChunks, .example, .wordContrast, .charOrigin, .measureWords,
+                        .relatedWords, .taiwanNote, .realUsage])
         let saved: [CardSection] = [.meaning, .usageChunks, .measureWords, .relatedWords, .taiwanNote, .realUsage]
         XCTAssertEqual(CardPrefsStore.withExampleAfterChunks(saved + [.example], saved: saved),
                        [.meaning, .usageChunks, .example, .measureWords, .relatedWords, .taiwanNote, .realUsage])
         let placed: [CardSection] = [.example, .meaning, .usageChunks]
         XCTAssertEqual(CardPrefsStore.withExampleAfterChunks(placed, saved: placed), placed)
+    }
+
+    /// 単語帳の語の詳しい解説 (owner 2026-11-30): an order saved before these sections gets ニュアンス right under 意味 and
+    /// 似た語との違い・由来 right after 例文 (not at the bottom), wherever the learner had put 意味 and 例文.
+    @MainActor
+    func testBookDeepSectionsArePlacedInASavedOrder() {
+        let saved: [CardSection] = [.meaning, .usageChunks, .example, .measureWords, .relatedWords, .taiwanNote, .realUsage]
+        XCTAssertEqual(CardPrefsStore.withBookDeepPlaced(saved),
+                       [.meaning, .coreNuance, .usageChunks, .example, .wordContrast, .charOrigin, .measureWords,
+                        .relatedWords, .taiwanNote, .realUsage])
+        let moved: [CardSection] = [.example, .meaning, .usageChunks]
+        XCTAssertEqual(CardPrefsStore.withBookDeepPlaced(moved),
+                       [.example, .wordContrast, .charOrigin, .meaning, .coreNuance, .usageChunks])
+        XCTAssertTrue(CardSection.defaultVisible(for: "zh-TW").contains(.charOrigin))
+        XCTAssertEqual(CardSection.allCases.filter(\.isBookDeep), [.coreNuance, .wordContrast, .charOrigin])
     }
 
     @MainActor
