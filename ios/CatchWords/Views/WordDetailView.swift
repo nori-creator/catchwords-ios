@@ -40,6 +40,10 @@ struct WordDetailView: View {
     /// The example a chunk's number just took the page to (its box glows for a moment), and where to scroll.
     @State private var flashExample: Int?
     @State private var scrollTarget: String?
+    /// Every section built (the page's column is a plain stack, 2026-11-30): when the page opens only the first two are
+    /// built — what is on screen — and the rest a moment later, once the page has come up (`pageAppeared`), so the page
+    /// opens as quickly as it did in a lazy stack. A jump to a section builds them all first.
+    @State private var allSections = false
     @State private var autoplayed: String = ""
     @State private var prefs: CardPrefsStore = .shared
     @State private var showSections: Bool = false
@@ -214,6 +218,7 @@ struct WordDetailView: View {
             .onChange(of: scrollTarget) { _, target in
                 guard let target else { return }
                 scrollTarget = nil
+                buildAllSections()
                 // The examples' card is brought on screen first, then the example itself (kept from when the cards were
                 // built lazily: it also reads well as two short moves).
                 guard target.hasPrefix("example-") else {
@@ -229,6 +234,7 @@ struct WordDetailView: View {
             // The first tour's section: brought up under the jump chips, where its light lands.
             .onChange(of: router.tourSection) { _, section in
                 guard router.tour == .wordSection, let section else { return }
+                buildAllSections()
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { proxy.scrollTo(section.id, anchor: .top) }
             }
             .onAppear { syncTourSections() }
@@ -299,8 +305,17 @@ struct WordDetailView: View {
         // a photo word's page, and the page kept laying itself out after a scroll).
         let book = current.isBookOnly
         let shown = visibleSections.filter { hasContent($0) || (isFilling($0) && (book || !$0.isBookDeep)) }
-        sectionList(skipFirstSection ? shown.filter { $0 != firstShownSection } : shown)
-        footer
+        let listed = skipFirstSection ? shown.filter { $0 != firstShownSection } : shown
+        sectionList(allSections ? listed : Array(listed.prefix(2)))
+        if allSections { footer }
+    }
+
+    /// Builds the sections not built yet (`allSections`), without animation: they are below the screen.
+    private func buildAllSections() {
+        guard !allSections else { return }
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { allSections = true }
     }
 
     private func sectionList(_ sections: [CardSection]) -> some View {
@@ -338,7 +353,12 @@ struct WordDetailView: View {
     /// The jump chips under the top bar (§0).
     private func jumpBar(_ proxy: ScrollViewProxy) -> some View {
         SectionJumpBar(sections: jumpSections, target: learningLang) { s in
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { proxy.scrollTo(s.id, anchor: .top) }
+            let built = allSections
+            buildAllSections()
+            // A section built just now is placed in the next frame: the move waits for it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + (built ? 0 : 0.05)) {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { proxy.scrollTo(s.id, anchor: .top) }
+            }
         }
         .padding(.vertical, 2)
         .background(Theme.background)
@@ -349,6 +369,16 @@ struct WordDetailView: View {
     /// Once the page is on screen: the hero's picture, and the previews' starting state.
     private func pageAppeared() {
         UITestTrace.log("word page appeared")
+        // The rest of the sections once the page has come up (its opening zoom is about 0.4 s). Straight away when the
+        // page will be scrolled at once: a preview's focus, the first tour's walk through the sections.
+        if previewFocus != nil || router.tour.isWord {
+            buildAllSections()
+        } else {
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                buildAllSections()
+            }
+        }
         applyHeroRole(animated: false)
         if previewSelfieOriginal { selfieOriginal = true }
         if previewPanel {
