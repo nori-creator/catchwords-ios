@@ -142,4 +142,36 @@ struct BookPagePreview: View {
         }
     }
 }
+
+/// 表紙を切り抜く (owner 2026-11-30): the notebook's cover photographed at a slant on a desk (drawn here, like the cover).
+struct CoverCropPreview: View {
+    static let deskPhoto: UIImage = {
+        let size = CGSize(width: 900, height: 1200)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let c = ctx.cgContext
+            // The desk: oak, its grain running across.
+            UIColor(red: 0.62, green: 0.45, blue: 0.3, alpha: 1).setFill()
+            c.fill(CGRect(origin: .zero, size: size))
+            for i in 0..<120 {
+                let y = CGFloat(i) * 10 + CGFloat((i * 37) % 7)
+                UIColor(red: 0.5, green: 0.35, blue: 0.22, alpha: i % 3 == 0 ? 0.35 : 0.15).setFill()
+                c.fill(CGRect(x: 0, y: y, width: size.width, height: CGFloat(1 + i % 3)))
+            }
+            // The notebook, turned a little, with its shadow on the desk.
+            c.saveGState()
+            c.translateBy(x: size.width / 2 + 20, y: size.height / 2 + 30)
+            c.rotate(by: -0.12)
+            c.setShadow(offset: CGSize(width: 10, height: 18), blur: 26, color: UIColor.black.withAlphaComponent(0.45).cgColor)
+            let book = CGRect(x: -270, y: -360, width: 540, height: 720)
+            BooksPreviewData.notebook.draw(in: book)
+            c.restoreGState()
+        }
+    }()
+
+    var body: some View {
+        CoverCropView(photo: Self.deskPhoto) { _ in }
+    }
+}
 #endif

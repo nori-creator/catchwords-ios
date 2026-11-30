@@ -19,6 +19,8 @@ struct BookPageView: View {
     @State private var shooting = false
     @State private var picking = false
     @State private var pickedItem: PhotosPickerItem?
+    /// A photo chosen for the cover, to cut the cover out of (`CoverCropView`).
+    @State private var cropping: CoverPhotoBox?
     @State private var choosingColor = false
     @State private var coverBusy = false
     @State private var examDraft = Date()
@@ -80,12 +82,19 @@ struct BookPageView: View {
         } message: {
             Text(L("図鑑にある言葉は図鑑に残ります。この単語帳だけの言葉は消えます。"))
         }
+        // The camera, then the cut-out of the cover in the same screen (owner 2026-11-30: 「単語帳の表紙を取ったらその画像が
+        // 切り抜けるようにして、切り抜いてそれが表紙になるようにして」).
         .fullScreenCover(isPresented: $shooting) {
-            SystemCameraPicker { image in
+            CoverShootFlow { cover in
                 shooting = false
-                if let image { setCover(image) }
+                if let cover { setCover(cover) }
             }
-            .ignoresSafeArea()
+        }
+        .fullScreenCover(item: $cropping) { box in
+            CoverCropView(photo: box.image) { cover in
+                cropping = nil
+                if let cover { setCover(cover) }
+            }
         }
         .photosPicker(isPresented: $picking, selection: $pickedItem, matching: .images)
         .onChange(of: pickedItem) { _, item in
@@ -93,8 +102,8 @@ struct BookPageView: View {
             pickedItem = nil
             Task {
                 guard let data = try? await item.loadTransferable(type: Data.self),
-                      let image = await ImageTools.downsampledInBackground(data, maxSide: 1600) else { return }
-                setCover(image)
+                      let image = await ImageTools.downsampledInBackground(data, maxSide: 2400) else { return }
+                cropping = CoverPhotoBox(image: image)
             }
         }
         .fullScreenCover(item: Binding(get: { quiz.map(BookReviewHome.QuizBox.init) }, set: { if $0 == nil { quiz = nil } })) { box in
@@ -437,6 +446,28 @@ struct SystemCameraPicker: UIViewControllerRepresentable {
 
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { onDone(nil) }
     }
+}
+
+/// The camera for a cover, then the cut-out of the cover from the photo just taken (`CoverCropView`), in one screen.
+private struct CoverShootFlow: View {
+    let onDone: (UIImage?) -> Void
+    @State private var photo: UIImage?
+
+    var body: some View {
+        if let photo {
+            CoverCropView(photo: photo, onDone: onDone)
+        } else {
+            SystemCameraPicker { image in
+                if let image { photo = image } else { onDone(nil) }
+            }
+            .ignoresSafeArea()
+        }
+    }
+}
+
+private struct CoverPhotoBox: Identifiable {
+    let id = UUID()
+    let image: UIImage
 }
 
 private struct PictureBox: Identifiable {

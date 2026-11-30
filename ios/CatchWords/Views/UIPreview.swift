@@ -275,6 +275,8 @@ struct UIPreviewRoot: View {
             case "shelf-plain": ShelfPreview(material: .none, layout: .two)
             case "shelf-empty": ShelfPreview(empty: true)
             case "book": BookPagePreview()
+            // 表紙を切り抜く (2026-11-30): a cover photographed on a desk, its corners found and drawn.
+            case "bookcover-crop": CoverCropPreview()
             // 単語の絵 (Pro, 2026-11-29): on the book's rows, on the review's answer, and at the top of a word's page.
             case "book-pictures": BookPagePicturesPreview()
             case "bookquiz-picture": BookQuizPicturePreview()

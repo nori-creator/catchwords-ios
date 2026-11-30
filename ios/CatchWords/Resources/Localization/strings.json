@@ -14201,5 +14201,95 @@
   "de": "Ganze Seite zeigen",
   "fr": "Voir toute la page",
   "id": "Lihat seluruh halaman"
+ },
+ "表紙を切り抜く": {
+  "en": "Crop Cover",
+  "zh-TW": "裁切封面",
+  "es": "Recortar portada",
+  "ko": "표지 자르기",
+  "vi": "Cắt ảnh bìa",
+  "de": "Cover zuschneiden",
+  "fr": "Recadrer la couverture",
+  "id": "Potong sampul"
+ },
+ "表紙の左上の角": {
+  "en": "Cover's top-left corner",
+  "zh-TW": "封面左上角",
+  "es": "Esquina superior izquierda de la portada",
+  "ko": "표지 왼쪽 위 모서리",
+  "vi": "Góc trên bên trái của bìa",
+  "de": "Obere linke Ecke des Covers",
+  "fr": "Coin supérieur gauche de la couverture",
+  "id": "Sudut kiri atas sampul"
+ },
+ "表紙の右上の角": {
+  "en": "Cover's top-right corner",
+  "zh-TW": "封面右上角",
+  "es": "Esquina superior derecha de la portada",
+  "ko": "표지 오른쪽 위 모서리",
+  "vi": "Góc trên bên phải của bìa",
+  "de": "Obere rechte Ecke des Covers",
+  "fr": "Coin supérieur droit de la couverture",
+  "id": "Sudut kanan atas sampul"
+ },
+ "表紙の右下の角": {
+  "en": "Cover's bottom-right corner",
+  "zh-TW": "封面右下角",
+  "es": "Esquina inferior derecha de la portada",
+  "ko": "표지 오른쪽 아래 모서리",
+  "vi": "Góc dưới bên phải của bìa",
+  "de": "Untere rechte Ecke des Covers",
+  "fr": "Coin inférieur droit de la couverture",
+  "id": "Sudut kanan bawah sampul"
+ },
+ "表紙の左下の角": {
+  "en": "Cover's bottom-left corner",
+  "zh-TW": "封面左下角",
+  "es": "Esquina inferior izquierda de la portada",
+  "ko": "표지 왼쪽 아래 모서리",
+  "vi": "Góc dưới bên trái của bìa",
+  "de": "Untere linke Ecke des Covers",
+  "fr": "Coin inférieur gauche de la couverture",
+  "id": "Sudut kiri bawah sampul"
+ },
+ "この表紙にする": {
+  "en": "Use This Cover",
+  "zh-TW": "使用這個封面",
+  "es": "Usar esta portada",
+  "ko": "이 표지로 하기",
+  "vi": "Dùng bìa này",
+  "de": "Dieses Cover verwenden",
+  "fr": "Utiliser cette couverture",
+  "id": "Pakai sampul ini"
+ },
+ "角が交差しています。四隅を表紙の角に合わせてください。": {
+  "en": "The corners cross. Line them up with the cover's four corners.",
+  "zh-TW": "角落交叉了。請把四個角對齊封面的四角。",
+  "es": "Las esquinas se cruzan. Ajústalas a las cuatro esquinas de la portada.",
+  "ko": "모서리가 교차했어요. 네 모서리를 표지의 모서리에 맞춰 주세요.",
+  "vi": "Các góc đang bắt chéo nhau. Hãy khớp bốn góc với các góc của bìa.",
+  "de": "Die Ecken überkreuzen sich. Richte sie an den vier Ecken des Covers aus.",
+  "fr": "Les coins se croisent. Alignez-les sur les quatre coins de la couverture.",
+  "id": "Sudutnya bersilangan. Sejajarkan keempat sudut dengan sudut sampul."
+ },
+ "角を動かして、表紙の四隅に合わせられます。": {
+  "en": "Drag the corners to match the cover's four corners.",
+  "zh-TW": "可以拖動角落，對齊封面的四個角。",
+  "es": "Arrastra las esquinas para ajustarlas a las de la portada.",
+  "ko": "모서리를 움직여 표지의 네 모서리에 맞출 수 있어요.",
+  "vi": "Kéo các góc để khớp với bốn góc của bìa.",
+  "de": "Ziehe die Ecken auf die vier Ecken des Covers.",
+  "fr": "Faites glisser les coins pour les aligner sur ceux de la couverture.",
+  "id": "Geser sudut-sudutnya agar pas dengan keempat sudut sampul."
+ },
+ "表紙が見つかりませんでした。角を動かして、表紙の四隅に合わせてください。": {
+  "en": "Couldn't find the cover. Drag the corners to match its four corners.",
+  "zh-TW": "找不到封面。請拖動角落，對齊封面的四個角。",
+  "es": "No se encontró la portada. Arrastra las esquinas para ajustarlas a las suyas.",
+  "ko": "표지를 찾지 못했어요. 모서리를 움직여 표지의 네 모서리에 맞춰 주세요.",
+  "vi": "Không tìm thấy bìa. Hãy kéo các góc để khớp với bốn góc của bìa.",
+  "de": "Kein Cover gefunden. Ziehe die Ecken auf die vier Ecken des Covers.",
+  "fr": "Couverture introuvable. Faites glisser les coins pour les aligner sur les siens.",
+  "id": "Sampul tidak ditemukan. Geser sudut-sudutnya agar pas dengan keempat sudut sampul."
  }
 }
