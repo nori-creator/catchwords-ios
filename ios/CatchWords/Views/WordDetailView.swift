@@ -1532,7 +1532,7 @@ struct WordDetailView: View {
         let wordId = current.wordId
         withAnimation(.snappy) { _ = refreshing.insert(s) }
         Task {
-            let ok = await dex.fillSection(wordId: wordId, section: s.rawValue, onlyIfEmpty: false)
+            let ok = await dex.fillSection(wordId: wordId, section: s.rawValue, onlyIfEmpty: false, book: current.isBookOnly)
             await dex.reload(stickerId: current.id)
             // ↻ on the examples or chunks moves the word to the learner's band now (docs/sharing-rules.md S5): the other
             // of the two is then that band's — written here if the band has none yet.
@@ -1680,6 +1680,7 @@ struct WordDetailView: View {
         // The textbook word's own sections (ニュアンス・似た語との違い・由来) only for a word read from a page whose explanation is
         // written (not a photo word, nor a free day's 11th word still without one — they cost an AI call each).
         let bookCardWritten = current.isBookOnly && (hasContent(.example) || hasContent(.usageChunks))
+        let book = current.isBookOnly
         let missing = visibleSections.filter {
             !$0.isExternal && !hasContent($0) && Self.wantsAutoFill($0, extras: extras, partOfSpeech: word?.partOfSpeech)
                 && (!$0.isBookDeep || bookCardWritten)
@@ -1691,7 +1692,7 @@ struct WordDetailView: View {
         await withTaskGroup(of: Void.self) { group in
             for section in missing {
                 group.addTask { @MainActor in
-                    _ = await dex.fillSection(wordId: wordId, section: section.rawValue, onlyIfEmpty: true)
+                    _ = await dex.fillSection(wordId: wordId, section: section.rawValue, onlyIfEmpty: true, book: book)
                 }
             }
         }

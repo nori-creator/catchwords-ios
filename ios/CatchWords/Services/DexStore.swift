@@ -2136,7 +2136,8 @@ final class DexStore {
 
     /// Web `regenerateCardSection`. `onlyIfEmpty` = first fill of a missing section (free, like the web's
     /// AutoFillSections); otherwise a full rewrite of the section (Pro on the web).
-    func fillSection(wordId: String, section: String, onlyIfEmpty: Bool) async -> Bool {
+    /// `book`: a word read from a page (server: the chunks get their formulas, and ニュアンス・似た語との違い・由来 are written).
+    func fillSection(wordId: String, section: String, onlyIfEmpty: Bool, book: Bool = false) async -> Bool {
         // 発音のコツ・覚え方・語源・部首 are no longer on the word page, and the server stops writing them (owner 2026-10-15).
         guard !Self.retiredSections.contains(section) else { return false }
         // Written in the server's language of this account: not before the screen's language has reached it.
@@ -2144,7 +2145,7 @@ final class DexStore {
         guard ReaderLanguage.serverWritesIn(L10n.lang) else { return false }
         struct Res: Decodable { let ok: Bool?; let filled: Bool? }
         let r = try? await NativeAPI.call("regenerateCardSection", [
-            "word_id": wordId, "section": section, "only_if_empty": onlyIfEmpty,
+            "word_id": wordId, "section": section, "only_if_empty": onlyIfEmpty, "book": book,
         ], as: Res.self, timeout: 60)
         let ok = r?.ok == true || r?.filled == true
         // The section is written to this reader's rows (their language's, and for examples and chunks their band's —

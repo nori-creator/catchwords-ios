@@ -2425,6 +2425,11 @@ const RegenInput = z.object({
    * カードが意味だけで止まってしまう。
    */
   only_if_empty: z.boolean().optional().default(false),
+  /**
+   * 単語帳の語（文字で撮った語、2026-11-30）。使い方を作り直す時は型の公式も書かせ、詳しい解説の3項目（`book-deep.ts`）は
+   * この語の時だけ作る（写真の語には作らない）。古いアプリは送らない。
+   */
+  book: z.boolean().optional().default(false),
 });
 
 /**
@@ -3095,6 +3100,7 @@ async function runSectionRegen(
       translation: extraOpts.translation,
     });
 
+  const bookWord = data.book && regenProfile.code.startsWith("zh");
   const deepInput = {
     headword: head,
     meaning: (word.meaning_ja as string | null) ?? null,
@@ -3269,7 +3275,7 @@ async function runSectionRegen(
         }),
     },
     usage_chunks: {
-      prompt: `${base}\n${chunkHardRules(head, NL, regenLevelGoal)}\n${chunkShortFormRule(head, regenProfile.code)}\n${chunkCountRule(head)}\n${chunkSenseRule(head, String(word.meaning_ja ?? ""))}\n${formulaChunkRule(regenProfile.code)}\n${specificChunkRule(head, regenLevelGoal)}\n**短くする**: ${regenProfile.chunkPrompt.lengthRule}\nそのまま声に出せる形にする。${regenProfile.chunkPrompt.styleRule}\n${learnerL1}が崩しやすい型を優先する（ja は訳だけ）。\n${l1Gram}\n${chunkRule(word.language as string | null)}\nja はその型の自然な訳だけ（説明・注釈・括弧書きは書かない）。\n${chunkNoteRule(NL)}\n${CHUNK_SELF_CHECK_RULE}\n{"usage_chunks":[{"parts":[{"text":"","pos":"","slot":false,"ja":"","pinyin":"","zhuyin":"","alts":[{"text":"","ja":"","pinyin":"","zhuyin":""}]}],"ja":"訳","note":"ひと言解説","short_form":"(短い形を使う型だけ)","fits":true,"why":""}]}`,
+      prompt: `${base}\n${chunkHardRules(head, NL, regenLevelGoal)}\n${chunkShortFormRule(head, regenProfile.code)}\n${chunkCountRule(head)}\n${chunkSenseRule(head, String(word.meaning_ja ?? ""))}\n${formulaChunkRule(regenProfile.code)}\n${specificChunkRule(head, regenLevelGoal)}\n**短くする**: ${regenProfile.chunkPrompt.lengthRule}\nそのまま声に出せる形にする。${regenProfile.chunkPrompt.styleRule}\n${learnerL1}が崩しやすい型を優先する（ja は訳だけ）。\n${l1Gram}\n${chunkRule(word.language as string | null)}\nja はその型の自然な訳だけ（説明・注釈・括弧書きは書かない）。\n${chunkNoteRule(NL)}\n${CHUNK_SELF_CHECK_RULE}${bookWord ? `\n${bookFormulaRule(head, NL)}` : ""}\n{"usage_chunks":[{"parts":[{"text":"","pos":"","slot":false,"ja":"","pinyin":"","zhuyin":"","alts":[{"text":"","ja":"","pinyin":"","zhuyin":""}]}],${bookWord ? `"formula":[{"text":""},{"text":"","slot":true}],` : ""}"ja":"訳","note":"ひと言解説","short_form":"(短い形を使う型だけ)","fits":true,"why":""}]}`,
       // 部品の形は `extras.ts` の1つ（`ja`・`alts` を落とさない）。返ってきた型は生成と同じ門を通す
       // （`chunk-quality.ts`）。1つも残らなければ「作れなかった」— 崩れた型を書くより、空のまま次に任せる。
       schema: RegenUsageChunksSchema.transform((r, ctx) => {
@@ -3419,6 +3425,10 @@ async function runSectionRegen(
     },
   };
 
+  // 詳しい解説の3項目は単語帳の語だけ（写真の語には作らない — 費用と、物の名前には要らない説明のため）。
+  if ((BOOK_DEEP_SECTIONS as readonly string[]).includes(data.section) && !bookWord) {
+    return { ok: true, section: data.section, filled: false };
+  }
   const { prompt: specPrompt, schema } = spec[data.section];
   const prompt =
     report && readerView && specPrompt
@@ -3934,7 +3944,7 @@ async function fixReportedWordItemImpl(
   try {
     r = await runSectionRegen(
       context,
-      { word_id: p.wordId, section: item as RegenSection, only_if_empty: false },
+      { word_id: p.wordId, section: item as RegenSection, only_if_empty: false, book: false },
       "propose",
       { note: p.note },
     );
