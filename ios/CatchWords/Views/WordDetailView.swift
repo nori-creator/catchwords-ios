@@ -640,7 +640,10 @@ struct WordDetailView: View {
     /// The learner's visible sections that exist for this word's language.
     private var visibleSections: [CardSection] {
         let all = CardSection.sections(for: learningLang)
-        return prefs.visible.filter { all.contains($0) }
+        // The textbook word's own sections (ニュアンス・似た語との違い・由来) are only on a word read from a page: a photo
+        // word's page lists exactly what it listed before them (UI test 2026-11-30: zh word pages hung after a scroll).
+        let book = current.isBookOnly
+        return prefs.visible.filter { all.contains($0) && (book || !$0.isBookDeep) }
     }
 
     /// Being written right now: one section (auto-fill) or the reader's whole explanation.
