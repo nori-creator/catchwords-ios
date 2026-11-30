@@ -435,6 +435,7 @@ struct MainTabView: View {
             }
         }
         .overlayPreferenceValue(TourAnchorKey.self) { anchors in
+            let _ = UITestTrace.tick("MainTab.tourAnchors")
             // The catch hides the tab bar for its whole flow; its capture steps still need the guide. Never over a
             // word landing in the dex: the card waits until the word has landed (it used to darken the landing).
             if router.tour != .off, !router.tour.isWord, !router.tour.isSilent, router.tour != .complete, router.landing == nil,
@@ -1136,6 +1137,7 @@ private struct WordPageGuide: ViewModifier {
 
     func body(content: Content) -> some View {
         content.overlayPreferenceValue(TourAnchorKey.self) { anchors in
+            let _ = UITestTrace.tick("WordPageGuide.anchors")
             if router.tour.isWord {
                 TourLayer(step: router.tour, anchors: anchors, onNext: onNext, onSkip: onSkip, onEnd: onEnd,
                           onBack: onBack, bottomClearance: 12, section: router.tour == .wordSection ? router.tourSection : nil)

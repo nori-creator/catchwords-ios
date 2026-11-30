@@ -356,6 +356,7 @@ struct WordDetailView: View {
     }
 
     var body: some View {
+        let _ = UITestTrace.tick("WordDetailView")
         page
         .alert(L("ひと言"), isPresented: $editingCaption) {
             TextField(L("その場のメモ"), text: $captionDraft)
@@ -2663,6 +2664,7 @@ struct SectionCard<Content: View>: View {
     @Environment(\.sectionRefresh) private var refresh
 
     var body: some View {
+        let _ = UITestTrace.tick("SectionCard")
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Image(systemName: icon)

@@ -92,6 +92,7 @@ struct ChunkLineView: View {
     private var indent: CGFloat { number == nil ? 0 : 36 }
 
     var body: some View {
+        let _ = UITestTrace.tick("ChunkLineView")
         VStack(alignment: .leading, spacing: 0) {
             // Number, chunk and speaker on the middle of the characters (§3: 0 pt apart in the mock).
             HStack(alignment: .hanCenter, spacing: 8) {

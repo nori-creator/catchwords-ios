@@ -45,6 +45,7 @@ struct DetailSpeakButton: View {
     }
 
     var body: some View {
+        let _ = UITestTrace.tick("DetailSpeakButton")
         let lit = style == .hero || playing
         Image(systemName: "speaker.wave.2")
             .font(.system(size: style == .hero ? 20 : style == .small ? 13 : 15, weight: .semibold))
@@ -203,6 +204,7 @@ struct ExampleSentenceView<Trailing: View>: View {
     private var chars: [String] { Array(sentence).map(String.init) }
 
     var body: some View {
+        let _ = UITestTrace.tick("ExampleSentenceView")
         let chars = self.chars
         let styles = Self.styles(chars, headword: headword, target: target, hit: hit)
         let readings = pinyin.flatMap { $0.count == chars.count ? $0 : nil }
@@ -349,6 +351,7 @@ struct RuledMemo: View {
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
+        let _ = UITestTrace.tick("RuledMemo")
         let size = detailFontSize(15, dynamicTypeSize, pageTextScale)
         let lineHeight = (size * 1.95).rounded()
         // One sentence a line, no blank line between them (owner 2026-10-26: 「謎の空白の行」).
@@ -652,6 +655,7 @@ struct SectionJumpBar: View {
     let jump: (CardSection) -> Void
 
     var body: some View {
+        let _ = UITestTrace.tick("SectionJumpBar")
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 // Keyed by the section itself, not its `id` string: the page's cards are keyed by that string, and
@@ -738,6 +742,7 @@ struct RubyWord: View {
     @AppStorage("reading.pref") private var readingPref: String = "zhuyin"
 
     var body: some View {
+        let _ = UITestTrace.tick("RubyWord")
         if readingPref == "pinyin", let units = PinyinLayout.pair(text, pinyin: pinyin, zhuyin: zhuyin) {
             PinyinRubyLine(units: units, size: size, weight: weight, color: color, readingColor: readingColor)
         } else if readingPref != "pinyin", !hideZhuyin, let units = ZhuyinLayout.pair(text, zhuyin) {
