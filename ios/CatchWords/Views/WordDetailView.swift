@@ -1698,7 +1698,7 @@ struct WordDetailView: View {
     /// The card's part of speech allows a measure word: a noun (N, Nb, Nc…) or none known (photo words, older cards).
     static func mayCount(_ partOfSpeech: String?) -> Bool {
         guard let p = partOfSpeech?.trimmingCharacters(in: .whitespaces), !p.isEmpty else { return true }
-        return p.uppercased().hasPrefix("N") || p.contains("名詞") || p.lowercased().contains("noun")
+        return p.uppercased().hasPrefix("N") || p.contains("名詞") || p.lowercased().contains("noun")  // l10n-ignore
     }
 
     /// Web reportAndFixSection (item = auto): the AI finds the wrong item among what is on screen.
