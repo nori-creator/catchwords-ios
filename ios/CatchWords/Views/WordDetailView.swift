@@ -285,7 +285,11 @@ struct WordDetailView: View {
         if !isLocked, laterCaptures.isEmpty { EncounterHistoryView(stickerId: current.id) }
         // Web WordCard: no frequency/register meters and no separate "使う場面" card
         // (owner: メーターいらない). Register is a chip word in the header only.
-        let shown = visibleSections.filter { hasContent($0) || isFilling($0) }
+        // The textbook word's own sections (ニュアンス・似た語との違い・由来) are never written for a photo word: no skeleton
+        // for them while its explanation is written (UI test 2026-11-30, en/zh: three never-ending skeletons at the foot of
+        // a photo word's page, and the page kept laying itself out after a scroll).
+        let book = current.isBookOnly
+        let shown = visibleSections.filter { hasContent($0) || (isFilling($0) && (book || !$0.isBookDeep)) }
         sectionList(skipFirstSection ? shown.filter { $0 != firstShownSection } : shown)
         footer
     }
