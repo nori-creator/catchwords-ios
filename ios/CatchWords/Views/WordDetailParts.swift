@@ -230,7 +230,10 @@ struct ExampleSentenceView<Trailing: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+            UITestTrace.geometry("example.width", "\(w) was \(width)")
+            width = w
+        }
         .accessibilityElement(children: .contain)
     }
 
@@ -408,6 +411,7 @@ private struct RuledLabel: UIViewRepresentable {
         // Set only when something changed. The light / dark colours follow by themselves (dynamic UIColors).
         let string = current(context.coordinator)
         guard context.coordinator.shown != key else { return }
+        UITestTrace.geometry("memo.show", "\(text.prefix(6))")
         context.coordinator.shown = key
         label.show(string, lift: lift, marks: MemoMarks.parse(text).ranges)
     }
@@ -429,6 +433,7 @@ private struct RuledLabel: UIViewRepresentable {
             context: nil
         )
         let lines = max(1, (ceil(box.height) / lineHeight).rounded())
+        UITestTrace.geometry("memo.fits", "\(width) → \(lines * lineHeight)")
         return CGSize(width: width, height: lines * lineHeight)
     }
 

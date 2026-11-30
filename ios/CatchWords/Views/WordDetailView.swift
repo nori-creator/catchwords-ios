@@ -198,6 +198,7 @@ struct WordDetailView: View {
             // Up and down only: never a sideways bounce.
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { f in
+                UITestTrace.geometry("word.viewport", "\(f)")
                 viewportSize = f.size
                 viewportMinX = f.minX
             }
@@ -269,9 +270,13 @@ struct WordDetailView: View {
         if isUnsaved { unsavedBanner }
         if !photos.isEmpty { photoHero }
         metaCard
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { metaHeight = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+                UITestTrace.geometry("word.meta", "\(h) was \(metaHeight)"); metaHeight = h
+            }
         heroCard
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headHeight = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+                UITestTrace.geometry("word.head", "\(h) was \(headHeight)"); headHeight = h
+            }
         if withFirstSection, let first = firstShownSection {
             sectionList([first])
         }
@@ -301,9 +306,13 @@ struct WordDetailView: View {
                     // The first tour goes through the sections one by one (owner 2026-10-28).
                     .tourAnchor(.wordSection, if: router.tour == .wordSection && router.tourSection == section)
                     .transition(.asymmetric(insertion: .opacity.combined(with: .move(edge: .bottom)), removal: .opacity))
+                    // The UI tests' trace (11-30, en/zh word page busy after a scroll): sections made and dropped.
+                    .onAppear { UITestTrace.geometry("section.appear", section.rawValue) }
+                    .onDisappear { UITestTrace.geometry("section.disappear", section.rawValue) }
             } else {
                 SectionSkeleton(title: section.title, icon: section.icon)
                     .transition(.opacity)
+                    .onAppear { UITestTrace.geometry("skeleton.appear", section.rawValue) }
             }
         }
     }
@@ -738,7 +747,9 @@ struct WordDetailView: View {
         }
         .frame(maxWidth: widthClass == .regular && !wideWord ? Self.wideHeroWidth : .infinity)
         .frame(height: heroHeight)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { heroWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+            UITestTrace.geometry("word.heroWidth", "\(w) was \(heroWidth)"); heroWidth = w
+        }
         // The photo coming in beside it, under the finger (owner 2026-10-31: 「スワイプしてスムーズに画像を変更」).
         .overlay {
             let next = dragX < 0 ? heroPage + 1 : heroPage - 1

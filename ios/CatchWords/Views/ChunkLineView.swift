@@ -98,7 +98,10 @@ struct ChunkLineView: View {
                 if let number { numberView(number) }
                 fittedLine
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+                        UITestTrace.geometry("chunk.room", "\(w) was \(room) \(widthKey.prefix(8))")
+                        room = w
+                    }
                 .reviewBlur(reviewKey + "-zh", .target)
                 DetailSpeakButton(text: ChunkRules.spoken(shown, target: target), style: size == .large ? .normal : .small)
             }
@@ -242,6 +245,7 @@ struct ChunkLineView: View {
                 .fixedSize()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
                     guard w > 0 else { return }
+                    UITestTrace.geometry("chunk.measured", "\(w) \(widthKey.prefix(8))")
                     Self.widths[widthKey] = w
                     measured += 1   // draw again, now at its size
                 }
