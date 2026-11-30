@@ -10,6 +10,8 @@ import {
   pageWindowRange,
   pageWordEvents,
   parsePageWordLine,
+  parsePageTitleLine,
+  buildTapWordPrompt,
   readingsOf,
   wordsReadToday,
   type PageWordEvent,
@@ -75,7 +77,16 @@ describe("parsePageWordLine", () => {
       pinyin: "jiǎn shǎo",
       meaning: "減らす",
       kind: "word",
+      no: "",
     });
+  });
+  it("reads a textbook entry's number, and the page's title line apart", () => {
+    expect(parsePageWordLine("刪減\tshān jiǎn\t削る\t語\t01")?.no).toBe("01");
+    expect(parsePageWordLine("刪減\tshān jiǎn\t削る\t語\t第一")?.no).toBe("");
+    expect(parsePageWordLine("#\t第四課 傳統與現代")).toBeNull();
+    expect(parsePageTitleLine("#\t第四課 傳統與現代")).toBe("第四課 傳統與現代");
+    expect(parsePageTitleLine("刪減\tshān jiǎn\t削る\t語")).toBeNull();
+    expect(parsePageTitleLine("#\tLesson 4")).toBeNull();
   });
   it("marks proper nouns", () => {
     expect(parsePageWordLine("台灣\tTái wān\t台湾\t名")?.kind).toBe("name");
@@ -242,5 +253,68 @@ describe("pageWindow and the prompt", () => {
 describe("wordsReadToday", () => {
   it("adds up the words of today's rows and ignores broken ones", () => {
     expect(wordsReadToday([{ meta: { words: 30 } }, { meta: { words: "12" } }, { meta: null }, {}])).toBe(42);
+  });
+});
+
+describe("a textbook vocabulary page (owner 2026-11-30: headwords first with their numbers, the examples later)", () => {
+  const text = "傳統與現代第四課\n生詞\n01 刪減 shānjiǎn V to cut\n林同學的論文被要求刪減一千個字。\n02 鬥牛 dòuniú N bullfighting\n鬥雞鬥牛這類活動\n03 街頭 jiētóu N the streets\n冷清的街頭\n";
+  const fix = (_: string, item: { pinyin: string; reading_zhuyin: string }) => item;
+  async function* lines(...rows: string[]) {
+    for (const r of rows) yield r + "\n";
+  }
+  async function collect(gen: AsyncIterable<PageWordEvent>) {
+    const out: PageWordEvent[] = [];
+    for await (const e of gen) out.push(e);
+    return out;
+  }
+
+  it("asks for the numbered headwords only, the page's title first, and examples on their own pass", () => {
+    const auto = buildPageWordsPrompt({ window: text, max: 30, readerName: "日本語", languageRule: "" });
+    expect(auto).toContain("番号の付いた見出し語だけ");
+    expect(auto).toContain("#<TAB>題");
+    const examples = buildPageWordsPrompt({ window: text, max: 30, readerName: "日本語", languageRule: "", pass: "examples" });
+    expect(examples).toContain("例文・説明の文の中から");
+    expect(examples).not.toContain("#<TAB>題");
+  });
+
+  it("streams the title, the numbered words, and says the page was a list", async () => {
+    const out = await collect(
+      pageWordEvents({
+        chunks: lines("#\t第四課 傳統與現代", "刪減\tshān jiǎn\t削る\t語\t01", "鬥牛\tdòu niú\t闘牛\t語\t02", "街頭\tjiē tóu\t街頭\t語\t03"),
+        text,
+        from: 0,
+        max: 30,
+        left: null,
+        stop: () => {},
+        fixReading: fix,
+      }),
+    );
+    expect(out[0]).toEqual({ t: "title", title: "第四課 傳統與現代" });
+    const words = out.filter((e) => e.t === "word") as Array<{ w: string; no?: string }>;
+    expect(words.map((w) => `${w.no}:${w.w}`)).toEqual(["01:刪減", "02:鬥牛", "03:街頭"]);
+    expect(out[out.length - 1]).toMatchObject({ t: "done", n: 3, list: true });
+  });
+
+  it("finds the tapped word where the learner pressed, in that line only", async () => {
+    // 「刪減」 twice: the entry and the example. The tap is on the example's.
+    const second = text.indexOf("刪減", text.indexOf("林同學"));
+    const lineStart = text.indexOf("林同學");
+    const lineEnd = text.indexOf("\n", lineStart);
+    const prompt = buildTapWordPrompt({ line: text.slice(lineStart, lineEnd), index: second + 1 - lineStart, readerName: "日本語", languageRule: "" });
+    expect(prompt).toContain("刪【減】");
+    const out = await collect(
+      pageWordEvents({
+        chunks: lines("刪減\tshān jiǎn\t削る\t語"),
+        text,
+        from: lineStart,
+        max: 1,
+        left: null,
+        stop: () => {},
+        fixReading: fix,
+        tap: { at: second + 1, range: { start: lineStart, end: lineEnd } },
+      }),
+    );
+    expect(out[0]).toMatchObject({ t: "word", w: "刪減", at: second });
+    expect(out[out.length - 1]).toMatchObject({ t: "done", next: null });
   });
 });

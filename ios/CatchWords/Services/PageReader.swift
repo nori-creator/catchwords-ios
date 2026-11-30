@@ -14,6 +14,38 @@ nonisolated struct PageText: Sendable {
 
     static let empty = PageText(text: "", boxes: [], heading: "")
 
+    /// The unit of `text` whose box holds `point` (the photo's unit square), nil when the point is on no character. The
+    /// boxes are widened a little so a finger finds a small character.
+    func index(at point: CGPoint) -> Int? {
+        let units = Array(text.utf16)
+        var best: (i: Int, d: CGFloat)?
+        for (i, r) in boxes.enumerated() where i < units.count && units[i] != 10 && units[i] != 32 {
+            let grown = r.insetBy(dx: -r.height * 0.15, dy: -r.height * 0.25)
+            guard grown.contains(point) else { continue }
+            let d = hypot(point.x - r.midX, point.y - r.midY)
+            if best == nil || d < best!.d { best = (i, d) }
+        }
+        return best?.i
+    }
+
+    /// The line `index` is on: from after the line break before it to the next line break (UTF-16 units).
+    func lineRange(around index: Int) -> Range<Int> {
+        let units = Array(text.utf16)
+        guard index >= 0, index < units.count else { return 0..<0 }
+        var start = index
+        while start > 0, units[start - 1] != 10 { start -= 1 }
+        var end = index
+        while end < units.count, units[end] != 10 { end += 1 }
+        return start..<end
+    }
+
+    /// The unit at `index` is a Chinese character.
+    func isHan(at index: Int) -> Bool {
+        let units = Array(text.utf16)
+        guard index >= 0, index < units.count, let scalar = Unicode.Scalar(units[index]) else { return false }
+        return scalar.properties.isIdeographic
+    }
+
     /// Whether the page has any Chinese character to read (a page without one: 「文字が見つかりませんでした」).
     var hasHan: Bool { text.unicodeScalars.contains { $0.properties.isIdeographic } }
 
@@ -56,9 +88,19 @@ nonisolated enum PageReader {
         var boxes: [CGRect] = []
         var heading = ""
         var headingHeight: CGFloat = 0
+        var previous: CGRect?
         for (i, o) in lines.enumerated() {
             guard let candidate = o.topCandidates(1).first else { continue }
             let s = candidate.string
+            // Between two pieces of text: a space on the same row (a column), a line break on the next row — so the page's
+            // rows reach the AI as rows (a textbook's numbered vocabulary list: 「01 刪減 shānjiǎn V…」, then its example,
+            // owner 2026-11-30). A separator's box is the last character's, so a mark at the end of a line stays there.
+            if let previous, let last = boxes.last {
+                let sameRow = vertical ? false : Self.sameRow(previous, o.boundingBox)
+                text += sameRow ? " " : "\n"
+                boxes.append(last)
+            }
+            previous = o.boundingBox
             var idx = s.startIndex
             while idx < s.endIndex {
                 let next = s.index(after: idx)
@@ -95,6 +137,12 @@ nonisolated enum PageReader {
                 n + (o.topCandidates(1).first?.string.unicodeScalars.filter { $0.properties.isIdeographic }.count ?? 0)
             }
         }.value
+    }
+
+    /// Two of Vision's boxes on one row (they overlap by half the smaller's height).
+    static func sameRow(_ a: CGRect, _ b: CGRect) -> Bool {
+        let overlap = min(a.maxY, b.maxY) - max(a.minY, b.minY)
+        return overlap > min(a.height, b.height) * 0.5
     }
 
     /// A page rather than a thing: at least this many characters.

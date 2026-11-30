@@ -14161,5 +14161,45 @@
   "de": "Für heute sind alle Bilder aufgebraucht. Morgen kannst du wieder welche erstellen.",
   "fr": "Plus d'images pour aujourd'hui. Tu pourras en créer d'autres demain.",
   "id": "Gambar untuk hari ini sudah habis. Besok bisa dibuat lagi."
+ },
+ "例文の言葉も読む": {
+  "en": "Read Words in the Examples",
+  "zh-TW": "也讀取例句中的詞",
+  "es": "Leer también las palabras de los ejemplos",
+  "ko": "예문 속 단어도 읽기",
+  "vi": "Đọc cả từ trong câu ví dụ",
+  "de": "Auch Wörter aus den Beispielsätzen lesen",
+  "fr": "Lire aussi les mots des exemples",
+  "id": "Baca juga kata di contoh kalimat"
+ },
+ "写真の字を押すと、その言葉も読めます": {
+  "en": "Tap a character in the photo to read its word too",
+  "zh-TW": "點一下照片上的字，也能讀取那個詞",
+  "es": "Toca un carácter de la foto para leer también esa palabra",
+  "ko": "사진의 글자를 탭하면 그 단어도 읽을 수 있어요",
+  "vi": "Chạm vào một chữ trên ảnh để đọc cả từ đó",
+  "de": "Tippe auf ein Zeichen im Foto, um auch dieses Wort zu lesen",
+  "fr": "Touche un caractère de la photo pour lire aussi ce mot",
+  "id": "Ketuk huruf di foto untuk membaca kata itu juga"
+ },
+ "読めませんでした。もう一度押してください": {
+  "en": "Couldn't read it. Tap again.",
+  "zh-TW": "讀取失敗，請再點一次。",
+  "es": "No se pudo leer. Toca otra vez.",
+  "ko": "읽지 못했어요. 다시 탭해 주세요.",
+  "vi": "Không đọc được. Hãy chạm lại.",
+  "de": "Konnte nicht gelesen werden. Tippe noch einmal.",
+  "fr": "Lecture impossible. Touche à nouveau.",
+  "id": "Tidak bisa dibaca. Ketuk lagi."
+ },
+ "全体を見る": {
+  "en": "Show Whole Page",
+  "zh-TW": "顯示整頁",
+  "es": "Ver toda la página",
+  "ko": "전체 보기",
+  "vi": "Xem toàn trang",
+  "de": "Ganze Seite zeigen",
+  "fr": "Voir toute la page",
+  "id": "Lihat seluruh halaman"
  }
 }

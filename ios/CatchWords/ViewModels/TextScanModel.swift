@@ -43,6 +43,19 @@ final class TextScanModel {
     private(set) var stoppedEarly = false
     /// Words that came in the read that is running (its progress bar, out of 30).
     private(set) var readCount = 0
+    /// The page is a textbook's numbered vocabulary list: its headwords were read first, with their numbers (owner
+    /// 2026-11-30); its examples' words come with 「例文の言葉も読む」.
+    private(set) var isList = false
+    /// The examples' pass has run (or is running) for this page.
+    private(set) var examplesRead = false
+    /// The read that is running is the examples' (its 「続きを読む」 goes on with the examples).
+    private var readingExamples = false
+    /// The learner renamed the book (the page's title from the AI no longer replaces it).
+    var titleChosen = false
+    /// A word pressed on the photo is being read (its character's index).
+    private(set) var tapping: Int?
+    /// The free words are used up, or the press found nothing (shown for a moment under the photo).
+    private(set) var tapNotice: String?
 
     init(photo: UIImage, owned: @escaping (String) -> Bool) {
         self.photo = PageReader.upright(photo)
@@ -78,34 +91,105 @@ final class TextScanModel {
 
     func readMore() {
         guard phase != .reading, let next, !limitReached else { return }
-        task = Task { await read(from: next) }
+        let examples = readingExamples
+        task = Task { await read(from: next, examples: examples) }
+    }
+
+    /// 「例文の言葉も読む」: a vocabulary list's example sentences, from the top of the page, after its headwords.
+    func readExamples() {
+        guard phase != .reading, isList, !examplesRead, !limitReached else { return }
+        examplesRead = true
+        task = Task { await read(from: 0, examples: true) }
     }
 
     func retry() {
         guard phase != .reading else { return }
-        task = Task { await read(from: readFrom) }
+        let examples = readingExamples
+        task = Task { await read(from: readFrom, examples: examples) }
+    }
+
+    /// The learner pressed the photo at `point` (its unit square): a word in the list there is ticked or unticked; a
+    /// character not in the list yet is read as a word of its own and added, ticked (owner 2026-11-30: 「文字は認識しといて
+    /// ユーザーがタップしたらそれをスキャンする」).
+    func press(at point: CGPoint) {
+        guard phase == .ready, tapping == nil, let i = page.index(at: point) else { return }
+        if let w = words.first(where: { $0.at >= 0 && $0.at <= i && i < $0.at + $0.length }) {
+            toggle(w)
+            return
+        }
+        guard page.isHan(at: i) else { return }
+        guard !limitReached else {
+            showTapNotice(L("今日読める60語を読みました"))
+            return
+        }
+        Haptics.selection()
+        tapping = i
+        let line = page.lineRange(around: i)
+        let skip = words.map(\.headword)
+        Task {
+            defer { tapping = nil }
+            var got = false
+            do {
+                for try await ev in PageWordsAPI.read(text: page.text, from: line.lowerBound, skip: skip, tap: (at: i, line: line)) {
+                    switch ev {
+                    case .word(var w):
+                        guard !words.contains(where: { $0.headword == w.headword }) else { continue }
+                        w.tapped = true
+                        words.append(w)
+                        picked.insert(w.headword)
+                        got = true
+                    case .done(_, _, let l, _):
+                        left = l
+                    default:
+                        break
+                    }
+                }
+            } catch APIError.limit(_) {
+                limitReached = true
+                showTapNotice(L("今日読める60語を読みました"))
+                return
+            } catch {
+                showTapNotice(L("読めませんでした。もう一度押してください"))
+                return
+            }
+            if got { Haptics.success() } else { showTapNotice(L("読めませんでした。もう一度押してください")) }
+        }
+    }
+
+    private func showTapNotice(_ text: String) {
+        tapNotice = text
+        Task {
+            try? await Task.sleep(for: .seconds(2.2))
+            if tapNotice == text { tapNotice = nil }
+        }
     }
 
     func cancel() { task?.cancel() }
 
-    private func read(from: Int) async {
+    private func read(from: Int, examples: Bool = false) async {
         readFrom = from
+        readingExamples = examples
         readCount = 0
         phase = .reading
         next = nil
         var failure: String?
         do {
-            for try await ev in PageWordsAPI.read(text: page.text, from: from, skip: words.map(\.headword)) {
+            for try await ev in PageWordsAPI.read(text: page.text, from: from, skip: words.map(\.headword), examples: examples) {
                 switch ev {
                 case .word(let w):
                     guard !words.contains(where: { $0.headword == w.headword }) else { continue }
                     words.append(w)
                     readCount += 1
                     if !w.isName, !owned(w.headword) { picked.insert(w.headword) }
-                case .done(let n, _, let l):
+                case .title(let t):
+                    // The lesson's title as the AI read it (the running head is small: OCR read 傳統與現代 第四課 as
+                    // 得統典現代 第均理, owner 2026-11-30) — unless the learner named the book.
+                    if !titleChosen, bookId == nil { bookTitle = String(t.prefix(40)) }
+                case .done(let n, _, let l, let list):
                     next = n
                     left = l
                     limitReached = l == 0 && n != nil
+                    if list, !examples { isList = true }
                 case .failed(let m):
                     failure = m
                 }

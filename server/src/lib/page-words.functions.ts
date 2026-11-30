@@ -10,7 +10,9 @@ import {
   PAGE_READ_MAX,
   PAGE_TEXT_MAX,
   PAGE_WORDS_LIMIT_CODE,
+  PAGE_DEV_MAX,
   buildPageWordsPrompt,
+  buildTapWordPrompt,
   isPageWord,
   pageWindow,
   pageWordEvents,
@@ -29,11 +31,29 @@ import {
 const ReadInput = z.object({
   text: z.string().max(PAGE_TEXT_MAX),
   from: z.number().int().min(0).default(0),
-  max: z.number().int().min(1).max(PAGE_READ_MAX).default(PAGE_READ_MAX),
+  /** 1回で読む数。30 まで（開発者だけ `PAGE_DEV_MAX` まで — オーナー 2026-11-30「開発者の私だけ制限なくして」）。 */
+  max: z.number().int().min(1).max(PAGE_DEV_MAX).default(PAGE_READ_MAX),
   targetLanguage: z.string().default(DEFAULT_TARGET_LANGUAGE),
   /** この頁でもう一覧にある語（前の回に出した・図鑑の判断とは別）。出さず、数えない。 */
   skip: z.array(z.string().max(20)).max(300).default([]),
+  /** 生詞の表の見出し語を先に（`auto`）、例文の語を後から（`examples`）。`page-words.ts` の `PagePass`。 */
+  pass: z.enum(["auto", "examples"]).default("auto"),
+  /** 学習者が写真の上で押した字: その位置（`at`）と、その字の行（`start`〜`end`）。 */
+  tap: z
+    .object({ at: z.number().int().min(0), start: z.number().int().min(0), end: z.number().int().min(1) })
+    .optional(),
 });
+
+/** 開発者（`has_role` admin）か。読めなければ違うとする。 */
+async function isDeveloper(userId: string): Promise<boolean> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "admin" });
+    return Boolean(data);
+  } catch {
+    return false;
+  }
+}
 
 /** 無料の人の今日の残り（Pro は `null` = 無制限）。 */
 async function wordsLeftToday(userId: string, isPro: boolean): Promise<number | null> {
@@ -126,7 +146,14 @@ export const readPageWords = createServerFn({ method: "POST" })
     if (left !== null && left <= 0) {
       throw new Error(`${PAGE_WORDS_LIMIT_CODE}: 今日読める${FREE_PAGE_WORDS_PER_DAY}語を読みました。`);
     }
-    const window = pageWindow(data.text, data.from);
+    // 開発者は1回の数も窓も頁全体（オーナー 2026-11-30。1日の数は Pro と同じく数えない — 上の `left`）。
+    const developer = await isDeveloper(context.userId);
+    const tap = data.tap && data.tap.start < data.tap.end && data.tap.end <= data.text.length && data.tap.at < data.tap.end
+      ? data.tap
+      : undefined;
+    const window = tap
+      ? data.text.slice(tap.start, tap.end)
+      : pageWindow(data.text, data.from, developer ? data.text.length : undefined);
     const skip = data.skip.filter(isPageWord);
     if (!/\p{Script=Han}/u.test(window)) {
       // 読む字が無い（白紙・写真モードの物を撮った）— AI を呼ばずに終わる。
@@ -138,14 +165,12 @@ export const readPageWords = createServerFn({ method: "POST" })
       provider.explanationLanguageRule(context.userId, targetLanguage),
       provider.getExplanationLanguage(context.userId),
     ]);
-    const max = left === null ? data.max : Math.min(data.max, left);
-    const prompt = buildPageWordsPrompt({
-      window,
-      max,
-      readerName: provider.explanationLanguageName(reader),
-      languageRule,
-      skip,
-    });
+    const perRead = tap ? 1 : developer ? data.max : Math.min(data.max, PAGE_READ_MAX);
+    const max = left === null ? perRead : Math.min(perRead, left);
+    const readerName = provider.explanationLanguageName(reader);
+    const prompt = tap
+      ? buildTapWordPrompt({ line: window, index: tap.at - tap.start, readerName, languageRule })
+      : buildPageWordsPrompt({ window, max, readerName, languageRule, skip, pass: data.pass });
     const { streamText } = await import("ai");
     const fix = (await import("./tw-reading.server")).correctTaiwanReading;
     const abort = new AbortController();
@@ -165,6 +190,8 @@ export const readPageWords = createServerFn({ method: "POST" })
           left,
           stop: () => abort.abort(),
           fixReading: (headword, item) => fix(targetLanguage, headword, item),
+          ...(tap ? { tap: { at: tap.at, range: { start: tap.start, end: tap.end } } } : {}),
+          ...(developer && !tap ? { windowEnd: data.text.length } : {}),
         })) {
           if (ev.t === "word") n++;
           yield ev;

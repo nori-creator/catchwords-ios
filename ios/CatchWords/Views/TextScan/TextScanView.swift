@@ -17,6 +17,16 @@ struct TextScanView: View {
     @Environment(\.appReduceMotion) private var reduceMotion
     @State private var renaming = false
     @State private var draftTitle = ""
+    /// The photo's zoom and where it is moved to (pinch and drag; after a read it goes to the words read, owner
+    /// 2026-11-30: 「文字が小さい場合は拡大するとかしてちゃんとどこをスキャンしたのか見やすいように」).
+    @State private var zoom: CGFloat = 1
+    @State private var pan: CGSize = .zero
+    @State private var pinchStart: CGFloat?
+    @State private var panStart: CGSize?
+    /// The photo's size on screen at zoom 1.
+    @State private var stageSize: CGSize = .zero
+    /// The learner moved or pinched the photo: it is no longer zoomed for them.
+    @State private var handZoomed = false
 
     var body: some View {
         ZStack {
@@ -26,8 +36,10 @@ struct TextScanView: View {
                 photoStage
                     .padding(.horizontal, 20)
                     .padding(.top, 6)
+                photoHint
+                    .padding(.top, 8)
                 progress
-                    .padding(.top, 10)
+                    .padding(.top, 6)
                 sheet
                     .padding(.top, 14)
             }
@@ -40,7 +52,7 @@ struct TextScanView: View {
             Button(L("キャンセル"), role: .cancel) {}
             Button(L("決定する")) {
                 let t = draftTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !t.isEmpty { model.bookTitle = String(t.prefix(40)); model.bookId = nil }
+                if !t.isEmpty { model.bookTitle = String(t.prefix(40)); model.bookId = nil; model.titleChosen = true }
             }
         }
     }
@@ -67,21 +79,149 @@ struct TextScanView: View {
     // MARK: Photo, underlines and the running line
 
     private var photoStage: some View {
+        let aspect = model.photo.size.width / max(1, model.photo.size.height)
+        return Color.clear
+            .aspectRatio(aspect, contentMode: .fit)
+            .frame(maxHeight: 320)
+            .overlay {
+                photoContent
+                    .scaleEffect(zoom)
+                    .offset(pan)
+            }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { stageSize = $0 }
+            .contentShape(Rectangle())
+            .gesture(pinch.simultaneously(with: drag))
+            .clipShape(.rect(cornerRadius: 16, style: .continuous))
+            .overlay(alignment: .topTrailing) {
+                if zoom > 1.01 {
+                    Button {
+                        handZoomed = true
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) { zoom = 1; pan = .zero }
+                    } label: {
+                        Image(systemName: "arrow.down.right.and.arrow.up.left")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 30, height: 30)
+                            .background(.black.opacity(0.5), in: Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .accessibilityLabel(L("全体を見る"))
+                    .transition(.opacity)
+                }
+            }
+            .onChange(of: model.phase) { _, phase in
+                if phase == .ready { zoomToWords() }
+            }
+            .accessibilityHidden(true)
+    }
+
+    /// The photo with its marks, at zoom 1 (the stage scales and moves it). A tap is read in its own unscaled space.
+    private var photoContent: some View {
         Image(uiImage: model.photo)
             .resizable()
             .scaledToFit()
             .overlay {
                 GeometryReader { geo in
                     ZStack(alignment: .topLeading) {
-                        UnderlineMarks(marks: marks, size: geo.size)
+                        UnderlineMarks(marks: marks, size: geo.size, zoom: zoom)
+                        tapMark(size: geo.size)
                         stopMark(size: geo.size)
                         if model.isReading, !reduceMotion { sweep(size: geo.size) }
                     }
+                    .contentShape(Rectangle())
+                    .onTapGesture(coordinateSpace: .local) { p in
+                        guard geo.size.width > 0, geo.size.height > 0 else { return }
+                        model.press(at: CGPoint(x: p.x / geo.size.width, y: p.y / geo.size.height))
+                    }
                 }
             }
-            .clipShape(.rect(cornerRadius: 16, style: .continuous))
-            .frame(maxHeight: 300)
-            .accessibilityHidden(true)
+    }
+
+    /// Pinch the photo (1× to 4×).
+    private var pinch: some Gesture {
+        MagnifyGesture()
+            .onChanged { v in
+                let base = pinchStart ?? zoom
+                if pinchStart == nil { pinchStart = zoom }
+                handZoomed = true
+                zoom = min(4, max(1, base * v.magnification))
+                pan = clampedPan(pan)
+            }
+            .onEnded { _ in
+                pinchStart = nil
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+                    if zoom < 1.05 { zoom = 1 }
+                    pan = clampedPan(pan)
+                }
+            }
+    }
+
+    /// Move a zoomed photo.
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: 8)
+            .onChanged { v in
+                guard zoom > 1.01 else { return }
+                let base = panStart ?? pan
+                if panStart == nil { panStart = pan }
+                handZoomed = true
+                pan = clampedPan(CGSize(width: base.width + v.translation.width, height: base.height + v.translation.height))
+            }
+            .onEnded { _ in panStart = nil }
+    }
+
+    /// The photo never moves off its frame.
+    private func clampedPan(_ p: CGSize) -> CGSize {
+        let mx = stageSize.width * (zoom - 1) / 2
+        let my = stageSize.height * (zoom - 1) / 2
+        return CGSize(width: min(mx, max(-mx, p.width)), height: min(my, max(-my, p.height)))
+    }
+
+    /// After a read: the photo zooms to the words it found when they are small on it (a whole textbook page, its
+    /// characters a few points high), so their underlines can be seen. Not once the learner has zoomed it themselves.
+    private func zoomToWords() {
+        guard !handZoomed, stageSize.width > 0 else { return }
+        let rects = model.words.flatMap { model.page.lineBoxes(at: $0.at, length: $0.length) }
+        guard let first = rects.first else { return }
+        let u = rects.dropFirst().reduce(first) { $0.union($1) }
+        let target = min(3, max(1, 0.86 / max(u.width, u.height, 0.01)))
+        guard target > 1.15 else { return }
+        let p = CGSize(width: (0.5 - u.midX) * stageSize.width * target, height: (0.5 - u.midY) * stageSize.height * target)
+        withAnimation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.88)) {
+            zoom = target
+            pan = clampedPan(p)
+        }
+    }
+
+    /// The character pressed while its word is being read: a soft blue box round it.
+    @ViewBuilder private func tapMark(size: CGSize) -> some View {
+        if let i = model.tapping, let r = model.page.lineBoxes(at: i, length: 1).first {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(Theme.primaryBright.opacity(0.28))
+                .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).stroke(Theme.primaryBright, lineWidth: 1.5 / zoom))
+                .frame(width: r.width * size.width + 4, height: r.height * size.height + 4)
+                .position(x: r.midX * size.width, y: r.midY * size.height)
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// Under the photo: what a press does, or what the last press found.
+    private var photoHint: some View {
+        Group {
+            if let notice = model.tapNotice {
+                Text(notice)
+            } else if model.phase == .ready, !model.words.isEmpty {
+                Text(L("写真の字を押すと、その言葉も読めます"))
+            } else {
+                Text(verbatim: " ")
+            }
+        }
+        .scaledFont(size: 12, weight: .semibold)
+        .foregroundStyle(.white.opacity(0.7))
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, 20)
+        .animation(.easeOut(duration: 0.2), value: model.tapNotice)
     }
 
     /// One underline per line each word read covers (a word broken over two lines gets two), in the page's unit square.
@@ -211,6 +351,15 @@ struct TextScanView: View {
                 .font(.system(size: 22, weight: .regular))
                 .foregroundStyle(on ? Theme.primary : Theme.muted.opacity(0.45))
                 .frame(width: 28)
+            if let no = w.number {
+                // The textbook's own number (「01」), as printed (owner 2026-11-30: 「単語帳のナンバーとともに」).
+                Text(verbatim: no)
+                    .scaledFont(size: 12, weight: .bold, monospacedDigit: true)
+                    .foregroundStyle(Theme.muted)
+                    .frame(minWidth: 24)
+                    .padding(.vertical, 2)
+                    .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            }
             ZhuyinWordView(headword: w.headword, zhuyin: w.zhuyin, size: 22, pinyin: w.pinyin, language: "zh-TW")
                 .opacity(on ? 1 : 0.5)
             Spacer(minLength: 8)
@@ -295,6 +444,16 @@ struct TextScanView: View {
                         .background(Theme.inset, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
                 .accessibilityIdentifier("textscan.more")
+            } else if model.isList, !model.examplesRead {
+                // A vocabulary list: its headwords came first; the words of its example sentences on request.
+                Button { model.readExamples() } label: {
+                    Text(L("例文の言葉も読む"))
+                        .scaledFont(size: 16, weight: .semibold)
+                        .foregroundStyle(Theme.primaryInk)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Theme.inset, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .accessibilityIdentifier("textscan.examples")
             } else if !model.words.isEmpty {
                 Text(L("この写真の言葉は、全部読みました"))
                     .scaledFont(size: 13)
@@ -400,6 +559,8 @@ private struct UnderlineMarks: View {
 
     let marks: [Mark]
     let size: CGSize
+    /// The photo's zoom: the line is drawn thinner in the photo so it stays about 3–5 pt on screen.
+    var zoom: CGFloat = 1
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -413,10 +574,11 @@ private struct UnderlineMarks: View {
     private func line(_ m: Mark) -> some View {
         let width: CGFloat = max(4, m.rect.width * size.width * 0.9)
         let x: CGFloat = m.rect.midX * size.width
-        let y: CGFloat = min(size.height - 2, m.rect.maxY * size.height + 2.5)
+        let thick: CGFloat = 3.2 / zoom.squareRoot()
+        let y: CGFloat = min(size.height - thick, m.rect.maxY * size.height + thick)
         return Capsule()
             .fill(Theme.primaryBright.opacity(m.on ? 1 : 0.35))
-            .frame(width: width, height: 2.5)
+            .frame(width: width, height: thick)
             .position(x: x, y: y)
             .transition(.scale(scale: 0.01, anchor: .leading).combined(with: .opacity))
     }

@@ -11,6 +11,10 @@ nonisolated struct PageWord: Identifiable, Equatable, Sendable {
     let isName: Bool
     /// Where it is in the page's text (UTF-16 units, `PageText.boxes`).
     let at: Int
+    /// Its number in a textbook's vocabulary list (「01」, as printed), nil for a word of running text.
+    var number: String? = nil
+    /// Read because the learner pressed it on the photo (ticked, shown first among those it joined).
+    var tapped = false
 
     var id: String { headword }
     var length: Int { headword.utf16.count }
@@ -19,9 +23,11 @@ nonisolated struct PageWord: Identifiable, Equatable, Sendable {
 /// What the stream says, line by line.
 nonisolated enum PageWordEvent: Sendable {
     case word(PageWord)
+    /// The page's lesson title, as the AI read it (OCR's slips mended): the wordbook's name.
+    case title(String)
     /// The read is over: `next` is where 「続きを読む」 starts (nil: the page is done), `left` the free words left today
-    /// (nil: no limit).
-    case done(next: Int?, count: Int, left: Int?)
+    /// (nil: no limit), `list` the page was a numbered vocabulary list (its examples' words are read on their own).
+    case done(next: Int?, count: Int, left: Int?, list: Bool)
     case failed(String)
 
     static func decode(_ line: Data) -> PageWordEvent? {
@@ -29,11 +35,16 @@ nonisolated enum PageWordEvent: Sendable {
         switch t {
         case "word":
             guard let w = o["w"] as? String, !w.isEmpty else { return nil }
+            let no = (o["no"] as? String).flatMap { $0.isEmpty ? nil : $0 }
             return .word(PageWord(headword: w, pinyin: o["p"] as? String ?? "", zhuyin: o["z"] as? String ?? "",
                                   meaning: o["m"] as? String ?? "", isName: (o["k"] as? String) == "name",
-                                  at: (o["at"] as? Int) ?? -1))
+                                  at: (o["at"] as? Int) ?? -1, number: no))
+        case "title":
+            guard let title = o["title"] as? String, !title.isEmpty else { return nil }
+            return .title(title)
         case "done":
-            return .done(next: o["next"] as? Int, count: (o["n"] as? Int) ?? 0, left: o["left"] as? Int)
+            return .done(next: o["next"] as? Int, count: (o["n"] as? Int) ?? 0, left: o["left"] as? Int,
+                         list: (o["list"] as? Bool) ?? false)
         case "error":
             return .failed(o["message"] as? String ?? "")
         default:
@@ -115,11 +126,19 @@ enum PageWordsAPI {
 
     /// `skip`: the words already in the list for this page (an earlier read, or 「もう一度」) — the server leaves them out
     /// and does not count them against the 30 a read or the free day's 60.
-    static func read(text: String, from: Int, skip: [String] = [], max: Int = 30) -> AsyncThrowingStream<PageWordEvent, Error> {
-        let lines = NativeAPI.streamLines("readPageWords", [
-            "text": limited(text), "from": from, "max": max, "skip": Array(skip.prefix(300)),
-            "targetLanguage": NativeAPI.targetLanguage,
-        ])
+    ///
+    /// `examples`: a vocabulary list's example sentences (its numbered headwords were read first). `tap`: the word the
+    /// learner pressed on the photo — the unit pressed and its line (one word, nothing after it). The developer reads a
+    /// whole page at once (owner 2026-11-30: 「開発者の私だけ制限なくして」; the server checks the role).
+    static func read(text: String, from: Int, skip: [String] = [], examples: Bool = false,
+                     tap: (at: Int, line: Range<Int>)? = nil) -> AsyncThrowingStream<PageWordEvent, Error> {
+        var body: [String: Any] = [
+            "text": limited(text), "from": from, "max": AdminAccess.shared.isAdmin ? 300 : 30,
+            "skip": Array(skip.prefix(300)), "targetLanguage": NativeAPI.targetLanguage,
+            "pass": examples ? "examples" : "auto",
+        ]
+        if let tap { body["tap"] = ["at": tap.at, "start": tap.line.lowerBound, "end": tap.line.upperBound] }
+        let lines = NativeAPI.streamLines("readPageWords", body, timeout: AdminAccess.shared.isAdmin ? 120 : 60)
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {

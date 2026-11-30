@@ -18,6 +18,8 @@ import { pinyinToZhuyin } from "./pinyin-zhuyin";
 
 /** 1回で読む語の数（オーナー決定 2026-11-29「1回30」）。 */
 export const PAGE_READ_MAX = 30;
+/** 開発者の1回の上限（オーナー 2026-11-30「開発者だから、1回や一日のスキャンの量制限なくして。ただし開発者の私だけ」）。頁全体。 */
+export const PAGE_DEV_MAX = 300;
 /** 無料の人が1日に読める語の数（オーナー決定 2026-11-29「1日60」）。台湾の日付で数える。 */
 export const FREE_PAGE_WORDS_PER_DAY = 60;
 /**
@@ -32,11 +34,24 @@ export const PAGE_WORDS_LIMIT_CODE = "PAGE_WORDS_DAILY";
 
 export type PageWordKind = "word" | "name";
 
-/** アプリへ流す1行。`at` は送られた文字（行をつないだ物）の中の位置。 */
+/**
+ * アプリへ流す1行。`at` は送られた文字（行をつないだ物）の中の位置。`no` は教科書の生詞の表の番号（「01」— 頁に
+ * 書いてある通り）。`title` は頁の課の名前（単語帳の名前。文字認識の読み違いを AI が直した物）。`list` はこの頁が
+ * 生詞の表だった（例文の語は「例文の言葉も読む」で後から — オーナー 2026-11-30）。
+ */
 export type PageWordEvent =
-  | { t: "word"; w: string; p: string; z: string; m: string; k: PageWordKind; at: number }
-  | { t: "done"; next: number | null; n: number; left: number | null }
+  | { t: "word"; w: string; p: string; z: string; m: string; k: PageWordKind; at: number; no?: string }
+  | { t: "title"; title: string }
+  | { t: "done"; next: number | null; n: number; left: number | null; list?: boolean }
   | { t: "error"; message: string };
+
+/**
+ * 何を読むか（オーナー 2026-11-30「単語帳とかみたいのをスキャンしたら…単語帳の見出しをスキャンして、単語帳の単語を優先して
+ * スキャンして、また例文を後回しで後から例文もスキャンする」）:
+ * - `auto`: 頁が生詞の表なら番号の付いた見出し語だけを番号の順に、そうでなければ頁の語を出てくる順に。
+ * - `examples`: 生詞の表の例文・説明の中の語（見出し語はもう読んだ）。
+ */
+export type PagePass = "auto" | "examples";
 
 /** 1語として出さない語: 文法の語と代名詞（オーナー「的・了・嗎・我・你」）。 */
 const NOT_A_WORD = new Set([
@@ -56,12 +71,27 @@ export function isPageWord(w: string): boolean {
   return !NOT_A_WORD.has(w);
 }
 
-/** AI の1行 `語<TAB>ピンイン<TAB>意味<TAB>種類` を読む。形が違う行は `null`。 */
+/** AI の1行 `#<TAB>見出し`（頁の課の名前）を読む。違う行は `null`。 */
+export function parsePageTitleLine(line: string): string | null {
+  const raw = line.replace(/\r/g, "").trim();
+  const m = raw.match(/^#\s*(?:\t|\s{1,}|[:：|])\s*(.+)$/u);
+  if (!m) return null;
+  const title = m[1].replace(/\s+/g, " ").trim().slice(0, 40);
+  return /\p{Script=Han}/u.test(title) ? title : null;
+}
+
+/** 生詞の表の番号（「01」「1」「12.」）。番号でなければ空。 */
+function entryNumber(raw: string | undefined): string {
+  const m = (raw ?? "").trim().match(/^(\d{1,3})[.、．]?$/u);
+  return m ? m[1] : "";
+}
+
+/** AI の1行 `語<TAB>ピンイン<TAB>意味<TAB>種類<TAB>番号` を読む（番号は無くてよい）。形が違う行は `null`。 */
 export function parsePageWordLine(
   line: string,
-): { w: string; pinyin: string; meaning: string; kind: PageWordKind } | null {
+): { w: string; pinyin: string; meaning: string; kind: PageWordKind; no: string } | null {
   const raw = line.replace(/\r/g, "").trim();
-  if (!raw) return null;
+  if (!raw || raw.startsWith("#")) return null;
   // タブが空白に化けた返事（「減少  jiǎn shǎo  減らす  語」）も読む: 2つ以上の空白か「|」で区切る。
   const parts = (raw.includes("\t") ? raw.split("\t") : raw.split(/\s{2,}|\s*\|\s*/)).map((s) => s.trim());
   if (parts.length < 3) return null;
@@ -71,7 +101,7 @@ export function parsePageWordLine(
   const kindRaw = (parts[3] ?? "").trim();
   if (!w || !meaning) return null;
   const kind: PageWordKind = /^(名|固有|name|proper)/i.test(kindRaw) ? "name" : "word";
-  return { w, pinyin, meaning: meaning.slice(0, 60), kind };
+  return { w, pinyin, meaning: meaning.slice(0, 60), kind, no: entryNumber(parts[4]) };
 }
 
 /**
@@ -80,10 +110,23 @@ export function parsePageWordLine(
  * 読む順を守るため、まず今の位置（`cursor`）から先を、無ければ窓の頭から探す。無い語（AI が作った・言い換えた
  * 語）は `-1`。
  */
-export function locatePageWord(text: string, w: string, cursor: number, start = 0, end = text.length): number {
+export function locatePageWord(
+  text: string,
+  w: string,
+  cursor: number,
+  start = 0,
+  end = text.length,
+  /** この位置を含む出方を先に（学習者が押した字 — `tap`）。 */
+  cover?: number,
+): number {
   const lo = Math.max(0, start);
   const hi = Math.min(text.length, end);
   const fits = (at: number) => at >= lo && at + w.length <= hi;
+  if (cover !== undefined) {
+    for (let at = text.indexOf(w, lo); at >= 0 && at < hi; at = text.indexOf(w, at + 1)) {
+      if (fits(at) && at <= cover && cover < at + w.length) return at;
+    }
+  }
   const ahead = text.indexOf(w, Math.max(lo, cursor));
   if (ahead >= 0 && fits(ahead)) return ahead;
   const first = text.indexOf(w, lo);
@@ -94,17 +137,18 @@ export function locatePageWord(text: string, w: string, cursor: number, start = 
  * AI に見せる窓: `from` から `PAGE_WINDOW` 字。頁の途中で切る時は、行の途中で語を割らないよう、窓の後ろの方に
  * ある最後の改行で切る（`cut` = 行の切れ目で切れた）。
  */
-export function pageWindowRange(text: string, from: number): { start: number; end: number; cut: boolean } {
+export function pageWindowRange(text: string, from: number, size = PAGE_WINDOW): { start: number; end: number; cut: boolean } {
   const start = Math.min(Math.max(0, from), text.length);
-  const end = Math.min(text.length, start + PAGE_WINDOW);
+  const end = Math.min(text.length, start + size);
   if (end >= text.length) return { start, end, cut: false };
   const nl = text.lastIndexOf("\n", end - 1);
-  if (nl > start + PAGE_WINDOW * 0.6) return { start, end: nl + 1, cut: true };
+  if (nl > start + size * 0.6) return { start, end: nl + 1, cut: true };
   return { start, end, cut: false };
 }
 
-export function pageWindow(text: string, from: number): string {
-  const r = pageWindowRange(text, from);
+/** AI に見せる文字。`size` は窓の長さ（開発者は頁全体）。 */
+export function pageWindow(text: string, from: number, size?: number): string {
+  const r = pageWindowRange(text, from, size);
   return text.slice(r.start, r.end);
 }
 
@@ -116,13 +160,23 @@ export function buildPageWordsPrompt(opts: {
   languageRule: string;
   /** もう一覧にある語（同じ頁の前の回に出した）。窓に出てくる物だけ書く。 */
   skip?: ReadonlyArray<string>;
+  pass?: PagePass;
 }): string {
   const skip = (opts.skip ?? []).filter((w) => opts.window.includes(w)).slice(0, 120);
   const skipLine = skip.length ? `\n- 次の語はもう出したので書かない: ${skip.join("、")}` : "";
-  return `あなたは台湾華語を学ぶ人のための単語帳を作る係です。学習者が教科書などの頁を撮り、端末の文字認識で読んだ文字が下にあります（頁の上から下・左から右の順）。
-この文字から、学習者が覚える語を、出てくる順に、1行に1語ずつ書いてください。
+  const pass = opts.pass ?? "auto";
+  const what =
+    pass === "examples"
+      ? `この頁は教科書の生詞の表で、番号の付いた見出し語はもう読みました。今度は**例文・説明の文の中から**、学習者が覚えるとよい語を、出てくる順に、1行に1語ずつ書いてください。番号の列は空にする。`
+      : `この文字から、学習者が覚える語を、1行に1語ずつ書いてください。
+**まず、この頁が教科書の生詞の表かどうかを見る**（行の頭に番号が付いた見出し語が並び、それぞれに読み・品詞・英語の訳・例文が続く形。例: 「01 刪減 shānjiǎn V to cut…」の次の行に例文）。
+- 生詞の表なら: **番号の付いた見出し語だけ**を、番号の順に書く。5列目にその番号（頁に書いてある通り、例: 01）。例文・説明の文の中の語は書かない（後で別に読む）。
+- 生詞の表でなければ: 学習者が覚える語を出てくる順に書く。番号の列は空にする。
+- 頁の課の名前・題（柱や見出し。例: 「第四課 傳統與現代」）が読み取れれば、**最初の1行に** \`#<TAB>題\` を1行だけ書く（文字認識の読み違い・欠けは、正しい字に直す。番号の「第○課」と題をつなげる）。読み取れなければ書かない。`;
+  return `あなたは台湾華語を学ぶ人のための単語帳を作る係です。学習者が教科書などの頁を撮り、端末の文字認識で読んだ文字が下にあります（頁の上から下・左から右の順、1行ずつ）。
+${what}
 
-1行の形: 語<TAB>ピンイン<TAB>意味<TAB>種類
+1行の形: 語<TAB>ピンイン<TAB>意味<TAB>種類<TAB>番号
 - 語: 頁に書いてある通りの字（繁体字）。辞書の見出しになる単位で区切る（句・文にしない。2語の熟語は分けない）。
 - ピンイン: 台湾の読み、声調記号つき、音節の間に空白（例: jiǎn shǎo）。
 - 意味: ${opts.readerName}で、短く（1〜4語）。
@@ -130,11 +184,40 @@ export function buildPageWordsPrompt(opts: {
 - 書かない物: 的・了・嗎・呢・吧・著 などの文法の語、我・你・他 などの代名詞、数（一・三十・2025 など）、ピンイン・注音・英字、記号、文字認識の読み違いで意味の通らない字。
 - 同じ語は1回だけ。
 - 最大 ${opts.max} 行。それより多くは書かない。${skipLine}
-- 番号・説明・前置き・後書きは書かない。
+- 前置き・説明・後書きは書かない。
 ${opts.languageRule}
 
 頁の文字:
 ${opts.window}`;
+}
+
+/**
+ * **学習者が写真の上で押した字の語**（オーナー 2026-11-30「文字は認識しといてユーザーがタップしたらそれをスキャンする」）:
+ * 押した字を【】で囲んだ行を見せ、その字を含む辞書の見出しの単位の語を1つだけ書かせる。
+ */
+export function buildTapWordPrompt(opts: { line: string; index: number; readerName: string; languageRule: string }): string {
+  const chars = Array.from(opts.line);
+  let units = 0;
+  let marked = "";
+  let done = false;
+  for (const ch of chars) {
+    if (!done && units <= opts.index && opts.index < units + ch.length) {
+      marked += `【${ch}】`;
+      done = true;
+    } else marked += ch;
+    units += ch.length;
+  }
+  return `あなたは台湾華語を学ぶ人のための単語帳を作る係です。学習者が教科書などの頁の写真で、下の行の【】の字を押しました。
+その字を含む、辞書の見出しになる単位の語（句・文にしない）を1つだけ、次の形の1行で書いてください。
+語<TAB>ピンイン<TAB>意味<TAB>種類
+- 語: 行に書いてある通りの字（繁体字）。【】の字を必ず含む。1字の語ならその1字。
+- ピンイン: 台湾の読み、声調記号つき、音節の間に空白。
+- 意味: ${opts.readerName}で、短く（1〜4語）。
+- 種類: 一般の語は「語」、固有名詞は「名」。
+- 1行だけ。前置き・説明は書かない。
+${opts.languageRule}
+
+行: ${marked}`;
 }
 
 /** 読みを整える: ピンインは声調記号の形、注音はピンインから。読めなければ空。 */
@@ -164,19 +247,34 @@ export async function* pageWordEvents(opts: {
     pinyin: string;
     reading_zhuyin: string;
   };
+  /** 学習者が押した字（`tap`）: その行（`range`）の中で、その位置を含む語だけ。続きは無い。 */
+  tap?: { at: number; range: { start: number; end: number } };
+  /** 窓の長さ（開発者は頁全体）。 */
+  windowEnd?: number;
 }): AsyncGenerator<PageWordEvent> {
   const seen = new Set<string>(opts.skip ?? []);
-  const win = pageWindowRange(opts.text, opts.from);
+  const win = opts.tap
+    ? { ...opts.tap.range, cut: true }
+    : pageWindowRange(opts.text, opts.from, opts.windowEnd ?? PAGE_WINDOW);
   let buffer = "";
   let cursor = win.start;
   let lastEnd = cursor;
   let n = 0;
   let stopped = false;
+  let numbered = 0;
+  let titled = false;
 
   const take = (line: string): PageWordEvent | null => {
+    if (!titled && !opts.tap) {
+      const title = parsePageTitleLine(line);
+      if (title) {
+        titled = true;
+        return { t: "title", title };
+      }
+    }
     const parsed = parsePageWordLine(line);
     if (!parsed || !isPageWord(parsed.w) || seen.has(parsed.w)) return null;
-    const at = locatePageWord(opts.text, parsed.w, cursor, win.start, win.end);
+    const at = locatePageWord(opts.text, parsed.w, cursor, win.start, win.end, opts.tap?.at);
     if (at < 0) return null;
     seen.add(parsed.w);
     if (at >= cursor) cursor = at + parsed.w.length;
@@ -184,6 +282,7 @@ export async function* pageWordEvents(opts: {
     const base = readingsOf(parsed.pinyin);
     const fixed = opts.fixReading(parsed.w, { pinyin: base.pinyin, reading_zhuyin: base.zhuyin });
     n++;
+    if (parsed.no) numbered++;
     return {
       t: "word",
       w: parsed.w,
@@ -192,6 +291,7 @@ export async function* pageWordEvents(opts: {
       m: parsed.meaning,
       k: parsed.kind,
       at,
+      ...(parsed.no ? { no: parsed.no } : {}),
     };
   };
 
@@ -204,7 +304,7 @@ export async function* pageWordEvents(opts: {
       const ev = take(line);
       if (ev) {
         yield ev;
-        if (n >= opts.max) {
+        if (ev.t === "word" && n >= opts.max) {
           stopped = true;
           opts.stop();
           break;
@@ -222,14 +322,18 @@ export async function* pageWordEvents(opts: {
   // （行の切れ目で切れていない窓は、境目の語を割らないよう少し戻す。重なった語は次の回の `skip` で落ちる）。
   const han = (from: number) => /\p{Script=Han}/u.test(opts.text.slice(from));
   let next: number | null = null;
-  if (stopped) {
+  if (opts.tap) {
+    next = null;
+  } else if (stopped) {
     next = han(lastEnd) ? lastEnd : null;
   } else if (win.end < opts.text.length) {
     const after = win.cut ? win.end : Math.max(lastEnd, win.end - 8);
     next = han(after) ? after : null;
   }
   const left = opts.left === null ? null : Math.max(0, opts.left - n);
-  yield { t: "done", next, n, left };
+  // 生詞の表: 番号の付いた語が3つ以上（見出し語を先に読んだ — 例文の語は後から）。
+  const list = numbered >= 3;
+  yield { t: "done", next, n, left, ...(list ? { list: true } : {}) };
 }
 
 /** その日に読んだ語の数（`usage_events` の `page_words` 行の `meta.words` の合計）。 */
