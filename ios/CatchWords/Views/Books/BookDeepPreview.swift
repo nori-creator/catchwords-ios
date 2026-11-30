@@ -4,6 +4,9 @@ import SwiftUI
 /// 単語帳の語の詳しい解説 for the UI previews on CI (`book-deep`): a textbook word's (刪減) chunk formulas, ニュアンス,
 /// 似た語との違い and 由来, drawn with the word page's own cards — no AI, no network.
 struct BookDeepPreview: View {
+    /// `book-deep-lower`: the page scrolled to its end (似た語との違い・由来).
+    var lower = false
+
     private static let chunks: [UsageChunk] = [
         UsageChunk(parts: [ChunkPart(text: "刪減", pos: "V", pinyin: "shān jiǎn", zhuyin: "ㄕㄢ ㄐㄧㄢˇ"),
                            ChunkPart(text: "預算", pos: "N", slot: true, ja: "予算",
@@ -72,6 +75,7 @@ struct BookDeepPreview: View {
             .padding(16)
             .environment(\.pageTextScale, 1)
         }
+        .defaultScrollAnchor(lower ? .bottom : .top)
         .background(Theme.background.ignoresSafeArea())
     }
 }

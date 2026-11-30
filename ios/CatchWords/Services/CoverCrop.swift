@@ -51,6 +51,12 @@ nonisolated enum CoverCrop {
             return true
         }
 
+        /// Every corner sits on the photo's own corner: the photo itself, not a cover found in it.
+        var isWholePhoto: Bool {
+            let frame = Quad.rect(CGRect(x: 0, y: 0, width: 1, height: 1)).corners
+            return zip(corners, frame).allSatisfy { abs($0.x - $1.x) < 0.03 && abs($0.y - $1.y) < 0.03 }
+        }
+
         /// The share of the photo inside the corners (shoelace).
         var area: Double {
             let p = corners
@@ -97,14 +103,17 @@ nonisolated enum CoverCrop {
             Quad(tl: CGPoint(x: o.topLeft.x, y: 1 - o.topLeft.y), tr: CGPoint(x: o.topRight.x, y: 1 - o.topRight.y),
                  br: CGPoint(x: o.bottomRight.x, y: 1 - o.bottomRight.y), bl: CGPoint(x: o.bottomLeft.x, y: 1 - o.bottomLeft.y))
         }
-        // The document's answer first (it is the cover, not a label on it); a rectangle only when it is large.
-        if let q = quads.first(where: { $0.isConvex && $0.area >= 0.12 }) { return q }
+        // The document's answer first (it is the cover, not a label on it); a rectangle only when it is large. Vision
+        // sometimes answers with the photo itself (its four corners): that is no answer — the learner would have to pull
+        // every corner in — so it is passed over (CI 2026-11-30: a notebook on a desk came back as the whole photo).
+        let real = quads.filter { $0.isConvex && $0.area >= 0.12 && !$0.isWholePhoto }
+        if let q = real.first(where: { $0.area <= 0.92 }) ?? real.first { return q }
         // Nothing rectangular (a cover held in a hand, rounded corners): the box of what stands out from the background.
         let fore = VNGenerateForegroundInstanceMaskRequest()
         try? handler.perform([fore])
         guard let obs = fore.results?.first, !obs.allInstances.isEmpty, let box = maskBounds(obs.instanceMask) else { return nil }
         let q = Quad.rect(box)
-        return q.area >= 0.12 && q.area <= 0.98 ? q : nil
+        return q.area >= 0.12 && !q.isWholePhoto ? q : nil
     }
 
     /// The bounds of the labelled pixels of Vision's instance mask (one byte a pixel, 0 = background), 0–1 with the

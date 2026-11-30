@@ -284,6 +284,7 @@ struct UIPreviewRoot: View {
             case "wordpicture-make": WordPicturePagePreview(made: false)
             // 単語帳の語の詳しい解説 (2026-11-30): 公式・ニュアンス・似た語との違い・由来.
             case "book-deep": BookDeepPreview()
+            case "book-deep-lower": BookDeepPreview(lower: true)
             // The wordbook review (③, owner 2026-11-29: B 撮った頁で): a question on the page, its answer, the tones, the
             // microphone, the round's end, a word without its page, and the review tab's 単語帳 side.
             case "bookquiz": BookQuizPreview(scene: .ask)
