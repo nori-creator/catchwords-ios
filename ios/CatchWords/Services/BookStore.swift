@@ -205,6 +205,15 @@ final class BookStore {
                 found[sticker] = n
             }
         }
+        // Words still under no part: the part that does not have their number yet (a part counts each number once).
+        var parts: [String: Set<Int>] = [:]
+        for e in book.entries where e.number != nil && e.section != nil { parts[e.section!, default: []].insert(e.number!) }
+        for n in found.values where n.section != nil { parts[n.section!, default: []].insert(n.number) }
+        for (sticker, n) in found where n.section == nil {
+            guard let part = BookOrder.likelyPart(for: n.number, among: parts) else { continue }
+            found[sticker] = (n.number, part)
+            parts[part, default: []].insert(n.number)
+        }
         await setNumbers(id, found)
     }
     @ObservationIgnored private var backfilled: Set<String> = []

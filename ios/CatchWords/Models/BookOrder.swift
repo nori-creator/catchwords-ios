@@ -57,6 +57,41 @@ nonisolated enum BookOrder {
         heading.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "ㄧ", with: "一")  // l10n-ignore
     }
 
+    /// The part printed just before `heading` (引言 before 課文一, 課文一 before 課文二): the part of numbered words that
+    /// come before the page's first heading (the heading of 引言 is a small tab the camera may not read).
+    static func partBefore(_ heading: String) -> String? {
+        let r = rank(heading)
+        guard heading.contains("課文") || heading.contains("课文") else { return nil }  // l10n-ignore
+        if r == 1 { return "引言" }  // l10n-ignore
+        guard r >= 2, r <= 20 else { return nil }
+        return "課文" + chineseNumeral(r - 1)  // l10n-ignore
+    }
+
+    /// 1–20 as 一…二十.
+    static func chineseNumeral(_ n: Int) -> String {
+        let d = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"]  // l10n-ignore
+        if n < 10 { return d[n] }
+        if n == 10 { return "十" }  // l10n-ignore
+        if n < 20 { return "十" + d[n - 10] }  // l10n-ignore
+        return d[n / 10] + "十" + d[n % 10]  // l10n-ignore
+    }
+
+    /// The part a numbered word under no heading most likely belongs to: a part the book already has whose numbers do
+    /// not hold `number` yet (a part counts each number once) and run closest to it — 引言 09–12 takes 01–08 when
+    /// 課文一 already has its 01–08. nil when no part fits.
+    static func likelyPart(for number: Int, among parts: [String: Set<Int>]) -> String? {
+        let open = parts.filter { !$0.value.contains(number) && !$0.value.isEmpty }
+        return open.min { a, b in
+            let da = distance(number, a.value), db = distance(number, b.value)
+            return da != db ? da < db : rank(a.key) < rank(b.key)
+        }?.key
+    }
+
+    private static func distance(_ n: Int, _ set: Set<Int>) -> Int {
+        guard let lo = set.min(), let hi = set.max() else { return .max }
+        return n < lo ? lo - n : (n > hi ? n - hi : 0)
+    }
+
     /// The headings in `text` with where each starts (UTF-16 units, as the server counts a word's `at`).
     static func headings(in text: String) -> [(at: Int, label: String)] {
         guard let re = headingPattern else { return [] }
@@ -111,7 +146,16 @@ nonisolated enum BookOrder {
             guard let near = left.min(by: { (wb.minX - $0.box.maxX) < (wb.minX - $1.box.maxX) }) else { continue }
             let columnX = near.box.minX
             let above = heads.filter { $0.box.midY < wb.minY && abs($0.box.minX - columnX) < 0.2 }
-            out[w.stickerId] = (number: near.value, section: above.max { $0.box.midY < $1.box.midY }?.label)
+            var part = above.max { $0.box.midY < $1.box.midY }?.label
+            if part == nil {
+                // No heading above it: the first heading after it (below in its column, or in a column to the right)
+                // starts the next part, so the word is in the part before that one.
+                let after = heads.filter {
+                    ($0.box.midY > wb.maxY && abs($0.box.minX - columnX) < 0.2) || $0.box.minX > columnX + 0.2
+                }.min { ($0.box.minX > columnX + 0.2 ? 1 : 0, $0.box.midY) < ($1.box.minX > columnX + 0.2 ? 1 : 0, $1.box.midY) }
+                part = after.flatMap { partBefore($0.label) }
+            }
+            out[w.stickerId] = (number: near.value, section: part)
         }
         return out.count >= 3 ? out : nil
     }

@@ -219,6 +219,8 @@ struct BookPageView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+        // Pull down: the book read again (numbers and parts changed on another phone, or by a fix on the server).
+        .refreshable { await store.load(force: true) }
         .contentMargins(.bottom, router.barRoom(110, rail: 24), for: .scrollContent)
     }
 
@@ -281,9 +283,11 @@ struct BookPageView: View {
     /// number after the numbered ones.
     static func partHeading(_ e: Book.Entry, before: Book.Entry?) -> String? {
         if e.number != nil {
-            let part = e.section ?? ""
-            guard before == nil || before?.number == nil || (before?.section ?? "") != part else { return nil }
-            return part.isEmpty ? L("番号") : part
+            // A numbered word whose part is not known goes on under the heading above it (no 「番号」 heading between
+            // the parts: owner 2026-12-01 saw 課文一 and 番号 take turns).
+            guard let part = e.section, !part.isEmpty else { return nil }
+            guard before == nil || before?.number == nil || before?.section != part else { return nil }
+            return part
         }
         guard let before, before.number != nil else { return nil }
         return L("そのほか")

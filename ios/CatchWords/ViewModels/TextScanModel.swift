@@ -278,7 +278,14 @@ final class TextScanModel {
         var items: [String: (number: Int, section: String?)] = [:]
         for w in numbered {
             guard let n = BookOrder.number(w.number), let sticker = byHead[w.headword] else { continue }
-            if let s = BookOrder.section(in: page.text, before: w.at) { current = s }
+            if let s = BookOrder.section(in: page.text, before: w.at) {
+                current = s
+            } else if let next = BookOrder.headings(in: page.text).first(where: { $0.at > w.at }),
+                      let before = BookOrder.partBefore(next.label) {
+                // Above the page's first heading (課文一): the part before it (引言), whose small tab the camera may
+                // not have read.
+                current = before
+            }
             items[sticker] = (n, current)
         }
         await BookStore.saveNumbers(added.book.id, items)

@@ -29,6 +29,16 @@ final class BookOrderTests: XCTestCase {
         XCTAssertEqual(BookOrder.tidy("課文 ㄧ"), "課文一")
     }
 
+    /// 5-1 (owner 2026-12-01): the 引言 tab was not read, so its words came under no part and took turns with 課文一's.
+    func testThePartBeforeAHeadingAndAFreeNumber() {
+        XCTAssertEqual(BookOrder.partBefore("課文一"), "引言")
+        XCTAssertEqual(BookOrder.partBefore("課文三"), "課文二")
+        XCTAssertNil(BookOrder.partBefore("引言"))
+        let parts: [String: Set<Int>] = ["引言": [9, 10, 11, 12], "課文一": Set(1...14)]
+        XCTAssertEqual(BookOrder.likelyPart(for: 2, among: parts), "引言")
+        XCTAssertEqual(BookOrder.likelyPart(for: 15, among: parts), "課文一")
+    }
+
     func testNumbersAndRanks() {
         XCTAssertEqual(BookOrder.number("01"), 1)
         XCTAssertEqual(BookOrder.number("４２"), 42)
