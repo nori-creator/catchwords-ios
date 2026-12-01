@@ -235,7 +235,9 @@
       最初は台湾メモの UIKit の部品を疑って **SwiftUI だけで描く**形にした（`MemoBox` の Layout が幅から高さ、`MemoText` が
       Canvas に TextKit で描く。見た目は同じ。そのまま使う）が、それでも止まったので、**単語の頁の項目の列は `LazyVStack` を
       やめて `VStack`**（10-31 の「見えている所だけ作る」を取りやめ。使い方の行は一度測った幅から大きさを決めるので、全部を作っても
-      開く速さは `ios-word-open.yml` で比べる）。**単語の頁の項目の列を LazyVStack に戻さない**。測った記録: `UITestTrace.tick`（body の回数）と
+      開く速さは `ios-word-open.yml` で比べる）。全部を一度に作ると開くのが遅くなった（アプリの中で 0.55 → 1.2 秒）ので、**開いた時は
+      最初の2項目だけ作り、残りは 0.45 秒後に一度に作る**（`WordDetailView.allSections`・`buildAllSections`。項目へ飛ぶ・チュートリアル・
+      見本の時はすぐ全部。戻した後は 0.44〜0.58 秒）。**単語の頁の項目の列を LazyVStack に戻さない**。測った記録: `UITestTrace.tick`（body の回数）と
       項目の作られた・捨てられた時（`section.appear`）。UI テストは手動で1つだけ何回か動かせる（ios-uitest.yml の only・iterations）。
       CI の Mac では頁を開く時に iOS の記号の絵の読み込み（CoreUI）で 10〜50 秒待つ回がある（ディスク待ち。止まりとは別）。
 - **しらべる（辞書、2026-11-08）**: ホームの右上の虫めがね。日本語・漢字・読み（声調なし可）で引く（`lookupWord`、
