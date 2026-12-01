@@ -41,6 +41,15 @@ async function requireAdmin(context: { supabase: unknown; userId: string }) {
   if (!data) throw new Error("Forbidden: admin role required");
 }
 
+/** 開発者（admin）か。絵の1日の上限を掛けない（オーナー 2026-12-01「開発者の私はスキャンした単語は全て自動で画像生成して」）。 */
+async function isDeveloper(context: { supabase: unknown; userId: string }): Promise<boolean> {
+  const { data, error } = await (context.supabase as { rpc: (f: string, a: unknown) => PromiseLike<{ data: unknown; error: { message: string } | null }> }).rpc(
+    "has_role",
+    { _user_id: context.userId, _role: "admin" },
+  );
+  return !error && data === true;
+}
+
 async function isPro(userId: string): Promise<boolean> {
   return (await (await import("./ai-provider.server")).aiCallerTier(userId)) === "pro";
 }
@@ -137,7 +146,7 @@ async function renderPicture(prompt: string, aspect: string, config: { provider:
 
 /**
  * 語の絵を作る（単語帳に入れた時の自動 = B、単語の頁の「絵を作る／作り直す」= A）。Pro だけ。もう在れば作らずに返す
- * （`force` の時だけ作り直す）。1日の上限は `pro_image`（30枚）。
+ * （`force` の時だけ作り直す）。1日の上限は `pro_image`（30枚）、開発者は上限なし（2026-12-01）。
  */
 export const makeWordPicture = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -157,7 +166,8 @@ export const makeWordPicture = createServerFn({ method: "POST" })
     if (found.data && !data.force) return (await signRows([found.data as Row]))[0] ?? null;
 
     const provider = await import("./ai-provider.server");
-    const reservation = await provider.reserveAiCallFor(userId, "pro_image");
+    // 開発者は1日の上限なし（単語帳の語を全部、自動で絵にする）。ほかの Pro の人は `pro_image`（30枚）。
+    const reservation = (await isDeveloper(context)) ? { usageId: null } : await provider.reserveAiCallFor(userId, "pro_image");
     try {
       // 絵の計画（品詞に合う形・句・場面）は速い文の AI で。
       const ai = await provider.getAiFor("card", "card");
