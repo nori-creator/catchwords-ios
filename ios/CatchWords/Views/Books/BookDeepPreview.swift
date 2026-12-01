@@ -1,8 +1,9 @@
 #if DEBUG
 import SwiftUI
 
-/// 単語帳の語の詳しい解説 for the UI previews on CI (`book-deep`): a textbook word's (刪減) chunk formulas, ニュアンス,
-/// 似た語との違い and 由来, drawn with the word page's own cards — no AI, no network.
+/// 単語帳の語の詳しい解説 for the UI previews on CI (`book-deep`): a textbook word's (刪減) part of speech and 書き言葉 under
+/// the word, ニュアンス, 使う場面, chunk formulas, 似た語との違い and 由来, drawn with the word page's own cards — no AI, no network
+/// (the 12-01 layout: everyday part-of-speech names, scenes split from the nuance, the word itself first, the why ruled).
 struct BookDeepPreview: View {
     /// `book-deep-lower`: the page scrolled to its end (似た語との違い・由来).
     var lower = false
@@ -22,13 +23,15 @@ struct BookDeepPreview: View {
     ]
 
     private static let nuance = CoreNuance(
-        core: "「削る、削減する」。決まった量や範囲（予算・人員・文字数・内容）から一部を取り除いて減らす動詞で、ニュース・公文書・学校の課題でよく使う、やや書き言葉寄りの語。",
-        scenes: ["政府が来年度の予算を減らすと発表したニュースを、家族が不満そうに話す場面。",
-                 "レポートが字数を超え、先生に「至少要刪減一千字」と言われて困っている学生。"])
+        core: "全体から要らない所を選んで削り取る感じがあり、自然に減るのではなく、誰かが意図して減らす時に使う。減らされる側には不満が残ることが多い。")
+
+    private static let scenes = ["予算や人を減らす話をする時", "長すぎる文章を短くしたい時", "計画や中身を見直して小さくする時"]
 
     private static let contrasts: [WordContrast] = [
         WordContrast(word: "減少", pinyin: "jiǎn shǎo", zhuyin: "ㄐㄧㄢˇ ㄕㄠˇ", gloss: "減る・減らす",
-                     note: "数や量が少なくなること全般。自然に減る時にも使う（人口減少）。"),
+                     note: "数や量が少なくなること全般で、自然に減る時にも使う（人口減少）。刪減より口語でも使う。"),
+        WordContrast(word: "削減", pinyin: "xuē jiǎn", zhuyin: "ㄒㄩㄝ ㄐㄧㄢˇ", gloss: "削減する",
+                     note: "ほぼ同じ。予算・費用を大きく切り詰める時に多く、少し書き言葉。"),
         WordContrast(word: "刪除", pinyin: "shān chú", zhuyin: "ㄕㄢ ㄔㄨˊ", gloss: "削除する",
                      note: "データ・文字・項目を丸ごと消すこと。一部を減らすのではなく、なくしてしまう。"),
         WordContrast(word: "刪減", pinyin: "shān jiǎn", zhuyin: "ㄕㄢ ㄐㄧㄢˇ", gloss: "削減する",
@@ -41,13 +44,25 @@ struct BookDeepPreview: View {
                                 story: "冊（竹の札を綴った書物）と刂（刀）。竹の札に書いた字を刀で削って直すことから。"),
                 CharOrigin.Char(char: "減", meaning: "少なくなる",
                                 story: "形声文字。氵（水）が意味を、咸が音を表す。もとは水が減ることを表したとされる。")],
-        why: "「刪」（削り取る）と「減」（量を少なくする）を重ねて、「削って量を減らす」。要らない部分を選んで取り除く感じが残っている。")
+        why: "「刪」（削り取る）と「減」（量を少なくする）を重ねて、**削って量を減らす**という意味になった。竹の札の字を刀で削った刪の名残で、**要らない部分を選んで取り除く**感じが今も残っている。")
 
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    RubyWord(text: "刪減", zhuyin: "ㄕㄢ ㄐㄧㄢˇ", pinyin: "shān jiǎn", size: 38, weight: .heavy)
+                    WordTagsRow(partOfSpeech: "V", register: "written")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.card, in: .rect(cornerRadius: 24, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Theme.border, lineWidth: 1))
                 SectionCard(title: CardSection.coreNuance.title, icon: CardSection.coreNuance.icon) {
                     CoreNuanceBody(nuance: Self.nuance)
+                }
+                SectionCard(title: CardSection.usageScenes.title, icon: CardSection.usageScenes.icon) {
+                    UsageScenesBody(scenes: Self.scenes)
                 }
                 SectionCard(title: CardSection.usageChunks.title, icon: CardSection.usageChunks.icon, supportsLayerEffects: false) {
                     VStack(alignment: .leading, spacing: 10) {
@@ -68,7 +83,7 @@ struct BookDeepPreview: View {
                 SectionCard(title: CardSection.wordContrast.title, icon: CardSection.wordContrast.icon) {
                     WordContrastBody(items: Self.contrasts)
                 }
-                SectionCard(title: CardSection.charOrigin.title, icon: CardSection.charOrigin.icon) {
+                SectionCard(title: CardSection.charOrigin.title, icon: CardSection.charOrigin.icon, supportsLayerEffects: false) {
                     CharOriginBody(origin: Self.origin)
                 }
             }

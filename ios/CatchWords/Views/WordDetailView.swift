@@ -628,8 +628,10 @@ struct WordDetailView: View {
                 Spacer(minLength: 8)
                 DetailSpeakButton(text: headword, style: .hero)
             }
-            // No part of speech (owner 2026-10-20: 「品詞の欄消していいわ。このアプリ内の単語はすべて名詞だから」) and no
-            // register chip (2026-10-15): both are still decoded, just not shown.
+            // The part of speech in everyday names and 書き言葉 / 話し言葉 (owner 2026-12-01: 「すべての単語の詳細に単語の品詞を
+            // 書いて。品詞の区分は一般的な…」「教科書の品詞の区別は使わないで」「書き言葉か話し言葉か知りたい。どちらでもない場合は
+            // 書かなくていい」 — 10-20's 「品詞の欄消していいわ…すべて名詞だから」 changed now that textbook words come in).
+            WordTagsRow(partOfSpeech: word?.partOfSpeech, register: extras?.wordRegister)
             // The reading line only when the zhuyin ruby cannot be drawn (web hides it otherwise). With ピンイン chosen
             // the headword already carries it over each character.
             if readingPref != "pinyin", (word?.readingZhuyin ?? "").isEmpty, let p = word?.pinyin, !p.isEmpty {
@@ -1555,6 +1557,7 @@ struct WordDetailView: View {
         case .wordOrigin: !(extras?.wordOrigin ?? "").isEmpty
         case .japanNote: !(extras?.japanNote ?? "").isEmpty
         case .coreNuance: extras?.coreNuance?.hasContent ?? false
+        case .usageScenes: !(extras?.usageScenes ?? []).isEmpty
         case .wordContrast: (extras?.wordContrasts ?? []).contains { !$0.isSelf }
         case .charOrigin: extras?.charOrigin?.hasContent ?? false
         }
@@ -1636,11 +1639,16 @@ struct WordDetailView: View {
             if let n = extras?.coreNuance {
                 SectionCard(title: s.title, icon: s.icon) { CoreNuanceBody(nuance: n) }
             }
+        case .usageScenes:
+            if let scenes = extras?.usageScenes, !scenes.isEmpty {
+                SectionCard(title: s.title, icon: s.icon) { UsageScenesBody(scenes: scenes) }
+            }
         case .wordContrast:
             SectionCard(title: s.title, icon: s.icon) { WordContrastBody(items: extras?.wordContrasts ?? []) }
         case .charOrigin:
             if let o = extras?.charOrigin {
-                SectionCard(title: s.title, icon: s.icon) { CharOriginBody(origin: o) }
+                // The why is drawn like 台湾メモ (`RuledMemo`), faded rather than turned to dust while ↻ writes it, as 台湾メモ is.
+                SectionCard(title: s.title, icon: s.icon, supportsLayerEffects: false) { CharOriginBody(origin: o) }
             }
         }
     }
@@ -2064,6 +2072,9 @@ struct WordDetailView: View {
         let diff = (extras?.synonymDiff ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return SectionCard(title: L("類義語・反義語・関連語"), icon: "point.3.connected.trianglepath.dotted") {
             VStack(alignment: .leading, spacing: 12) {
+                // The word itself on top (owner 2026-12-01: 「関連語の項目の一番上に該当の単語を配置して」), tinted like the
+                // headword's row in 似た語との違い; the others say how they differ from it.
+                relatedSelfRow
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
                     relatedRow(r)
                 }
@@ -2134,13 +2145,67 @@ struct WordDetailView: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// The headword's own row at the top of 関連語: the word, its meaning, and where it stands against the others
+    /// (`related_self_note`; older cards have none — the word and its meaning only).
+    private var relatedSelfRow: some View {
+        let size = 24 * CGFloat(textScale)
+        let me = RelatedWord(word: headword, kind: "syn", note: extras?.relatedSelfNote ?? "",
+                             reading: word?.readingZhuyin ?? "", gloss: word?.meaningJa ?? "")
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(L("この単語"))
+                .scaledFont(size: 12, weight: .bold)
+                .foregroundStyle(Theme.primary)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 2)
+                .background(Theme.primary.opacity(0.12), in: .rect(cornerRadius: 7, style: .continuous))
+                .padding(.leading, 2)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .hanCenter, spacing: 16) {
+                    ViewThatFits(in: .horizontal) {
+                        relatedWord(me, size: size, color: Theme.primary)
+                        relatedWord(me, size: size * 0.85, color: Theme.primary)
+                        relatedWord(me, size: size * 0.7, color: Theme.primary)
+                    }
+                    .layoutPriority(1)
+                    if !me.gloss.isEmpty {
+                        Text(me.gloss)  // lang-ok: ReaderLanguage.clean (the word's own meaning)
+                            .scaledFont(size: 15, weight: .medium)
+                            .foregroundStyle(Theme.muted)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.85)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Spacer(minLength: 0)
+                    }
+                    DetailSpeakButton(text: headword, style: .small)
+                }
+                if !me.note.isEmpty {
+                    Text(me.note)  // lang-ok: reader-language prose (server related_self_note)
+                        .scaledFont(size: 14)
+                        .foregroundStyle(Theme.foreground)
+                        .lineSpacing(5)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.top, 12)
+            .padding(.bottom, 12)
+            .padding(.leading, 14)
+            .padding(.trailing, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.primary.opacity(0.08), in: .rect(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.primary.opacity(0.35), lineWidth: 1))
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("related.self")
+    }
+
     @ViewBuilder
-    private func relatedWord(_ r: RelatedWord, size: CGFloat) -> some View {
+    private func relatedWord(_ r: RelatedWord, size: CGFloat, color: Color = Theme.foreground) -> some View {
         if learningLang.hasPrefix("zh") {
-            RubyWord(text: r.word, zhuyin: r.reading.isEmpty ? nil : r.reading, size: size, weight: .bold)
+            RubyWord(text: r.word, zhuyin: r.reading.isEmpty ? nil : r.reading, size: size, weight: .bold, color: color)
         } else {
             ZhuyinWordView(headword: r.word, zhuyin: r.reading.isEmpty ? nil : r.reading, size: size, weight: .bold,
-                           color: Theme.foreground, language: learningLang)
+                           color: color, language: learningLang)
                 .fixedSize()
         }
     }

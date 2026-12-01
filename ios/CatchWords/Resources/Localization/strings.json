@@ -14341,5 +14341,76 @@
   "de": "Warum es das bedeutet",
   "fr": "Pourquoi ce sens",
   "id": "Mengapa artinya begini"
+ },
+ "使う場面": {
+  "en": "When it's used",
+  "zh-TW": "使用情境",
+  "es": "Cuándo se usa",
+  "ko": "쓰는 상황",
+  "vi": "Khi nào dùng",
+  "de": "Wann man es sagt",
+  "fr": "Quand l'employer",
+  "id": "Kapan dipakai"
+ },
+ "この単語": {
+  "en": "This word",
+  "zh-TW": "這個詞",
+  "es": "Esta palabra",
+  "ko": "이 단어",
+  "vi": "Từ này",
+  "de": "Dieses Wort",
+  "fr": "Ce mot",
+  "id": "Kata ini"
+ },
+ "助動詞": {
+  "en": "Auxiliary verb",
+  "zh-TW": "助動詞",
+  "es": "Verbo auxiliar",
+  "ko": "조동사",
+  "vi": "Trợ động từ",
+  "de": "Hilfsverb",
+  "fr": "Auxiliaire",
+  "id": "Kata kerja bantu"
+ },
+ "数詞": {
+  "en": "Numeral",
+  "zh-TW": "數詞",
+  "es": "Numeral",
+  "ko": "수사",
+  "vi": "Số từ",
+  "de": "Numerale",
+  "fr": "Numéral",
+  "id": "Numeralia"
+ },
+ "感嘆詞": {
+  "en": "Interjection",
+  "zh-TW": "感嘆詞",
+  "es": "Interjección",
+  "ko": "감탄사",
+  "vi": "Thán từ",
+  "de": "Interjektion",
+  "fr": "Interjection",
+  "id": "Interjeksi"
+ },
+ "限定詞": {
+  "en": "Determiner",
+  "zh-TW": "限定詞",
+  "es": "Determinante",
+  "ko": "한정사",
+  "vi": "Từ hạn định",
+  "de": "Determinativ",
+  "fr": "Déterminant",
+  "id": "Determinan"
+ },
+ "品詞：量詞": {
+  "ja": "量詞",
+  "en": "Measure word",
+  "zh-TW": "量詞",
+  "es": "Clasificador",
+  "ko": "양사",
+  "vi": "Lượng từ",
+  "de": "Zählwort",
+  "fr": "Classificateur",
+  "id": "Kata penggolong"
  }
 }

@@ -102,6 +102,12 @@ nonisolated struct WordExtras: Codable, Sendable, Hashable {
     var trivia: String?
     var usageNote: String?
     var synonymDiff: String?
+    /// The headword's own line at the top of 関連語 (server `related_self_note`, owner 2026-12-01; "" on older cards — the
+    /// row then shows the word and its meaning only).
+    var relatedSelfNote: String?
+    /// 書き言葉 or 話し言葉 (server `register`: "written" / "spoken" / "none", owner 2026-12-01); nil on older cards. Not the
+    /// retired five-step `register_scale`.
+    var wordRegister: String?
     /// Which display language these notes were written in (`explain_lang`; empty on old rows).
     var explainLang: String?
     // English cards (target-profile.ts EN sections).
@@ -121,6 +127,8 @@ nonisolated struct WordExtras: Codable, Sendable, Hashable {
     var japanNote: String?
     // 単語帳の語の詳しい解説 (server `book-deep.ts`, owner 2026-11-30): words read from a page only.
     var coreNuance: CoreNuance?
+    /// 使う場面 (server `usage_scenes`, owner 2026-12-01): when natives use the word most, generalized, short lines.
+    var usageScenes: [String]?
     var wordContrasts: [WordContrast]?
     var charOrigin: CharOrigin?
     /// English search words for the word's picture, written with the card (`image_query`; empty on old cards).
@@ -163,6 +171,9 @@ nonisolated struct WordExtras: Codable, Sendable, Hashable {
         case imageQuery = "image_query"
         case imageAvoid = "image_avoid"
         case coreNuance = "core_nuance"
+        case usageScenes = "usage_scenes"
+        case relatedSelfNote = "related_self_note"
+        case wordRegister = "register"
         case wordContrasts = "word_contrasts"
         case charOrigin = "char_origin"
     }
@@ -226,6 +237,11 @@ nonisolated struct WordExtras: Codable, Sendable, Hashable {
         imageQuery = (try? c.decodeIfPresent(String.self, forKey: .imageQuery)).flatMap { $0 }
         imageAvoid = (try? c.decodeIfPresent([String].self, forKey: .imageAvoid)).flatMap { $0 }
         coreNuance = (try? c.decodeIfPresent(CoreNuance.self, forKey: .coreNuance)).flatMap { $0 }.flatMap { $0.hasContent ? $0 : nil }
+        usageScenes = (try? c.decodeIfPresent([String].self, forKey: .usageScenes)).flatMap { $0 }?
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        relatedSelfNote = (try? c.decodeIfPresent(String.self, forKey: .relatedSelfNote)).flatMap { $0 }?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        wordRegister = (try? c.decodeIfPresent(String.self, forKey: .wordRegister)).flatMap { $0 }
         wordContrasts = (try? c.decodeIfPresent([WordContrast].self, forKey: .wordContrasts)).flatMap { $0 }?
             .filter { !$0.word.isEmpty && !$0.note.isEmpty }
         charOrigin = (try? c.decodeIfPresent(CharOrigin.self, forKey: .charOrigin)).flatMap { $0 }.flatMap { $0.hasContent ? $0 : nil }

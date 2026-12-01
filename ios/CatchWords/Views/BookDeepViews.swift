@@ -4,29 +4,47 @@ import SwiftUI
 // with — コアとなる意味・ニュアンス / よく使う基本の形 / 台湾人が最も使う状況と感情 / 知っておきたい似た単語との違い, and a new 由来).
 // The cards sit inside the word page's `SectionCard`, in its grey-box style.
 
-/// A chunk's formula over the chunk (非 [名詞], 除非 [条件]，否則 [結果]): the fixed words in the learning language (the
-/// headword blue), each slot a small tinted capsule naming what goes there in the reader's language. One line; it
-/// shrinks to fit rather than wrap.
+/// A chunk's formula over the chunk (非 ＋ [名詞], 除非 ＋ [条件] ＋ 否則 ＋ [結果]): the fixed words in the learning language
+/// (the headword blue), each slot a small tinted capsule naming what goes there in the reader's language, and ＋ between the
+/// parts like the chunk under it (owner 2026-12-01: 「青い文字の公式の部分 ＋とか使って公式として書いて。また点線ではなく、線で
+/// 囲って」 — the slots had a dashed edge, which on this page means a word that can be swapped). One line; it shrinks to fit
+/// rather than wrap.
 struct ChunkFormulaLine: View {
     let formula: [FormulaPart]
     let headword: String
     @Environment(\.pageTextScale) private var pageTextScale
 
-    var body: some View {
-        let scale = CGFloat(pageTextScale)
-        ViewThatFits(in: .horizontal) {
-            line(size: 17 * scale)
-            line(size: 15 * scale)
-            line(size: 13 * scale)
-            line(size: 11 * scale)
+    /// The parts as the formula shows them: a fixed part loses the comma it carried (「，否則」 → 否則 — the ＋ joins them now).
+    static func shownParts(_ formula: [FormulaPart]) -> [FormulaPart] {
+        let edge = CharacterSet(charactersIn: "，,、。；;：:").union(.whitespaces)
+        return formula.compactMap { p in
+            let text = p.slot ? p.text.trimmingCharacters(in: .whitespaces) : p.text.trimmingCharacters(in: edge)
+            return text.isEmpty ? nil : FormulaPart(text: text, slot: p.slot)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(formula.map(\.text).joined(separator: " "))
     }
 
-    private func line(size: CGFloat) -> some View {
-        HStack(spacing: size * 0.3) {
-            ForEach(Array(formula.enumerated()), id: \.offset) { _, p in
+    var body: some View {
+        let scale = CGFloat(pageTextScale)
+        let parts = Self.shownParts(formula)
+        ViewThatFits(in: .horizontal) {
+            line(parts, size: 17 * scale)
+            line(parts, size: 15 * scale)
+            line(parts, size: 13 * scale)
+            line(parts, size: 11 * scale)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(parts.map(\.text).joined(separator: " + "))
+    }
+
+    private func line(_ parts: [FormulaPart], size: CGFloat) -> some View {
+        HStack(spacing: size * 0.22) {
+            ForEach(Array(parts.enumerated()), id: \.offset) { i, p in
+                if i > 0 {
+                    Text(verbatim: "＋")
+                        .font(.system(size: size * 0.78, weight: .bold))
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityHidden(true)
+                }
                 if p.slot {
                     Text(p.text)  // lang-ok: the reader's language (server formula slot label)
                         .font(.system(size: size * 0.82, weight: .semibold))
@@ -36,7 +54,7 @@ struct ChunkFormulaLine: View {
                         .padding(.horizontal, size * 0.5)
                         .padding(.vertical, size * 0.16)
                         .background(Theme.primary.opacity(0.1), in: Capsule())
-                        .overlay(Capsule().strokeBorder(Theme.primary.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 2.5])))
+                        .overlay(Capsule().strokeBorder(Theme.primary.opacity(0.55), lineWidth: 1))
                 } else {
                     Text(p.text)
                         .font(.system(size: size, weight: .bold))
@@ -51,50 +69,58 @@ struct ChunkFormulaLine: View {
     }
 }
 
-/// 「ニュアンス」: the core meaning and nuance, then the scenes Taiwanese say it in (each with who, where, and the feeling).
+/// 「ニュアンス」: what the one-word meaning does not carry (owner 2026-12-01: 「意味だけでは伝わらない細かいニュアンス」). The
+/// scenes are their own section now (`UsageScenesBody`); the 11-30 cards' scenes inside the nuance are not drawn.
 struct CoreNuanceBody: View {
     let nuance: CoreNuance
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SentenceRows(text: nuance.core)
-            if !nuance.scenes.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L("台湾の人が使う場面"))
-                        .scaledFont(size: 13, weight: .bold)
-                        .foregroundStyle(Theme.muted)
-                    ForEach(Array(nuance.scenes.enumerated()), id: \.offset) { _, scene in
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Image(systemName: "bubble.left.fill")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Theme.primary.opacity(0.7))
-                                .accessibilityHidden(true)
-                            Text(scene)  // lang-ok: reader-language prose (server core_nuance.scenes)
-                                .scaledFont(size: 15)
-                                .foregroundStyle(Theme.foreground)
-                                .lineSpacing(4)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                }
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.secondary, in: .rect(cornerRadius: 16, style: .continuous))
-            }
-        }
+        SentenceRows(text: nuance.core)
     }
 }
 
-/// 「似た語との違い」: each word learners mix this one up with — its reading, short meaning and the difference — and last
-/// the word itself, tinted, set against them.
+/// 「使う場面」 (owner 2026-12-01: 「ネイティブが日常生活でこの単語を最も使う場面、状況、感情を一般化して」): a few short lines,
+/// the most common first, in the grey box of the page's other lists.
+struct UsageScenesBody: View {
+    let scenes: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(scenes.enumerated()), id: \.offset) { _, scene in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Image(systemName: "bubble.left.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.primary.opacity(0.75))
+                        .accessibilityHidden(true)
+                    Text(scene)  // lang-ok: reader-language prose (server usage_scenes)
+                        .scaledFont(size: 16, weight: .medium)
+                        .foregroundStyle(Theme.foreground)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.secondary, in: .rect(cornerRadius: 16, style: .continuous))
+    }
+}
+
+/// 「似た語との違い」: the word itself first, tinted (owner 2026-12-01: 「一番上に該当の単語を配置して」 — the 11-30 cards have
+/// it last), then each word learners mix it up with — its reading, short meaning and how it differs.
 struct WordContrastBody: View {
     let items: [WordContrast]
     @Environment(\.pageTextScale) private var pageTextScale
 
+    /// The headword's row first, the others in the server's order.
+    static func ordered(_ items: [WordContrast]) -> [WordContrast] {
+        items.filter(\.isSelf) + items.filter { !$0.isSelf }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(Array(items.enumerated()), id: \.offset) { _, c in
+            ForEach(Array(Self.ordered(items).enumerated()), id: \.offset) { _, c in
                 row(c)
             }
         }
@@ -147,7 +173,8 @@ struct WordContrastBody: View {
     }
 }
 
-/// 「由来」: each character large, with its original meaning and how it was made; then why together they mean this.
+/// 「由来」: each character large, with its original meaning and how it was made; then why together they mean this, written
+/// like 台湾メモ — a ruled line under every line and the words to remember marked (owner 2026-12-01).
 struct CharOriginBody: View {
     let origin: CharOrigin
     @Environment(\.pageTextScale) private var pageTextScale
@@ -191,7 +218,7 @@ struct CharOriginBody: View {
                     Label(L("なぜこの意味になるか"), systemImage: "arrow.triangle.merge")
                         .scaledFont(size: 13, weight: .bold)
                         .foregroundStyle(Theme.primary)
-                    SentenceRows(text: origin.why)
+                    RuledMemo(text: origin.why)
                 }
                 .padding(.top, 2)
             }

@@ -21,12 +21,13 @@ import { NOT_GENERATED_SECTIONS, type SectionId } from "./card-sections";
 export const OPTIONAL_EXTRA_KEYS: Partial<Record<SectionId, readonly string[]>> = {
   usage_chunks: ["usage_chunks"],
   examples_extra: ["examples_extra"],
-  related_words: ["related_words"],
+  related_words: ["related_words", "related_self_note"],
   measure_words: ["measure_words"],
   pronunciation_tips: ["pronunciation_tips"],
   taiwan_note: ["taiwan_note"],
   // 単語帳の語の詳しい解説（2026-11-30）。頼むのは単語帳の語だけ（`generateCard` の `book`）。
   core_nuance: ["core_nuance"],
+  usage_scenes: ["usage_scenes"],
   word_contrast: ["word_contrasts"],
   char_origin: ["char_origin"],
   culture_note: ["culture_note"],

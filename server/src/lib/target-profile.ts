@@ -65,6 +65,7 @@ export type ProfileSection =
   | "taiwan_note"
   // 単語帳の語の詳しい解説（2026-11-30）: コアのニュアンス・似た語との違い・由来
   | "core_nuance"
+  | "usage_scenes"
   | "word_contrast"
   | "char_origin"
   // 英語だけ
@@ -465,6 +466,8 @@ export const ZH_TW_PROFILE: TargetProfile = {
     "meaning",
     // 単語帳の語の詳しい解説（2026-11-30）。写真の語には作らないので、その語では中身が無く出ない。
     "core_nuance",
+    // 使う場面（2026-12-01、ニュアンスの下）。
+    "usage_scenes",
     "example",
     "usage_chunks",
     "word_contrast",

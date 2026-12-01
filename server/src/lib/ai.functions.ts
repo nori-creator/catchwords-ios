@@ -45,6 +45,7 @@ import {
   mergeExtras,
   normalizeExtras,
   withoutRetiredExtras,
+  WordRegisterSchema,
   type UsageChunk,
 } from "./extras";
 import { chunkVerifyMode, describeChunkGate, gateUsageChunks } from "./chunk-quality";
@@ -123,13 +124,16 @@ import {
 } from "./ai-test-photos";
 import { claude5ThinkingOff } from "./claude-thinking";
 import { chunkExamplesTimeout, fillChunkExamples } from "./chunk-example-fill";
+import { relatedDiffRule, relatedSelfRule } from "./related-words-rule";
 import {
   BOOK_DEEP_SECTIONS,
   bookDeepSectionPrompt,
   bookFormulaRule,
   buildBookDeepPrompt,
   parseBookDeep,
+  registerRule,
   type BookDeep,
+  type BookDeepSection,
 } from "./book-deep";
 import {
   locateInstruction,
@@ -1610,6 +1614,7 @@ ${l1Gram}`
 }
 - usage_context: ネイティブがこの語をどこで見て・使うか（スーパー/夜市/レストラン/ニュース/SNS/新聞など具体的な場所・メディア）と頻度感を1〜2文(${NL})で
 - frequency_level: 使用頻度 1〜5 の整数（5=毎日レベル、1=まれ）
+- ${registerRule(data.headword)}
 - image_query: ${IMAGE_QUERY_RULE}
 - image_avoid: ${IMAGE_AVOID_RULE}
 - encounter_labels: **この語に出会いやすい所を、短い札で3〜7個**。
@@ -1637,7 +1642,8 @@ ${l1Gram}`
   ○ 文旦・肉燥麵(台湾の名物 → specialty) / 悠遊卡(台湾だけの仕組み → institution) /
     その土地だけの言い方(→ regional_word)
   **迷ったら空文字にする。** 誤って限定と書くほうが、書かないより害が大きい
-${want("related_words") ? `- related_words: 類義語(kind:"syn")2〜3・反義語(kind:"ant")0〜2・関連語(kind:"rel")2〜5 の配列。**反義語が無い語(物の名前など)は無理に作らず、その語を使うときに一緒によく使う語を関連語で出す**（例: ${cardProfile.capture.relatedExample}）。各 {word:${cardProfile.promptName}の語, kind, gloss:その語の短い訳(${NL}・1語〜数語。説明にしない), note:使い分け・関係の短い説明(${NL}), reading:その語の${cardReadingNames.primary}${cardReadingNames.alt ? `, reading_alt:その語の${cardReadingNames.alt}` : ""}}。類義語の note には「${data.headword}」とのニュアンスの違いを必ず書く。**note は全部の語に必ず${NL}で書く**${sameLanguage(explainLang, cardProfile.code) ? "" : `。**${cardProfile.promptName}で書かない**(${cardProfile.promptName}なのは word/reading だけ。${cardProfile.promptName}の note は読めないので捨てられ、解説の無い語だけが残る)`}。**reading を空にしない** — 読めない語を並べても覚えられない` : ""}
+${want("related_words") ? `- related_words: 類義語(kind:"syn")2〜3・反義語(kind:"ant")0〜2・関連語(kind:"rel")2〜5 の配列。**反義語が無い語(物の名前など)は無理に作らず、その語を使うときに一緒によく使う語を関連語で出す**（例: ${cardProfile.capture.relatedExample}）。各 {word:${cardProfile.promptName}の語, kind, gloss:その語の短い訳(${NL}・1語〜数語。説明にしない), note:使い分け・関係の短い説明(${NL}), reading:その語の${cardReadingNames.primary}${cardReadingNames.alt ? `, reading_alt:その語の${cardReadingNames.alt}` : ""}}。${relatedDiffRule(data.headword, NL)}**note は全部の語に必ず${NL}で書く**${sameLanguage(explainLang, cardProfile.code) ? "" : `。**${cardProfile.promptName}で書かない**(${cardProfile.promptName}なのは word/reading だけ。${cardProfile.promptName}の note は読めないので捨てられ、解説の無い語だけが残る)`}。**reading を空にしない** — 読めない語を並べても覚えられない
+- related_self_note: ${relatedSelfRule(data.headword, NL)}` : ""}
 ${wantMeasure ? `- measure_words: **名詞の場合のみ**、その名詞に使う量詞を1〜3個 {word:"一張"のように数字1つき繁体字, zhuyin:注音, pinyin:拼音, note:いつその量詞を使うか(複数ある場合は使い分けを短く、${NL}で)}。名詞でなければ空配列。**note を中国語で書かない** — 中国語なのは word/zhuyin/pinyin だけ` : ""}
 ${want(noteSection) ? `- ${cardProfile.capture.noteField}: ${cardProfile.capture.noteRule}（${NL}）` : ""}${jaLines ? `\n${jaLines}` : ""}
 
@@ -1669,10 +1675,11 @@ ${data.hintCategory && data.hintCategory !== "other" ? `カテゴリのヒント
           (bookDeep
             ? "usage_chunks[{parts:[{text,pos,slot,ja?,pinyin?,zhuyin?,alts?:[{text,ja,pinyin?,zhuyin?}]}],formula:[{text,slot?}],ja,note,short_form?,fits,why}]"
             : "usage_chunks[{parts:[{text,pos,slot,ja?,pinyin?,zhuyin?,alts?:[{text,ja,pinyin?,zhuyin?}]}],ja,note,short_form?,fits,why}]"),
-        // 口語/書面の札（register_tag / register_scale）はもう頼まない（オーナー決定 2026-10-15）。
-        "usage_context, frequency_level, encounter_labels[{kind,label}]",
+        // 口語/書面の5段の札（register_tag / register_scale）はもう頼まない（オーナー決定 2026-10-15）。書き言葉か話し言葉か
+        // の2つ（`register`）は 12-01 のオーナーの依頼で頼む（見出しの下に品詞と並べて出す）。
+        "usage_context, frequency_level, register, encounter_labels[{kind,label}]",
         "scene_weights, season_months, region_scope, region_scope_kind, image_query, image_avoid[]",
-        want("related_words") && "related_words[{word,kind,gloss,note}]",
+        want("related_words") && "related_words[{word,kind,gloss,note}], related_self_note",
         wantMeasure && "measure_words[{word,zhuyin,pinyin,note}]",
         wantOwn("kanji_breakdown") && "kanji_breakdown[{kanji,meaning,on,kun}]",
         wantOwn("conjugation") && "conjugation[{form,text}]",
@@ -2125,6 +2132,7 @@ ${data.hintCategory && data.hintCategory !== "other" ? `カテゴリのヒント
           extras: {
             ...(card.extras ?? emptyExtras()),
             ...(deep.core_nuance ? { core_nuance: deep.core_nuance } : {}),
+            ...(deep.usage_scenes.length > 0 ? { usage_scenes: deep.usage_scenes } : {}),
             ...(deep.word_contrasts.length > 0
               ? { word_contrasts: withContrastReadings(deep.word_contrasts, cardLanguage) }
               : {}),
@@ -2135,6 +2143,7 @@ ${data.hintCategory && data.hintCategory !== "other" ? `カテゴリのヒント
           headword: resolvedHead,
           ms: Date.now() - deepStartedAt,
           core: !!deep.core_nuance,
+          scenes: deep.usage_scenes.length,
           contrasts: deep.word_contrasts.length,
           origin: deep.char_origin?.chars.length ?? 0,
         });
@@ -3110,11 +3119,11 @@ async function runSectionRegen(
   };
   const bookDeepSpecs = () =>
     Object.fromEntries(
-      (["core_nuance", "word_contrast", "char_origin"] as const).map((id) => {
+      (BOOK_DEEP_SECTIONS as readonly BookDeepSection[]).map((id) => {
         const s = bookDeepSectionPrompt(id, deepInput);
         return [id, { prompt: `${base}\n${s.rule}\n${s.shape}`, schema: s.schema }];
       }),
-    ) as Record<"core_nuance" | "word_contrast" | "char_origin", { prompt: string; schema: z.ZodTypeAny }>;
+    ) as Record<BookDeepSection, { prompt: string; schema: z.ZodTypeAny }>;
   // 各項目のプロンプトと出力形。extras へのマージで反映する。
   const spec: Record<RegenSection, { prompt: string; schema: z.ZodTypeAny }> = {
     meaning: {
@@ -3301,7 +3310,7 @@ async function runSectionRegen(
       }),
     },
     related_words: {
-      prompt: `${base}\n類義語(syn)2〜3・反義語(ant)0〜2・関連語(rel)2〜5。**反義語が無い語(物の名前など)は無理に作らず、その語を使うときに一緒によく使う語を関連語で出す**（例: ${regenProfile.capture.relatedExample}）。類義語の note には「${head}」との使い分けを必ず書く。\n**note は全部の語に必ず${NL}で書く**${sameLanguage(regenLang, regenProfile.code) ? "" : `。**${targetName}で書かない**(${targetName}なのは word/reading だけ。${targetName}の note は読めないので捨てられる — オーナー報告 2026-09-30「関連語の解説がなくなってる」)`}。\n**reading を空にしない** — 読めない語を並べても覚えられない(オーナー指示 2026-08-27 ⑧)。\ngloss はその語の短い訳（${NL}・1語〜数語。説明にしない — 画面で語の右に出る）。\n{"related_words":[{"word":"${targetName}の語","kind":"syn|ant|rel","gloss":"短い訳(${NL})","note":"短い説明(${NL})","reading":"${regenReadingNames.primary}"${regenReadingNames.alt ? `,"reading_alt":"${regenReadingNames.alt}"` : ""}}]}`,
+      prompt: `${base}\n類義語(syn)2〜3・反義語(ant)0〜2・関連語(rel)2〜5。**反義語が無い語(物の名前など)は無理に作らず、その語を使うときに一緒によく使う語を関連語で出す**（例: ${regenProfile.capture.relatedExample}）。${relatedDiffRule(head, NL)}\nrelated_self_note: ${relatedSelfRule(head, NL)}\n**note は全部の語に必ず${NL}で書く**${sameLanguage(regenLang, regenProfile.code) ? "" : `。**${targetName}で書かない**(${targetName}なのは word/reading だけ。${targetName}の note は読めないので捨てられる — オーナー報告 2026-09-30「関連語の解説がなくなってる」)`}。\n**reading を空にしない** — 読めない語を並べても覚えられない(オーナー指示 2026-08-27 ⑧)。\ngloss はその語の短い訳（${NL}・1語〜数語。説明にしない — 画面で語の右に出る）。\n{"related_words":[{"word":"${targetName}の語","kind":"syn|ant|rel","gloss":"短い訳(${NL})","note":"短い説明(${NL})","reading":"${regenReadingNames.primary}"${regenReadingNames.alt ? `,"reading_alt":"${regenReadingNames.alt}"` : ""}}],"related_self_note":"(${NL})"}`,
       schema: z.object({
         related_words: z
           .array(
@@ -3309,11 +3318,14 @@ async function runSectionRegen(
               word: z.string(),
               kind: z.enum(["syn", "ant", "rel"]).catch("rel"),
               note: z.string().catch(""),
+              // 訳も受ける（前は形に無く、↻ で作り直すと語の右の訳が消えていた）。
+              gloss: z.string().optional().catch(undefined),
               reading: z.string().catch(""),
               reading_alt: z.string().catch(""),
             }),
           )
           .min(1),
+        related_self_note: z.string().optional().catch(undefined),
       }),
     },
     // 発音のコツ・覚え方・語源はもう作らない（`NOT_GENERATED_SECTIONS`）。上で AI を呼ばずに返すので、ここには来ない。
@@ -3455,9 +3467,12 @@ async function runSectionRegen(
     return { ok: true, section: data.section, filled: false };
   }
   // 単語帳の語の詳しい解説: 似た語の並びと由来の字を整え、似た語の読みを辞書で検める（生成と同じ。`book-deep.ts`）。
-  if (data.section === "word_contrast" || data.section === "char_origin" || data.section === "core_nuance") {
+  if ((BOOK_DEEP_SECTIONS as readonly string[]).includes(data.section)) {
     const tidied = parseBookDeep(out, head);
-    if (data.section === "word_contrast") {
+    if (data.section === "usage_scenes") {
+      if (tidied.usage_scenes.length === 0) return { ok: true, section: data.section, filled: false };
+      out = { usage_scenes: tidied.usage_scenes };
+    } else if (data.section === "word_contrast") {
       if (tidied.word_contrasts.length === 0) return { ok: true, section: data.section, filled: false };
       const { withContrastReadings } = await import("./chunk-readings.server");
       out = { word_contrasts: withContrastReadings(tidied.word_contrasts, regenProfile.code) };
@@ -3466,7 +3481,9 @@ async function runSectionRegen(
       out = { char_origin: tidied.char_origin };
     } else {
       if (!tidied.core_nuance) return { ok: true, section: data.section, filled: false };
-      out = { core_nuance: tidied.core_nuance };
+      // 書き言葉か話し言葉かも一緒に書かせた（`bookDeepSectionPrompt`）— 古い単語帳の語は ↻ で見出しの札が付く。
+      const register = WordRegisterSchema.safeParse(out.register);
+      out = { core_nuance: tidied.core_nuance, ...(register.success ? { register: register.data } : {}) };
     }
   }
   // 作り直した型にも札ごとの読み（拼音・注音）を付ける（生成と同じ。`chunk-readings.server.ts`）。

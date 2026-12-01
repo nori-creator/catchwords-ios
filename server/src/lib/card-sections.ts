@@ -24,7 +24,7 @@ import { targetProfile, type ProfileSection } from "./target-profile";
  *
  * ## 言語ごとに出る物が違う
  *   台湾華語だけ … `measure_words`(量詞) / `taiwan_note` / 単語帳の語の
- *                  `core_nuance` / `word_contrast` / `char_origin`
+ *                  `core_nuance` / `usage_scenes` / `word_contrast` / `char_origin`
  *   英語だけ     … `forms` / `countability` / `stress` /
  *                  `phrasal_verbs` / `culture_note`
  *   日本語だけ   … `kanji_breakdown` / `pitch_accent` / `conjugation` /
@@ -48,6 +48,8 @@ export const SECTION_IDS = [
   "taiwan_note",
   // 単語帳の語の詳しい解説（2026-11-30。作るのは単語帳の語だけ — `generateCard` の `book`）。
   "core_nuance",
+  // 使う場面（2026-12-01、ニュアンスから分けた）。
+  "usage_scenes",
   "word_contrast",
   "char_origin",
   // --- 英語のカードだけ ---------------------------------------------------
@@ -150,8 +152,9 @@ export const REGEN_SECTIONS = [
   "etymology",
   "mnemonic",
   "taiwan_note",
-  // 単語帳の語の詳しい解説（2026-11-30）。
+  // 単語帳の語の詳しい解説（2026-11-30。使う場面は 12-01）。
   "core_nuance",
+  "usage_scenes",
   "word_contrast",
   "char_origin",
   // --- 英語のカードの節 ---------------------------------------------------
@@ -279,6 +282,9 @@ export function sectionHasContent(id: SectionId, input: SectionContentInput): bo
     // 単語帳の語の詳しい解説（2026-11-30）。
     case "core_nuance":
       return !!ex.core_nuance?.core?.trim();
+    // 11-30 の版がニュアンスの中に書いた場面（`core_nuance.scenes`）は数えない — 新しい短い行で埋める。
+    case "usage_scenes":
+      return (ex.usage_scenes ?? []).some((s) => !!s?.trim());
     case "word_contrast":
       return (ex.word_contrasts ?? []).some((c) => !!c?.word?.trim() && !!c?.note?.trim());
     case "char_origin":

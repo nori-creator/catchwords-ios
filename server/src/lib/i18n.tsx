@@ -2713,6 +2713,7 @@ export const DICT: Record<string, Record<UiLang, string>> = {
   "card.taiwan_note": { ja: "台湾メモ", en: "Taiwan note", "zh-TW": "台灣筆記" },
   // 単語帳の語の詳しい解説（2026-11-30、`book-deep.ts`）。
   "card.core_nuance": { ja: "ニュアンス", en: "Nuance", "zh-TW": "語感" },
+  "card.usage_scenes": { ja: "使う場面", en: "When it's used", "zh-TW": "使用情境" },
   "card.word_contrast": { ja: "似た語との違い", en: "Similar Words", "zh-TW": "近義詞辨析" },
   "card.char_origin": { ja: "由来", en: "Origin", "zh-TW": "字源" },
   "card.real_usage": { ja: "実際の使われ方", en: "Seen in the wild", "zh-TW": "實際上怎麼用" },
