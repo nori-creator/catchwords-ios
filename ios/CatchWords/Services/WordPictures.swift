@@ -40,7 +40,10 @@ final class WordPictures {
     /// The day's pictures are used up (server `pro_image`, 30 a day).
     private(set) var limitDay: String?
     private var queue: [Job] = []
-    private var running = false
+    /// Pictures being made at once (each takes about 20 s: a book of 50 words is ready in about 6 minutes, owner
+    /// 2026-12-01 「明日テストがあるから、すべての単語…を画像付き見たい」).
+    private var workers = 0
+    private static let parallel = 3
     private var asked: Set<String> = []
     /// When the links were read: they last 6 hours (server `SIGN_SECONDS`), so after 5 the words are read again (a
     /// picture already drawn once stays on the phone under its path and needs no link).
@@ -88,13 +91,15 @@ final class WordPictures {
     var limitedToday: Bool { limitDay == SRS.taipeiDay(Date()) }
 
     private func start() {
-        guard !running, !frozen else { return }
-        running = true
-        Task { await run() }
+        guard !frozen else { return }
+        while workers < Self.parallel, !queue.isEmpty, !limitedToday {
+            workers += 1
+            Task { await run() }
+        }
     }
 
     private func run() async {
-        defer { running = false }
+        defer { workers -= 1 }
         while !queue.isEmpty, !limitedToday {
             let job = queue.removeFirst()
             making.insert(job.headword)

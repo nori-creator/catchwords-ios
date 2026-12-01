@@ -9,9 +9,13 @@ nonisolated struct Book: Identifiable, Equatable, Sendable, Decodable {
         /// The word's characters cut from the page it was read on.
         let cropPath: String?
         let position: Int
+        /// Its printed number in the textbook's vocabulary list (01 → 1), nil for a word read from running text.
+        var number: Int? = nil
+        /// The part of the lesson the number counts in (引言, 課文一…: each counts from 01 again). `BookOrder`.
+        var section: String? = nil
 
         enum CodingKeys: String, CodingKey {
-            case stickerId = "sticker_id", cropPath = "crop_path", position
+            case stickerId = "sticker_id", cropPath = "crop_path", position, number, section
         }
     }
 
@@ -57,6 +61,9 @@ nonisolated struct Book: Identifiable, Equatable, Sendable, Decodable {
     }
 
     var stickerIds: [String] { entries.map(\.stickerId) }
+
+    /// The words in the textbook's order: by part and printed number, then the words without a number as added.
+    var ordered: [Entry] { BookOrder.ordered(entries) }
 
     /// 聽寫の日 as a day in Taiwan (the class's calendar).
     var examDate: Date? { examDay.flatMap(Self.day(from:)) }

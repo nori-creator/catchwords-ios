@@ -129,6 +129,7 @@ jobs:
             -only-testing:CatchWordsTests/DiaryTests \
             -only-testing:CatchWordsTests/WordCardPrefsTests \
             -only-testing:CatchWordsTests/EverydayPOSTests \
+            -only-testing:CatchWordsTests/BookOrderTests \
             -only-testing:CatchWordsTests/ServerMessageTests \
             -only-testing:CatchWordsTests/SharingRuleTests \
             -only-testing:CatchWordsTests/MemoMarksTests \

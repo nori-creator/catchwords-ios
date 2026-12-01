@@ -30,7 +30,7 @@ final class BookStore {
         defer { isLoading = false }
         do {
             let rows = try await client.restAll(
-                "books?select=id,title,cover_path,cover_color,exam_date,created_at,updated_at,book_entries(sticker_id,crop_path,position)&order=updated_at.desc,id.desc",
+                "books?select=id,title,cover_path,cover_color,exam_date,created_at,updated_at,book_entries(sticker_id,crop_path,position,number,section)&order=updated_at.desc,id.desc",
                 as: Book.self, decoder: SupabaseDate.decoder, pageSize: 200, maxPages: 5
             )
             guard client.userId == uid, !isPreview else { return }
@@ -145,12 +145,77 @@ final class BookStore {
         }
     }
 
+    /// Keeps the words' printed numbers and their parts (`book_entries.number` / `section`, owner 2026-12-01: 番号順に
+    /// 並べて). Shown at once; a number the server did not take is read again next time (the order falls back to the
+    /// order added). `items`: sticker → (number, part).
+    func setNumbers(_ id: String, _ items: [String: (number: Int, section: String?)]) async {
+        guard !items.isEmpty else { return }
+        if let i = books.firstIndex(where: { $0.id == id }) {
+            for j in books[i].entries.indices {
+                guard let n = items[books[i].entries[j].stickerId] else { continue }
+                books[i].entries[j].number = n.number
+                books[i].entries[j].section = n.section
+            }
+        }
+        await Self.saveNumbers(id, items)
+    }
+
+    /// Writes the numbers to the book's rows (owner-only rows, `book_entries`).
+    static func saveNumbers(_ id: String, _ items: [String: (number: Int, section: String?)]) async {
+        for (sticker, n) in items {
+            let body: [String: Any] = ["number": n.number, "section": n.section ?? NSNull()]
+            _ = try? await SupabaseClient.shared.rest("PATCH", "book_entries?book_id=eq.\(id)&sticker_id=eq.\(sticker)",
+                                                      body: body, prefer: "return=minimal")
+        }
+    }
+
+    /// The part the book's numbered words have reached (the last one added): a page with no heading goes on with it.
+    static func lastSection(_ id: String) async -> String? {
+        struct Row: Decodable { let section: String? }
+        guard let data = try? await SupabaseClient.shared.rest(
+            "GET", "book_entries?book_id=eq.\(id)&number=not.is.null&select=section&order=position.desc&limit=1"
+        ), let rows = try? JSONDecoder().decode([Row].self, from: data) else { return nil }
+        return rows.first?.section
+    }
+
+    /// Words added before the numbers were kept: their numbers read again from the pages photographed on this phone
+    /// (`BookOrder.numbers`). Pages without a part's heading take the part the book's numbered words had reached.
+    /// Once per book per launch.
+    func backfillNumbers(_ id: String) async {
+        guard !isPreview, !backfilled.contains(id), let book = book(id) else { return }
+        backfilled.insert(id)
+        let missing = Set(book.entries.filter { $0.number == nil }.map(\.stickerId))
+        guard !missing.isEmpty else { return }
+        var found: [String: (number: Int, section: String?)] = [:]
+        var current = BookOrder.lastSection(book.entries)
+        for stored in PageStore.shared.pages(in: id) {
+            let words = stored.words.filter { missing.contains($0.stickerId) && found[$0.stickerId] == nil }
+            guard !words.isEmpty, let image = await PageStore.shared.image(stored) else { continue }
+            let page = await PageReader.read(image)
+            guard let got = BookOrder.numbers(on: page, words: words) else { continue }
+            // The words in reading order (left column first, top to bottom): a word under no heading on this page
+            // goes on with the part before it.
+            let order = words.compactMap { w -> (String, CGRect)? in
+                guard got[w.stickerId] != nil, let b = w.boxes.first else { return nil }
+                return (w.stickerId, b)
+            }.sorted { ($0.1.minX > 0.5 ? 1 : 0, $0.1.minY) < ($1.1.minX > 0.5 ? 1 : 0, $1.1.minY) }
+            for (sticker, _) in order {
+                guard var n = got[sticker] else { continue }
+                if n.section == nil { n.section = current } else { current = n.section }
+                found[sticker] = n
+            }
+        }
+        await setNumbers(id, found)
+    }
+    @ObservationIgnored private var backfilled: Set<String> = []
+
     /// A word deleted from its own page: out of every book on this phone (the server's rows went with the sticker).
     func forget(stickerId: String) {
         for i in books.indices { books[i].entries.removeAll { $0.stickerId == stickerId } }
     }
 
     func reset() {
+        backfilled = []
         books = []
         hasLoaded = false
         loadedFor = nil

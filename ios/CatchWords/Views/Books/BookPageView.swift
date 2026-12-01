@@ -59,11 +59,13 @@ struct BookPageView: View {
         // Again when the book arrives (opened right after a save, before the shelf had read it) or gets words.
         .task(id: "\(bookId)-\(book?.entries.count ?? -1)") {
             guard let book else { return }
+            // Words added before the numbers were kept: read again from the pages on this phone (once per launch).
+            Task { await store.backfillNumbers(book.id) }
             await dex.loadBookWords(book.stickerIds)
             dex.fillBookWords(book.stickerIds)
             await pictures.load(book.stickerIds.compactMap { dex.current($0)?.word?.headword })
             // B: words still without a picture (stopped by yesterday's 30, or added before) get theirs now.
-            pictures.makeAll(book.stickerIds.compactMap { id -> WordPictures.Job? in
+            pictures.makeAll(book.ordered.map(\.stickerId).compactMap { id -> WordPictures.Job? in
                 guard let w = dex.current(id)?.word else { return nil }
                 return .init(headword: w.headword, pinyin: w.pinyin ?? "", meaning: Self.pictureMeaning(w), sentence: nil)
             })
@@ -192,15 +194,24 @@ struct BookPageView: View {
                         .listRowBackground(Theme.card)
                         .accessibilityIdentifier("book.cardLimit")
                 }
-                ForEach(book.entries, id: \.stickerId) { e in
-                    if !dex.bookWordsDeleted.contains(e.stickerId) {
-                        wordRow(e)
-                            .swipeActions(edge: .trailing) {
-                                Button(role: .destructive) { remove(e.stickerId) } label: {
-                                    Label(L("外す"), systemImage: "minus.circle")
-                                }
-                            }
+                // The textbook's order (owner 2026-12-01: 番号順に): each part's heading (引言, 課文一…) above its words.
+                let shown = book.ordered.filter { !dex.bookWordsDeleted.contains($0.stickerId) }
+                let parts = Set(shown.filter { $0.number != nil }.map { $0.section ?? "" })
+                ForEach(Array(shown.enumerated()), id: \.element.stickerId) { i, e in
+                    if parts.count > 1 || !(parts.first ?? "").isEmpty,
+                       let head = Self.partHeading(e, before: i > 0 ? shown[i - 1] : nil) {
+                        Text(head)
+                            .scaledFont(size: 13, weight: .semibold)
+                            .foregroundStyle(Theme.primary)
+                            .listRowBackground(Theme.card)
+                            .accessibilityAddTraits(.isHeader)
                     }
+                    wordRow(e)
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) { remove(e.stickerId) } label: {
+                                Label(L("外す"), systemImage: "minus.circle")
+                            }
+                        }
                 }
             } header: {
                 Text(L("\(book.entries.count)語"))
@@ -266,10 +277,30 @@ struct BookPageView: View {
         Calendar.current.date(byAdding: .day, value: 7, to: Date()) ?? Date()
     }
 
+    /// A part's heading above its first word: the part's name (引言, 課文一), or 「そのほか」 above the words without a
+    /// number after the numbered ones.
+    static func partHeading(_ e: Book.Entry, before: Book.Entry?) -> String? {
+        if e.number != nil {
+            let part = e.section ?? ""
+            guard before == nil || before?.number == nil || (before?.section ?? "") != part else { return nil }
+            return part.isEmpty ? L("番号") : part
+        }
+        guard let before, before.number != nil else { return nil }
+        return L("そのほか")
+    }
+
     @ViewBuilder private func wordRow(_ e: Book.Entry) -> some View {
         if let s = dex.current(e.stickerId), let w = s.word {
             Button { router.openDetail(s, zoom: false) } label: {
                 HStack(alignment: .center, spacing: 12) {
+                    if let n = e.number {
+                        // The number as the textbook prints it (01).
+                        Text(verbatim: String(format: "%02d", n))
+                            .scaledFont(size: 13, weight: .semibold, monospacedDigit: true)
+                            .foregroundStyle(Theme.muted)
+                            .frame(minWidth: 22, alignment: .leading)
+                            .accessibilityHidden(true)
+                    }
                     if pictures.enabled, pictures.picture(w.headword) != nil || pictures.making.contains(w.headword) {
                         WordPictureThumb(picture: pictures.picture(w.headword), making: pictures.making.contains(w.headword))
                     }
@@ -283,6 +314,17 @@ struct BookPageView: View {
                     if let pct = dex.memoryPercent(for: s), s.word != nil, dex.reviews[s.id]?.lastReviewedAt != nil {
                         MemoryBadge(percent: pct)
                     }
+                    // Every word can be heard from the list (owner 2026-12-01: 「全ての単語に発音ボタンつけて」).
+                    Button { SoundService.shared.speak(w.headword) } label: {
+                        Image(systemName: "speaker.wave.2.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.primary)
+                            .frame(width: 34, height: 34)
+                            .background(Theme.primary.opacity(0.12), in: Circle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(L("発音を聞く"))
+                    .accessibilityIdentifier("book.word.speak")
                 }
                 .contentShape(.rect)
                 .waitBeam(dex.generatingWords.contains(s.wordId), cornerRadius: 10, small: true)

@@ -14412,5 +14412,25 @@
   "de": "Zählwort",
   "fr": "Classificateur",
   "id": "Kata penggolong"
+ },
+ "そのほか": {
+  "en": "Others",
+  "zh-TW": "其他",
+  "es": "Otras",
+  "ko": "기타",
+  "vi": "Khác",
+  "de": "Weitere",
+  "fr": "Autres",
+  "id": "Lainnya"
+ },
+ "番号": {
+  "en": "Numbered",
+  "zh-TW": "編號",
+  "es": "Numeradas",
+  "ko": "번호",
+  "vi": "Đánh số",
+  "de": "Nummeriert",
+  "fr": "Numérotés",
+  "id": "Bernomor"
  }
 }

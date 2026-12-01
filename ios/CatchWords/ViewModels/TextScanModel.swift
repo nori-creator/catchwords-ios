@@ -243,6 +243,9 @@ final class TextScanModel {
             newBookId = target
             let added = try await PageWordsAPI.add(words: chosen, crops: crops, bookId: target,
                                                    title: bookTitle.isEmpty ? Self.defaultTitle() : bookTitle)
+            // The textbook's numbers and the parts they count in (owner 2026-12-01: 番号順に並べて), kept before the
+            // shelf reads the book again.
+            await saveNumbers(chosen, added: added)
             saved = (added.book.id, added.entries.map(\.stickerId))
             // The page stays on this phone for the review on the page (never uploaded).
             let (photo, page) = (self.photo, self.page)
@@ -262,6 +265,23 @@ final class TextScanModel {
             Haptics.warning()
             return false
         }
+    }
+
+    /// Each numbered word's number and part: the heading before it on the page (引言, 課文一…), else the part the
+    /// words before it reached — on this page, or the book's last numbered word for a page that goes on from another.
+    private func saveNumbers(_ chosen: [PageWord], added: PageWordsAPI.Added) async {
+        let byHead = Dictionary(added.entries.map { ($0.headword, $0.stickerId) }, uniquingKeysWith: { a, _ in a })
+        let numbered = chosen.filter { BookOrder.number($0.number) != nil && byHead[$0.headword] != nil }
+            .sorted { ($0.at < 0 ? Int.max : $0.at) < ($1.at < 0 ? Int.max : $1.at) }
+        guard !numbered.isEmpty else { return }
+        var current = await BookStore.lastSection(added.book.id)
+        var items: [String: (number: Int, section: String?)] = [:]
+        for w in numbered {
+            guard let n = BookOrder.number(w.number), let sticker = byHead[w.headword] else { continue }
+            if let s = BookOrder.section(in: page.text, before: w.at) { current = s }
+            items[sticker] = (n, current)
+        }
+        await BookStore.saveNumbers(added.book.id, items)
     }
 
     /// The last save's failure, shown under the button until the next try.
