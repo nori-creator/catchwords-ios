@@ -49,7 +49,9 @@ nonisolated enum BookOrder {
 
     /// The headings of a lesson's parts as a page prints them (OCR may put a space inside, or read 一 as ㄧ).
     nonisolated(unsafe) private static let headingPattern = try? NSRegularExpression(
-        pattern: "(引言|前言|導言|导言|暖身|課文\\s*[一二三四五六七八九十ㄧ0-9０-９]{1,3}|课文\\s*[一二三四五六七八九十ㄧ0-9０-９]{1,3})"  // l10n-ignore
+        // The part's numeral is 一…十 (or one digit): the page's text runs the heading into the first headword's number
+        // (「課文一01清晨」), so digits right after it are not the part's.
+        pattern: "(引言|前言|導言|导言|暖身|[課课]文\\s*(?:[一二三四五六七八九十ㄧ]{1,3}|[0-9０-９](?![0-9０-９])))"  // l10n-ignore
     )
 
     /// The heading tidied (課文 ㄧ → 課文一).
