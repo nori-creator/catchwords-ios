@@ -430,9 +430,34 @@ final class SoundService {
     }
 
     /// Warm the cache (e.g. when candidates appear) so the first tap plays at once.
-    func prefetch(_ text: String) {
-        guard !text.isEmpty else { return }
-        _ = audio(for: text)
+    func prefetch(_ text: String) { prefetch([text]) }
+
+    /// Warms several, two at a time, the newest request first (a word page asks for its examples and chunks, a book
+    /// for its words: 2026-12-02, dozens at once queued on the server's count and the tapped word waited past the
+    /// 2.5 s that hands it to the device voice). A tap (`speak`) never waits behind these.
+    func prefetch(_ texts: [String]) {
+        let fresh = texts.filter { !$0.isEmpty && inflight[$0] == nil }
+        guard !fresh.isEmpty else { return }
+        prefetchQueue.removeAll { fresh.contains($0) }
+        prefetchQueue.insert(contentsOf: fresh, at: 0)
+        if prefetchQueue.count > 300 { prefetchQueue.removeLast(prefetchQueue.count - 300) }
+        pumpPrefetch()
+    }
+
+    private var prefetchQueue: [String] = []
+    private var prefetching = 0
+
+    private func pumpPrefetch() {
+        while prefetching < 2, !prefetchQueue.isEmpty {
+            let text = prefetchQueue.removeFirst()
+            prefetching += 1
+            let task = audio(for: text)
+            Task {
+                _ = await task.value
+                prefetching -= 1
+                pumpPrefetch()
+            }
+        }
     }
 
     private func audio(for text: String) -> Task<Data?, Never> {

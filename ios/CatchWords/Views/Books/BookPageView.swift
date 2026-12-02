@@ -65,6 +65,8 @@ struct BookPageView: View {
             dex.fillBookWords(book.stickerIds)
             await pictures.load(book.stickerIds.compactMap { dex.current($0)?.word?.headword })
             // B: words still without a picture (stopped by yesterday's 30, or added before) get theirs now.
+            // The words' voices ready before they are tapped (two at a time, top of the list first).
+            SoundService.shared.prefetch(book.ordered.compactMap { dex.current($0.stickerId)?.word?.headword })
             pictures.makeAll(book.ordered.map(\.stickerId).compactMap { id -> WordPictures.Job? in
                 guard let w = dex.current(id)?.word else { return nil }
                 return .init(headword: w.headword, pinyin: w.pinyin ?? "", meaning: Self.pictureMeaning(w), sentence: nil)
@@ -308,16 +310,16 @@ struct BookPageView: View {
                     if pictures.enabled, pictures.picture(w.headword) != nil || pictures.making.contains(w.headword) {
                         WordPictureThumb(picture: pictures.picture(w.headword), making: pictures.making.contains(w.headword))
                     }
-                    ZhuyinWordView(headword: w.headword, zhuyin: w.readingZhuyin, size: 20, pinyin: w.pinyin, language: w.language)
+                    // Bigger (owner 2026-12-02: 「単語の見出しの文字を大きくして」); the reading keeps the app's proportions
+                    // to the character (`ZhuyinWordView`'s own scale, never set here).
+                    ZhuyinWordView(headword: w.headword, zhuyin: w.readingZhuyin, size: 27, pinyin: w.pinyin, language: w.language)
                     Spacer(minLength: 8)
                     Text(ReaderLanguage.shown(w.meaningJa))
                         .scaledFont(size: 14)
                         .foregroundStyle(Theme.muted)
                         .lineLimit(2)
                         .multilineTextAlignment(.trailing)
-                    if let pct = dex.memoryPercent(for: s), s.word != nil, dex.reviews[s.id]?.lastReviewedAt != nil {
-                        MemoryBadge(percent: pct)
-                    }
+                    // No memory % in the list for now (owner 2026-12-02: 「単語帳の記憶のパーセント取りあえず消して」).
                     // Every word can be heard from the list (owner 2026-12-01: 「全ての単語に発音ボタンつけて」).
                     Button { SoundService.shared.speak(w.headword) } label: {
                         Image(systemName: "speaker.wave.2.fill")

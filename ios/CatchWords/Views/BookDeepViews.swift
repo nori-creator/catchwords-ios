@@ -74,8 +74,10 @@ struct ChunkFormulaLine: View {
 struct CoreNuanceBody: View {
     let nuance: CoreNuance
 
+    /// Written as 台湾メモ is (owner 2026-12-02: 「台湾メモのようにすべての文の下に下線を引いて。いま真ん中しか線引かれてない」):
+    /// a rule under every line, the marked words in blue.
     var body: some View {
-        SentenceRows(text: nuance.core)
+        RuledMemo(text: nuance.core)
     }
 }
 
