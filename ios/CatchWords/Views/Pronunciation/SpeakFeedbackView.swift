@@ -64,7 +64,7 @@ struct SpeakFeedbackView: View {
                 }
                 Spacer(minLength: 0)
                 if case .caught(let tier) = verdict.outcome {
-                    Text(PronunciationCatchView.tierName(tier))
+                    Text(SpeakFeedbackText.tierName(tier))
                         .scaledFont(size: 13, weight: .heavy)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)
@@ -722,6 +722,15 @@ private struct BreathZone: View {
 
 /// What each kind of gap is called, how it is measured, how to fix it and why (the research behind it).
 enum SpeakFeedbackText {
+    /// The catch's tiers (the same words as 発音でキャッチ).
+    static func tierName(_ tier: PronunciationCatch.Tier) -> String {
+        switch tier {
+        case .nice: L("ナイス！")
+        case .great: L("グレート！")
+        case .excellent: L("エクセレント！")
+        }
+    }
+
     static func topic(_ kind: SpeakIssue.Kind) -> String {
         switch kind {
         case .pitchLow: L("声が低い")
