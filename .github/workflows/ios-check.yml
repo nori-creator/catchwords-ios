@@ -573,9 +573,18 @@ jobs:
         run: |
           set -uo pipefail
           UDID=$(python3 - <<'PY'
-          import json, re, subprocess, sys
+          import json, re, subprocess, sys, time
+          # 12/5: この手順の最初の simctl が、シミュレーターのサービスが機器の組を登録している最中に落ちた
+          # （CoreSimulator の中で SIGABRT「Invalid parameter not satisfying: devicePair」）。落ちた時は少し待ってやり直す。
           def sim(*a):
-              return json.loads(subprocess.check_output(["xcrun", "simctl", "list", *a, "-j"]))
+              for attempt in range(5):
+                  try:
+                      return json.loads(subprocess.check_output(["xcrun", "simctl", "list", *a, "-j"]))
+                  except subprocess.CalledProcessError as e:
+                      print(f"simctl list {' '.join(a)} が落ちた（{attempt + 1} 回目）: {e}", file=sys.stderr)
+                      if attempt == 4:
+                          raise
+                      time.sleep(3)
           for rt, ds in sim("devices", "available")["devices"].items():
               for d in ds:
                   if "Duo" in d.get("name", ""):
