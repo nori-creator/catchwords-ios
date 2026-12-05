@@ -195,6 +195,10 @@ struct UIPreviewRoot: View {
             case "settings": SettingsView()
             case "aisettings": AdminAiSettingsPreview()
             case "aistats": AdminAiStatsPreview()
+            case "speakfeedback": SpeakFeedbackPreview()
+            case "speakfeedback-chart": SpeakFeedbackPreview(scrollTo: "speakFeedback.chart")
+            case "speakfeedback-good": SpeakFeedbackPreview(good: true)
+            case "speaksummary": SpeakSummaryPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
             case "aipicker": AdminAiPickerPreview()
@@ -2851,6 +2855,113 @@ struct Word25Preview: View {
             }
             return ["sentence": s, "units": units]
         }
+    }
+}
+
+/// 復習で発音の結果 (`SpeakFeedbackView`) on a fixed try of 地圖 dì tú: the 2nd tone of 圖 rises too little and its t has
+/// almost no breath; or ("good") every syllable in range. Built from numbers, no audio, so the screenshot is the same
+/// every run and goes through the real diagnosis.
+struct SpeakFeedbackPreview: View {
+    var good = false
+    var scrollTo: String? = nil
+    @State private var player = LabPlayer()
+
+    static let word = WordTones(headword: "地圖", syllables: [
+        WordTones.Syllable(char: "地", pinyin: "dì", tone: 4),
+        WordTones.Syllable(char: "圖", pinyin: "tú", tone: 2),
+    ])
+
+    static func ramp(_ from: Double, _ to: Double, bend: Double = 0) -> [Double] {
+        (0..<ProsodyAnalyzer.points).map { k in
+            let t = Double(k) / Double(ProsodyAnalyzer.points - 1)
+            return from + (to - from) * t + bend * t * (1 - t)
+        }
+    }
+
+    static let loud: [Double] = [-7, -3, -1, 0, -1, -2, -3, -5, -8, -12]
+
+    static func take(_ fall: (Double, Double), _ rise: (Double, Double), times: (Double, Double, Double, Double),
+                     jitter: Double = 0) -> [NormalizedSyllable] {
+        let d0 = times.1 - times.0, d1 = times.3 - times.2
+        return [
+            NormalizedSyllable(levels: ramp(fall.0 + jitter, fall.1 - jitter, bend: 0.3), loudness: loud,
+                               share: d0 / (d0 + d1), duration: d0, meanLoudness: -3.5, start: times.0, end: times.1),
+            NormalizedSyllable(levels: ramp(rise.0 - jitter, rise.1 + jitter, bend: -0.4), loudness: loud,
+                               share: d1 / (d0 + d1), duration: d1, meanLoudness: -4, start: times.2, end: times.3),
+        ]
+    }
+
+    static var band: ProsodyBand? {
+        ProsodyBand([
+            take((4.6, 1.9), (2.3, 4.3), times: (0, 0.22, 0.30, 0.62)),
+            take((4.4, 1.7), (2.2, 4.1), times: (0, 0.24, 0.31, 0.66), jitter: 0.15),
+            take((4.8, 2.0), (2.4, 4.4), times: (0, 0.21, 0.28, 0.58), jitter: -0.1),
+        ])
+    }
+
+    static func verdict(good: Bool) -> SpeakVerdict? {
+        guard let band else { return nil }
+        let take = good ? Self.take((4.5, 1.9), (2.4, 3.9), times: (0, 0.24, 0.32, 0.66))
+                        : Self.take((4.4, 2.0), (2.7, 3.1), times: (0, 0.25, 0.33, 0.72))
+        guard let score = ProsodyScore.score(take, against: band) else { return nil }
+        let breaths = [
+            ConsonantScore.Breath(kind: .unaspirated, initial: "d", vot: 0.012, judged: .right),
+            ConsonantScore.Breath(kind: .aspirated, initial: "t", vot: good ? 0.066 : 0.018, judged: good ? .right : .tooShort),
+        ]
+        var trace: [Double?] = []
+        for (i, s) in take.enumerated() {
+            if i > 0 { trace += Array(repeating: nil, count: Int(((s.start - take[i - 1].end) / ProsodyAnalyzer.frameSeconds).rounded())) }
+            let frames = max(2, Int((s.duration / ProsodyAnalyzer.frameSeconds).rounded()))
+            for f in 0..<frames {
+                let x = Double(f) / Double(frames - 1) * Double(s.levels.count - 1)
+                let lo = Int(x), hi = min(lo + 1, s.levels.count - 1)
+                trace.append(s.levels[lo] + (s.levels[hi] - s.levels[lo]) * (x - Double(lo)))
+            }
+        }
+        let diagnosis = SpeakDiagnosis.make(take: take, band: band, score: score, word: word, breaths: breaths)
+        return SpeakVerdict(score: score, heard: .word, take: take, trace: trace,
+                            consonant: ConsonantScore.average(breaths.map(\.score)), consonants: breaths.map(\.score),
+                            breaths: breaths, diagnosis: diagnosis)
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let verdict = Self.verdict(good: good) {
+                        SpeakFeedbackView(verdict: verdict, word: Self.word, band: Self.band,
+                                          source: .natives(speakers: 3, recordings: 9, sameWord: true),
+                                          samples: [], previous: good ? 78 : nil, player: player,
+                                          openWhyAtStart: true)
+                    }
+                }
+                .padding(16)
+            }
+            .background(Theme.background.ignoresSafeArea())
+            .onAppear {
+                if let scrollTo { proxy.scrollTo(scrollTo, anchor: .top) }
+            }
+        }
+    }
+}
+
+/// The summary after eight items, from fixed results.
+struct SpeakSummaryPreview: View {
+    var body: some View {
+        let word = SpeakFeedbackPreview.word
+        let rise = SpeakIssue(kind: .riseShort, syllable: 1, mine: 0.4, model: 2.0, cost: 0.4, skill: .tone)
+        let low = SpeakIssue(kind: .notLowEnough, syllable: 0, mine: 2.6, model: 1.2, cost: 0.3, skill: .tone)
+        let results: [ReviewSpeakView.ItemResult] = [
+            .init(ok: false, score: 64, elements: [.tone: 58, .consonant: 35, .stress: 88, .rhythm: 81], issue: rise, word: word),
+            .init(ok: true, score: 82, elements: [.tone: 79, .stress: 90, .rhythm: 86], issue: rise, word: word),
+            .init(ok: true, score: 88, elements: [.tone: 86, .sandhi: 72, .stress: 91, .rhythm: 84], issue: low, word: word),
+            .init(ok: true, score: 93, elements: [.tone: 94, .stress: 92, .rhythm: 90], issue: nil, word: word),
+        ]
+        return ScrollView {
+            ReviewSpeakSummary(results: results)
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 #endif

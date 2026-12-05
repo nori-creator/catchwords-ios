@@ -15496,5 +15496,488 @@
   "es": "Todavía no podemos medir este sonido, así que no hay puntuación. Imita la forma del modelo azul.",
   "ko": "이 소리는 아직 측정할 수 없어서 점수는 없어요. 파란 본보기의 모양을 따라 해 보세요.",
   "vi": "Chưa đo được âm này nên không có điểm. Hãy bắt chước hình dạng của mẫu màu xanh."
+ },
+ "p・t・k・q・ch・c（有気音）と b・d・g・j・zh・z（無気音）は、息の量だけで別の言葉になります。有気音の息は、ふつう 0.05〜0.09 秒続きます（Lee 2015）。日本語を話す人は、言葉の途中の有気音の息が弱くなりやすいことが知られています。": {
+  "en": "p, t, k, q, ch, c (aspirated) and b, d, g, j, zh, z (unaspirated) make different words by the puff of air alone. In aspirated sounds the puff usually lasts 0.05–0.09 seconds (Lee 2015). In the middle of a word it tends to get shorter, so make it clear there.",
+  "zh-TW": "p、t、k、q、ch、c（送氣音）和 b、d、g、j、zh、z（不送氣音），只差在氣流，就會變成不同的詞。送氣音的氣流通常持續 0.05～0.09 秒（Lee 2015）。在詞的中間，送氣容易變短，所以要特別送清楚。",
+  "es": "p, t, k, q, ch, c (aspiradas) y b, d, g, j, zh, z (no aspiradas) cambian la palabra solo por el soplo de aire. En las aspiradas, ese soplo suele durar entre 0,05 y 0,09 segundos (Lee 2015). En mitad de la palabra tiende a acortarse, así que márcalo bien ahí.",
+  "ko": "p, t, k, q, ch, c(유기음)와 b, d, g, j, zh, z(무기음)는 숨의 양만으로 다른 단어가 돼요. 유기음의 숨은 보통 0.05~0.09초 이어져요(Lee 2015). 단어 중간에서는 숨이 짧아지기 쉬우니 특히 신경 써 주세요.",
+  "vi": "p, t, k, q, ch, c (bật hơi) và b, d, g, j, zh, z (không bật hơi) chỉ khác nhau ở luồng hơi mà đã thành từ khác. Ở âm bật hơi, luồng hơi thường kéo dài 0,05–0,09 giây (Lee 2015). Ở giữa từ, hơi dễ bị ngắn lại, nên hãy bật rõ ở đó."
+ },
+ "{1} 問": {
+  "en": "{1} items",
+  "zh-TW": "{1} 題",
+  "es": "{1} veces",
+  "ko": "{1}문제",
+  "vi": "{1} câu"
+ },
+ "「{1}」の {2} は、息を出さない音です。息をためずに、声と同時に出しましょう": {
+  "en": "The {2} in “{1}” has no puff of air. Don't hold back air — start the sound and your voice together.",
+  "zh-TW": "「{1}」的 {2} 是不送氣的音。不要先憋氣，讓聲音和發音同時出來。",
+  "es": "La {2} de «{1}» no lleva soplo de aire. No retengas el aire: empieza el sonido y la voz a la vez.",
+  "ko": "‘{1}’의 {2}는 숨을 내지 않는 소리예요. 숨을 모으지 말고 소리와 동시에 내 보세요.",
+  "vi": "Âm {2} trong “{1}” không bật hơi. Đừng giữ hơi lại — hãy phát âm và cất giọng cùng lúc."
+ },
+ "「{1}」の {2} は、息を強く出す音です。口の前に手をかざして、息が当たるのを感じながら言いましょう": {
+  "en": "The {2} in “{1}” has a strong puff of air. Hold your hand in front of your mouth and feel the air hit it as you say it.",
+  "zh-TW": "「{1}」的 {2} 是要用力送氣的音。把手放在嘴巴前面，一邊感覺氣流打到手上一邊說。",
+  "es": "La {2} de «{1}» lleva un soplo de aire fuerte. Pon la mano delante de la boca y nota cómo le llega el aire al decirla.",
+  "ko": "‘{1}’의 {2}는 숨을 세게 내는 소리예요. 입 앞에 손을 대고 숨이 닿는 걸 느끼면서 말해 보세요.",
+  "vi": "Âm {2} trong “{1}” bật hơi mạnh. Hãy đặt tay trước miệng và cảm nhận luồng hơi chạm vào tay khi nói."
+ },
+ "「{1}」の最後を上げずに、低いまま終えましょう": {
+  "en": "Don't lift the end of “{1}” — finish it low.",
+  "zh-TW": "「{1}」的結尾不要往上揚，保持低低的結束。",
+  "es": "No subas el final de «{1}»: termínalo en tono bajo.",
+  "ko": "‘{1}’의 끝을 올리지 말고 낮은 채로 끝내세요.",
+  "vi": "Đừng lên giọng ở cuối “{1}” — hãy kết thúc ở giọng thấp."
+ },
+ "「{1}」は、もっと高い所から下げ始めましょう": {
+  "en": "Start “{1}” higher before it falls.",
+  "zh-TW": "「{1}」要從更高的地方開始往下降。",
+  "es": "Empieza «{1}» más arriba antes de bajar.",
+  "ko": "‘{1}’는 더 높은 곳에서 내리기 시작하세요.",
+  "vi": "Hãy bắt đầu “{1}” từ cao hơn rồi mới hạ xuống."
+ },
+ "「{1}」は、声の一番低い所まで下げましょう。台湾の第3声は低く下がるだけで、最後は上げません": {
+  "en": "Take “{1}” all the way down to the bottom of your voice. In Taiwan, the 3rd tone just falls low — the end doesn't rise.",
+  "zh-TW": "「{1}」要降到你聲音最低的地方。台灣的第三聲只會低低地往下降，結尾不往上揚。",
+  "es": "Baja «{1}» hasta lo más grave de tu voz. En Taiwán, el 3.er tono solo baja; el final no sube.",
+  "ko": "‘{1}’는 내 목소리의 가장 낮은 곳까지 내리세요. 대만의 3성은 낮게 내려가기만 하고 끝을 올리지 않아요.",
+  "vi": "Hãy hạ “{1}” xuống tận chỗ thấp nhất trong giọng của bạn. Ở Đài Loan, thanh 3 chỉ hạ thấp xuống, cuối không lên giọng."
+ },
+ "「{1}」は一番高い所から、一気に下まで落としましょう。きっぱり言い切る感じです": {
+  "en": "Drop “{1}” from the very top straight to the bottom, like saying something firmly and decisively.",
+  "zh-TW": "「{1}」要從最高的地方一口氣降到底，像斬釘截鐵地說話那樣。",
+  "es": "Deja caer «{1}» de lo más alto hasta abajo de golpe, como cuando dices algo con firmeza.",
+  "ko": "‘{1}’는 가장 높은 곳에서 단숨에 끝까지 떨어뜨리세요. 딱 잘라 말하는 느낌이에요.",
+  "vi": "Hãy hạ “{1}” từ chỗ cao nhất xuống tận đáy một mạch, như khi nói dứt khoát."
+ },
+ "「{1}」は上がる声調です。低めから「えっ？」と聞き返すように上げましょう": {
+  "en": "“{1}” is a rising tone. Start low and rise, like asking “Huh?”",
+  "zh-TW": "「{1}」是往上揚的聲調。從低一點開始，像反問「嗯？」那樣往上揚。",
+  "es": "«{1}» es un tono ascendente. Empieza bajo y sube, como cuando preguntas «¿Eh?».",
+  "ko": "‘{1}’는 올라가는 성조예요. 낮게 시작해서 ‘네?’ 하고 되묻듯이 올리세요.",
+  "vi": "“{1}” là thanh đi lên. Hãy bắt đầu thấp rồi lên giọng, như khi hỏi lại “Hả?”."
+ },
+ "「{1}」は低めから始めて、最後に向けてぐっと上げましょう。「えっ？」と聞き返す時の上がり方です": {
+  "en": "Start “{1}” lowish and push it up toward the end — the way your voice rises when you ask “Huh?”",
+  "zh-TW": "「{1}」從低一點開始，到結尾用力往上揚，就像反問「嗯？」時聲音上揚的樣子。",
+  "es": "Empieza «{1}» algo bajo y súbelo con decisión hacia el final, como la voz al preguntar «¿Eh?».",
+  "ko": "‘{1}’는 조금 낮게 시작해서 끝으로 갈수록 쭉 올리세요. ‘네?’ 하고 되물을 때 올라가는 느낌이에요.",
+  "vi": "Hãy bắt đầu “{1}” hơi thấp rồi đẩy mạnh lên về cuối — giống giọng lên khi hỏi lại “Hả?”."
+ },
+ "「{1}」は次も第3声なので、第2声のように上げて言いましょう（nǐ hǎo → ní hǎo）": {
+  "en": "The next syllable after “{1}” is also a 3rd tone, so say “{1}” rising, like a 2nd tone (nǐ hǎo → ní hǎo).",
+  "zh-TW": "「{1}」後面也是第三聲，所以要像第二聲一樣往上揚（nǐ hǎo → ní hǎo）。",
+  "es": "Después de «{1}» viene otro 3.er tono, así que dilo subiendo, como un 2.º tono (nǐ hǎo → ní hǎo).",
+  "ko": "‘{1}’ 다음도 3성이라서 2성처럼 올려서 말해요(nǐ hǎo → ní hǎo).",
+  "vi": "Sau “{1}” cũng là thanh 3, nên hãy nói “{1}” đi lên như thanh 2 (nǐ hǎo → ní hǎo)."
+ },
+ "「{1}」は軽声です。前の音節の半分ほどの長さで、短く軽く添えましょう": {
+  "en": "“{1}” is a neutral tone. Add it short and light, about half as long as the syllable before.",
+  "zh-TW": "「{1}」是輕聲。用大約前一個音節一半的長度，輕輕短短地帶過。",
+  "es": "«{1}» lleva tono neutro. Añádelo corto y suave, más o menos la mitad de largo que la sílaba anterior.",
+  "ko": "‘{1}’는 경성이에요. 앞 음절의 절반쯤 길이로 짧고 가볍게 붙이세요.",
+  "vi": "“{1}” là thanh nhẹ. Hãy nói ngắn và nhẹ, dài khoảng một nửa âm tiết trước."
+ },
+ "あなたは {1} 下がっています（手本は {2} 上がります）": {
+  "en": "You fall by {1} (the model rises by {2})",
+  "zh-TW": "你下降了 {1}（示範上揚 {2}）",
+  "es": "Tú bajas {1} (el modelo sube {2})",
+  "ko": "나는 {1} 내려가요(본보기는 {2} 올라가요)",
+  "vi": "Bạn hạ xuống {1} (mẫu lên {2})"
+ },
+ "いちばん多かった直す所": {
+  "en": "What to fix most often",
+  "zh-TW": "最常要改的地方",
+  "es": "Lo que más hay que corregir",
+  "ko": "가장 많이 나온 고칠 점",
+  "vi": "Điểm cần sửa nhiều nhất"
+ },
+ "さらに近づけるなら": {
+  "en": "To get even closer",
+  "zh-TW": "想更接近的話",
+  "es": "Para acercarte aún más",
+  "ko": "더 가까워지려면",
+  "vi": "Để gần hơn nữa"
+ },
+ "どの音節もネイティブの範囲です": {
+  "en": "Every syllable is within the native range",
+  "zh-TW": "每個音節都在母語者的範圍內",
+  "es": "Todas las sílabas están dentro del rango nativo",
+  "ko": "모든 음절이 원어민 범위 안이에요",
+  "vi": "Mọi âm tiết đều nằm trong khoảng bản xứ"
+ },
+ "なぜ？": {
+  "en": "Why?",
+  "zh-TW": "為什麼？",
+  "es": "¿Por qué?",
+  "ko": "왜요?",
+  "vi": "Vì sao?"
+ },
+ "一番低い所: あなた {1}・手本 {2}（1〜5）": {
+  "en": "Lowest point: you {1} · model {2} (1–5)",
+  "zh-TW": "最低點：你 {1}，示範 {2}（1～5）",
+  "es": "Punto más bajo: tú {1} · modelo {2} (1–5)",
+  "ko": "가장 낮은 곳: 나 {1} · 본보기 {2} (1~5)",
+  "vi": "Điểm thấp nhất: bạn {1} · mẫu {2} (1–5)"
+ },
+ "上がらずに下がっている": {
+  "en": "Falling instead of rising",
+  "zh-TW": "沒有上揚，反而下降",
+  "es": "Baja en lugar de subir",
+  "ko": "올라가지 않고 내려가요",
+  "vi": "Hạ xuống thay vì đi lên"
+ },
+ "上がりが足りない": {
+  "en": "Not rising enough",
+  "zh-TW": "上揚不夠",
+  "es": "No sube lo suficiente",
+  "ko": "충분히 올라가지 않아요",
+  "vi": "Lên giọng chưa đủ"
+ },
+ "上がり幅: あなた {1}・手本 {2}": {
+  "en": "Rise: you {1} · model {2}",
+  "zh-TW": "上揚幅度：你 {1}，示範 {2}",
+  "es": "Subida: tú {1} · modelo {2}",
+  "ko": "올라가는 폭: 나 {1} · 본보기 {2}",
+  "vi": "Độ lên: bạn {1} · mẫu {2}"
+ },
+ "下がりが足りない": {
+  "en": "Not falling enough",
+  "zh-TW": "下降不夠",
+  "es": "No baja lo suficiente",
+  "ko": "충분히 내려가지 않아요",
+  "vi": "Hạ giọng chưa đủ"
+ },
+ "下がり始め: あなた {1}・手本 {2}（1〜5）": {
+  "en": "Start of the fall: you {1} · model {2} (1–5)",
+  "zh-TW": "開始下降的高度：你 {1}，示範 {2}（1～5）",
+  "es": "Inicio de la bajada: tú {1} · modelo {2} (1–5)",
+  "ko": "내려가기 시작하는 곳: 나 {1} · 본보기 {2} (1~5)",
+  "vi": "Điểm bắt đầu hạ: bạn {1} · mẫu {2} (1–5)"
+ },
+ "下がり始めが低い": {
+  "en": "Starting the fall too low",
+  "zh-TW": "開始下降的地方太低",
+  "es": "Empieza a bajar demasiado abajo",
+  "ko": "내려가기 시작하는 곳이 낮아요",
+  "vi": "Bắt đầu hạ từ chỗ quá thấp"
+ },
+ "下がり幅: あなた {1}・手本 {2}": {
+  "en": "Fall: you {1} · model {2}",
+  "zh-TW": "下降幅度：你 {1}，示範 {2}",
+  "es": "Bajada: tú {1} · modelo {2}",
+  "ko": "내려가는 폭: 나 {1} · 본보기 {2}",
+  "vi": "Độ hạ: bạn {1} · mẫu {2}"
+ },
+ "中国語は、声の高さの形で意味が変わります。聞き手は、高さの動きを一番の手がかりにしています（Tseng 1986 ほか）。": {
+  "en": "In Chinese, the shape of your pitch changes the meaning. Listeners rely on how the pitch moves more than on anything else (Tseng 1986 and others).",
+  "zh-TW": "中文會因為音高的變化形狀而改變意思。聽的人最主要是靠音高怎麼變化來分辨（Tseng 1986 等）。",
+  "es": "En chino, la forma del tono cambia el significado. Quien escucha se fija sobre todo en cómo se mueve la altura de la voz (Tseng 1986, entre otros).",
+  "ko": "중국어는 음높이의 모양에 따라 뜻이 달라져요. 듣는 사람은 음높이가 어떻게 움직이는지를 가장 큰 단서로 삼아요(Tseng 1986 등).",
+  "vi": "Trong tiếng Trung, hình dạng cao độ làm thay đổi nghĩa. Người nghe dựa chủ yếu vào cách cao độ chuyển động (Tseng 1986 và các nghiên cứu khác)."
+ },
+ "今回の要素ごとの平均": {
+  "en": "This session's average by element",
+  "zh-TW": "這次各項目的平均",
+  "es": "Media de esta sesión por aspecto",
+  "ko": "이번 요소별 평균",
+  "vi": "Điểm trung bình lần này theo từng yếu tố"
+ },
+ "低さが足りない": {
+  "en": "Not low enough",
+  "zh-TW": "不夠低",
+  "es": "No baja lo suficiente",
+  "ko": "충분히 낮지 않아요",
+  "vi": "Chưa đủ thấp"
+ },
+ "全体が速い": {
+  "en": "The whole word is too fast",
+  "zh-TW": "整體太快",
+  "es": "Toda la palabra va demasiado rápida",
+  "ko": "전체가 너무 빨라요",
+  "vi": "Cả từ quá nhanh"
+ },
+ "全体が遅い": {
+  "en": "The whole word is too slow",
+  "zh-TW": "整體太慢",
+  "es": "Toda la palabra va demasiado lenta",
+  "ko": "전체가 너무 느려요",
+  "vi": "Cả từ quá chậm"
+ },
+ "単語ごとの点": {
+  "en": "Score by word",
+  "zh-TW": "每個詞的分數",
+  "es": "Puntuación por palabra",
+  "ko": "단어별 점수",
+  "vi": "Điểm theo từng từ"
+ },
+ "台湾の第3声は、低く下がる形がふつうです（最後を上げるのは、ゆっくり強調して言う時など）。低さが足りないと、第2声や第1声に聞こえることがあります。": {
+  "en": "In Taiwan, the 3rd tone is usually a low fall (the end rises only when it's said slowly for emphasis, for example). If it isn't low enough, it can sound like a 2nd or 1st tone.",
+  "zh-TW": "台灣的第三聲，通常是低低往下降的形狀（只有放慢強調時等情況，結尾才會往上揚）。不夠低的話，可能會聽起來像第二聲或第一聲。",
+  "es": "En Taiwán, el 3.er tono suele ser una bajada grave (el final solo sube, por ejemplo, al decirlo despacio para enfatizar). Si no baja lo suficiente, puede sonar como un 2.º o un 1.er tono.",
+  "ko": "대만의 3성은 보통 낮게 내려가는 모양이에요(끝을 올리는 건 천천히 강조해서 말할 때 등이에요). 충분히 낮지 않으면 2성이나 1성처럼 들릴 수 있어요.",
+  "vi": "Ở Đài Loan, thanh 3 thường là hạ thấp xuống (chỉ lên giọng ở cuối khi nói chậm để nhấn mạnh chẳng hạn). Nếu chưa đủ thấp, nó có thể nghe như thanh 2 hoặc thanh 1."
+ },
+ "声が低い": {
+  "en": "Pitch too low",
+  "zh-TW": "聲音太低",
+  "es": "Tono demasiado grave",
+  "ko": "목소리가 낮아요",
+  "vi": "Giọng quá thấp"
+ },
+ "声が高い": {
+  "en": "Pitch too high",
+  "zh-TW": "聲音太高",
+  "es": "Tono demasiado agudo",
+  "ko": "목소리가 높아요",
+  "vi": "Giọng quá cao"
+ },
+ "声調は、自分の声の高さの幅の中のどこで言うかで聞き分けられます。このアプリは、あなたの声の幅を 1〜5 にして、手本と同じ目盛りで比べています。": {
+  "en": "Tones are told apart by where they sit within your own voice range. This app turns your range into 1–5 and compares you with the model on the same scale.",
+  "zh-TW": "聲調是靠在自己聲音高低範圍中的哪個位置來分辨的。這個 App 把你的聲音範圍分成 1～5，用和示範相同的刻度來比較。",
+  "es": "Los tonos se distinguen por dónde caen dentro de tu propio registro de voz. La app convierte tu registro en una escala del 1 al 5 y te compara con el modelo en esa misma escala.",
+  "ko": "성조는 내 목소리 높낮이 범위 안의 어디에서 말하는지로 구별돼요. 이 앱은 내 목소리 범위를 1~5로 나눠 본보기와 같은 눈금으로 비교해요.",
+  "vi": "Các thanh được phân biệt bằng vị trí trong quãng giọng của chính bạn. Ứng dụng chia quãng giọng của bạn thành 1–5 và so với mẫu trên cùng một thang."
+ },
+ "平均の高さ: あなた {1}・手本 {2}（1〜5）": {
+  "en": "Average pitch: you {1} · model {2} (1–5)",
+  "zh-TW": "平均高度：你 {1}，示範 {2}（1～5）",
+  "es": "Altura media: tú {1} · modelo {2} (1–5)",
+  "ko": "평균 높이: 나 {1} · 본보기 {2} (1~5)",
+  "vi": "Cao độ trung bình: bạn {1} · mẫu {2} (1–5)"
+ },
+ "弱すぎる": {
+  "en": "Too soft",
+  "zh-TW": "太弱",
+  "es": "Demasiado suave",
+  "ko": "너무 약해요",
+  "vi": "Quá nhẹ"
+ },
+ "強さ: 手本より {1} dB 弱い": {
+  "en": "Loudness: {1} dB softer than the model",
+  "zh-TW": "強度：比示範弱 {1} dB",
+  "es": "Intensidad: {1} dB más suave que el modelo",
+  "ko": "세기: 본보기보다 {1}dB 약해요",
+  "vi": "Độ mạnh: nhẹ hơn mẫu {1} dB"
+ },
+ "強さ: 手本より {1} dB 強い": {
+  "en": "Loudness: {1} dB louder than the model",
+  "zh-TW": "強度：比示範強 {1} dB",
+  "es": "Intensidad: {1} dB más fuerte que el modelo",
+  "ko": "세기: 본보기보다 {1}dB 강해요",
+  "vi": "Độ mạnh: mạnh hơn mẫu {1} dB"
+ },
+ "強さは、高さや長さより弱い手がかりです。それでも強弱の形がそろうと、より自然に聞こえます。": {
+  "en": "Loudness matters less than pitch or length. Still, matching the pattern of strong and soft makes you sound more natural.",
+  "zh-TW": "強弱是比高低和長短更弱的線索。不過輕重的形狀一致的話，聽起來會更自然。",
+  "es": "La intensidad pesa menos que la altura o la duración. Aun así, imitar el patrón de fuerte y suave te hace sonar más natural.",
+  "ko": "세기는 높이나 길이보다 약한 단서예요. 그래도 강약의 모양이 맞으면 더 자연스럽게 들려요.",
+  "vi": "Độ mạnh là manh mối yếu hơn cao độ hay độ dài. Dù vậy, khi nhịp mạnh nhẹ khớp với mẫu, bạn sẽ nghe tự nhiên hơn."
+ },
+ "強すぎる": {
+  "en": "Too loud",
+  "zh-TW": "太強",
+  "es": "Demasiado fuerte",
+  "ko": "너무 강해요",
+  "vi": "Quá mạnh"
+ },
+ "息: あなた {1} ミリ秒・目安 30 ミリ秒未満": {
+  "en": "Breath: you {1} ms · target under 30 ms",
+  "zh-TW": "氣流：你 {1} 毫秒，參考值 30 毫秒以下",
+  "es": "Aire: tú {1} ms · objetivo, menos de 30 ms",
+  "ko": "숨: 나 {1}ms · 기준 30ms 미만",
+  "vi": "Hơi: bạn {1} ms · chuẩn dưới 30 ms"
+ },
+ "息: あなた {1} ミリ秒・目安 50〜90 ミリ秒": {
+  "en": "Breath: you {1} ms · target 50–90 ms",
+  "zh-TW": "氣流：你 {1} 毫秒，參考值 50～90 毫秒",
+  "es": "Aire: tú {1} ms · objetivo, 50–90 ms",
+  "ko": "숨: 나 {1}ms · 기준 50~90ms",
+  "vi": "Hơi: bạn {1} ms · chuẩn 50–90 ms"
+ },
+ "息: 聞こえませんでした・目安 50〜90 ミリ秒": {
+  "en": "Breath: none heard · target 50–90 ms",
+  "zh-TW": "氣流：沒有聽到，參考值 50～90 毫秒",
+  "es": "Aire: no se oyó · objetivo, 50–90 ms",
+  "ko": "숨: 들리지 않았어요 · 기준 50~90ms",
+  "vi": "Hơi: không nghe thấy · chuẩn 50–90 ms"
+ },
+ "息が多すぎる（無気音）": {
+  "en": "Too much air (unaspirated)",
+  "zh-TW": "送氣太多（不送氣音）",
+  "es": "Demasiado aire (no aspirada)",
+  "ko": "숨이 너무 많아요(무기음)",
+  "vi": "Quá nhiều hơi (âm không bật hơi)"
+ },
+ "息が足りない（有気音）": {
+  "en": "Not enough air (aspirated)",
+  "zh-TW": "送氣不夠（送氣音）",
+  "es": "Falta aire (aspirada)",
+  "ko": "숨이 부족해요(유기음)",
+  "vi": "Thiếu hơi (âm bật hơi)"
+ },
+ "手本の {1}%": {
+  "en": "{1}% of the model",
+  "zh-TW": "示範的 {1}%",
+  "es": "{1} % del modelo",
+  "ko": "본보기의 {1}%",
+  "vi": "{1}% so với mẫu"
+ },
+ "押すと、手本 → 自分 の順にその音節だけ聞けます": {
+  "en": "Tap to hear just that syllable: the model, then you",
+  "zh-TW": "點一下，就能依示範 → 自己的順序，只聽那個音節",
+  "es": "Toca para oír solo esa sílaba: primero el modelo y luego tú",
+  "ko": "누르면 그 음절만 본보기 → 나 순서로 들을 수 있어요",
+  "vi": "Chạm để nghe riêng âm tiết đó: mẫu trước, rồi đến bạn"
+ },
+ "最後が上がっている": {
+  "en": "Rising at the end",
+  "zh-TW": "結尾往上揚了",
+  "es": "Sube al final",
+  "ko": "끝이 올라가요",
+  "vi": "Lên giọng ở cuối"
+ },
+ "次に伸ばすなら「{1}」。{2}": {
+  "en": "Next, work on “{1}”: {2}",
+  "zh-TW": "接下來可以加強「{1}」：{2}",
+  "es": "Lo siguiente a mejorar: «{1}» ({2})",
+  "ko": "다음에 키울 곳은 ‘{1}’: {2}",
+  "vi": "Tiếp theo hãy luyện “{1}”: {2}"
+ },
+ "目安": {
+  "en": "Target",
+  "zh-TW": "參考值",
+  "es": "Objetivo",
+  "ko": "기준",
+  "vi": "Chuẩn"
+ },
+ "直す所": {
+  "en": "What to fix",
+  "zh-TW": "要改的地方",
+  "es": "Qué corregir",
+  "ko": "고칠 점",
+  "vi": "Điểm cần sửa"
+ },
+ "短すぎる": {
+  "en": "Too short",
+  "zh-TW": "太短",
+  "es": "Demasiado corta",
+  "ko": "너무 짧아요",
+  "vi": "Quá ngắn"
+ },
+ "第2声は、上がりがはっきりしないと第3声に聞こえます。日本語を話す人は第2声と第3声を取り違えやすいことが、研究で分かっています（Tu ほか 2014、Chang ほか 2006）。": {
+  "en": "If a 2nd tone doesn't clearly rise, it sounds like a 3rd tone. Research shows that learners often mix up the 2nd and 3rd tones — Japanese speakers especially (Tu et al. 2014; Chang et al. 2006).",
+  "zh-TW": "第二聲如果沒有明顯上揚，聽起來會像第三聲。研究發現，學習者常把第二聲和第三聲搞混，日語母語者尤其明顯（Tu 等 2014、Chang 等 2006）。",
+  "es": "Si un 2.º tono no sube con claridad, suena como un 3.er tono. Los estudios muestran que quienes aprenden confunden a menudo el 2.º y el 3.er tono, sobre todo los hablantes de japonés (Tu et al. 2014; Chang et al. 2006).",
+  "ko": "2성은 올라가는 게 분명하지 않으면 3성처럼 들려요. 연구에 따르면 학습자는 2성과 3성을 자주 헷갈리고, 일본어 화자는 특히 그래요(Tu 외 2014, Chang 외 2006).",
+  "vi": "Nếu thanh 2 không đi lên rõ ràng, nó sẽ nghe như thanh 3. Nghiên cứu cho thấy người học hay nhầm thanh 2 với thanh 3, nhất là người nói tiếng Nhật (Tu và cs. 2014; Chang và cs. 2006)."
+ },
+ "第3声が2つ続くと、前の第3声は第2声に変わります（変調）。ネイティブはいつもこう言うので、変えないと不自然に聞こえます。": {
+  "en": "When two 3rd tones come in a row, the first becomes a 2nd tone (a tone change). Native speakers always do this, so it sounds unnatural if you don't.",
+  "zh-TW": "兩個第三聲連在一起時，前面的第三聲會變成第二聲（變調）。母語者一定會這樣說，不變調的話聽起來會不自然。",
+  "es": "Cuando van dos 3.er tonos seguidos, el primero se convierte en 2.º tono (cambio de tono). Los nativos siempre lo hacen, así que si no lo cambias suena poco natural.",
+  "ko": "3성이 두 번 이어지면 앞의 3성은 2성으로 바뀌어요(변조). 원어민은 늘 이렇게 말하니까 바꾸지 않으면 부자연스럽게 들려요.",
+  "vi": "Khi hai thanh 3 đi liền nhau, thanh 3 phía trước đổi thành thanh 2 (biến điệu). Người bản xứ luôn nói như vậy, nên nếu không đổi sẽ nghe không tự nhiên."
+ },
+ "第3声のまま（第2声に変える所）": {
+  "en": "Kept as a 3rd tone (should change to a 2nd)",
+  "zh-TW": "還是第三聲（這裡要變成第二聲）",
+  "es": "Se quedó en 3.er tono (debe cambiar a 2.º)",
+  "ko": "3성 그대로예요(2성으로 바꿀 곳)",
+  "vi": "Vẫn để thanh 3 (chỗ này phải đổi thành thanh 2)"
+ },
+ "第4声は、高い所から低い所まで一気に下がる声調です。下がり幅が小さいと、平らな第1声との違いが伝わりにくくなります。": {
+  "en": "The 4th tone drops in one go from high to low. If the fall is small, it's harder to hear the difference from the level 1st tone.",
+  "zh-TW": "第四聲是從高處一口氣降到低處的聲調。下降幅度太小的話，就不容易聽出和平平的第一聲有什麼不同。",
+  "es": "El 4.º tono cae de golpe de lo agudo a lo grave. Si la caída es pequeña, cuesta distinguirlo del 1.er tono, que es plano.",
+  "ko": "4성은 높은 곳에서 낮은 곳까지 단숨에 내려가는 성조예요. 내려가는 폭이 작으면 평평한 1성과의 차이가 잘 전해지지 않아요.",
+  "vi": "Thanh 4 hạ một mạch từ cao xuống thấp. Nếu độ hạ nhỏ, người nghe khó phân biệt nó với thanh 1 vốn bằng phẳng."
+ },
+ "要素ごとの点": {
+  "en": "Score by element",
+  "zh-TW": "各項目的分數",
+  "es": "Puntuación por aspecto",
+  "ko": "요소별 점수",
+  "vi": "Điểm theo từng yếu tố"
+ },
+ "言葉の中の長さ: あなた {1}%・手本 {2}%": {
+  "en": "Share of the word: you {1}% · model {2}%",
+  "zh-TW": "在整個詞裡的長度：你 {1}%，示範 {2}%",
+  "es": "Parte de la palabra: tú {1} % · modelo {2} %",
+  "ko": "단어 속 길이: 나 {1}% · 본보기 {2}%",
+  "vi": "Độ dài trong cả từ: bạn {1}% · mẫu {2}%"
+ },
+ "言葉全体": {
+  "en": "Whole word",
+  "zh-TW": "整個詞",
+  "es": "Palabra completa",
+  "ko": "단어 전체",
+  "vi": "Cả từ"
+ },
+ "軽声が長い": {
+  "en": "Neutral tone too long",
+  "zh-TW": "輕聲太長",
+  "es": "Tono neutro demasiado largo",
+  "ko": "경성이 길어요",
+  "vi": "Thanh nhẹ quá dài"
+ },
+ "軽声は、ふつうの音節の5〜6割ほどの長さで言われます。強さより、短さが軽声らしさの一番の手がかりです（Lin・Yan 1980）。": {
+  "en": "A neutral-tone syllable is about 50–60% as long as a normal one. Shortness, more than softness, is what makes it sound neutral (Lin & Yan 1980).",
+  "zh-TW": "輕聲大約是一般音節五到六成的長度。比起輕重，短才是聽起來像輕聲的最大關鍵（Lin、Yan 1980）。",
+  "es": "Una sílaba en tono neutro dura más o menos entre el 50 y el 60 % de una normal. Lo que la hace sonar neutra es, sobre todo, que sea corta, más que suave (Lin y Yan 1980).",
+  "ko": "경성은 보통 음절의 50~60% 정도 길이로 말해요. 세기보다 짧은 것이 경성다움의 가장 큰 단서예요(Lin·Yan 1980).",
+  "vi": "Âm tiết thanh nhẹ dài khoảng 50–60% so với âm tiết thường. Điều làm nó nghe như thanh nhẹ chủ yếu là độ ngắn, hơn là độ nhẹ (Lin & Yan 1980)."
+ },
+ "長さ: あなた {1} 秒・手本 {2} 秒": {
+  "en": "Length: you {1} s · model {2} s",
+  "zh-TW": "長度：你 {1} 秒，示範 {2} 秒",
+  "es": "Duración: tú {1} s · modelo {2} s",
+  "ko": "길이: 나 {1}초 · 본보기 {2}초",
+  "vi": "Độ dài: bạn {1} giây · mẫu {2} giây"
+ },
+ "長さは、高さの次に大切な手がかりです。音節の長さの割合がずれると、リズムが不自然に聞こえます。": {
+  "en": "Length is the most important cue after pitch. When the syllables' share of the word is off, the rhythm sounds unnatural.",
+  "zh-TW": "長短是僅次於高低的重要線索。音節長度的比例跑掉的話，節奏聽起來會不自然。",
+  "es": "La duración es la pista más importante después de la altura. Si la proporción de cada sílaba no encaja, el ritmo suena poco natural.",
+  "ko": "길이는 높이 다음으로 중요한 단서예요. 음절 길이의 비율이 어긋나면 리듬이 부자연스럽게 들려요.",
+  "vi": "Độ dài là manh mối quan trọng nhất sau cao độ. Nếu tỉ lệ độ dài các âm tiết bị lệch, nhịp sẽ nghe không tự nhiên."
+ },
+ "長すぎる": {
+  "en": "Too long",
+  "zh-TW": "太長",
+  "es": "Demasiado larga",
+  "ko": "너무 길어요",
+  "vi": "Quá dài"
+ },
+ "音節ごとの点": {
+  "en": "Score by syllable",
+  "zh-TW": "每個音節的分數",
+  "es": "Puntuación por sílaba",
+  "ko": "음절별 점수",
+  "vi": "Điểm theo từng âm tiết"
+ },
+ "高さが平らでない": {
+  "en": "Pitch not level",
+  "zh-TW": "高度不夠平",
+  "es": "El tono no es plano",
+  "ko": "높이가 평평하지 않아요",
+  "vi": "Cao độ không bằng phẳng"
+ },
+ "高さの動き: あなた {1}・手本 {2}（＋は上がり、−は下がり）": {
+  "en": "Pitch movement: you {1} · model {2} (+ rising, − falling)",
+  "zh-TW": "高度變化：你 {1}，示範 {2}（＋是上揚，−是下降）",
+  "es": "Movimiento del tono: tú {1} · modelo {2} (+ sube, − baja)",
+  "ko": "높이의 움직임: 나 {1} · 본보기 {2} (+는 올라감, −는 내려감)",
+  "vi": "Chuyển động cao độ: bạn {1} · mẫu {2} (+ là lên, − là xuống)"
+ },
+ "高さの動きが違う": {
+  "en": "Pitch moves differently",
+  "zh-TW": "高度的變化不一樣",
+  "es": "El tono se mueve de otra forma",
+  "ko": "높이의 움직임이 달라요",
+  "vi": "Cao độ chuyển động khác mẫu"
  }
 }
