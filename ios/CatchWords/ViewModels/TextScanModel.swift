@@ -52,8 +52,8 @@ final class TextScanModel {
     private var readingExamples = false
     /// The learner renamed the book (the page's title from the AI no longer replaces it).
     var titleChosen = false
-    /// A word pressed on the photo is being read (its character's index).
-    private(set) var tapping: Int?
+    /// The characters pressed or drawn round on the photo while they are read as a word (UTF-16 units of the text).
+    private(set) var looking: Range<Int>?
     /// The free words are used up, or the press found nothing (shown for a moment under the photo).
     private(set) var tapNotice: String?
 
@@ -108,52 +108,93 @@ final class TextScanModel {
         task = Task { await read(from: readFrom, examples: examples) }
     }
 
-    /// The learner pressed the photo at `point` (its unit square): a word in the list there is ticked or unticked; a
-    /// character not in the list yet is read as a word of its own and added, ticked (owner 2026-11-30: 「文字は認識しといて
-    /// ユーザーがタップしたらそれをスキャンする」).
-    func press(at point: CGPoint) {
-        guard phase == .ready, tapping == nil, let i = page.index(at: point) else { return }
-        if let w = words.first(where: { $0.at >= 0 && $0.at <= i && i < $0.at + $0.length }) {
+    /// The learner pressed the photo at `point` (its unit square; `radius`: how far from a character a finger may land,
+    /// in the photo's height): a word in the list there is ticked or unticked; a character not in the list yet is read as
+    /// a word of its own and added, ticked (owner 2026-11-30: 「文字は認識しといてユーザーがタップしたらそれをスキャンする」).
+    func press(at point: CGPoint, radius: CGFloat) {
+        guard phase == .ready, looking == nil,
+              let i = page.index(near: point, radius: radius, aspect: photoAspect) else { return }
+        if let w = word(covering: i) {
             toggle(w)
             return
         }
         guard page.isHan(at: i) else { return }
-        guard !limitReached else {
-            showTapNotice(L("今日読める60語を読みました"))
-            return
-        }
-        Haptics.selection()
-        tapping = i
-        let line = page.lineRange(around: i)
-        let skip = words.map(\.headword)
         Task {
-            defer { tapping = nil }
-            var got = false
-            do {
-                for try await ev in PageWordsAPI.read(text: page.text, from: line.lowerBound, skip: skip, tap: (at: i, line: line)) {
-                    switch ev {
-                    case .word(var w):
-                        guard !words.contains(where: { $0.headword == w.headword }) else { continue }
-                        w.tapped = true
-                        words.append(w)
-                        picked.insert(w.headword)
-                        got = true
-                    case .done(_, _, let l, _):
-                        left = l
-                    default:
-                        break
-                    }
-                }
-            } catch APIError.limit(_) {
-                limitReached = true
-                showTapNotice(L("今日読める60語を読みました"))
-                return
-            } catch {
-                showTapNotice(L("読めませんでした。もう一度押してください"))
-                return
+            switch await lookUp(i..<(i + 1)) {
+            case .limit: showTapNotice(L("今日読める60語を読みました"))
+            case .none, .failed: showTapNotice(L("読めませんでした。もう一度押してください"))
+            case .added, .already: break
             }
-            if got { Haptics.success() } else { showTapNotice(L("読めませんでした。もう一度押してください")) }
         }
+    }
+
+    /// The photo's width over its height (distances on it count alike across and down).
+    var photoAspect: CGFloat { photo.size.width / max(1, photo.size.height) }
+
+    /// The word in the list written at `i` on the page.
+    func word(covering i: Int) -> PageWord? {
+        words.first { $0.at >= 0 && $0.at <= i && i < $0.at + $0.length }
+    }
+
+    enum LookUp: Equatable {
+        /// Read and added to the list, ticked.
+        case added(PageWord)
+        /// Already in the list (ticked now).
+        case already(PageWord)
+        /// No word there (the AI answered none, or a word off the characters).
+        case none
+        /// Today's free words are used up.
+        case limit
+        case failed
+    }
+
+    /// 「囲んで調べる」 and a press: the characters `range` (on one line of the page) read as one word. One character is
+    /// read with its whole line round it (the word it is part of, owner 2026-11-30); characters drawn round are read on
+    /// their own (the word is what was drawn round), centred on their middle character.
+    func lookUp(_ range: Range<Int>) async -> LookUp {
+        guard phase == .ready, looking == nil, !range.isEmpty else { return .failed }
+        if let w = words.first(where: { $0.at == range.lowerBound && $0.length == range.count }) ?? (range.count == 1 ? word(covering: range.lowerBound) : nil) {
+            picked.insert(w.headword)
+            Haptics.selection()
+            return .already(w)
+        }
+        guard !limitReached else { return .limit }
+        Haptics.selection()
+        looking = range
+        defer { looking = nil }
+        let line = page.lineRange(around: range.lowerBound)
+        let window = range.count == 1 ? line : max(line.lowerBound, range.lowerBound)..<min(line.upperBound, range.upperBound)
+        guard !window.isEmpty else { return .none }
+        let at = range.count == 1 ? range.lowerBound : window.lowerBound + (window.count - 1) / 2
+        let skip = words.map(\.headword)
+        var result: LookUp = .none
+        do {
+            for try await ev in PageWordsAPI.read(text: page.text, from: window.lowerBound, skip: skip, tap: (at: at, line: window)) {
+                switch ev {
+                case .word(var w):
+                    if let existing = words.first(where: { $0.headword == w.headword }) {
+                        picked.insert(existing.headword)
+                        result = .already(existing)
+                        continue
+                    }
+                    w.tapped = true
+                    words.append(w)
+                    picked.insert(w.headword)
+                    result = .added(w)
+                case .done(_, _, let l, _):
+                    left = l
+                default:
+                    break
+                }
+            }
+        } catch APIError.limit(_) {
+            limitReached = true
+            return .limit
+        } catch {
+            return .failed
+        }
+        if case .added = result { Haptics.success() }
+        return result
     }
 
     private func showTapNotice(_ text: String) {
@@ -176,8 +217,12 @@ final class TextScanModel {
         do {
             for try await ev in PageWordsAPI.read(text: page.text, from: from, skip: words.map(\.headword), examples: examples) {
                 switch ev {
-                case .word(let w):
+                case .word(var w):
                     guard !words.contains(where: { $0.headword == w.headword }) else { continue }
+                    // A numbered headword where its number is printed, not in the example of the word before.
+                    if let n = BookOrder.number(w.number), let place = page.numberedPlace(of: w.headword, number: n) {
+                        w.at = place
+                    }
                     words.append(w)
                     readCount += 1
                     if !w.isName, !owned(w.headword) { picked.insert(w.headword) }
@@ -303,7 +348,8 @@ final class TextScanModel {
     static func preview(photo: UIImage, page: PageText, words: [PageWord], reading: Bool, next: Int?, owned: Set<String>) -> TextScanModel {
         let m = TextScanModel(photo: photo, owned: { owned.contains($0) })
         m.isPreview = true
-        m.page = page
+        // Fitted to the drawn page's ink, as `PageReader` fits a photographed page's boxes.
+        m.page = page.fitted(to: PageInk.makeNow(m.photo))
         m.words = words
         m.readCount = words.count
         m.picked = Set(words.filter { !$0.isName && !owned.contains($0.headword) }.map(\.headword))

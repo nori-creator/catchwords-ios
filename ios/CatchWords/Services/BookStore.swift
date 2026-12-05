@@ -129,6 +129,68 @@ final class BookStore {
         }
     }
 
+    /// Puts words of one book into another (owner 2026-12-05: 「図鑑を単語帳を作った後に他の単語帳に統合するみたいな、
+    /// その他の単語帳に追加し直すってボタンを作ってほしい…5-1 の単語帳に本当は入れるべきだった」). `stickerIds` nil:
+    /// the whole book, which is gone afterwards.
+    ///
+    /// The words are added to `targetId` first — with their cut-out characters, printed numbers and parts
+    /// (`BookOrder.moved`) — and only then taken out of `sourceId`: the server's clean-up after a book or its words go
+    /// (`deleteBook`, `removeBookWords`) keeps a word, and its cut-out, that is still in another book, so nothing of a word
+    /// is lost (its explanation, picture and reviews are the word's own and stay). A move that stops half-way leaves the
+    /// words in both books; doing it again finishes it (words the target has are skipped). nil when it went through,
+    /// else what to tell the learner.
+    func move(_ stickerIds: [String]?, from sourceId: String, to targetId: String) async -> String? {
+        guard sourceId != targetId, let uid = client.userId, let source = book(sourceId), let target = book(targetId) else {
+            return nil
+        }
+        let wanted = Set(stickerIds ?? source.stickerIds)
+        let moving = source.entries.filter { wanted.contains($0.stickerId) }
+        guard !moving.isEmpty else { return nil }
+        let whole = moving.count == source.entries.count
+        let rows = BookOrder.moved(moving, into: target)
+        if !rows.isEmpty {
+            let body: [[String: Any]] = rows.map { e in
+                [
+                    "book_id": targetId, "user_id": uid, "sticker_id": e.stickerId,
+                    "crop_path": e.cropPath ?? NSNull(), "position": e.position,
+                    "number": e.number ?? NSNull(), "section": e.section ?? NSNull(),
+                ]
+            }
+            do {
+                for start in stride(from: 0, to: body.count, by: 200) {
+                    _ = try await client.rest("POST", "book_entries?on_conflict=book_id,sticker_id",
+                                              body: Array(body[start..<min(start + 200, body.count)]),
+                                              prefer: "resolution=ignore-duplicates,return=minimal", timeout: 30)
+                }
+            } catch {
+                return SaveFailure.message(for: error)
+            }
+            if let j = books.firstIndex(where: { $0.id == targetId }) {
+                let have = Set(books[j].stickerIds)
+                books[j].entries += rows.filter { !have.contains($0.stickerId) }
+                books[j].updatedAt = Date()
+            }
+            _ = try? await client.rest("PATCH", "books?id=eq.\(targetId)", body: ["updated_at": ISO8601DateFormatter().string(from: Date())],
+                                       prefer: "return=minimal")
+        }
+        if whole {
+            // The book's pages go with its words before the book is deleted (deleting it removes its pages).
+            PageStore.shared.moveBook(sourceId, to: targetId)
+            return await delete(sourceId)
+        }
+        guard let i = books.firstIndex(where: { $0.id == sourceId }) else { return nil }
+        let before = books[i]
+        books[i].entries.removeAll { wanted.contains($0.stickerId) }
+        do {
+            // Not `remove`: the words' places on their page stay (the page still shows them, now for the other book).
+            _ = try await NativeAPI.call("removeBookWords", ["book_id": sourceId, "sticker_ids": Array(wanted)], timeout: 30)
+            return nil
+        } catch {
+            if let j = books.firstIndex(where: { $0.id == sourceId }) { books[j] = before }
+            return SaveFailure.message(for: error)
+        }
+    }
+
     /// Takes words out of the book (the same clean-up as deleting it, for these words).
     func remove(_ stickerIds: [String], from id: String) async -> String? {
         guard let i = books.firstIndex(where: { $0.id == id }), !stickerIds.isEmpty else { return nil }

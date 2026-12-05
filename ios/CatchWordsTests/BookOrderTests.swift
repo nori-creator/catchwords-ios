@@ -47,4 +47,35 @@ final class BookOrderTests: XCTestCase {
         XCTAssertLessThan(BookOrder.rank("課文二"), BookOrder.rank("課文十一"))
         XCTAssertEqual(BookOrder.rank("課文十一"), 11)
     }
+
+    /// ほかの単語帳にまとめる (owner 2026-12-05: 第四課 read on its own should have gone into 5-1): the words come after the
+    /// book's own, in their textbook order; a number its part already has, or no part, takes the part that fits.
+    func testWordsMovedIntoAnotherBook() {
+        var target: [Book.Entry] = (9...12).enumerated().map { entry("i\($1)", $0, $1, "引言") }
+        target += (1...14).map { entry("k\($0)", 3 + $0, $0, "課文一") }
+        let book = Book(id: "5-1", title: "5-1", entries: target)
+        let moving = [
+            entry("free", 0, nil, nil),
+            entry("b16", 1, 16, "課文一"),
+            entry("k3", 2, 3, "課文一"),
+            entry("c15", 3, 15, nil),
+            entry("a2", 4, 2, "課文一"),
+        ]
+        let moved = BookOrder.moved(moving, into: book)
+        // k3 is in the book already.
+        XCTAssertEqual(moved.map(\.stickerId), ["a2", "c15", "b16", "free"])
+        XCTAssertEqual(moved.map(\.position), [18, 19, 20, 21])
+        // 課文一 has its 02: the word's 02 is 引言's (09–12 so far). No part: 15 runs on from 課文一's 01–14.
+        XCTAssertEqual(moved.map(\.section), ["引言", "課文一", "課文一", nil])
+        XCTAssertEqual(moved.map(\.number), [2, 15, 16, nil])
+        let all = BookOrder.ordered(target + moved).map(\.stickerId)
+        XCTAssertEqual(Array(all.prefix(5)), ["a2", "i9", "i10", "i11", "i12"])
+        XCTAssertEqual(Array(all.suffix(3)), ["c15", "b16", "free"])
+    }
+
+    func testNothingMovesIntoABookThatHasEveryWord() {
+        let book = Book(id: "b", title: "b", entries: [entry("x", 0, 1, "課文一")])
+        XCTAssertTrue(BookOrder.moved([entry("x", 0, 1, "課文一")], into: book).isEmpty)
+        XCTAssertEqual(BookOrder.moved([entry("y", 5, nil, nil)], into: Book(id: "e", title: "e")).first?.position, 0)
+    }
 }

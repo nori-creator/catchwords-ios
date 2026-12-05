@@ -62,6 +62,205 @@ nonisolated struct PageText: Sendable {
         }
         return out
     }
+
+    // MARK: Fitting the boxes to the ink
+
+    /// The page with its Chinese characters' boxes fitted to their ink (`PageInk.tighten`): on the owner's MTC page
+    /// (2026-12-05) Vision's box for a character reached half a character below it, so the underline drawn under it sat
+    /// on the next line. Characters are fitted in short runs on one row (or column) — at most four, over which a
+    /// photographed page's slant and curve are small. Other characters (digits, pinyin, marks) keep Vision's boxes, and
+    /// so does a run whose ink does not look like characters.
+    func fitted(to ink: PageInk) -> PageText {
+        guard !ink.isEmpty, !boxes.isEmpty else { return self }
+        let units = Array(text.utf16)
+        let n = min(units.count, boxes.count)
+        var out = boxes
+        var i = 0
+        while i < n {
+            guard Self.isHanUnit(units[i]) else { i += 1; continue }
+            var j = i + 1
+            while j < n, j - i < 4, Self.isHanUnit(units[j]), Self.adjacent(boxes[j - 1], boxes[j]) { j += 1 }
+            let run = boxes[i..<j].dropFirst().reduce(boxes[i]) { $0.union($1) }
+            let fit = ink.tighten(run, count: j - i)
+            if fit != run {
+                // `tighten` changes one side only: top and bottom of a row, left and right of a column.
+                let row = fit.minX == run.minX && fit.width == run.width
+                for k in i..<j {
+                    let b = boxes[k]
+                    out[k] = row
+                        ? CGRect(x: b.minX, y: fit.minY, width: b.width, height: fit.height)
+                        : CGRect(x: fit.minX, y: b.minY, width: fit.width, height: b.height)
+                }
+            }
+            i = j
+        }
+        return PageText(text: text, boxes: out, heading: heading)
+    }
+
+    private static func isHanUnit(_ u: UInt16) -> Bool {
+        guard let s = Unicode.Scalar(u) else { return false }
+        return s.properties.isIdeographic
+    }
+
+    /// Two characters next to each other on one row, or one under the other in a column.
+    private static func adjacent(_ a: CGRect, _ b: CGRect) -> Bool {
+        let h = max(a.height, b.height), w = max(a.width, b.width)
+        if abs(a.midY - b.midY) < h * 0.5 { return b.minX >= a.minX && b.minX - a.maxX < h }
+        if abs(a.midX - b.midX) < w * 0.5 { return b.minY >= a.minY && b.minY - a.maxY < w * 1.5 }
+        return false
+    }
+
+    // MARK: Picking characters on the photo
+
+    /// The character nearest to `point` (the photo's unit square) within `radius` (in the photo's height), skipping
+    /// spaces and line breaks; nil when none is that close. `aspect` is the photo's width over its height, so distances
+    /// across and down count alike. A finger is wider than a small printed character: the nearest one wins.
+    func index(near point: CGPoint, radius: CGFloat, aspect: CGFloat) -> Int? {
+        let units = Array(text.utf16)
+        var best: (i: Int, d: CGFloat)?
+        for (i, r) in boxes.enumerated() where i < units.count && units[i] != 10 && units[i] != 32 {
+            let dx = max(r.minX - point.x, 0, point.x - r.maxX) * aspect
+            let dy = max(r.minY - point.y, 0, point.y - r.maxY)
+            let d = hypot(dx, dy)
+            guard d <= radius else { continue }
+            // Inside two boxes (a separator's copy of the last box): the one whose middle is nearer.
+            let tie = d == 0 ? hypot((point.x - r.midX) * aspect, point.y - r.midY) * 0.001 : 0
+            if best == nil || d + tie < best!.d { best = (i, d + tie) }
+        }
+        return best?.i
+    }
+
+    /// The characters a finger drew round or along (`stroke`, points in the photo's unit square), as one run of the page's
+    /// text on one line: what 「囲んで調べる」 reads as a word. A closed stroke (its ends near each other) takes the
+    /// characters whose middles are inside it; an open one takes those it passes over or just under (a word is often
+    /// underlined, not crossed). When it touches several lines, the line it touches most wins. nil: no character.
+    func selection(along stroke: [CGPoint], aspect: CGFloat) -> Range<Int>? {
+        guard stroke.count >= 2 else {
+            guard let p = stroke.first, let i = index(near: p, radius: 0.012, aspect: aspect) else { return nil }
+            return i..<(i + 1)
+        }
+        let units = Array(text.utf16)
+        let n = min(units.count, boxes.count)
+        var hit: [Int] = []
+        if PageText.isClosed(stroke, aspect: aspect, size: medianHeight) {
+            for i in 0..<n where units[i] != 10 && units[i] != 32 {
+                let r = boxes[i]
+                if PageText.contains(stroke, CGPoint(x: r.midX, y: r.midY)) { hit.append(i) }
+            }
+        }
+        // An open line — or a ring drawn so tight it holds no character's middle — takes the characters it passes over
+        // or just under: each box a little wider and reaching half a character below (a word is often underlined).
+        if hit.isEmpty {
+            for i in 0..<n where units[i] != 10 && units[i] != 32 {
+                let r = boxes[i]
+                let grown = CGRect(x: r.minX - r.height * 0.1 / max(aspect, 0.01), y: r.minY - r.height * 0.15,
+                                   width: r.width + r.height * 0.2 / max(aspect, 0.01), height: r.height * 1.6)
+                if PageText.crosses(stroke, grown) { hit.append(i) }
+            }
+        }
+        guard !hit.isEmpty else { return nil }
+        // The line touched most (ties: the first in reading order). A line starts after a line break.
+        var byLine: [Int: [Int]] = [:]
+        var lineStart = 0, scanned = 0
+        for i in hit {
+            while scanned < i { if units[scanned] == 10 { lineStart = scanned + 1 }; scanned += 1 }
+            byLine[lineStart, default: []].append(i)
+        }
+        guard let line = byLine.max(by: { a, b in a.value.count != b.value.count ? a.value.count < b.value.count : a.key > b.key })?.value,
+              let lo = line.min(), let hi = line.max() else { return nil }
+        // Marks and spaces at the run's ends are not part of a word.
+        var start = lo, end = hi + 1
+        while start < end, !Self.isHanUnit(units[start]) { start += 1 }
+        while end > start, !Self.isHanUnit(units[end - 1]) { end -= 1 }
+        return start < end ? start..<end : nil
+    }
+
+    /// The usual height of a character on the page (the photo's unit square), for what counts as a closed stroke.
+    var medianHeight: CGFloat {
+        let units = Array(text.utf16)
+        let hs = boxes.indices.filter { $0 < units.count && Self.isHanUnit(units[$0]) }.map { boxes[$0].height }.sorted()
+        return hs.isEmpty ? 0.02 : hs[hs.count / 2]
+    }
+
+    /// A stroke that comes back near where it started, after going round something at least a character wide.
+    static func isClosed(_ stroke: [CGPoint], aspect: CGFloat, size: CGFloat) -> Bool {
+        guard let a = stroke.first, let b = stroke.last, stroke.count >= 6 else { return false }
+        let xs = stroke.map(\.x), ys = stroke.map(\.y)
+        let w = ((xs.max() ?? 0) - (xs.min() ?? 0)) * aspect, h = (ys.max() ?? 0) - (ys.min() ?? 0)
+        // A flat stroke (along a line of text) is never a loop, however its ends lie.
+        guard min(w, h) > size * 0.8 else { return false }
+        let gap = hypot((a.x - b.x) * aspect, a.y - b.y)
+        return gap < max(w, h) * 0.45
+    }
+
+    /// The point is inside the polygon (even-odd).
+    static func contains(_ polygon: [CGPoint], _ p: CGPoint) -> Bool {
+        var inside = false
+        var j = polygon.count - 1
+        for i in polygon.indices {
+            let a = polygon[i], b = polygon[j]
+            if (a.y > p.y) != (b.y > p.y), p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x { inside.toggle() }
+            j = i
+        }
+        return inside
+    }
+
+    /// The polyline passes through the rectangle.
+    static func crosses(_ line: [CGPoint], _ r: CGRect) -> Bool {
+        if line.contains(where: { r.contains($0) }) { return true }
+        for k in 1..<line.count where segment(line[k - 1], line[k], crosses: r) { return true }
+        return false
+    }
+
+    private static func segment(_ a: CGPoint, _ b: CGPoint, crosses r: CGRect) -> Bool {
+        // Liang–Barsky clipping: the segment keeps a piece inside the rectangle.
+        var t0: CGFloat = 0, t1: CGFloat = 1
+        let dx = b.x - a.x, dy = b.y - a.y
+        for (p, q) in [(-dx, a.x - r.minX), (dx, r.maxX - a.x), (-dy, a.y - r.minY), (dy, r.maxY - a.y)] {
+            if p == 0 {
+                if q < 0 { return false }
+            } else {
+                let t = q / p
+                if p < 0 { if t > t1 { return false }; t0 = max(t0, t) } else { if t < t0 { return false }; t1 = min(t1, t) }
+            }
+        }
+        return t0 <= t1
+    }
+
+    // MARK: Numbered headwords
+
+    /// Where a numbered headword of a textbook's vocabulary list is printed: right after its number at the start of a
+    /// line or a column (「07 轉播 zhuǎnbò V」). The server places a word where it is first written after the word before,
+    /// which can be in that word's example sentence (a mark on the wrong line); nil when the page shows no such place.
+    func numberedPlace(of headword: String, number: Int) -> Int? {
+        let units = Array(text.utf16), word = Array(headword.utf16)
+        guard !word.isEmpty, units.count >= word.count else { return nil }
+        func digit(_ u: UInt16) -> Int? {
+            switch u {
+            case 0x30...0x39: Int(u - 0x30)
+            case 0xFF10...0xFF19: Int(u - 0xFF10)
+            default: nil
+            }
+        }
+        var i = 0
+        while i + word.count <= units.count {
+            defer { i += 1 }
+            guard units[i] == word[0], Array(units[i..<(i + word.count)]) == word else { continue }
+            var j = i - 1
+            var spaces = 0
+            while j >= 0, units[j] == 32, spaces < 2 { j -= 1; spaces += 1 }
+            var value = 0, place = 1, count = 0
+            while j >= 0, count < 3, let d = digit(units[j]) {
+                value += d * place
+                place *= 10
+                count += 1
+                j -= 1
+            }
+            guard count > 0, value == number, j < 0 || units[j] == 10 || units[j] == 32 else { continue }
+            return i
+        }
+        return nil
+    }
 }
 
 /// Reads a page with Vision's text recognition (Traditional Chinese first), in the page's reading order (owner
@@ -119,7 +318,8 @@ nonisolated enum PageReader {
                 headingHeight = size
             }
         }
-        return PageText(text: text, boxes: boxes, heading: tidyHeading(heading))
+        // The boxes fitted to the characters' ink: Vision's reach well below them on a printed page (owner 2026-12-05).
+        return PageText(text: text, boxes: boxes, heading: tidyHeading(heading)).fitted(to: PageInk.makeNow(image))
     }
 
     /// How many Chinese characters a photo shows, read fast and small (a photo taken in 写真 mode that is really a page:

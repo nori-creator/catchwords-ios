@@ -48,8 +48,10 @@ enum TextScanPreviewData {
                     let s = String(ch) as NSString
                     let w = s.size(withAttributes: attrs).width
                     s.draw(at: CGPoint(x: x, y: y), withAttributes: attrs)
-                    let r = CGRect(x: x / size.width, y: (y + f.lineHeight * 0.12) / size.height,
-                                   width: w / size.width, height: f.lineHeight * 0.8 / size.height)
+                    // As Vision gives them on a printed page: reaching well below the characters (owner 2026-12-05) —
+                    // the model fits them to the ink, as it does a real page's.
+                    let r = CGRect(x: x / size.width, y: (y + f.lineHeight * 0.1) / size.height,
+                                   width: w / size.width, height: f.lineHeight * 1.2 / size.height)
                     for _ in 0..<String(ch).utf16.count { boxes.append(r) }
                     x += w
                 }
@@ -81,6 +83,28 @@ struct TextScanPreview: View {
     let reading: Bool
     var body: some View {
         TextScanView(model: TextScanPreviewData.model(reading: reading), onClose: {}, onSwitchToPhoto: {})
+    }
+}
+
+/// 「囲んで調べる」 (owner 2026-12-05): the page full screen with 資源回收 drawn round — chosen, or looked up.
+struct TextPickPreview: View {
+    let found: Bool
+    @State private var model = TextScanPreviewData.model(reading: false)
+
+    var body: some View {
+        let range = model.page.text.utf16Range(of: "資源回收") ?? 0..<1
+        let word = PageWord(headword: "資源回收", pinyin: "zī yuán huí shōu", zhuyin: "ㄗ ㄩㄢˊ ㄏㄨㄟˊ ㄕㄡ",
+                            meaning: "リサイクル", isName: false, at: range.lowerBound)
+        TextPickView(model: model, focus: CGPoint(x: 0.45, y: 0.4), chosen: range, answer: found ? .added(word) : nil) {}
+    }
+}
+
+extension String {
+    /// Where `s` is in the string, in UTF-16 units (as the page's text counts).
+    func utf16Range(of s: String) -> Range<Int>? {
+        guard let r = range(of: s) else { return nil }
+        let start = utf16.distance(from: startIndex, to: r.lowerBound)
+        return start..<(start + s.utf16.count)
     }
 }
 #endif
