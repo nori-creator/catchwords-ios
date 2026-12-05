@@ -223,6 +223,9 @@ struct ArticulationLabView: View {
             if let parts, parts.kind == .aspirated || parts.kind == .unaspirated, let onset {
                 breathRow(parts, onset)
             }
+            if let parts, !Self.unmeasuredHints(parts).isEmpty {
+                unmeasuredRows(Self.unmeasuredHints(parts))
+            }
             if let lips = r.lips[safe: syllable] ?? nil, let vowel = parts?.nucleus {
                 musclesRows(vowel, lips: lips, muscles: (r.muscles[safe: syllable] ?? nil) ?? [:])
             } else if useCamera {
@@ -289,6 +292,40 @@ struct ArticulationLabView: View {
         case (.aspirated, _): return L("口の前に手を当てて、息がはっきり当たるくらい強く出してから声を出しましょう。")
         case (.unaspirated, _): return L("息を出さずに、すぐ声を出しましょう（濁った音にはしません）。")
         default: return ""
+        }
+    }
+
+    /// Sounds the app cannot measure yet (f, the curled zh ch sh r, the n / ng at the end): one line on how to make them
+    /// and no number, the same rule as the hexagon (`docs/pronunciation-articulation.md` §3).
+    static func unmeasuredHints(_ parts: PinyinParts) -> [String] {
+        var hints: [String] = []
+        switch parts.initial {
+        case "f": hints.append(L("上の歯で下唇を軽くかんで、息を出しましょう。"))
+        case "zh", "ch", "sh":
+            hints.append(L("舌先を上の歯ぐきの後ろへ立てましょう。舌の真ん中は上げません（『シ』にしない）。台湾では強く反らなくて大丈夫です。"))
+        case "r": hints.append(L("舌先を上げたまま、どこにも当てずに、弾かずに声を伸ばしましょう。"))
+        default: break
+        }
+        if parts.final.hasSuffix("ng") {
+            hints.append(L("最後は口を開けたまま、舌の奥を上あごの奥に付けて終えましょう。"))
+        } else if parts.final.hasSuffix("n") {
+            hints.append(L("最後に舌先を上の歯ぐきにぴたっと付けて終えましょう。"))
+        }
+        return hints
+    }
+
+    private func unmeasuredRows(_ hints: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(hints, id: \.self) { hint in
+                Text(hint) // lang-ok: L() の画面の文
+                    .scaledFont(size: 14, weight: .bold)
+                    .foregroundStyle(Theme.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(L("この音はまだ測れないので、点は出しません。青い手本の形をまねしてください。"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

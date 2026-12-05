@@ -113,7 +113,7 @@
 ラボの正しい読みは、この端末の学習者の画面のネイティブの範囲にも使う（`NativeReferenceLoader` → `NativeBandRule`。学習者の画面と
 ラボの表は同じ規則）。単語の頁のマイクは、統合までは開発者だけに出す。
 
-サーバー: 表 `native_prosody`（移行 `20261129120000_native_prosody.sql`、2026-11-29 に本番へ適用済み）と非公開のバケット
+サーバー: 表 `native_prosody`（移行 `20261129021801_native_prosody.sql`、2026-11-29 に本番へ適用済み）と非公開のバケット
 `native-audio`。サーバーの口（`getNativeProsody`・`adminSaveNativeProsody`）は統合の時に本番に出す（それまでラボは端末の中）。
 学習者のアプリへ返すのは数値と話者の記号だけ。音声・名前・誰が録ったかは返さない。
 
@@ -132,6 +132,10 @@
   別の声調の高さに動かした組を A/B で聞き分ける。台湾の声調の形（第2声は少しへこんでから上がる、第3声は上がらない低い下降。Fon, Chiang &
   Cheung 2004・Fon 2025）。変える所は本人が聞き分けで取り違えた組 → 学習者に多い組（`WrongTonePlan`）。一・不を含む語は飛ばす。
   結果は聞き分けの記録へ。根拠: 聞き分けの練習だけで声調の発音も良くなった（Wang, Jongman & Sereno 2003）。
+- **口と舌の3D の手本は台湾の形**: そり舌（zh ch sh r）の舌先は半分の反り（`ArticulatorPose.textbook` の tongueTip 0.6。台湾華語は
+  北京より反りが弱く s z c へ寄る — Chou & Lee-Kim 2022）。強い反りも弱い反りも正しいとする。u の舌の高さは 0.68（ラボの模型 vt2d で舌の奥と軟口蓋のすき間 約 4.6 mm、i 4.4・ü 4.7 と同じくらい。0.9 では 1.5 mm で摩擦音に近かった）。**まだ測れない音**（f・そり舌・r・-n/-ng）は
+  点を出さず、手本の 3D と直し方の一言だけ（`ArticulationLabView.unmeasuredHints`）。中身の元は精度のセッションの
+  `docs/pronunciation-articulation.md`。測り方を足す順はそり舌（COG・F2）→ -n/-ng → f。
 
 ## 7. まだやっていないこと（次の段）
 
