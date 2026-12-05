@@ -51,8 +51,9 @@ final class BookOrderTests: XCTestCase {
     /// ほかの単語帳にまとめる (owner 2026-12-05: 第四課 read on its own should have gone into 5-1): the words come after the
     /// book's own, in their textbook order; a number its part already has, or no part, takes the part that fits.
     func testWordsMovedIntoAnotherBook() {
-        var target: [Book.Entry] = (9...12).enumerated().map { entry("i\($1)", $0, $1, "引言") }
-        target += (1...14).map { entry("k\($0)", 3 + $0, $0, "課文一") }
+        var target: [Book.Entry] = []
+        for n in 9...12 { target.append(entry("i\(n)", n - 9, n, "引言")) }
+        for n in 1...14 { target.append(entry("k\(n)", 3 + n, n, "課文一")) }
         let book = Book(id: "5-1", title: "5-1", entries: target)
         let moving = [
             entry("free", 0, nil, nil),
