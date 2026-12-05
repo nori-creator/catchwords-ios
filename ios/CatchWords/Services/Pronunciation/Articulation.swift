@@ -251,20 +251,43 @@ nonisolated enum ConsonantScore {
 
     /// Each syllable's breath score (nil for a syllable without a stop or affricate, or when the syllables don't match).
     static func perSyllable(_ samples: [Float], take: ProsodyTake, word: WordTones) -> [Int?] {
+        breaths(samples, take: take, word: word).map(\.score)
+    }
+
+    /// One syllable's stop or affricate: what it should be, the breath measured, and the judgement (the feedback's
+    /// 「息 18 ms・目安 50〜90 ms」).
+    nonisolated struct Breath: Sendable, Equatable {
+        var kind: ConsonantMeasure.Kind
+        /// The initial as pinyin spells it (t, ch…).
+        var initial: String
+        /// Burst → voice, seconds (nil: no burst heard).
+        var vot: Double?
+        /// nil for a syllable without a stop or affricate.
+        var judged: ConsonantMeasure.Aspiration?
+
+        var score: Int? {
+            switch judged {
+            case .right: 100
+            case .close: 70
+            case .tooShort, .tooLong: 35
+            case nil: nil
+            }
+        }
+    }
+
+    /// Every syllable's breath (empty when the syllables don't match).
+    static func breaths(_ samples: [Float], take: ProsodyTake, word: WordTones) -> [Breath] {
         guard take.syllables.count == word.syllables.count else { return [] }
-        let kinds = word.syllables.map { PinyinParts.parse($0.pinyin)?.kind ?? .noInitial }
+        let parts = word.syllables.map { PinyinParts.parse($0.pinyin) }
+        let kinds = parts.map { $0?.kind ?? .noInitial }
         guard kinds.contains(where: { $0 == .aspirated || $0 == .unaspirated }) else {
-            return Array(repeating: nil, count: kinds.count)
+            return kinds.indices.map { Breath(kind: kinds[$0], initial: parts[$0]?.initial ?? "", vot: nil, judged: nil) }
         }
         let onsets = ConsonantMeasure.onsets(samples, take: take)
-        return kinds.indices.map { k -> Int? in
-            guard onsets.indices.contains(k) else { return nil }
-            switch ConsonantMeasure.judge(kinds[k], vot: onsets[k].vot) {
-            case .right: return 100
-            case .close: return 70
-            case .tooShort, .tooLong: return 35
-            case nil: return nil
-            }
+        return kinds.indices.map { k -> Breath in
+            let vot = onsets.indices.contains(k) ? onsets[k].vot : nil
+            let judged = onsets.indices.contains(k) ? ConsonantMeasure.judge(kinds[k], vot: vot) : nil
+            return Breath(kind: kinds[k], initial: parts[k]?.initial ?? "", vot: vot, judged: judged)
         }
     }
 

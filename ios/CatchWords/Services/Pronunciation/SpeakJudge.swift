@@ -18,6 +18,10 @@ nonisolated struct SpeakVerdict: Sendable, Equatable {
     var consonants: [Int?] = []
     /// 母音: how close the vowels' tongue and lips were to the model's (0–100, an estimate; nil: not measured).
     var vowel: Int? = nil
+    /// Each syllable's stop or affricate as measured (the breath in ms for the feedback).
+    var breaths: [ConsonantScore.Breath] = []
+    /// What to fix, with the numbers (`SpeakDiagnosis`); nil when the try could not be scored.
+    var diagnosis: SpeakDiagnosis? = nil
 
     /// 通じる度 for this try: true = the phone heard the word, false = another word, nil = no recognition here.
     var understood: Bool? {
@@ -48,13 +52,17 @@ enum SpeakJudge {
         guard let measured else { return SpeakVerdict(score: nil, heard: heard, take: [], trace: []) }
         let take = NormalizedSyllable.make(measured.take, range: range)
         let raw = measured.take
-        let consonants = await Task.detached(priority: .userInitiated) {
-            ConsonantScore.perSyllable(samples, take: raw, word: word)
+        let breaths = await Task.detached(priority: .userInitiated) {
+            ConsonantScore.breaths(samples, take: raw, word: word)
         }.value
+        let consonants = breaths.map(\.score)
         let vowel = await VowelScore.score(samples, take: raw, word: word)
-        return SpeakVerdict(score: ProsodyScore.score(take, against: band), heard: heard, take: take,
+        let score = ProsodyScore.score(take, against: band)
+        let diagnosis = score.map { SpeakDiagnosis.make(take: take, band: band, score: $0, word: word, breaths: breaths) }
+        return SpeakVerdict(score: score, heard: heard, take: take,
                             trace: ProsodyChartView.trace(measured.pitch, range: range, from: 0), raw: raw,
-                            consonant: ConsonantScore.average(consonants), consonants: consonants, vowel: vowel)
+                            consonant: ConsonantScore.average(consonants), consonants: consonants, vowel: vowel,
+                            breaths: breaths, diagnosis: diagnosis)
     }
 
     /// The phone's own recognition of the try: the word, another word, or not available on this phone.

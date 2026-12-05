@@ -919,4 +919,91 @@ final class PronunciationTests: XCTestCase {
         XCTAssertFalse(flat.usable(.round))
         XCTAssertNil(MouthModel.worst(MouthMeasures(open: 0.1, round: 0, spread: 0.65), model: MouthModel.textbook[.i]!, range: flat))
     }
+
+    // MARK: - 直す所（SpeakDiagnosis）
+
+    func tones(_ headword: String, _ syllables: [(String, Int)]) -> WordTones {
+        WordTones(headword: headword, syllables: zip(headword, syllables).map {
+            WordTones.Syllable(char: String($0.0), pinyin: $0.1.0, tone: $0.1.1)
+        })
+    }
+
+    func diagnose(_ said: [Int], band natives: [Int], word: WordTones, slower: Double = 1,
+                  breaths: [ConsonantScore.Breath] = []) throws -> SpeakDiagnosis {
+        let band = try XCTUnwrap(band(natives))
+        let take = try XCTUnwrap(learner(said, slower: slower))
+        let score = try XCTUnwrap(ProsodyScore.score(take, against: band))
+        return SpeakDiagnosis.make(take: take, band: band, score: score, word: word, breaths: breaths)
+    }
+
+    /// The right tones: nothing to fix, and the try's elements are there (声調・強弱・リズム; no 変調 in this word).
+    func testRightTonesHaveNothingToFix() throws {
+        let d = try diagnose([2, 4], band: [2, 4], word: tones("學校", [("xué", 2), ("xiào", 4)]))
+        XCTAssertTrue(d.issues.isEmpty, "\(d.issues)")
+        XCTAssertNotNil(d.elements[.tone])
+        XCTAssertNotNil(d.elements[.rhythm])
+        XCTAssertNil(d.elements[.sandhi])
+        XCTAssertNil(d.elements[.consonant])
+    }
+
+    /// A low 3rd where the rising 2nd belongs: the first thing to fix is that syllable's rise, a tone matter.
+    func testASwappedToneIsNamedOnItsSyllable() throws {
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        let three = try diagnose([3, 4], band: [2, 4], word: word)
+        let first = try XCTUnwrap(three.issues.first)
+        XCTAssertEqual(first.syllable, 0)
+        XCTAssertTrue([.riseWrongWay, .riseShort, .pitchLow].contains(first.kind), "\(first.kind)")
+        XCTAssertEqual(first.skill, .tone)
+        let level = try diagnose([2, 1], band: [2, 4], word: word)
+        XCTAssertEqual(level.issues.first?.syllable, 1, "a level 1st where the falling 4th belongs")
+    }
+
+    /// 3+3 said as written (the first still low): 「第3声のまま」, under 変調・軽声.
+    func testThreeThreeWithoutItsChange() throws {
+        let d = try diagnose([3, 3], band: [2, 3], word: tones("雨傘", [("yǔ", 3), ("sǎn", 3)]))
+        let first = try XCTUnwrap(d.issues.first)
+        XCTAssertEqual(first.kind, .sandhi33)
+        XCTAssertEqual(first.syllable, 0)
+        XCTAssertEqual(first.skill, .sandhi)
+    }
+
+    /// A light syllable said as long as a full one: that, not its pitch.
+    func testALightSyllableSaidFull() throws {
+        let d = try diagnose([1, 1], band: [1, 5], word: tones("桌子", [("zhuō", 1), ("zi", 5)]))
+        let light = try XCTUnwrap(d.issues.first { $0.kind == .neutralLong })
+        XCTAssertEqual(light.syllable, 1)
+        XCTAssertGreaterThan(light.mine, light.model)
+        XCTAssertFalse(d.issues.contains { $0.syllable == 1 && $0.unit == .movement }, "a light syllable's pitch is not blamed")
+    }
+
+    /// Twice as slow: the whole word's speed, in seconds against the natives'.
+    func testMuchSlowerIsTheWholeWord() throws {
+        let d = try diagnose([2, 4], band: [2, 4], word: tones("學校", [("xué", 2), ("xiào", 4)]), slower: 2.2)
+        let slow = try XCTUnwrap(d.issues.first { $0.kind == .tempoSlow })
+        XCTAssertNil(slow.syllable)
+        XCTAssertGreaterThan(slow.mine, 1.6 * slow.model)
+    }
+
+    /// 地圖's t said without its breath: 「息が足りない」 with the ms, and 子音 drops for the try.
+    func testAMissingBreathIsNamedWithItsMilliseconds() throws {
+        let breaths = [ConsonantScore.Breath(kind: .unaspirated, initial: "d", vot: 0.012, judged: .right),
+                       ConsonantScore.Breath(kind: .aspirated, initial: "t", vot: 0.018, judged: .tooShort)]
+        let d = try diagnose([4, 2], band: [4, 2], word: tones("地圖", [("dì", 4), ("tú", 2)]), breaths: breaths)
+        let breath = try XCTUnwrap(d.issues.first { $0.kind == .breathShort })
+        XCTAssertEqual(breath.syllable, 1)
+        XCTAssertEqual(breath.mine, 18, accuracy: 1e-9)
+        XCTAssertEqual(breath.model, SpeakDiagnosis.aspiratedTarget)
+        XCTAssertEqual(breath.skill, .consonant)
+        XCTAssertEqual(d.elements[.consonant], 68, "(100 + 35) / 2")
+    }
+
+    /// The list is at most three long, most important first, and a polish line only when there is nothing to fix.
+    func testIssuesAreOrderedAndFew() throws {
+        let breaths = [ConsonantScore.Breath(kind: .unaspirated, initial: "d", vot: 0.012, judged: .right),
+                       ConsonantScore.Breath(kind: .aspirated, initial: "t", vot: nil, judged: .tooShort)]
+        let d = try diagnose([1, 3], band: [4, 2], word: tones("地圖", [("dì", 4), ("tú", 2)]), slower: 2.2, breaths: breaths)
+        XCTAssertLessThanOrEqual(d.issues.count, SpeakDiagnosis.maxIssues)
+        XCTAssertEqual(d.issues.map(\.cost), d.issues.map(\.cost).sorted(by: >))
+        XCTAssertNil(d.polish)
+    }
 }
