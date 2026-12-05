@@ -34,6 +34,34 @@ nonisolated enum BookOrder {
         return numbered + rest
     }
 
+    /// Words moved into `target` from another book (owner 2026-12-05: 「単語帳を作った後に他の単語帳に…追加し直す」):
+    /// after its words, in their own textbook order, each keeping its printed number. One lesson's pages read as two books
+    /// may each have guessed the part on their own, so a word whose part is not known — or whose part in `target`
+    /// already has its number — takes the part of `target` that does not hold that number yet and runs closest to it
+    /// (`likelyPart`); when none fits it keeps what it had. Words `target` already has are left out.
+    static func moved(_ moving: [Book.Entry], into target: Book) -> [Book.Entry] {
+        var parts: [String: Set<Int>] = [:]
+        for e in target.entries {
+            if let n = e.number, let s = e.section { parts[s, default: []].insert(n) }
+        }
+        var taken = Set(target.entries.map(\.stickerId))
+        var position = (target.entries.map(\.position).max() ?? -1) + 1
+        var out: [Book.Entry] = []
+        for e in ordered(moving) where !taken.contains(e.stickerId) {
+            var section = e.section
+            if let n = e.number {
+                if section == nil || parts[section!]?.contains(n) == true {
+                    section = likelyPart(for: n, among: parts) ?? section
+                }
+                if let s = section { parts[s, default: []].insert(n) }
+            }
+            out.append(Book.Entry(stickerId: e.stickerId, cropPath: e.cropPath, position: position, number: e.number, section: section))
+            position += 1
+            taken.insert(e.stickerId)
+        }
+        return out
+    }
+
     /// The part a book's next unlabelled page goes on with: the part of the numbered word added last.
     static func lastSection(_ entries: [Book.Entry]) -> String? {
         entries.filter { $0.number != nil }.max { $0.position < $1.position }?.section

@@ -452,7 +452,10 @@
   "zh-TW": "{1} 個單字",
   "es": "{1} palabras",
   "ko": "단어 {1}개",
-  "vi": "{1} từ"
+  "vi": "{1} từ",
+  "de": "{1} Wörter",
+  "fr": "{1} mots",
+  "id": "{1} kata"
  },
  "{1}語を取り込みました": {
   "en": "Imported {1} words",
@@ -1376,7 +1379,10 @@
   "zh-TW": "取消",
   "es": "Cancelar",
   "ko": "취소",
-  "vi": "Hủy"
+  "vi": "Hủy",
+  "de": "Abbrechen",
+  "fr": "Annuler",
+  "id": "Batal"
  },
  "ギャラリー": {
   "en": "Gallery",
@@ -2881,7 +2887,10 @@
   "zh-TW": "完成",
   "es": "Listo",
   "ko": "완료",
-  "vi": "Xong"
+  "vi": "Xong",
+  "de": "Fertig",
+  "fr": "OK",
+  "id": "Selesai"
  },
  "完全に削除する": {
   "en": "Delete permanently",
@@ -14422,5 +14431,245 @@
   "de": "Weitere",
   "fr": "Autres",
   "id": "Lainnya"
+ },
+ "調べています…": {
+  "en": "Looking it up…",
+  "zh-TW": "查詢中…",
+  "es": "Buscando…",
+  "ko": "찾는 중…",
+  "vi": "Đang tra…",
+  "de": "Wird nachgeschlagen …",
+  "fr": "Recherche…",
+  "id": "Mencari…"
+ },
+ "囲んで調べる": {
+  "en": "Circle to Look Up",
+  "zh-TW": "圈選查詢",
+  "es": "Rodear para buscar",
+  "ko": "동그라미로 찾기",
+  "vi": "Khoanh để tra",
+  "de": "Einkreisen und nachschlagen",
+  "fr": "Entourer pour chercher",
+  "id": "Lingkari untuk cari"
+ },
+ "調べたい言葉を指でなぞるか、丸で囲んでください": {
+  "en": "Trace or circle the word you want to look up",
+  "zh-TW": "用手指劃過或圈起想查的詞",
+  "es": "Traza o rodea con el dedo la palabra que quieres buscar",
+  "ko": "찾고 싶은 단어를 손가락으로 따라 긋거나 동그라미로 감싸 주세요",
+  "vi": "Dùng ngón tay vạch qua hoặc khoanh tròn từ bạn muốn tra",
+  "de": "Fahre das Wort, das du nachschlagen willst, mit dem Finger nach oder kreise es ein",
+  "fr": "Trace ou entoure du doigt le mot que tu veux chercher",
+  "id": "Gores atau lingkari kata yang ingin kamu cari"
+ },
+ "2本の指で動かす・拡大できます": {
+  "en": "Use two fingers to move and zoom",
+  "zh-TW": "用兩根手指移動、放大",
+  "es": "Usa dos dedos para mover y ampliar",
+  "ko": "두 손가락으로 이동하고 확대할 수 있어요",
+  "vi": "Dùng hai ngón tay để di chuyển và phóng to",
+  "de": "Mit zwei Fingern verschieben und zoomen",
+  "fr": "Utilise deux doigts pour déplacer et zoomer",
+  "id": "Gunakan dua jari untuk menggeser dan memperbesar"
+ },
+ "もう一覧にあります": {
+  "en": "Already in the list",
+  "zh-TW": "已在清單中",
+  "es": "Ya está en la lista",
+  "ko": "이미 목록에 있어요",
+  "vi": "Đã có trong danh sách",
+  "de": "Schon in der Liste",
+  "fr": "Déjà dans la liste",
+  "id": "Sudah ada di daftar"
+ },
+ "一覧に入れました": {
+  "en": "Added to the list",
+  "zh-TW": "已加入清單",
+  "es": "Añadida a la lista",
+  "ko": "목록에 넣었어요",
+  "vi": "Đã thêm vào danh sách",
+  "de": "Zur Liste hinzugefügt",
+  "fr": "Ajouté à la liste",
+  "id": "Ditambahkan ke daftar"
+ },
+ "この言葉を調べる": {
+  "en": "Look Up This Word",
+  "zh-TW": "查這個詞",
+  "es": "Buscar esta palabra",
+  "ko": "이 단어 찾기",
+  "vi": "Tra từ này",
+  "de": "Dieses Wort nachschlagen",
+  "fr": "Chercher ce mot",
+  "id": "Cari kata ini"
+ },
+ "言葉が見つかりませんでした。囲み直してください": {
+  "en": "No word found. Try circling it again.",
+  "zh-TW": "找不到詞，請重新圈選。",
+  "es": "No se encontró ninguna palabra. Vuelve a rodearla.",
+  "ko": "단어를 찾지 못했어요. 다시 감싸 주세요.",
+  "vi": "Không tìm thấy từ. Hãy khoanh lại.",
+  "de": "Kein Wort gefunden. Kreise es noch einmal ein.",
+  "fr": "Aucun mot trouvé. Entoure-le à nouveau.",
+  "id": "Kata tidak ditemukan. Coba lingkari lagi."
+ },
+ "長すぎます。言葉だけを囲んでください": {
+  "en": "That's too long. Circle just the word.",
+  "zh-TW": "太長了，請只圈起那個詞。",
+  "es": "Es demasiado largo. Rodea solo la palabra.",
+  "ko": "너무 길어요. 단어만 감싸 주세요.",
+  "vi": "Quá dài. Chỉ khoanh từ cần tra thôi.",
+  "de": "Zu lang. Kreise nur das Wort ein.",
+  "fr": "C'est trop long. Entoure seulement le mot.",
+  "id": "Terlalu panjang. Lingkari katanya saja."
+ },
+ "囲んだ字を、1つの言葉として調べます": {
+  "en": "The circled characters are looked up as one word",
+  "zh-TW": "會把圈起的字當成一個詞來查",
+  "es": "Los caracteres rodeados se buscan como una sola palabra",
+  "ko": "감싼 글자를 한 단어로 찾아요",
+  "vi": "Các chữ đã khoanh sẽ được tra như một từ",
+  "de": "Die eingekreisten Zeichen werden als ein Wort nachgeschlagen",
+  "fr": "Les caractères entourés sont cherchés comme un seul mot",
+  "id": "Huruf yang dilingkari dicari sebagai satu kata"
+ },
+ "{1}語をまとめて移します": {
+  "en": "Everything in this wordbook ({1}) moves",
+  "zh-TW": "整本單字本（{1}個詞）都會移過去",
+  "es": "Se moverá todo el cuaderno ({1})",
+  "ko": "단어장 전체({1}개)를 옮겨요",
+  "vi": "Chuyển toàn bộ sổ ({1} từ)",
+  "de": "Das ganze Vokabelheft ({1}) wird verschoben",
+  "fr": "Tout le carnet ({1}) sera déplacé",
+  "id": "Seluruh buku kata ({1}) akan dipindahkan"
+ },
+ "{1}語を移します": {
+  "en": "Words to move: {1}",
+  "zh-TW": "要移動的詞：{1}個",
+  "es": "Palabras que se moverán: {1}",
+  "ko": "옮길 단어: {1}개",
+  "vi": "Số từ sẽ chuyển: {1}",
+  "de": "Zu verschiebende Wörter: {1}",
+  "fr": "Mots à déplacer : {1}",
+  "id": "Kata yang dipindahkan: {1}"
+ },
+ "移す言葉": {
+  "en": "Moving",
+  "zh-TW": "要移動的詞",
+  "es": "Qué se mueve",
+  "ko": "옮길 단어",
+  "vi": "Từ sẽ chuyển",
+  "de": "Was verschoben wird",
+  "fr": "À déplacer",
+  "id": "Yang dipindahkan"
+ },
+ "ほかの単語帳がありません": {
+  "en": "You have no other wordbooks",
+  "zh-TW": "沒有其他單字本",
+  "es": "No tienes otros cuadernos",
+  "ko": "다른 단어장이 없어요",
+  "vi": "Chưa có sổ từ vựng nào khác",
+  "de": "Du hast keine anderen Vokabelhefte",
+  "fr": "Tu n'as pas d'autre carnet",
+  "id": "Tidak ada buku kata lain"
+ },
+ "移す先の単語帳": {
+  "en": "Move To",
+  "zh-TW": "移到哪本單字本",
+  "es": "Mover a",
+  "ko": "옮길 단어장",
+  "vi": "Chuyển đến sổ",
+  "de": "Verschieben nach",
+  "fr": "Déplacer vers",
+  "id": "Pindahkan ke"
+ },
+ "言葉の解説・絵・復習の記録・番号はそのまま移ります。番号のある言葉は、移す先の単語帳の中で番号順に並びます。": {
+  "en": "Each word keeps its explanation, picture, review history and number. Numbered words fall into number order in the other wordbook.",
+  "zh-TW": "詞的解說、圖片、複習紀錄和編號都會一起移過去。有編號的詞會在新的單字本裡依編號排列。",
+  "es": "Cada palabra conserva su explicación, imagen, historial de repaso y número. Las palabras numeradas se ordenan por número en el otro cuaderno.",
+  "ko": "단어의 해설·그림·복습 기록·번호는 그대로 옮겨져요. 번호가 있는 단어는 옮긴 단어장에서 번호순으로 정렬돼요.",
+  "vi": "Lời giải thích, hình, lịch sử ôn tập và số thứ tự của từ đều được giữ nguyên. Từ có số sẽ được xếp theo thứ tự số trong sổ mới.",
+  "de": "Erklärung, Bild, Wiederholungsverlauf und Nummer bleiben erhalten. Nummerierte Wörter werden im anderen Vokabelheft nach Nummer sortiert.",
+  "fr": "Chaque mot garde son explication, son image, son historique de révision et son numéro. Les mots numérotés sont rangés par numéro dans l'autre carnet.",
+  "id": "Penjelasan, gambar, riwayat ulasan, dan nomor tiap kata tetap terbawa. Kata bernomor diurutkan menurut nomor di buku kata tujuan."
+ },
+ "ほかの単語帳にまとめる": {
+  "en": "Merge into Another Wordbook",
+  "zh-TW": "合併到其他單字本",
+  "es": "Unir a otro cuaderno",
+  "ko": "다른 단어장에 합치기",
+  "vi": "Gộp vào sổ khác",
+  "de": "In anderes Vokabelheft zusammenführen",
+  "fr": "Fusionner dans un autre carnet",
+  "id": "Gabungkan ke buku kata lain"
+ },
+ "ほかの単語帳に移す": {
+  "en": "Move to Another Wordbook",
+  "zh-TW": "移到其他單字本",
+  "es": "Mover a otro cuaderno",
+  "ko": "다른 단어장으로 옮기기",
+  "vi": "Chuyển sang sổ khác",
+  "de": "In anderes Vokabelheft verschieben",
+  "fr": "Déplacer vers un autre carnet",
+  "id": "Pindahkan ke buku kata lain"
+ },
+ "まとめる": {
+  "en": "Merge",
+  "zh-TW": "合併",
+  "es": "Unir",
+  "ko": "합치기",
+  "vi": "Gộp",
+  "de": "Zusammenführen",
+  "fr": "Fusionner",
+  "id": "Gabungkan"
+ },
+ "移す": {
+  "en": "Move",
+  "zh-TW": "移動",
+  "es": "Mover",
+  "ko": "옮기기",
+  "vi": "Chuyển",
+  "de": "Verschieben",
+  "fr": "Déplacer",
+  "id": "Pindahkan"
+ },
+ "移した後、「{1}」は単語帳の棚からなくなります。": {
+  "en": "Afterwards, “{1}” will no longer be on your shelf.",
+  "zh-TW": "移動後，「{1}」會從書架上消失。",
+  "es": "Después, «{1}» ya no estará en tu estante.",
+  "ko": "옮긴 뒤에는 ‘{1}’이(가) 책장에서 사라져요.",
+  "vi": "Sau đó, “{1}” sẽ không còn trên kệ.",
+  "de": "Danach steht „{1}“ nicht mehr im Regal.",
+  "fr": "Ensuite, « {1} » ne sera plus sur l'étagère.",
+  "id": "Setelah itu, “{1}” tidak ada lagi di rak."
+ },
+ "{1}語を「{2}」に移しますか？": {
+  "en": "Move {1} words to “{2}”?",
+  "zh-TW": "要把{1}個詞移到「{2}」嗎？",
+  "es": "¿Mover {1} palabras a «{2}»?",
+  "ko": "단어 {1}개를 ‘{2}’(으)로 옮길까요?",
+  "vi": "Chuyển {1} từ sang “{2}”?",
+  "de": "{1} Wörter nach „{2}“ verschieben?",
+  "fr": "Déplacer {1} mots vers « {2} » ?",
+  "id": "Pindahkan {1} kata ke “{2}”?"
+ },
+ "この言葉を「{1}」に移しますか？": {
+  "en": "Move this word to “{1}”?",
+  "zh-TW": "要把這個詞移到「{1}」嗎？",
+  "es": "¿Mover esta palabra a «{1}»?",
+  "ko": "이 단어를 ‘{1}’(으)로 옮길까요?",
+  "vi": "Chuyển từ này sang “{1}”?",
+  "de": "Dieses Wort nach „{1}“ verschieben?",
+  "fr": "Déplacer ce mot vers « {1} » ?",
+  "id": "Pindahkan kata ini ke “{1}”?"
+ },
+ "「{1}」に移しました": {
+  "en": "Moved to “{1}”",
+  "zh-TW": "已移到「{1}」",
+  "es": "Movido a «{1}»",
+  "ko": "‘{1}’(으)로 옮겼어요",
+  "vi": "Đã chuyển sang “{1}”",
+  "de": "Nach „{1}“ verschoben",
+  "fr": "Déplacé vers « {1} »",
+  "id": "Dipindahkan ke “{1}”"
  }
 }

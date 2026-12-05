@@ -15,7 +15,8 @@ nonisolated struct StoredPage: Codable, Sendable, Equatable {
     }
 
     let id: String
-    let bookId: String
+    /// The book the page was read into (changed when the book is put into another, `PageStore.moveBook`).
+    var bookId: String
     let createdAt: Date
     /// The photo's size in pixels (its aspect ratio for the layout before the picture is read).
     let width: Int
@@ -100,6 +101,21 @@ final class PageStore {
             try? FileManager.default.removeItem(at: dir.appendingPathComponent("\(p.id).jpg"))
             try? FileManager.default.removeItem(at: dir.appendingPathComponent("\(p.id).json"))
             pages[p.id] = nil
+        }
+    }
+
+    /// A book put into another (「ほかの単語帳にまとめる」): its pages go with its words, so its review on the page and the
+    /// numbers read again from the page keep working in the other book.
+    func moveBook(_ from: String, to: String) {
+        guard let uid = SupabaseClient.shared.userId else { return }
+        loadIfNeeded()
+        let dir = Self.dir(uid)
+        for (id, p) in pages where p.bookId == from {
+            var q = p
+            q.bookId = to
+            pages[id] = q
+            guard previewImages[id] == nil, let data = try? JSONEncoder().encode(q) else { continue }
+            try? data.write(to: dir.appendingPathComponent("\(id).json"), options: [.atomic])
         }
     }
 

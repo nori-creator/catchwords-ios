@@ -143,6 +143,29 @@ struct BookPagePreview: View {
     }
 }
 
+/// ほかの単語帳にまとめる (owner 2026-12-05): the first book about to go into one of the others.
+struct BookMovePreview: View {
+    @Environment(BookStore.self) private var store
+    @Environment(DexStore.self) private var dex
+
+    var body: some View {
+        Group {
+            if let first = store.books.first {
+                BookMoveSheet(sourceId: first.id, stickerIds: nil) { _ in }
+            } else {
+                Color.clear
+            }
+        }
+        .onAppear {
+            var list = BooksPreviewData.books()
+            let words = BooksPreviewData.words()
+            list[0].entries = words.enumerated().map { Book.Entry(stickerId: $0.element.id, cropPath: nil, position: $0.offset) }
+            store.preview(list)
+            dex.previewBookWords(words)
+        }
+    }
+}
+
 /// 表紙を切り抜く (owner 2026-11-30): the notebook's cover photographed at a slant on a desk (drawn here, like the cover).
 struct CoverCropPreview: View {
     static let deskPhoto: UIImage = {

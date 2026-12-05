@@ -71,6 +71,8 @@ struct BookShelfView: View {
     @State private var renaming: Book?
     @State private var newTitle = ""
     @State private var deleting: Book?
+    /// 「ほかの単語帳にまとめる」 from a book's menu on the shelf (owner 2026-12-05).
+    @State private var merging: Book?
 
     init(startsWithPanel: Bool = false) {
         _panelOpen = State(initialValue: startsWithPanel)
@@ -116,6 +118,12 @@ struct BookShelfView: View {
             TextField(L("単語帳の名前"), text: $newTitle)
             Button(L("キャンセル"), role: .cancel) { renaming = nil }
             Button(L("保存")) { rename() }
+        }
+        .sheet(item: $merging) { b in
+            BookMoveSheet(sourceId: b.id, stickerIds: nil) { target in
+                merging = nil
+                if let target { path = [target] }
+            }
         }
         .confirmationDialog(L("この単語帳を削除しますか？"),
                             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -335,6 +343,7 @@ struct BookShelfView: View {
             newTitle = b.title
             renaming = b
         } label: { Label(L("名前を変える"), systemImage: "pencil") }
+        Button { merging = b } label: { Label(L("ほかの単語帳にまとめる"), systemImage: "arrow.triangle.merge") }
         Button(role: .destructive) { deleting = b } label: { Label(L("削除"), systemImage: "trash") }
     }
 
