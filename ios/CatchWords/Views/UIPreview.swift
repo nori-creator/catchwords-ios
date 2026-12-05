@@ -267,6 +267,9 @@ struct UIPreviewRoot: View {
             // 文字で撮る単語帳 (2026-11-29): the words of a page, read and all in; and while they are still coming.
             case "textscan": TextScanPreview(reading: false)
             case "textscan-reading": TextScanPreview(reading: true)
+            // 囲んで調べる (2026-12-05): the page full screen, characters drawn round, and the word they were.
+            case "textscan-pick": TextPickPreview(found: false)
+            case "textscan-pick-found": TextPickPreview(found: true)
             // The wordbooks' shelf (2026-11-29: oak, covers in three columns) with its panel, the other looks, and a book.
             case "shelf": ShelfPreview()
             case "shelf-panel": ShelfPreview(panel: true)
@@ -275,6 +278,8 @@ struct UIPreviewRoot: View {
             case "shelf-plain": ShelfPreview(material: .none, layout: .two)
             case "shelf-empty": ShelfPreview(empty: true)
             case "book": BookPagePreview()
+            // ほかの単語帳にまとめる (2026-12-05): the other books to put this one into.
+            case "bookmove": BookMovePreview()
             // 表紙を切り抜く (2026-11-30): a cover photographed on a desk, its corners found and drawn.
             case "bookcover-crop": CoverCropPreview()
             // 単語の絵 (Pro, 2026-11-29): on the book's rows, on the review's answer, and at the top of a word's page.

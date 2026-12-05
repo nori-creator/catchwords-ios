@@ -9,8 +9,9 @@ nonisolated struct PageWord: Identifiable, Equatable, Sendable {
     let meaning: String
     /// A proper noun (a person's, a place's, a shop's name): not ticked at first (owner 2026-11-28).
     let isName: Bool
-    /// Where it is in the page's text (UTF-16 units, `PageText.boxes`).
-    let at: Int
+    /// Where it is in the page's text (UTF-16 units, `PageText.boxes`). A numbered headword is moved to where its
+    /// number is printed (`PageText.numberedPlace`).
+    var at: Int
     /// Its number in a textbook's vocabulary list (「01」, as printed), nil for a word of running text.
     var number: String? = nil
     /// Read because the learner pressed it on the photo (ticked, shown first among those it joined).

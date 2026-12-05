@@ -26,6 +26,14 @@ struct BookPageView: View {
     @State private var examDraft = Date()
     /// The word picture opened from a row's menu (「絵を見る」).
     @State private var shownPicture: WordPictures.Picture?
+    /// 「ほかの単語帳にまとめる」 (the whole book) or 「ほかの単語帳に移す」 (one word), owner 2026-12-05.
+    @State private var moving: MoveRequest?
+
+    struct MoveRequest: Identifiable {
+        /// nil: the whole book.
+        let stickerIds: [String]?
+        var id: String { stickerIds?.joined(separator: ",") ?? "all" }
+    }
     private var pictures: WordPictures { WordPictures.shared }
 
     private var book: Book? { store.book(bookId) }
@@ -46,6 +54,10 @@ struct BookPageView: View {
                 Menu {
                     Button { startRename() } label: { Label(L("名前を変える"), systemImage: "pencil") }
                     Menu { coverItems } label: { Label(L("表紙を変える"), systemImage: "book.closed") }
+                    Button { moving = MoveRequest(stickerIds: nil) } label: {
+                        Label(L("ほかの単語帳にまとめる"), systemImage: "arrow.triangle.merge")
+                    }
+                    .accessibilityIdentifier("book.merge")
                     Button(role: .destructive) { confirmDelete = true } label: {
                         Label(L("単語帳を削除"), systemImage: "trash")
                     }
@@ -74,6 +86,13 @@ struct BookPageView: View {
         }
         .sheet(item: Binding(get: { shownPicture.map(PictureBox.init) }, set: { if $0 == nil { shownPicture = nil } })) { box in
             WordPictureSheet(picture: box.picture)
+        }
+        .sheet(item: $moving) { m in
+            BookMoveSheet(sourceId: bookId, stickerIds: m.stickerIds) { target in
+                moving = nil
+                // The whole book went into the other: that book opens (this one is gone).
+                if let target, m.stickerIds == nil || store.book(bookId) == nil { router.openBookId = target }
+            }
         }
         .alert(L("名前を変える"), isPresented: $renaming) {
             TextField(L("単語帳の名前"), text: $newTitle)
@@ -214,6 +233,12 @@ struct BookPageView: View {
                                 Label(L("外す"), systemImage: "minus.circle")
                             }
                         }
+                        .swipeActions(edge: .leading) {
+                            Button { moving = MoveRequest(stickerIds: [e.stickerId]) } label: {
+                                Label(L("移す"), systemImage: "arrow.turn.up.right")
+                            }
+                            .tint(Theme.primary)
+                        }
                 }
             } header: {
                 Text(L("\(book.entries.count)語"))
@@ -338,6 +363,9 @@ struct BookPageView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("book.word")
             .contextMenu {
+                Button { moving = MoveRequest(stickerIds: [e.stickerId]) } label: {
+                    Label(L("ほかの単語帳に移す"), systemImage: "arrow.turn.up.right")
+                }
                 // A (owner 2026-11-29): a word's picture, made or made again (Pro).
                 if pictures.enabled {
                     if let p = pictures.picture(w.headword) {
