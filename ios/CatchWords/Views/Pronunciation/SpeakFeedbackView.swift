@@ -161,7 +161,7 @@ struct SpeakFeedbackView: View {
             }
             .buttonStyle(.plain)
             if open {
-                Text(SkillText.meaning(skill))
+                Text(SkillText.meaning(skill))  // lang-ok: the app's own text (L), not the server's
                     .scaledFont(size: 12)
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
