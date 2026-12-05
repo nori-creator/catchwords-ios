@@ -60,6 +60,9 @@ enum AccountCleanup {
         if let userId { UserDefaults.standard.removeObject(forKey: "album.hidden.local.\(userId)") }
         // Which of its selfies had no person to cut out.
         if let userId { SelfieCutouts.shared.reset(deleting: userId) }
+        // Its wordbooks' writing levels and daily counts kept on this phone.
+        WritingLevels.removeRecord(userId: userId)
+        BookDay.removeRecords(userId: userId)
 
         // Unsent text drafts that older versions of the app kept on this device for that account
         // (`diary-draft-<user>-<date>`; the feature is gone, the leftovers go with the account).

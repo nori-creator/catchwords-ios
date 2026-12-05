@@ -263,6 +263,48 @@ struct UIPreviewRoot: View {
             case "aiconsent": AIConsentView()
             case "paywall": PaywallView()
             case "dex": DexView()
+            // しらべる (owner 2026-11-08): the first screen, a search's answer, one entry.
+            // 文字で撮る単語帳 (2026-11-29): the words of a page, read and all in; and while they are still coming.
+            case "textscan": TextScanPreview(reading: false)
+            case "textscan-reading": TextScanPreview(reading: true)
+            // 囲んで調べる (2026-12-05): the page full screen, characters drawn round, and the word they were.
+            case "textscan-pick": TextPickPreview(found: false)
+            case "textscan-pick-found": TextPickPreview(found: true)
+            // The wordbooks' shelf (2026-11-29: oak, covers in three columns) with its panel, the other looks, and a book.
+            case "shelf": ShelfPreview()
+            case "shelf-panel": ShelfPreview(panel: true)
+            case "shelf-spines": ShelfPreview(material: .walnut, layout: .spines)
+            case "shelf-list": ShelfPreview(material: .concrete, layout: .list)
+            case "shelf-plain": ShelfPreview(material: .none, layout: .two)
+            case "shelf-empty": ShelfPreview(empty: true)
+            case "book": BookPagePreview()
+            // ほかの単語帳にまとめる (2026-12-05): the other books to put this one into.
+            case "bookmove": BookMovePreview()
+            // 表紙を切り抜く (2026-11-30): a cover photographed on a desk, its corners found and drawn.
+            case "bookcover-crop": CoverCropPreview()
+            // 単語の絵 (Pro, 2026-11-29): on the book's rows, on the review's answer, and at the top of a word's page.
+            case "book-pictures": BookPagePicturesPreview()
+            case "bookquiz-picture": BookQuizPicturePreview()
+            case "wordpicture": WordPicturePagePreview(made: true)
+            case "wordpicture-make": WordPicturePagePreview(made: false)
+            // 単語帳の語の詳しい解説 (2026-11-30): 公式・ニュアンス・似た語との違い・由来.
+            case "book-deep": BookDeepPreview()
+            case "book-deep-lower": BookDeepPreview(lower: true)
+            // The wordbook review (③, owner 2026-11-29: B 撮った頁で): a question on the page, its answer, the tones, the
+            // microphone, the round's end, a word without its page, and the review tab's 単語帳 side.
+            case "bookquiz": BookQuizPreview(scene: .ask)
+            case "bookquiz-answered": BookQuizPreview(scene: .answered)
+            case "bookquiz-tone": BookQuizPreview(scene: .tone)
+            case "bookquiz-say": BookQuizPreview(scene: .say)
+            case "bookquiz-done": BookQuizPreview(scene: .done)
+            case "bookquiz-card": BookQuizPreview(scene: .card)
+            // ④ the writing question (なぞる on the page) and 聽寫の練習.
+            case "bookquiz-write": BookQuizPreview(scene: .write)
+            case "bookquiz-dictation": BookQuizPreview(scene: .dictation)
+            case "bookreview": BookReviewHomePreview()
+            case "lookup": LookupSearchPreview(answered: false)
+            case "lookup-results": LookupSearchPreview(answered: true)
+            case "lookup-entry": LookupEntryPreview()
             case "done": DonePreview()
             case "home": HomePreview()
             case "home-again": HomePreview(metAgain: true)

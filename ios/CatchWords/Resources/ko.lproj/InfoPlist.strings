@@ -4,3 +4,5 @@
 "NSPhotoLibraryAddUsageDescription" = "CatchWords는 찍은 사진을 사진 앱에도 저장해요.";
 "NSPhotoLibraryUsageDescription" = "CatchWords는 사진 보관함의 이미지에서 단어를 찾기 위해 사진을 사용해요.";
 "CapturePlace" = "사진을 찍은 장소의 주소(번지까지)를 정확히 기록하기 위해, 사진을 찍는 동안에만 정확한 위치를 사용해요.";
+"NSMicrophoneUsageDescription" = "CatchWords는 단어장 복습에서 단어를 소리 내어 말했는지 확인하기 위해 마이크를 사용해요. 목소리는 이 iPhone 안에서만 인식하며 전송하지 않아요.";
+"NSSpeechRecognitionUsageDescription" = "CatchWords는 단어장 복습에서 말한 단어를 알아듣기 위해 음성 인식을 사용해요. 인식은 이 iPhone 안에서만 이루어지며 목소리는 전송하지 않아요.";

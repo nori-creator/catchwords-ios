@@ -53,6 +53,11 @@ export type CardGenKey = {
   pro: boolean;
   /** 頼んだ節（`null` = 全部）。 */
   sections: string[] | null;
+  /**
+   * 単語帳の語の詳しい解説（コア・似た語との違い・由来・型の公式、2026-11-30 `book-deep.ts`）まで作ったか。写真の語の
+   * 控えは単語帳の語に使わない（詳しい解説が無い）。古い控えには無い（= 作っていない）。
+   */
+  book?: boolean;
 };
 
 /** 控えの中身（共有の行に書いてよい所だけ）。 */
@@ -180,6 +185,7 @@ export function pickReusableCard(
       if (!g || g.v !== CARD_REUSE_VERSION) return false;
       if (g.levels !== opts.gen.levels || g.model !== opts.gen.model) return false;
       if (opts.gen.pro && !g.pro) return false;
+      if (opts.gen.book && !g.book) return false;
       if (!coversSections(g.sections, opts.gen.sections)) return false;
       const ex = card.extras ?? {};
       if (!filledString(card.meaning_ja) || !filledString(card.example_sentence)) return false;

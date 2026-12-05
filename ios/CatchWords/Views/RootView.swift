@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AuthStore.self) private var auth
     @Environment(DexStore.self) private var dex
+    @Environment(BookStore.self) private var books
     @Environment(PlanStore.self) private var plan
     @Environment(ProfileStore.self) private var profile
     @Environment(ReviewStore.self) private var review
@@ -169,6 +170,10 @@ struct RootView: View {
             ReviewActivityController.end()
             await auth.bootstrap()
         }
+        // 単語の絵 (Pro): shown to Pro the server grants, or to the developer while purchases are not offered yet.
+        .onChange(of: plan.serverGrantsPro || AdminAccess.shared.isAdmin, initial: true) { _, on in
+            WordPictures.shared.enabled = on
+        }
         .onChange(of: auth.phase) { _, phase in
             // A cold launch is active before the account is known: its visit starts once signed in.
             if phase == .signedIn, scenePhase == .active { AppEvents.opened() }
@@ -177,6 +182,8 @@ struct RootView: View {
                 // pictures in memory, the widgets' snapshot, the review Live Activity and the reminders
                 // (place reminders name its words and places).
                 dex.reset()
+                books.reset()
+                PageStore.shared.reset()
                 review.reset()
                 profile.reset()
                 plan.reset()
@@ -185,6 +192,7 @@ struct RootView: View {
                 DexSnapshot.removeAll()
                 AIConsent.shared.reset()
                 AdminAccess.shared.clear()
+                WordPictures.shared.reset()
                 PendingRetry.shared.stop()
                 ImageCache.shared.removeAll()
                 StickerPhoto.invalidateAll()

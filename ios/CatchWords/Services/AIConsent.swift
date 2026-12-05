@@ -31,10 +31,13 @@ final class AIConsent {
     /// Reads of what was already written (meanings, explanations), saving, review grading and speech are
     /// not here: they do not hand personal data to an AI.
     static let aiFunctions: Set<String> = [
+        "makeWordPicture",        // a word's picture (Pro): the word and its meaning
         "suggestWords",           // photo → candidates
         "detectScan",             // scan frame → words
         "rankScanCandidates",     // the words a scan found
         "suggestWordCandidates",  // typed or spoken word → names
+        "lookupWord",             // しらべる: typed word → dictionary entries
+        "readPageWords",          // 文字で撮る単語帳: a page's text (read on the phone) → its words
         "generateCard",           // word → card, notes, example sentences
         "regenerateCardSection",  // word → one section written again
         "reportAndFixSection",    // the learner's note on a wrong item

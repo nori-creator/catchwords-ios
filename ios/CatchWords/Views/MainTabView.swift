@@ -68,14 +68,27 @@ final class AppRouter {
     var landingStickerId: String?
     /// The catch's star waiting for the save: it leaves from the celebration's sticker (CaptureView → CatchLanding).
     var catchStar: CatchStar?
-    /// A catch landing in progress: the dex opens in ギャラリー and the star flies into the slot.
-    var landing: CatchLandingController?
+    /// A catch landing in progress: the dex opens in ギャラリー and the star flies into the slot (the 図鑑 side, never
+    /// the shelf).
+    var landing: CatchLandingController? {
+        didSet { if landing != nil { dexBooks = false } }
+    }
+    /// The 図鑑 tab shows the wordbooks' shelf (its 図鑑｜単語帳 switch, owner 2026-11-28: 図鑑と単語帳は分ける).
+    var dexBooks = false
+    /// The 復習 tab shows the wordbooks' review (its own 図鑑｜単語帳 switch).
+    var reviewBooks = false
+    /// A wordbook the shelf opens when it shows (a page's words just added to it, `TextScanView`).
+    var openBookId: String?
+    /// The camera opens in 文字 mode (the empty shelf's 「文字で撮る」).
+    var cameraTextMode = false
     /// A catch's GET moment is playing and its word is about to land: the 図鑑's page is built now, unseen under the
     /// camera screen, and put where the word will land (`MainTabView`'s pages, `DexView.warm`). Set by the GET moment
     /// once its headline has settled (`CatchCelebrationView.warmDex`); gone when the landing opens the 図鑑, when the GET
     /// moment is left without one, and on any other tab.
     var dexWarm: DexWarm?
     var detailSticker: Sticker?
+    /// しらべる (the dictionary) is open over the tabs (the magnifier at the top of the home screen).
+    var lookupOpen: Bool = false
     /// The later photo (`encounters` id) the word page opens on, when it was opened from that photo (check 2026-11-03 H7).
     var detailEncounterId: String?
     var showPaywall: Bool = false
@@ -130,8 +143,10 @@ final class AppRouter {
     var detailZoomed: Bool = false
     /// The camera tab's icon is still flying into the shutter: the real shutter waits hidden until it lands.
     var shutterFlying: Bool = false
-    /// A word page's 「いま復習する」: the review tab brings this sticker in as the next card, due or not.
-    var reviewNow: String?
+    /// A word page's 「いま復習する」: the review tab brings this sticker in as the next card, due or not (on its 図鑑 side).
+    var reviewNow: String? {
+        didSet { if reviewNow != nil { reviewBooks = false } }
+    }
     /// A one-line notice over every tab (a catch's background save reports a failure here: the camera
     /// screen, which has its own toast, is gone by then).
     var notice: String?
@@ -317,14 +332,18 @@ struct MainTabView: View {
                 // faded and the page rose (owner 2026-11-25: 「タップした後の図鑑のアニメーションカクカクしてる…止まらない
                 // ようにして」).
                 if router.tab == .dex || router.dexWarm != nil {
-                    let shown = router.tab == .dex
+                    let onTab = router.tab == .dex
+                    // The 単語帳 side (図鑑｜単語帳): the shelf over the dex, which stays built under it. A catch landing,
+                    // the GET moment's page built ahead and the first-run tour always show the 図鑑 side.
+                    let books = onTab && router.dexBooks && router.landing == nil && router.dexWarm == nil && router.tour == .off
+                    let shown = onTab && !books
                     DexView(startInGallery: router.landing != nil || router.landingStickerId != nil || router.dexWarm != nil,
-                            warming: !shown && router.landing == nil)
+                            warming: !onTab && router.landing == nil)
                         // Built ahead: there, not seen, not touched, not read out. A catch landing: the page rises over
                         // the camera screen (film v6: 140 px with a fade, .4 s) — these two when it was built ahead, the
                         // transition below when it is built now.
                         .opacity(shown ? 1 : 0)
-                        .offset(y: shown ? 0 : 52)
+                        .offset(y: shown || onTab ? 0 : 52)
                         .allowsHitTesting(shown)
                         .accessibilityHidden(!shown)
                         .transition(router.landing != nil
@@ -332,6 +351,11 @@ struct MainTabView: View {
                                                                removal: .opacity)
                                     : AnyTransition.opacity)
                         .zIndex(router.landing != nil ? 1 : 0)
+                }
+                if router.tab == .dex && router.dexBooks && router.landing == nil && router.dexWarm == nil && router.tour == .off {
+                    BookShelfView()
+                        .transition(.opacity)
+                        .zIndex(2)
                 }
                 switch router.tab {
                 case .home: HomeView().environment(\.colorScheme, .light).statusBarTone(.dark)  // the paper album stays paper
@@ -348,7 +372,12 @@ struct MainTabView: View {
                                     ? AnyTransition.asymmetric(insertion: .opacity,
                                                                removal: AnyTransition.opacity.animation(.linear(duration: 0.01).delay(0.45)))
                                     : AnyTransition.opacity)
-                case .review: ReviewView()
+                case .review:
+                    if router.reviewBooks && router.tour == .off {
+                        BookReviewHome().transition(.opacity)
+                    } else {
+                        ReviewView()
+                    }
                 case .settings: SettingsView()
                 }
             }
@@ -406,6 +435,7 @@ struct MainTabView: View {
             }
         }
         .overlayPreferenceValue(TourAnchorKey.self) { anchors in
+            let _ = UITestTrace.tick("MainTab.tourAnchors")
             // The catch hides the tab bar for its whole flow; its capture steps still need the guide. Never over a
             // word landing in the dex: the card waits until the word has landed (it used to darken the landing).
             if router.tour != .off, !router.tour.isWord, !router.tour.isSilent, router.tour != .complete, router.landing == nil,
@@ -462,6 +492,19 @@ struct MainTabView: View {
         .fullScreenCover(item: wideScreen && !wordPageInline ? $router.detailSticker : Binding<Sticker?>.constant(nil),
                          onDismiss: wordPageDismissed) { sticker in
             wordPage(sticker)
+        }
+        // しらべる: over every tab. A word opened from it (one of the learner's own, or one just added) closes it first,
+        // then its page opens as from the dex.
+        .fullScreenCover(isPresented: Binding(get: { router.lookupOpen }, set: { router.lookupOpen = $0 })) {
+            LookupSearchView { sticker in
+                router.lookupOpen = false
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(450))
+                    router.detailSticker = dex.current(sticker.id) ?? sticker
+                }
+            }
+            .environment(dex)
+            .environment(router)
         }
         .animation(.spring(response: 0.42, dampingFraction: 0.9), value: wordPageInline ? router.detailSticker?.id : nil)
         .onGeometryChange(for: Bool.self) { $0.size.width >= 800 && $0.size.width > $0.size.height } action: { wideScreen = $0 }
@@ -1094,6 +1137,7 @@ private struct WordPageGuide: ViewModifier {
 
     func body(content: Content) -> some View {
         content.overlayPreferenceValue(TourAnchorKey.self) { anchors in
+            let _ = UITestTrace.tick("WordPageGuide.anchors")
             if router.tour.isWord {
                 TourLayer(step: router.tour, anchors: anchors, onNext: onNext, onSkip: onSkip, onEnd: onEnd,
                           onBack: onBack, bottomClearance: 12, section: router.tour == .wordSection ? router.tourSection : nil)

@@ -452,7 +452,10 @@
   "zh-TW": "{1} 個單字",
   "es": "{1} palabras",
   "ko": "단어 {1}개",
-  "vi": "{1} từ"
+  "vi": "{1} từ",
+  "de": "{1} Wörter",
+  "fr": "{1} mots",
+  "id": "{1} kata"
  },
  "{1}語を取り込みました": {
   "en": "Imported {1} words",
@@ -1376,7 +1379,10 @@
   "zh-TW": "取消",
   "es": "Cancelar",
   "ko": "취소",
-  "vi": "Hủy"
+  "vi": "Hủy",
+  "de": "Abbrechen",
+  "fr": "Annuler",
+  "id": "Batal"
  },
  "ギャラリー": {
   "en": "Gallery",
@@ -2881,7 +2887,10 @@
   "zh-TW": "完成",
   "es": "Listo",
   "ko": "완료",
-  "vi": "Xong"
+  "vi": "Xong",
+  "de": "Fertig",
+  "fr": "OK",
+  "id": "Selesai"
  },
  "完全に削除する": {
   "en": "Delete permanently",
@@ -12409,5 +12418,2258 @@
   "es": "Cuanto más ligera, más rápida la respuesta. Al elegir, se vuelve a probar con esa profundidad y se guarda al cambiar.",
   "ko": "얕을수록 빨리 답합니다. 고르면 그 깊이로 다시 시험하고, 바꿀 때 함께 저장합니다.",
   "vi": "Càng nông càng trả lời nhanh. Khi chọn, ứng dụng thử lại ở độ sâu đó và lưu cùng lúc khi đổi."
+ },
+ "AI の利用に同意すると、しらべるが使えます。": {
+  "en": "Agree to the use of AI to look up words.",
+  "zh-TW": "同意使用 AI 後，就能使用查詢。",
+  "es": "Acepta el uso de la IA para buscar palabras.",
+  "ko": "AI 이용에 동의하면 찾아보기를 쓸 수 있어요.",
+  "vi": "Đồng ý sử dụng AI để tra từ.",
+  "de": "Stimme der KI-Nutzung zu, um Wörter nachzuschlagen.",
+  "fr": "Accepte l'utilisation de l'IA pour rechercher des mots.",
+  "id": "Setujui penggunaan AI agar bisa mencari kata."
+ },
+ "「{1}」をしらべる": {
+  "en": "Look up “{1}”",
+  "zh-TW": "查詢「{1}」",
+  "es": "Buscar «{1}»",
+  "ko": "‘{1}’ 찾아보기",
+  "vi": "Tra “{1}”",
+  "de": "„{1}“ nachschlagen",
+  "fr": "Rechercher « {1} »",
+  "id": "Cari “{1}”"
+ },
+ "あなたの図鑑": {
+  "en": "In your collection",
+  "zh-TW": "你的圖鑑",
+  "es": "En tu colección",
+  "ko": "내 도감",
+  "vi": "Trong bộ sưu tập của bạn",
+  "de": "In deiner Sammlung",
+  "fr": "Dans ta collection",
+  "id": "Di koleksimu"
+ },
+ "あなたの言葉で": {
+  "en": "In your language",
+  "zh-TW": "用你的語言",
+  "es": "En tu idioma",
+  "ko": "내 언어로",
+  "vi": "Bằng ngôn ngữ của bạn",
+  "de": "In deiner Sprache",
+  "fr": "Dans ta langue",
+  "id": "Dengan bahasamu"
+ },
+ "こんな言葉で引けます": {
+  "en": "You can look up",
+  "zh-TW": "可以這樣查",
+  "es": "Puedes buscar así",
+  "ko": "이렇게 찾을 수 있어요",
+  "vi": "Bạn có thể tra như sau",
+  "de": "So kannst du suchen",
+  "fr": "Exemples de recherche",
+  "id": "Contoh pencarian"
+ },
+ "しらべています": {
+  "en": "Looking up…",
+  "zh-TW": "查詢中…",
+  "es": "Buscando…",
+  "ko": "찾는 중…",
+  "vi": "Đang tra…",
+  "de": "Wird nachgeschlagen…",
+  "fr": "Recherche…",
+  "id": "Mencari…"
+ },
+ "しらべる": {
+  "en": "Look up",
+  "zh-TW": "查詢",
+  "es": "Buscar",
+  "ko": "찾아보기",
+  "vi": "Tra cứu",
+  "de": "Nachschlagen",
+  "fr": "Rechercher",
+  "id": "Cari kata"
+ },
+ "すべて消す": {
+  "en": "Clear all",
+  "zh-TW": "全部清除",
+  "es": "Borrar todo",
+  "ko": "모두 지우기",
+  "vi": "Xóa tất cả",
+  "de": "Alle löschen",
+  "fr": "Tout effacer",
+  "id": "Hapus semua"
+ },
+ "ほかの言い方": {
+  "en": "Other words",
+  "zh-TW": "其他說法",
+  "es": "Otras palabras",
+  "ko": "다른 말",
+  "vi": "Cách nói khác",
+  "de": "Andere Ausdrücke",
+  "fr": "Autres termes",
+  "id": "Sebutan lain"
+ },
+ "カードを作れませんでした。もう一度お試しください。": {
+  "en": "Couldn't make the card. Please try again.",
+  "zh-TW": "無法建立卡片，請再試一次。",
+  "es": "No se pudo crear la tarjeta. Inténtalo de nuevo.",
+  "ko": "카드를 만들지 못했어요. 다시 시도해 주세요.",
+  "vi": "Không tạo được thẻ. Vui lòng thử lại.",
+  "de": "Karte konnte nicht erstellt werden. Bitte versuch es noch mal.",
+  "fr": "Impossible de créer la carte. Réessaie.",
+  "id": "Gagal membuat kartu. Coba lagi, ya."
+ },
+ "使い分け": {
+  "en": "Which one to use",
+  "zh-TW": "怎麼區分",
+  "es": "Cuál usar",
+  "ko": "구분해서 쓰기",
+  "vi": "Cách phân biệt",
+  "de": "Was passt wann?",
+  "fr": "Nuances",
+  "id": "Perbedaan pemakaian"
+ },
+ "例文を聞く": {
+  "en": "Listen to the example",
+  "zh-TW": "聽例句",
+  "es": "Escuchar el ejemplo",
+  "ko": "예문 듣기",
+  "vi": "Nghe câu ví dụ",
+  "de": "Beispiel anhören",
+  "fr": "Écouter l'exemple",
+  "id": "Dengarkan contoh kalimat"
+ },
+ "傘": {
+  "en": "umbrella",
+  "zh-TW": "雨傘",
+  "es": "paraguas",
+  "ko": "우산",
+  "vi": "cái ô",
+  "de": "Regenschirm",
+  "fr": "parapluie",
+  "id": "payung"
+ },
+ "写真: {1}": {
+  "en": "Photo: {1}",
+  "zh-TW": "照片：{1}",
+  "es": "Foto: {1}",
+  "ko": "사진: {1}",
+  "vi": "Ảnh: {1}",
+  "de": "Foto: {1}",
+  "fr": "Photo : {1}",
+  "id": "Foto: {1}"
+ },
+ "写真を選ぶ": {
+  "en": "Choose a picture",
+  "zh-TW": "選擇圖片",
+  "es": "Elegir una imagen",
+  "ko": "사진 고르기",
+  "vi": "Chọn ảnh",
+  "de": "Bild auswählen",
+  "fr": "Choisir une image",
+  "id": "Pilih gambar"
+ },
+ "別の言い方や、読みでも引けます。": {
+  "en": "Try another word, or type how it's read.",
+  "zh-TW": "換個說法，或用讀音也可以查。",
+  "es": "Prueba con otra palabra o escribe cómo se pronuncia.",
+  "ko": "다른 말이나 발음으로도 찾을 수 있어요.",
+  "vi": "Hãy thử từ khác, hoặc gõ cách đọc.",
+  "de": "Probier ein anderes Wort oder gib die Aussprache ein.",
+  "fr": "Essaie un autre mot, ou tape la prononciation.",
+  "id": "Coba kata lain, atau cari dengan cara bacanya."
+ },
+ "同意して使う": {
+  "en": "Agree and continue",
+  "zh-TW": "同意並使用",
+  "es": "Aceptar y continuar",
+  "ko": "동의하고 사용하기",
+  "vi": "Đồng ý và sử dụng",
+  "de": "Zustimmen und fortfahren",
+  "fr": "Accepter et continuer",
+  "id": "Setuju dan lanjutkan"
+ },
+ "図鑑で開く": {
+  "en": "Open in collection",
+  "zh-TW": "在圖鑑中打開",
+  "es": "Abrir en la colección",
+  "ko": "도감에서 열기",
+  "vi": "Mở trong bộ sưu tập",
+  "de": "In der Sammlung öffnen",
+  "fr": "Ouvrir dans la collection",
+  "id": "Buka di koleksi"
+ },
+ "図鑑と復習に入ります": {
+  "en": "It joins your collection and reviews.",
+  "zh-TW": "會加入圖鑑和複習。",
+  "es": "Se añade a tu colección y a tus repasos.",
+  "ko": "도감과 복습에 들어가요.",
+  "vi": "Từ sẽ có trong bộ sưu tập và phần ôn tập.",
+  "de": "Landet in deiner Sammlung und in den Wiederholungen.",
+  "fr": "Le mot rejoint ta collection et tes révisions.",
+  "id": "Masuk ke koleksi dan pengulangan."
+ },
+ "図鑑にあり": {
+  "en": "In collection",
+  "zh-TW": "已在圖鑑",
+  "es": "En la colección",
+  "ko": "도감에 있음",
+  "vi": "Đã có",
+  "de": "In der Sammlung",
+  "fr": "Dans ta collection",
+  "id": "Ada di koleksi"
+ },
+ "字から覚える": {
+  "en": "Learn it from its characters",
+  "zh-TW": "從字記住",
+  "es": "Apréndela por sus caracteres",
+  "ko": "글자로 익히기",
+  "vi": "Nhớ qua từng chữ",
+  "de": "Zeichen für Zeichen merken",
+  "fr": "Retenir par les caractères",
+  "id": "Pelajari lewat karakternya"
+ },
+ "専門用語": {
+  "en": "Technical",
+  "zh-TW": "專業用語",
+  "es": "Técnico",
+  "ko": "전문 용어",
+  "vi": "Thuật ngữ",
+  "de": "Fachsprache",
+  "fr": "Technique",
+  "id": "Istilah teknis"
+ },
+ "履歴から消す": {
+  "en": "Remove from history",
+  "zh-TW": "從紀錄中移除",
+  "es": "Quitar del historial",
+  "ko": "기록에서 삭제",
+  "vi": "Xóa khỏi lịch sử",
+  "de": "Aus dem Verlauf entfernen",
+  "fr": "Supprimer de l'historique",
+  "id": "Hapus dari riwayat"
+ },
+ "最近しらべた言葉": {
+  "en": "Recent",
+  "zh-TW": "最近查過的詞",
+  "es": "Búsquedas recientes",
+  "ko": "최근 찾아본 단어",
+  "vi": "Đã tra gần đây",
+  "de": "Zuletzt gesucht",
+  "fr": "Recherches récentes",
+  "id": "Pencarian terakhir"
+ },
+ "漢字で": {
+  "en": "In characters",
+  "zh-TW": "用漢字",
+  "es": "Con caracteres",
+  "ko": "한자로",
+  "vi": "Bằng chữ Hán",
+  "de": "In Schriftzeichen",
+  "fr": "En caractères",
+  "id": "Dengan karakter"
+ },
+ "看板・メニュー": {
+  "en": "Signs & menus",
+  "zh-TW": "招牌、菜單",
+  "es": "Carteles y menús",
+  "ko": "간판·메뉴",
+  "vi": "Biển hiệu, thực đơn",
+  "de": "Schilder & Speisekarten",
+  "fr": "Panneaux et menus",
+  "id": "Papan nama & menu"
+ },
+ "見かけた言葉を、その場で。": {
+  "en": "Look up what you see, right where you are.",
+  "zh-TW": "看到的詞，當場就查。",
+  "es": "Busca lo que ves, en el momento.",
+  "ko": "본 단어를 그 자리에서.",
+  "vi": "Thấy từ nào, tra ngay tại chỗ.",
+  "de": "Schlag nach, was du siehst – direkt vor Ort.",
+  "fr": "Cherche ce que tu vois, là où tu es.",
+  "id": "Cari kata yang kamu lihat, saat itu juga."
+ },
+ "見つかりませんでした": {
+  "en": "Nothing found",
+  "zh-TW": "找不到",
+  "es": "No se encontró nada",
+  "ko": "찾지 못했어요",
+  "vi": "Không tìm thấy",
+  "de": "Nichts gefunden",
+  "fr": "Aucun résultat",
+  "id": "Tidak ditemukan"
+ },
+ "言葉・漢字・読みでしらべる": {
+  "en": "Search a word, character or reading",
+  "zh-TW": "輸入詞語、漢字或讀音",
+  "es": "Busca una palabra, un carácter o su lectura",
+  "ko": "단어·한자·발음으로 찾기",
+  "vi": "Tìm theo từ, chữ Hán hoặc cách đọc",
+  "de": "Wort, Zeichen oder Aussprache suchen",
+  "fr": "Mot, caractère ou prononciation",
+  "id": "Cari kata, karakter, atau cara baca"
+ },
+ "読みで（声調なしでも）": {
+  "en": "By how it's read (tones optional)",
+  "zh-TW": "用讀音（不標聲調也可以）",
+  "es": "Por su lectura (sin tonos también)",
+  "ko": "발음으로 (성조 없이도)",
+  "vi": "Theo cách đọc (không cần dấu thanh)",
+  "de": "Nach Aussprache (auch ohne Töne)",
+  "fr": "Par la prononciation (tons facultatifs)",
+  "id": "Dengan cara baca (nada opsional)"
+ },
+ "辞書": {
+  "en": "Dictionary",
+  "zh-TW": "辭典",
+  "es": "Diccionario",
+  "ko": "사전",
+  "vi": "Từ điển",
+  "de": "Wörterbuch",
+  "fr": "Dictionnaire",
+  "id": "Kamus"
+ },
+ "通信に失敗しました。もう一度お試しください。": {
+  "en": "Couldn't connect. Please try again.",
+  "zh-TW": "連線失敗，請再試一次。",
+  "es": "No se pudo conectar. Inténtalo de nuevo.",
+  "ko": "연결하지 못했어요. 다시 시도해 주세요.",
+  "vi": "Không kết nối được. Vui lòng thử lại.",
+  "de": "Keine Verbindung. Bitte versuch es noch einmal.",
+  "fr": "Connexion impossible. Réessaie.",
+  "id": "Tidak bisa terhubung. Coba lagi, ya."
+ },
+ "単語帳の名前": {
+  "en": "Wordbook name",
+  "zh-TW": "單字本名稱",
+  "es": "Nombre del cuaderno",
+  "ko": "단어장 이름",
+  "vi": "Tên sổ từ vựng",
+  "de": "Name des Vokabelhefts",
+  "fr": "Nom du carnet",
+  "id": "Nama buku kata"
+ },
+ "ここまで": {
+  "en": "Read up to here",
+  "zh-TW": "讀到這裡",
+  "es": "Hasta aquí",
+  "ko": "여기까지",
+  "vi": "Đến đây",
+  "de": "Bis hier gelesen",
+  "fr": "Lu jusqu'ici",
+  "id": "Dibaca sampai sini"
+ },
+ "見つけた言葉": {
+  "en": "Words found",
+  "zh-TW": "找到的詞",
+  "es": "Palabras encontradas",
+  "ko": "찾은 단어",
+  "vi": "Từ tìm thấy",
+  "de": "Gefundene Wörter",
+  "fr": "Mots trouvés",
+  "id": "Kata ditemukan"
+ },
+ "選択を解除": {
+  "en": "Deselect all",
+  "zh-TW": "取消全選",
+  "es": "Quitar selección",
+  "ko": "선택 해제",
+  "vi": "Bỏ chọn",
+  "de": "Auswahl aufheben",
+  "fr": "Tout désélectionner",
+  "id": "Batal pilih semua"
+ },
+ "すべて選択": {
+  "en": "Select all",
+  "zh-TW": "全選",
+  "es": "Seleccionar todo",
+  "ko": "모두 선택",
+  "vi": "Chọn tất cả",
+  "de": "Alle auswählen",
+  "fr": "Tout sélectionner",
+  "id": "Pilih semua"
+ },
+ "図鑑にある": {
+  "en": "In your dex",
+  "zh-TW": "已在圖鑑",
+  "es": "Ya en tu colección",
+  "ko": "도감에 있음",
+  "vi": "Đã có trong bộ sưu tập",
+  "de": "In der Sammlung",
+  "fr": "Dans ta collection",
+  "id": "Ada di koleksi"
+ },
+ "発音": {
+  "en": "Pronunciation",
+  "zh-TW": "發音",
+  "es": "Pronunciación",
+  "ko": "발음",
+  "vi": "Phát âm",
+  "de": "Aussprache",
+  "fr": "Prononciation",
+  "id": "Pelafalan"
+ },
+ "文字が見つかりませんでした": {
+  "en": "No characters found",
+  "zh-TW": "沒有找到文字",
+  "es": "No se encontraron caracteres",
+  "ko": "글자를 찾지 못했어요",
+  "vi": "Không tìm thấy chữ",
+  "de": "Kein Text gefunden",
+  "fr": "Aucun texte trouvé",
+  "id": "Tidak ada teks yang ditemukan"
+ },
+ "物を撮る時は「写真」に切り替えてください。": {
+  "en": "To catch an object, switch to “Photo”.",
+  "zh-TW": "拍物品時，請切換到「照片」。",
+  "es": "Para fotografiar un objeto, cambia a «Foto».",
+  "ko": "물건을 찍을 때는 ‘사진’으로 바꿔 주세요.",
+  "vi": "Khi chụp đồ vật, hãy chuyển sang “Ảnh”.",
+  "de": "Wechsle zu „Foto“, um ein Objekt zu fangen.",
+  "fr": "Pour capturer un objet, passe en mode « Photo ».",
+  "id": "Untuk menangkap benda, beralihlah ke mode “Foto”."
+ },
+ "写真に切り替える": {
+  "en": "Switch to Photo",
+  "zh-TW": "切換到照片",
+  "es": "Cambiar a Foto",
+  "ko": "사진으로 바꾸기",
+  "vi": "Chuyển sang Ảnh",
+  "de": "Zu „Foto“ wechseln",
+  "fr": "Passer en mode Photo",
+  "id": "Beralih ke mode Foto"
+ },
+ "今日読める60語を読みました": {
+  "en": "You've read today's 60 words",
+  "zh-TW": "今天可讀的60個詞已讀完",
+  "es": "Ya leíste las 60 palabras de hoy",
+  "ko": "오늘 읽을 수 있는 60단어를 다 읽었어요",
+  "vi": "Bạn đã đọc đủ 60 từ hôm nay",
+  "de": "Du hast deine 60 Wörter für heute gelesen",
+  "fr": "Tu as lu tes 60 mots du jour",
+  "id": "Kamu sudah membaca 60 kata untuk hari ini"
+ },
+ "続きは明日、また読めます。": {
+  "en": "You can read the rest tomorrow.",
+  "zh-TW": "剩下的明天可以繼續讀。",
+  "es": "Podrás leer el resto mañana.",
+  "ko": "나머지는 내일 다시 읽을 수 있어요.",
+  "vi": "Bạn có thể đọc tiếp vào ngày mai.",
+  "de": "Den Rest kannst du morgen lesen.",
+  "fr": "Tu pourras lire la suite demain.",
+  "id": "Sisanya bisa dibaca lagi besok."
+ },
+ "続きを読む": {
+  "en": "Read more",
+  "zh-TW": "繼續讀",
+  "es": "Leer más",
+  "ko": "이어서 읽기",
+  "vi": "Đọc tiếp",
+  "de": "Weiterlesen",
+  "fr": "Lire la suite",
+  "id": "Baca lanjutannya"
+ },
+ "この写真の言葉は、全部読みました": {
+  "en": "Every word on this photo has been read",
+  "zh-TW": "這張照片的詞都讀完了",
+  "es": "Se leyeron todas las palabras de esta foto",
+  "ko": "이 사진의 단어를 모두 읽었어요",
+  "vi": "Đã đọc hết các từ trong ảnh này",
+  "de": "Alle Wörter auf diesem Foto sind gelesen",
+  "fr": "Tous les mots de cette photo ont été lus",
+  "id": "Semua kata di foto ini sudah dibaca"
+ },
+ "新しい単語帳「{1}」": {
+  "en": "New wordbook “{1}”",
+  "zh-TW": "新的單字本「{1}」",
+  "es": "Cuaderno nuevo «{1}»",
+  "ko": "새 단어장 ‘{1}’",
+  "vi": "Sổ từ vựng mới “{1}”",
+  "de": "Neues Vokabelheft „{1}“",
+  "fr": "Nouveau carnet « {1} »",
+  "id": "Buku kata baru “{1}”"
+ },
+ "名前を変える": {
+  "en": "Rename",
+  "zh-TW": "更改名稱",
+  "es": "Cambiar el nombre",
+  "ko": "이름 바꾸기",
+  "vi": "Đổi tên",
+  "de": "Umbenennen",
+  "fr": "Renommer",
+  "id": "Ubah nama"
+ },
+ "「{1}」に入れる（{2}語）": {
+  "en": "Add to “{1}” ({2} words)",
+  "zh-TW": "加入「{1}」（{2}個詞）",
+  "es": "Añadir a «{1}» ({2} palabras)",
+  "ko": "‘{1}’에 넣기 ({2}단어)",
+  "vi": "Thêm vào “{1}” ({2} từ)",
+  "de": "Zu „{1}“ hinzufügen ({2} Wörter)",
+  "fr": "Ajouter à « {1} » ({2} mots)",
+  "id": "Masukkan ke “{1}” ({2} kata)"
+ },
+ "保存先": {
+  "en": "Save to",
+  "zh-TW": "儲存到",
+  "es": "Guardar en",
+  "ko": "저장할 곳",
+  "vi": "Lưu vào",
+  "de": "Speichern in",
+  "fr": "Enregistrer dans",
+  "id": "Simpan ke"
+ },
+ "{1}語を単語帳に追加": {
+  "en": "Add {1} words to wordbook",
+  "zh-TW": "把{1}個詞加入單字本",
+  "es": "Añadir {1} palabras al cuaderno",
+  "ko": "{1}단어를 단어장에 추가",
+  "vi": "Thêm {1} từ vào sổ từ vựng",
+  "de": "{1} Wörter ins Vokabelheft",
+  "fr": "Ajouter {1} mots au carnet",
+  "id": "Tambahkan {1} kata ke buku kata"
+ },
+ "追加する語を選んでください": {
+  "en": "Choose words to add",
+  "zh-TW": "請選擇要加入的詞",
+  "es": "Elige las palabras que quieres añadir",
+  "ko": "추가할 단어를 골라 주세요",
+  "vi": "Hãy chọn từ để thêm",
+  "de": "Wähle Wörter zum Hinzufügen",
+  "fr": "Choisis les mots à ajouter",
+  "id": "Pilih kata untuk ditambahkan"
+ },
+ "{1}語を単語帳に追加しました": {
+  "en": "Added {1} words to your wordbook",
+  "zh-TW": "已把{1}個詞加入單字本",
+  "es": "Se añadieron {1} palabras al cuaderno",
+  "ko": "{1}단어를 단어장에 추가했어요",
+  "vi": "Đã thêm {1} từ vào sổ từ vựng",
+  "de": "{1} Wörter zum Vokabelheft hinzugefügt",
+  "fr": "{1} mots ajoutés au carnet",
+  "id": "{1} kata ditambahkan ke buku kata"
+ },
+ "単語帳 {1}": {
+  "en": "Wordbook {1}",
+  "zh-TW": "單字本 {1}",
+  "es": "Cuaderno {1}",
+  "ko": "단어장 {1}",
+  "vi": "Sổ từ vựng {1}",
+  "de": "Vokabelheft {1}",
+  "fr": "Carnet {1}",
+  "id": "Buku kata {1}"
+ },
+ "2列": {
+  "en": "2 columns",
+  "zh-TW": "2 欄",
+  "es": "2 columnas",
+  "ko": "2열",
+  "vi": "2 cột",
+  "de": "2 Spalten",
+  "fr": "2 colonnes",
+  "id": "2 kolom"
+ },
+ "3列": {
+  "en": "3 columns",
+  "zh-TW": "3 欄",
+  "es": "3 columnas",
+  "ko": "3열",
+  "vi": "3 cột",
+  "de": "3 Spalten",
+  "fr": "3 colonnes",
+  "id": "3 kolom"
+ },
+ "4列": {
+  "en": "4 columns",
+  "zh-TW": "4 欄",
+  "es": "4 columnas",
+  "ko": "4열",
+  "vi": "4 cột",
+  "de": "4 Spalten",
+  "fr": "4 colonnes",
+  "id": "4 kolom"
+ },
+ "{1}語 ・ 覚えた {2}% ・ 今日の復習 {3}": {
+  "en": "{1} words · {2}% learned · {3} to review today",
+  "zh-TW": "{1} 個詞 · 已記住 {2}% · 今天複習 {3}",
+  "es": "{1} palabras · {2} % aprendido · {3} para repasar hoy",
+  "ko": "{1}단어 · 외움 {2}% · 오늘 복습 {3}",
+  "vi": "{1} từ · đã nhớ {2}% · hôm nay ôn {3}",
+  "de": "{1} Wörter · {2} % gelernt · {3} heute fällig",
+  "fr": "{1} mots · {2} % appris · {3} à réviser aujourd'hui",
+  "id": "{1} kata · {2}% hafal · {3} perlu diulang hari ini"
+ },
+ "おすすめ": {
+  "en": "Suggested",
+  "zh-TW": "推薦",
+  "es": "Sugeridos",
+  "ko": "추천",
+  "vi": "Gợi ý",
+  "de": "Vorschläge",
+  "fr": "Suggestions",
+  "id": "Saran"
+ },
+ "この単語帳を削除しますか？": {
+  "en": "Delete this wordbook?",
+  "zh-TW": "要刪除這本單字本嗎？",
+  "es": "¿Eliminar este cuaderno?",
+  "ko": "이 단어장을 삭제할까요?",
+  "vi": "Xóa sổ từ vựng này?",
+  "de": "Dieses Vokabelheft löschen?",
+  "fr": "Supprimer ce carnet ?",
+  "id": "Hapus buku kata ini?"
+ },
+ "すっきり": {
+  "en": "Minimal",
+  "zh-TW": "簡潔",
+  "es": "Sencillo",
+  "ko": "깔끔하게",
+  "vi": "Gọn gàng",
+  "de": "Schlicht",
+  "fr": "Épuré",
+  "id": "Minimalis"
+ },
+ "なし・2列": {
+  "en": "None · 2 columns",
+  "zh-TW": "無 · 2 欄",
+  "es": "Ninguno · 2 columnas",
+  "ko": "없음 · 2열",
+  "vi": "Không · 2 cột",
+  "de": "Ohne · 2 Spalten",
+  "fr": "Aucun · 2 colonnes",
+  "id": "Tanpa rak · 2 kolom"
+ },
+ "まだ単語帳がありません": {
+  "en": "No wordbooks yet",
+  "zh-TW": "還沒有單字本",
+  "es": "Aún no tienes cuadernos",
+  "ko": "아직 단어장이 없어요",
+  "vi": "Chưa có sổ từ vựng nào",
+  "de": "Noch keine Vokabelhefte",
+  "fr": "Aucun carnet pour l'instant",
+  "id": "Belum ada buku kata"
+ },
+ "ウォルナット": {
+  "en": "Walnut",
+  "zh-TW": "胡桃木",
+  "es": "Nogal",
+  "ko": "월넛",
+  "vi": "Gỗ óc chó",
+  "de": "Nussbaum",
+  "fr": "Noyer",
+  "id": "Walnut"
+ },
+ "ウォルナット・背表紙": {
+  "en": "Walnut · Spines",
+  "zh-TW": "胡桃木 · 書背",
+  "es": "Nogal · Lomos",
+  "ko": "월넛 · 책등",
+  "vi": "Gỗ óc chó · Gáy sách",
+  "de": "Nussbaum · Buchrücken",
+  "fr": "Noyer · Tranches",
+  "id": "Walnut · Punggung buku"
+ },
+ "オーク": {
+  "en": "Oak",
+  "zh-TW": "橡木",
+  "es": "Roble",
+  "ko": "오크",
+  "vi": "Gỗ sồi",
+  "de": "Eiche",
+  "fr": "Chêne",
+  "id": "Oak"
+ },
+ "オーク・3列": {
+  "en": "Oak · 3 columns",
+  "zh-TW": "橡木 · 3 欄",
+  "es": "Roble · 3 columnas",
+  "ko": "오크 · 3열",
+  "vi": "Gỗ sồi · 3 cột",
+  "de": "Eiche · 3 Spalten",
+  "fr": "Chêne · 3 colonnes",
+  "id": "Oak · 3 kolom"
+ },
+ "カメラを「文字」にして教科書や本の頁を撮ると、読み取った言葉がここで単語帳になります。": {
+  "en": "Switch the camera to text and take a photo of a textbook or book page. The words it reads become a wordbook here.",
+  "zh-TW": "把相機切換到「文字」，拍下課本或書的一頁，讀到的詞就會在這裡變成單字本。",
+  "es": "Cambia la cámara a texto y haz una foto de una página de un libro o manual. Las palabras que lea se convierten aquí en un cuaderno.",
+  "ko": "카메라를 ‘문자’로 바꾸고 교과서나 책의 한 페이지를 찍으면, 읽어 낸 단어가 여기서 단어장이 돼요.",
+  "vi": "Chuyển camera sang chế độ chữ rồi chụp một trang sách hoặc giáo trình. Những từ đọc được sẽ thành sổ từ vựng ở đây.",
+  "de": "Stell die Kamera auf „Text“ und fotografiere eine Seite aus einem Lehrbuch oder Buch. Die erkannten Wörter werden hier zu einem Vokabelheft.",
+  "fr": "Passe l'appareil photo en mode « Texte » et photographie une page de manuel ou de livre : les mots lus deviennent ici un carnet.",
+  "id": "Ubah kamera ke mode “Teks”, lalu foto halaman buku pelajaran atau buku. Kata yang terbaca akan menjadi buku kata di sini."
+ },
+ "ガラス": {
+  "en": "Glass",
+  "zh-TW": "玻璃",
+  "es": "Cristal",
+  "ko": "유리",
+  "vi": "Kính",
+  "de": "Glas",
+  "fr": "Verre",
+  "id": "Kaca"
+ },
+ "コンクリート": {
+  "en": "Concrete",
+  "zh-TW": "清水模",
+  "es": "Hormigón",
+  "ko": "콘크리트",
+  "vi": "Bê tông",
+  "de": "Beton",
+  "fr": "Béton",
+  "id": "Beton"
+ },
+ "一覧": {
+  "en": "List",
+  "zh-TW": "列表",
+  "es": "Lista",
+  "ko": "목록",
+  "vi": "Danh sách",
+  "de": "Liste",
+  "fr": "Liste",
+  "id": "Daftar"
+ },
+ "並べ方": {
+  "en": "Layout",
+  "zh-TW": "排列",
+  "es": "Disposición",
+  "ko": "배치",
+  "vi": "Bố cục",
+  "de": "Anordnung",
+  "fr": "Disposition",
+  "id": "Tata letak"
+ },
+ "今日の復習 {1}語": {
+  "en": "{1} to review today",
+  "zh-TW": "今天要複習 {1} 個詞",
+  "es": "{1} para repasar hoy",
+  "ko": "오늘 복습할 단어 {1}개",
+  "vi": "Hôm nay ôn {1} từ",
+  "de": "{1} heute fällig",
+  "fr": "{1} à réviser aujourd'hui",
+  "id": "{1} kata perlu diulang hari ini"
+ },
+ "今日の復習の数": {
+  "en": "Due today",
+  "zh-TW": "今天要複習的數量",
+  "es": "Repasos de hoy",
+  "ko": "오늘 복습할 수",
+  "vi": "Số từ cần ôn hôm nay",
+  "de": "Heute fällig",
+  "fr": "À réviser aujourd'hui",
+  "id": "Perlu diulang hari ini"
+ },
+ "写真を撮る": {
+  "en": "Take Photo",
+  "zh-TW": "拍照",
+  "es": "Hacer foto",
+  "ko": "사진 찍기",
+  "vi": "Chụp ảnh",
+  "de": "Foto aufnehmen",
+  "fr": "Prendre une photo",
+  "id": "Ambil foto"
+ },
+ "単語帳を削除": {
+  "en": "Delete Wordbook",
+  "zh-TW": "刪除單字本",
+  "es": "Eliminar cuaderno",
+  "ko": "단어장 삭제",
+  "vi": "Xóa sổ từ vựng",
+  "de": "Vokabelheft löschen",
+  "fr": "Supprimer le carnet",
+  "id": "Hapus buku kata"
+ },
+ "単語帳を読み込めませんでした。": {
+  "en": "Couldn't load your wordbooks.",
+  "zh-TW": "無法載入單字本。",
+  "es": "No se pudieron cargar los cuadernos.",
+  "ko": "단어장을 불러오지 못했어요.",
+  "vi": "Không tải được sổ từ vựng.",
+  "de": "Vokabelhefte konnten nicht geladen werden.",
+  "fr": "Impossible de charger tes carnets.",
+  "id": "Buku katamu gagal dimuat."
+ },
+ "図鑑にある言葉は図鑑に残ります。この単語帳だけの言葉は消えます。": {
+  "en": "Words in your Collection stay there. Words that are only in this wordbook will be deleted.",
+  "zh-TW": "圖鑑裡的詞會留在圖鑑，只在這本單字本裡的詞會被刪除。",
+  "es": "Las palabras de tu Colección se quedan allí. Las que solo están en este cuaderno se eliminarán.",
+  "ko": "도감에 있는 단어는 도감에 남아요. 이 단어장에만 있는 단어는 삭제돼요.",
+  "vi": "Từ trong Bộ sưu tập vẫn được giữ lại. Từ chỉ có trong sổ này sẽ bị xóa.",
+  "de": "Wörter aus deiner Sammlung bleiben dort. Wörter, die nur in diesem Vokabelheft stehen, werden gelöscht.",
+  "fr": "Les mots de ta collection y restent. Ceux qui ne sont que dans ce carnet seront supprimés.",
+  "id": "Kata yang ada di koleksi tetap tersimpan di sana. Kata yang hanya ada di buku kata ini akan dihapus."
+ },
+ "文字で撮る": {
+  "en": "Scan Text",
+  "zh-TW": "拍文字",
+  "es": "Escanear texto",
+  "ko": "문자 찍기",
+  "vi": "Chụp chữ",
+  "de": "Text scannen",
+  "fr": "Scanner du texte",
+  "id": "Pindai teks"
+ },
+ "本棚": {
+  "en": "Bookshelf",
+  "zh-TW": "書架",
+  "es": "Estantería",
+  "ko": "책장",
+  "vi": "Kệ sách",
+  "de": "Bücherregal",
+  "fr": "Bibliothèque",
+  "id": "Rak buku"
+ },
+ "棚": {
+  "en": "Shelf",
+  "zh-TW": "層板",
+  "es": "Estante",
+  "ko": "선반",
+  "vi": "Kệ",
+  "de": "Regal",
+  "fr": "Étagère",
+  "id": "Rak"
+ },
+ "聽寫 {1}": {
+  "en": "Dictation {1}",
+  "zh-TW": "聽寫 {1}",
+  "es": "Dictado {1}",
+  "ko": "받아쓰기 {1}",
+  "vi": "Chính tả {1}",
+  "de": "Diktat {1}",
+  "fr": "Dictée {1}",
+  "id": "Dikte {1}"
+ },
+ "聽寫の日": {
+  "en": "Dictation day",
+  "zh-TW": "聽寫日",
+  "es": "Día de dictado",
+  "ko": "받아쓰기 날",
+  "vi": "Ngày chính tả",
+  "de": "Diktattermin",
+  "fr": "Date de la dictée",
+  "id": "Hari dikte"
+ },
+ "背表紙": {
+  "en": "Spines",
+  "zh-TW": "書背",
+  "es": "Lomos",
+  "ko": "책등",
+  "vi": "Gáy sách",
+  "de": "Buchrücken",
+  "fr": "Tranches",
+  "id": "Punggung buku"
+ },
+ "色を選ぶ": {
+  "en": "Choose Color",
+  "zh-TW": "選擇顏色",
+  "es": "Elegir color",
+  "ko": "색 고르기",
+  "vi": "Chọn màu",
+  "de": "Farbe wählen",
+  "fr": "Choisir une couleur",
+  "id": "Pilih warna"
+ },
+ "表示": {
+  "en": "Show",
+  "zh-TW": "顯示",
+  "es": "Mostrar",
+  "ko": "표시",
+  "vi": "Hiển thị",
+  "de": "Anzeige",
+  "fr": "Affichage",
+  "id": "Tampilkan"
+ },
+ "表示を変える": {
+  "en": "Change View",
+  "zh-TW": "更改顯示方式",
+  "es": "Cambiar vista",
+  "ko": "보기 변경",
+  "vi": "Đổi cách hiển thị",
+  "de": "Ansicht ändern",
+  "fr": "Changer l'affichage",
+  "id": "Ubah tampilan"
+ },
+ "表紙の色": {
+  "en": "Cover Color",
+  "zh-TW": "封面顏色",
+  "es": "Color de portada",
+  "ko": "표지 색",
+  "vi": "Màu bìa",
+  "de": "Coverfarbe",
+  "fr": "Couleur de couverture",
+  "id": "Warna sampul"
+ },
+ "表紙を変える": {
+  "en": "Change Cover",
+  "zh-TW": "更換封面",
+  "es": "Cambiar portada",
+  "ko": "표지 바꾸기",
+  "vi": "Đổi bìa",
+  "de": "Cover ändern",
+  "fr": "Changer la couverture",
+  "id": "Ganti sampul"
+ },
+ "覚えた {1}%": {
+  "en": "{1}% learned",
+  "zh-TW": "已記住 {1}%",
+  "es": "{1} % aprendido",
+  "ko": "외움 {1}%",
+  "vi": "Đã nhớ {1}%",
+  "de": "{1} % gelernt",
+  "fr": "{1} % appris",
+  "id": "{1}% hafal"
+ },
+ "覚えた割合": {
+  "en": "Learned",
+  "zh-TW": "已記住的比例",
+  "es": "Aprendido",
+  "ko": "외운 비율",
+  "vi": "Tỉ lệ đã nhớ",
+  "de": "Lernfortschritt",
+  "fr": "Pourcentage appris",
+  "id": "Persentase hafal"
+ },
+ "詳しい解説を作っています（残り{1}語）": {
+  "en": "Writing detailed notes ({1} left)",
+  "zh-TW": "正在寫詳細解說（還剩 {1} 個詞）",
+  "es": "Preparando las explicaciones ({1} restantes)",
+  "ko": "자세한 해설을 만드는 중(남은 단어 {1}개)",
+  "vi": "Đang soạn giải thích chi tiết (còn {1} từ)",
+  "de": "Ausführliche Erklärungen werden erstellt (noch {1})",
+  "fr": "Rédaction des explications ({1} mots restants)",
+  "id": "Menyiapkan penjelasan lengkap (sisa {1} kata)"
+ },
+ "語数": {
+  "en": "Word count",
+  "zh-TW": "詞數",
+  "es": "Número de palabras",
+  "ko": "단어 수",
+  "vi": "Số từ",
+  "de": "Wortanzahl",
+  "fr": "Nombre de mots",
+  "id": "Jumlah kata"
+ },
+ "開く": {
+  "en": "Open",
+  "zh-TW": "打開",
+  "es": "Abrir",
+  "ko": "열기",
+  "vi": "Mở",
+  "de": "Öffnen",
+  "fr": "Ouvrir",
+  "id": "Buka"
+ },
+ "題名": {
+  "en": "Title",
+  "zh-TW": "標題",
+  "es": "Título",
+  "ko": "제목",
+  "vi": "Tiêu đề",
+  "de": "Titel",
+  "fr": "Titre",
+  "id": "Judul"
+ },
+ "黒": {
+  "en": "Black",
+  "zh-TW": "黑色",
+  "es": "Negro",
+  "ko": "블랙",
+  "vi": "Đen",
+  "de": "Schwarz",
+  "fr": "Noir",
+  "id": "Hitam"
+ },
+ "10問はじめる": {
+  "en": "Start 10 questions",
+  "zh-TW": "開始 10 題",
+  "es": "Empezar 10 preguntas",
+  "ko": "10문제 시작",
+  "vi": "Bắt đầu 10 câu",
+  "de": "10 Fragen starten",
+  "fr": "Lancer 10 questions",
+  "id": "Mulai 10 soal"
+ },
+ "3問あとに段{1}で": {
+  "en": "Again in 3 questions, at stage {1}",
+  "zh-TW": "3 題後用第 {1} 段再考",
+  "es": "De nuevo en 3 preguntas, en el nivel {1}",
+  "ko": "3문제 뒤 {1}단계로 다시",
+  "vi": "Làm lại sau 3 câu, ở bậc {1}",
+  "de": "In 3 Fragen noch mal – auf Stufe {1}",
+  "fr": "Retour dans 3 questions, au niveau {1}",
+  "id": "Diulang setelah 3 soal, di tahap {1}"
+ },
+ "{1}声": {
+  "en": "Tone {1}",
+  "zh-TW": "{1}聲",
+  "es": "Tono {1}",
+  "ko": "{1}성",
+  "vi": "Thanh {1}",
+  "de": "{1}. Ton",
+  "fr": "Ton {1}",
+  "id": "Nada {1}"
+ },
+ "軽声": {
+  "en": "Neutral",
+  "zh-TW": "輕聲",
+  "es": "Neutro",
+  "ko": "경성",
+  "vi": "Thanh nhẹ",
+  "de": "Neutral",
+  "fr": "Neutre",
+  "id": "Netral"
+ },
+ "あとでもう一度": {
+  "en": "Again later",
+  "zh-TW": "等一下再考",
+  "es": "Otra vez más tarde",
+  "ko": "나중에 다시",
+  "vi": "Làm lại sau",
+  "de": "Später noch mal",
+  "fr": "À revoir plus tard",
+  "id": "Coba lagi nanti"
+ },
+ "この単語帳にはまだ言葉がありません。": {
+  "en": "This wordbook has no words yet.",
+  "zh-TW": "這本單字本還沒有詞。",
+  "es": "Este cuaderno aún no tiene palabras.",
+  "ko": "이 단어장에는 아직 단어가 없어요.",
+  "vi": "Sổ từ vựng này chưa có từ nào.",
+  "de": "Dieses Vokabelheft hat noch keine Wörter.",
+  "fr": "Ce carnet n'a encore aucun mot.",
+  "id": "Belum ada kata di buku kata ini."
+ },
+ "すべての単語帳": {
+  "en": "All wordbooks",
+  "zh-TW": "所有單字本",
+  "es": "Todos los cuadernos",
+  "ko": "모든 단어장",
+  "vi": "Tất cả sổ từ vựng",
+  "de": "Alle Vokabelhefte",
+  "fr": "Tous les carnets",
+  "id": "Semua buku kata"
+ },
+ "めくる": {
+  "en": "Flip",
+  "zh-TW": "翻開",
+  "es": "Dar la vuelta",
+  "ko": "뒤집기",
+  "vi": "Lật",
+  "de": "Umdrehen",
+  "fr": "Retourner",
+  "id": "Balik"
+ },
+ "もう10問": {
+  "en": "10 More",
+  "zh-TW": "再 10 題",
+  "es": "10 más",
+  "ko": "10문제 더",
+  "vi": "Thêm 10 câu",
+  "de": "10 weitere",
+  "fr": "Encore 10",
+  "id": "10 soal lagi"
+ },
+ "もう一度聞く": {
+  "en": "Listen again",
+  "zh-TW": "再聽一次",
+  "es": "Escuchar otra vez",
+  "ko": "다시 듣기",
+  "vi": "Nghe lại",
+  "de": "Noch mal anhören",
+  "fr": "Réécouter",
+  "id": "Dengarkan lagi"
+ },
+ "マイクと音声認識を許可すると、声で答えられます。": {
+  "en": "Allow the microphone and speech recognition to answer out loud.",
+  "zh-TW": "允許使用麥克風和語音辨識後，就能用聲音作答。",
+  "es": "Permite el micrófono y el reconocimiento de voz para responder en voz alta.",
+  "ko": "마이크와 음성 인식을 허용하면 소리 내어 답할 수 있어요.",
+  "vi": "Cho phép micrô và nhận dạng giọng nói để trả lời bằng giọng nói.",
+  "de": "Erlaube Mikrofon und Spracherkennung, um laut zu antworten.",
+  "fr": "Autorise le micro et la reconnaissance vocale pour répondre à voix haute.",
+  "id": "Izinkan mikrofon dan pengenalan ucapan agar bisa menjawab dengan suara."
+ },
+ "並べて文にする": {
+  "en": "Put the sentence in order",
+  "zh-TW": "排成句子",
+  "es": "Ordena la frase",
+  "ko": "순서대로 문장 만들기",
+  "vi": "Sắp xếp thành câu",
+  "de": "Ordne den Satz",
+  "fr": "Remets la phrase dans l'ordre",
+  "id": "Susun jadi kalimat"
+ },
+ "中国語で心の中で言ってみてから、めくって確かめます。": {
+  "en": "Say it in Chinese in your head, then flip to check.",
+  "zh-TW": "先在心裡用中文說說看，再翻開確認。",
+  "es": "Dilo en chino mentalmente y luego da la vuelta para comprobarlo.",
+  "ko": "마음속으로 중국어로 말해 본 다음, 뒤집어서 확인해요.",
+  "vi": "Hãy nói thầm bằng tiếng Trung, rồi lật để kiểm tra.",
+  "de": "Sag es im Kopf auf Chinesisch und dreh dann die Karte zum Prüfen um.",
+  "fr": "Dis-le mentalement en chinois, puis retourne la carte pour vérifier.",
+  "id": "Ucapkan dalam hati pakai bahasa Mandarin, lalu balik untuk mengecek."
+ },
+ "中国語で言ってみよう": {
+  "en": "Say it in Chinese",
+  "zh-TW": "用中文說說看",
+  "es": "Dilo en chino",
+  "ko": "중국어로 말해 보세요",
+  "vi": "Hãy nói bằng tiếng Trung",
+  "de": "Sag es auf Chinesisch",
+  "fr": "Dis-le en chinois",
+  "id": "Coba ucapkan dalam bahasa Mandarin"
+ },
+ "今は復習する言葉がありません。": {
+  "en": "Nothing to review right now.",
+  "zh-TW": "現在沒有要複習的詞。",
+  "es": "Ahora no hay nada que repasar.",
+  "ko": "지금은 복습할 단어가 없어요.",
+  "vi": "Hiện chưa có từ nào cần ôn.",
+  "de": "Gerade gibt es nichts zu wiederholen.",
+  "fr": "Rien à réviser pour le moment.",
+  "id": "Saat ini tidak ada kata untuk diulang."
+ },
+ "今は話せない": {
+  "en": "Can't speak now",
+  "zh-TW": "現在不方便說話",
+  "es": "Ahora no puedo hablar",
+  "ko": "지금은 말할 수 없어요",
+  "vi": "Giờ không nói được",
+  "de": "Kann gerade nicht sprechen",
+  "fr": "Je ne peux pas parler",
+  "id": "Tidak bisa bicara sekarang"
+ },
+ "今日できた数": {
+  "en": "Done today",
+  "zh-TW": "今天完成",
+  "es": "Hechos hoy",
+  "ko": "오늘 한 수",
+  "vi": "Đã làm hôm nay",
+  "de": "Heute geschafft",
+  "fr": "Faites aujourd'hui",
+  "id": "Selesai hari ini"
+ },
+ "今日の単語帳の復習は上限まで終わりました。": {
+  "en": "You've done today's wordbook reviews up to your daily limit.",
+  "zh-TW": "今天的單字本複習已經達到上限。",
+  "es": "Ya hiciste los repasos del cuaderno hasta el límite de hoy.",
+  "ko": "오늘 단어장 복습을 한도까지 마쳤어요.",
+  "vi": "Bạn đã ôn sổ từ vựng đến giới hạn hôm nay.",
+  "de": "Du hast das heutige Limit für Vokabelheft-Wiederholungen erreicht.",
+  "fr": "Tu as atteint la limite de révisions des carnets pour aujourd'hui.",
+  "id": "Kamu sudah mencapai batas harian pengulangan buku kata."
+ },
+ "今日は聽寫の日": {
+  "en": "Dictation is today",
+  "zh-TW": "今天是聽寫日",
+  "es": "Hoy es el dictado",
+  "ko": "오늘은 받아쓰기 날",
+  "vi": "Hôm nay là ngày chính tả",
+  "de": "Heute ist Diktat",
+  "fr": "Dictée aujourd'hui",
+  "id": "Hari ini dikte"
+ },
+ "見て分かる": {
+  "en": "Recognize",
+  "zh-TW": "看得懂",
+  "es": "Reconocer",
+  "ko": "보고 알기",
+  "vi": "Nhìn là hiểu",
+  "de": "Erkennen",
+  "fr": "Reconnaître",
+  "id": "Mengenali"
+ },
+ "聞いて分かる": {
+  "en": "Hear it",
+  "zh-TW": "聽得懂",
+  "es": "Entender al oír",
+  "ko": "듣고 알기",
+  "vi": "Nghe là hiểu",
+  "de": "Hören",
+  "fr": "Comprendre à l'oral",
+  "id": "Menyimak"
+ },
+ "言える": {
+  "en": "Say it",
+  "zh-TW": "說得出",
+  "es": "Decirla",
+  "ko": "말하기",
+  "vi": "Nói được",
+  "de": "Sagen",
+  "fr": "Le dire",
+  "id": "Mengucapkan"
+ },
+ "書ける": {
+  "en": "Write it",
+  "zh-TW": "寫得出",
+  "es": "Escribirla",
+  "ko": "쓰기",
+  "vi": "Viết được",
+  "de": "Schreiben",
+  "fr": "L'écrire",
+  "id": "Menulis"
+ },
+ "使える": {
+  "en": "Use it",
+  "zh-TW": "用得上",
+  "es": "Usarla",
+  "ko": "활용하기",
+  "vi": "Dùng được",
+  "de": "Anwenden",
+  "fr": "L'utiliser",
+  "id": "Menggunakan"
+ },
+ "保存できませんでした。この語はあとでもう一度出ます。": {
+  "en": "Couldn't save. This word will come up again later.",
+  "zh-TW": "無法儲存。這個詞之後會再出現。",
+  "es": "No se pudo guardar. Esta palabra volverá a salir más tarde.",
+  "ko": "저장하지 못했어요. 이 단어는 나중에 다시 나와요.",
+  "vi": "Không lưu được. Từ này sẽ xuất hiện lại sau.",
+  "de": "Konnte nicht gespeichert werden. Dieses Wort kommt später noch mal.",
+  "fr": "Impossible d'enregistrer. Ce mot reviendra plus tard.",
+  "id": "Gagal menyimpan. Kata ini akan muncul lagi nanti."
+ },
+ "単語帳の復習": {
+  "en": "Wordbook Review",
+  "zh-TW": "單字本複習",
+  "es": "Repaso del cuaderno",
+  "ko": "단어장 복습",
+  "vi": "Ôn sổ từ vựng",
+  "de": "Vokabeln wiederholen",
+  "fr": "Révision des carnets",
+  "id": "Pengulangan buku kata"
+ },
+ "声調を選ぶ": {
+  "en": "Choose the tones",
+  "zh-TW": "選聲調",
+  "es": "Elige los tonos",
+  "ko": "성조를 고르세요",
+  "vi": "Chọn thanh điệu",
+  "de": "Wähle die Töne",
+  "fr": "Choisis les tons",
+  "id": "Pilih nadanya"
+ },
+ "心の中で言ってから、めくる": {
+  "en": "Say it in your head, then flip",
+  "zh-TW": "在心裡說說看，再翻開",
+  "es": "Dilo mentalmente y da la vuelta",
+  "ko": "마음속으로 말한 뒤 뒤집기",
+  "vi": "Nói thầm rồi lật",
+  "de": "Im Kopf sagen, dann umdrehen",
+  "fr": "Dis-le dans ta tête, puis retourne la carte",
+  "id": "Ucapkan dalam hati, lalu balik"
+ },
+ "意味から字を選ぶ": {
+  "en": "Choose the word for the meaning",
+  "zh-TW": "看意思選詞",
+  "es": "Elige la palabra por su significado",
+  "ko": "뜻을 보고 단어 고르기",
+  "vi": "Chọn từ theo nghĩa",
+  "de": "Wähle das Wort zur Bedeutung",
+  "fr": "Choisis le mot qui correspond au sens",
+  "id": "Pilih kata dari artinya"
+ },
+ "押してから、中国語で言ってください": {
+  "en": "Tap, then say it in Chinese",
+  "zh-TW": "按下後，用中文說",
+  "es": "Toca y dilo en chino",
+  "ko": "누른 다음 중국어로 말하세요",
+  "vi": "Nhấn rồi nói bằng tiếng Trung",
+  "de": "Tippe und sag es dann auf Chinesisch",
+  "fr": "Touche, puis dis-le en chinois",
+  "id": "Ketuk, lalu ucapkan dalam bahasa Mandarin"
+ },
+ "撮った頁・{1}": {
+  "en": "Page photo · {1}",
+  "zh-TW": "拍的那一頁 · {1}",
+  "es": "Página fotografiada · {1}",
+  "ko": "찍은 페이지 · {1}",
+  "vi": "Trang đã chụp · {1}",
+  "de": "Seitenfoto · {1}",
+  "fr": "Page photographiée · {1}",
+  "id": "Foto halaman · {1}"
+ },
+ "新しい語": {
+  "en": "New",
+  "zh-TW": "新詞",
+  "es": "Nuevas",
+  "ko": "새 단어",
+  "vi": "Từ mới",
+  "de": "Neu",
+  "fr": "Nouveaux mots",
+  "id": "Kata baru"
+ },
+ "次は{1}日後": {
+  "en": "next in {1} days",
+  "zh-TW": "{1} 天後再複習",
+  "es": "próximo en {1} días",
+  "ko": "{1}일 뒤 다음 복습",
+  "vi": "lần sau sau {1} ngày",
+  "de": "Wieder in {1} Tagen",
+  "fr": "à revoir dans {1} jours",
+  "id": "berikutnya dalam {1} hari"
+ },
+ "段{1} {2}": {
+  "en": "Stage {1} · {2}",
+  "zh-TW": "第 {1} 段 {2}",
+  "es": "Nivel {1} · {2}",
+  "ko": "{1}단계 {2}",
+  "vi": "Bậc {1} · {2}",
+  "de": "Stufe {1} · {2}",
+  "fr": "Niveau {1} · {2}",
+  "id": "Tahap {1} · {2}"
+ },
+ "空いている所に入る語は？": {
+  "en": "Which word fills the blank?",
+  "zh-TW": "空格裡要填哪個詞？",
+  "es": "¿Qué palabra va en el hueco?",
+  "ko": "빈칸에 들어갈 단어는?",
+  "vi": "Từ nào điền vào chỗ trống?",
+  "de": "Welches Wort passt in die Lücke?",
+  "fr": "Quel mot manque ?",
+  "id": "Kata apa yang mengisi bagian kosong?"
+ },
+ "聞いて、字を選ぶ": {
+  "en": "Listen and choose the word",
+  "zh-TW": "聽了選詞",
+  "es": "Escucha y elige la palabra",
+  "ko": "듣고 단어 고르기",
+  "vi": "Nghe rồi chọn từ",
+  "de": "Hör zu und wähle das Wort",
+  "fr": "Écoute et choisis le mot",
+  "id": "Dengarkan, lalu pilih katanya"
+ },
+ "聞いて、意味を選ぶ": {
+  "en": "Listen and choose the meaning",
+  "zh-TW": "聽了選意思",
+  "es": "Escucha y elige el significado",
+  "ko": "듣고 뜻 고르기",
+  "vi": "Nghe rồi chọn nghĩa",
+  "de": "Hör zu und wähle die Bedeutung",
+  "fr": "Écoute et choisis le sens",
+  "id": "Dengarkan, lalu pilih artinya"
+ },
+ "聞いています…": {
+  "en": "Listening…",
+  "zh-TW": "正在聽…",
+  "es": "Escuchando…",
+  "ko": "듣고 있어요…",
+  "vi": "Đang nghe…",
+  "de": "Ich höre zu…",
+  "fr": "J'écoute…",
+  "id": "Mendengarkan…"
+ },
+ "聞き取れませんでした。もう一度押してください。": {
+  "en": "Couldn't hear that. Tap and try again.",
+  "zh-TW": "沒有聽清楚，請再按一次。",
+  "es": "No se oyó bien. Toca e inténtalo de nuevo.",
+  "ko": "잘 듣지 못했어요. 다시 눌러 주세요.",
+  "vi": "Không nghe rõ. Hãy nhấn lại.",
+  "de": "Nicht verstanden. Tippe und versuch es noch mal.",
+  "fr": "Je n'ai pas bien entendu. Touche et réessaie.",
+  "id": "Tidak terdengar jelas. Ketuk lalu coba lagi."
+ },
+ "聽寫まであと{1}日": {
+  "en": "{1} days to dictation",
+  "zh-TW": "離聽寫還有 {1} 天",
+  "es": "Faltan {1} días para el dictado",
+  "ko": "받아쓰기까지 {1}일",
+  "vi": "Còn {1} ngày đến buổi chính tả",
+  "de": "Noch {1} Tage bis zum Diktat",
+  "fr": "Dictée dans {1} jours",
+  "id": "Dikte {1} hari lagi"
+ },
+ "覚え具合": {
+  "en": "How well you know them",
+  "zh-TW": "記憶程度",
+  "es": "Cuánto las sabes",
+  "ko": "외운 정도",
+  "vi": "Mức độ nhớ",
+  "de": "Lernstand",
+  "fr": "Niveau de maîtrise",
+  "id": "Tingkat hafalan"
+ },
+ "言えた": {
+  "en": "I said it",
+  "zh-TW": "說出來了",
+  "es": "La dije",
+  "ko": "말했어요",
+  "vi": "Nói được",
+  "de": "Gewusst",
+  "fr": "Je l'ai dit",
+  "id": "Berhasil"
+ },
+ "言えなかった": {
+  "en": "I couldn't",
+  "zh-TW": "沒說出來",
+  "es": "No pude",
+  "ko": "못 했어요",
+  "vi": "Không nói được",
+  "de": "Nicht gewusst",
+  "fr": "Je n'ai pas pu",
+  "id": "Belum berhasil"
+ },
+ "記憶 100%": {
+  "en": "Memory 100%",
+  "zh-TW": "記憶 100%",
+  "es": "Memoria 100 %",
+  "ko": "기억 100%",
+  "vi": "Trí nhớ 100%",
+  "de": "Gedächtnis 100 %",
+  "fr": "Mémoire 100 %",
+  "id": "Ingatan 100%"
+ },
+ "記憶 {1}% → 100%": {
+  "en": "Memory {1}% → 100%",
+  "zh-TW": "記憶 {1}% → 100%",
+  "es": "Memoria {1} % → 100 %",
+  "ko": "기억 {1}% → 100%",
+  "vi": "Trí nhớ {1}% → 100%",
+  "de": "Gedächtnis {1} % → 100 %",
+  "fr": "Mémoire {1} % → 100 %",
+  "id": "Ingatan {1}% → 100%"
+ },
+ "話す": {
+  "en": "Speak",
+  "zh-TW": "說話",
+  "es": "Hablar",
+  "ko": "말하기",
+  "vi": "Nói",
+  "de": "Sprechen",
+  "fr": "Parler",
+  "id": "Bicara"
+ },
+ "{1}字": {
+  "en": "{1} characters",
+  "zh-TW": "{1} 個字",
+  "es": "{1} caracteres",
+  "ko": "{1}글자",
+  "vi": "{1} chữ",
+  "de": "{1} Zeichen",
+  "fr": "{1} caractères",
+  "id": "{1} karakter"
+ },
+ "できた": {
+  "en": "Good",
+  "zh-TW": "不錯",
+  "es": "Bien",
+  "ko": "잘했어요",
+  "vi": "Tốt",
+  "de": "Gut gemacht",
+  "fr": "Bien",
+  "id": "Bagus"
+ },
+ "もう一度練習しましょう": {
+  "en": "Let's practise it again",
+  "zh-TW": "再練習一次吧",
+  "es": "Practiquémosla otra vez",
+  "ko": "한 번 더 연습해요",
+  "vi": "Hãy luyện lại nhé",
+  "de": "Lass es uns noch mal üben",
+  "fr": "Entraîne-toi encore une fois",
+  "id": "Ayo latihan lagi"
+ },
+ "もう少し": {
+  "en": "Almost",
+  "zh-TW": "再加油",
+  "es": "Casi",
+  "ko": "조금만 더",
+  "vi": "Gần được rồi",
+  "de": "Fast geschafft",
+  "fr": "Presque",
+  "id": "Sedikit lagi"
+ },
+ "今は書けない": {
+  "en": "Can't write now",
+  "zh-TW": "現在不方便寫字",
+  "es": "Ahora no puedo escribir",
+  "ko": "지금은 쓸 수 없어요",
+  "vi": "Giờ không viết được",
+  "de": "Kann gerade nicht schreiben",
+  "fr": "Je ne peux pas écrire",
+  "id": "Tidak bisa menulis sekarang"
+ },
+ "完ぺき": {
+  "en": "Perfect",
+  "zh-TW": "完美",
+  "es": "Perfecto",
+  "ko": "완벽해요",
+  "vi": "Hoàn hảo",
+  "de": "Perfekt",
+  "fr": "Parfait",
+  "id": "Sempurna"
+ },
+ "星{1}つ": {
+  "en": "{1} stars",
+  "zh-TW": "{1} 顆星",
+  "es": "{1} estrellas",
+  "ko": "별 {1}개",
+  "vi": "{1} sao",
+  "de": "{1} von 3 Sternen",
+  "fr": "Étoiles : {1}",
+  "id": "{1} bintang"
+ },
+ "書いてみよう": {
+  "en": "Write it",
+  "zh-TW": "寫寫看",
+  "es": "Escríbela",
+  "ko": "써 보세요",
+  "vi": "Hãy viết thử",
+  "de": "Schreib das Wort",
+  "fr": "Écris-le",
+  "id": "Coba tulis"
+ },
+ "書き順を見る": {
+  "en": "Show stroke order",
+  "zh-TW": "看筆順",
+  "es": "Ver el orden de trazos",
+  "ko": "획순 보기",
+  "vi": "Xem thứ tự nét",
+  "de": "Strichfolge ansehen",
+  "fr": "Voir l'ordre des traits",
+  "id": "Lihat urutan goresan"
+ },
+ "書く枠": {
+  "en": "Writing box",
+  "zh-TW": "書寫框",
+  "es": "Recuadro para escribir",
+  "ko": "쓰기 칸",
+  "vi": "Ô viết",
+  "de": "Schreibfeld",
+  "fr": "Zone d'écriture",
+  "id": "Kotak tulis"
+ },
+ "書けた": {
+  "en": "I wrote it",
+  "zh-TW": "寫出來了",
+  "es": "La escribí",
+  "ko": "썼어요",
+  "vi": "Viết được",
+  "de": "Geschafft",
+  "fr": "Je l'ai écrit",
+  "id": "Berhasil"
+ },
+ "書けなかった": {
+  "en": "I couldn't",
+  "zh-TW": "沒寫出來",
+  "es": "No pude",
+  "ko": "못 썼어요",
+  "vi": "Không viết được",
+  "de": "Nicht geschafft",
+  "fr": "Je n'ai pas pu",
+  "id": "Belum berhasil"
+ },
+ "書けました": {
+  "en": "Written",
+  "zh-TW": "寫出來了",
+  "es": "Escrita",
+  "ko": "썼어요",
+  "vi": "Đã viết được",
+  "de": "Richtig geschrieben",
+  "fr": "Bien écrit",
+  "id": "Berhasil ditulis"
+ },
+ "聞いて書こう（聽寫）": {
+  "en": "Listen and write (dictation)",
+  "zh-TW": "聽了寫下來（聽寫）",
+  "es": "Escucha y escribe (dictado)",
+  "ko": "듣고 쓰기 (받아쓰기)",
+  "vi": "Nghe và viết (chính tả)",
+  "de": "Hör zu und schreib (Diktat)",
+  "fr": "Écoute et écris (dictée)",
+  "id": "Dengar lalu tulis (dikte)"
+ },
+ "聽寫の練習": {
+  "en": "Dictation practice",
+  "zh-TW": "聽寫練習",
+  "es": "Práctica de dictado",
+  "ko": "받아쓰기 연습",
+  "vi": "Luyện chính tả",
+  "de": "Diktat üben",
+  "fr": "Préparer la dictée",
+  "id": "Latihan dikte"
+ },
+ "書き順のデータ": {
+  "en": "Stroke order data",
+  "zh-TW": "筆順資料",
+  "es": "Datos del orden de trazos",
+  "ko": "획순 데이터",
+  "vi": "Dữ liệu thứ tự nét",
+  "de": "Daten zur Strichfolge",
+  "fr": "Données de l'ordre des traits",
+  "id": "Data urutan goresan"
+ },
+ "書く問題の字の形と書き順は、次のデータから作っています。書き順は台湾の教育部の標準字體に合わせてあります。": {
+  "en": "The character shapes and stroke orders in the writing questions are made from the data below. The stroke order follows the standard of Taiwan's Ministry of Education.",
+  "zh-TW": "書寫題的字形與筆順，是用下列資料製作的。筆順依照教育部的國字標準字體。",
+  "es": "Las formas de los caracteres y el orden de los trazos de las preguntas de escritura se basan en los datos siguientes. El orden sigue el estándar del Ministerio de Educación de Taiwán.",
+  "ko": "쓰기 문제의 글자 모양과 획순은 아래 데이터로 만들었어요. 획순은 대만 교육부의 표준을 따릅니다.",
+  "vi": "Hình chữ và thứ tự nét trong câu hỏi viết được làm từ dữ liệu dưới đây. Thứ tự nét theo chuẩn của Bộ Giáo dục Đài Loan.",
+  "de": "Die Zeichenformen und Strichfolgen in den Schreibaufgaben basieren auf den folgenden Daten. Die Strichfolge folgt dem Standard des taiwanischen Bildungsministeriums.",
+  "fr": "La forme des caractères et l'ordre des traits des questions d'écriture proviennent des données ci-dessous. L'ordre des traits suit la norme du ministère de l'Éducation de Taïwan.",
+  "id": "Bentuk karakter dan urutan goresan pada soal menulis dibuat dari data berikut. Urutan goresannya mengikuti standar Kementerian Pendidikan Taiwan."
+ },
+ "書き順": {
+  "en": "Stroke order",
+  "zh-TW": "筆順",
+  "es": "Orden de trazos",
+  "ko": "획순",
+  "vi": "Thứ tự nét",
+  "de": "Strichfolge",
+  "fr": "Ordre des traits",
+  "id": "Urutan goresan"
+ },
+ "字の形": {
+  "en": "Character shapes",
+  "zh-TW": "字形",
+  "es": "Formas de los caracteres",
+  "ko": "글자 모양",
+  "vi": "Hình chữ",
+  "de": "Zeichenformen",
+  "fr": "Forme des caractères",
+  "id": "Bentuk karakter"
+ },
+ "カメラの切り替え：写真": {
+  "ja": "写真",
+  "en": "Photo",
+  "zh-TW": "照片",
+  "es": "Foto",
+  "ko": "사진",
+  "vi": "Ảnh",
+  "de": "Foto",
+  "fr": "Photo",
+  "id": "Foto"
+ },
+ "カメラの切り替え：文字": {
+  "ja": "文字",
+  "en": "Text",
+  "zh-TW": "文字",
+  "es": "Texto",
+  "ko": "텍스트",
+  "vi": "Chữ",
+  "de": "Text",
+  "fr": "Texte",
+  "id": "Teks"
+ },
+ "文字がたくさん写っています": {
+  "en": "This photo has a lot of text",
+  "zh-TW": "照片裡有很多文字",
+  "es": "Esta foto tiene mucho texto",
+  "ko": "글자가 많이 찍혔어요",
+  "vi": "Ảnh này có nhiều chữ",
+  "de": "Auf diesem Foto ist viel Text",
+  "fr": "Il y a beaucoup de texte sur cette photo",
+  "id": "Ada banyak teks di foto ini"
+ },
+ "文字として読む": {
+  "en": "Read as Text",
+  "zh-TW": "當作文字讀取",
+  "es": "Leer como texto",
+  "ko": "글자로 읽기",
+  "vi": "Đọc thành chữ",
+  "de": "Als Text lesen",
+  "fr": "Lire comme du texte",
+  "id": "Baca sebagai teks"
+ },
+ "物として撮る": {
+  "en": "Catch as an Object",
+  "zh-TW": "當作物品拍",
+  "es": "Capturar como objeto",
+  "ko": "사물로 찍기",
+  "vi": "Chụp như đồ vật",
+  "de": "Als Objekt fangen",
+  "fr": "Capturer comme un objet",
+  "id": "Tangkap sebagai benda"
+ },
+ "教科書や本の頁なら、文字として読むと、読み取った言葉を単語帳に入れられます。": {
+  "en": "If it's a page of a textbook or book, read it as text to put its words into a wordbook.",
+  "zh-TW": "如果是課本或書的一頁，當作文字讀取，就能把讀到的詞放進單字本。",
+  "es": "Si es una página de un libro o manual, léela como texto para guardar sus palabras en un cuaderno.",
+  "ko": "교과서나 책의 한 페이지라면 글자로 읽어서, 읽어 낸 단어를 단어장에 넣을 수 있어요.",
+  "vi": "Nếu là một trang sách hoặc giáo trình, hãy đọc thành chữ để đưa các từ vào sổ từ vựng.",
+  "de": "Ist es eine Seite aus einem Lehrbuch oder Buch? Dann lies sie als Text, um ihre Wörter in ein Vokabelheft zu übernehmen.",
+  "fr": "Si c'est une page de manuel ou de livre, lis-la comme du texte pour mettre ses mots dans un carnet.",
+  "id": "Kalau ini halaman buku pelajaran atau buku, baca sebagai teks agar kata-katanya bisa dimasukkan ke buku kata."
+ },
+ "無料の詳しい解説は1日10語までです。残りは明日入ります。": {
+  "en": "Free plans get detailed explanations for 10 words a day. The rest are added tomorrow.",
+  "zh-TW": "免費方案每天可產生 10 個單字的詳細解說，其餘的會在明天加入。",
+  "es": "El plan gratuito incluye explicaciones detalladas de 10 palabras al día. El resto se añade mañana.",
+  "ko": "무료 플랜은 하루에 10개 단어까지 자세한 해설을 만들어요. 나머지는 내일 추가돼요.",
+  "vi": "Gói miễn phí có giải thích chi tiết cho 10 từ mỗi ngày. Các từ còn lại sẽ được thêm vào ngày mai.",
+  "de": "Im kostenlosen Plan gibt es ausführliche Erklärungen für 10 Wörter am Tag. Der Rest kommt morgen dazu.",
+  "fr": "L'offre gratuite donne des explications détaillées pour 10 mots par jour. Les autres arrivent demain.",
+  "id": "Paket gratis mendapat penjelasan lengkap untuk 10 kata per hari. Sisanya ditambahkan besok."
+ },
+ "絵を見る": {
+  "en": "View Picture",
+  "zh-TW": "查看圖片",
+  "es": "Ver imagen",
+  "ko": "그림 보기",
+  "vi": "Xem hình",
+  "de": "Bild ansehen",
+  "fr": "Voir l'image",
+  "id": "Lihat gambar"
+ },
+ "絵を作る": {
+  "en": "Make Picture",
+  "zh-TW": "產生圖片",
+  "es": "Crear imagen",
+  "ko": "그림 만들기",
+  "vi": "Tạo hình",
+  "de": "Bild erstellen",
+  "fr": "Créer une image",
+  "id": "Buat gambar"
+ },
+ "絵を作り直す": {
+  "en": "Make Picture Again",
+  "zh-TW": "重新產生圖片",
+  "es": "Crear otra imagen",
+  "ko": "그림 다시 만들기",
+  "vi": "Tạo lại hình",
+  "de": "Bild neu erstellen",
+  "fr": "Recréer l'image",
+  "id": "Buat ulang gambar"
+ },
+ "単語の絵（Pro）": {
+  "en": "Word Pictures (Pro)",
+  "zh-TW": "單字圖片（Pro）",
+  "es": "Imágenes de palabras (Pro)",
+  "ko": "단어 그림(Pro)",
+  "vi": "Hình cho từ (Pro)",
+  "de": "Wortbilder (Pro)",
+  "fr": "Images des mots (Pro)",
+  "id": "Gambar kata (Pro)"
+ },
+ "すべての品詞の語に1枚ずつ。語ごとに1回作り、全員で使います。": {
+  "en": "One picture for every word, of every part of speech. Each word's picture is made once and shared by everyone.",
+  "zh-TW": "每個詞類的單字各一張。每個單字只產生一次，所有人共用。",
+  "es": "Una imagen por palabra, de cualquier categoría. Cada imagen se crea una vez y la comparten todos.",
+  "ko": "모든 품사의 단어에 한 장씩. 단어마다 한 번 만들어 모두가 함께 써요.",
+  "vi": "Mỗi từ thuộc mọi từ loại có một hình. Mỗi hình chỉ tạo một lần và dùng chung cho mọi người.",
+  "de": "Ein Bild für jedes Wort jeder Wortart. Jedes Bild wird einmal erstellt und von allen genutzt.",
+  "fr": "Une image par mot, quelle que soit sa nature. Chaque image est créée une fois et partagée par tous.",
+  "id": "Satu gambar untuk setiap kata dari semua kelas kata. Setiap gambar dibuat sekali dan dipakai bersama."
+ },
+ "絵を作っています…": {
+  "en": "Making picture…",
+  "zh-TW": "正在產生圖片…",
+  "es": "Creando imagen…",
+  "ko": "그림 만드는 중…",
+  "vi": "Đang tạo hình…",
+  "de": "Bild wird erstellt…",
+  "fr": "Création de l'image…",
+  "id": "Membuat gambar…"
+ },
+ "今日の絵はここまでです。明日また作れます。": {
+  "en": "That's all the pictures for today. You can make more tomorrow.",
+  "zh-TW": "今天的圖片已達上限，明天可以再產生。",
+  "es": "Ya no quedan imágenes por hoy. Mañana puedes crear más.",
+  "ko": "오늘 만들 수 있는 그림은 여기까지예요. 내일 다시 만들 수 있어요.",
+  "vi": "Hôm nay đã hết lượt tạo hình. Ngày mai bạn có thể tạo tiếp.",
+  "de": "Für heute sind alle Bilder aufgebraucht. Morgen kannst du wieder welche erstellen.",
+  "fr": "Plus d'images pour aujourd'hui. Tu pourras en créer d'autres demain.",
+  "id": "Gambar untuk hari ini sudah habis. Besok bisa dibuat lagi."
+ },
+ "例文の言葉も読む": {
+  "en": "Read Words in the Examples",
+  "zh-TW": "也讀取例句中的詞",
+  "es": "Leer también las palabras de los ejemplos",
+  "ko": "예문 속 단어도 읽기",
+  "vi": "Đọc cả từ trong câu ví dụ",
+  "de": "Auch Wörter aus den Beispielsätzen lesen",
+  "fr": "Lire aussi les mots des exemples",
+  "id": "Baca juga kata di contoh kalimat"
+ },
+ "写真の字を押すと、その言葉も読めます": {
+  "en": "Tap a character in the photo to read its word too",
+  "zh-TW": "點一下照片上的字，也能讀取那個詞",
+  "es": "Toca un carácter de la foto para leer también esa palabra",
+  "ko": "사진의 글자를 탭하면 그 단어도 읽을 수 있어요",
+  "vi": "Chạm vào một chữ trên ảnh để đọc cả từ đó",
+  "de": "Tippe auf ein Zeichen im Foto, um auch dieses Wort zu lesen",
+  "fr": "Touche un caractère de la photo pour lire aussi ce mot",
+  "id": "Ketuk huruf di foto untuk membaca kata itu juga"
+ },
+ "読めませんでした。もう一度押してください": {
+  "en": "Couldn't read it. Tap again.",
+  "zh-TW": "讀取失敗，請再點一次。",
+  "es": "No se pudo leer. Toca otra vez.",
+  "ko": "읽지 못했어요. 다시 탭해 주세요.",
+  "vi": "Không đọc được. Hãy chạm lại.",
+  "de": "Konnte nicht gelesen werden. Tippe noch einmal.",
+  "fr": "Lecture impossible. Touche à nouveau.",
+  "id": "Tidak bisa dibaca. Ketuk lagi."
+ },
+ "全体を見る": {
+  "en": "Show Whole Page",
+  "zh-TW": "顯示整頁",
+  "es": "Ver toda la página",
+  "ko": "전체 보기",
+  "vi": "Xem toàn trang",
+  "de": "Ganze Seite zeigen",
+  "fr": "Voir toute la page",
+  "id": "Lihat seluruh halaman"
+ },
+ "表紙を切り抜く": {
+  "en": "Crop Cover",
+  "zh-TW": "裁切封面",
+  "es": "Recortar portada",
+  "ko": "표지 자르기",
+  "vi": "Cắt ảnh bìa",
+  "de": "Cover zuschneiden",
+  "fr": "Recadrer la couverture",
+  "id": "Potong sampul"
+ },
+ "表紙の左上の角": {
+  "en": "Cover's top-left corner",
+  "zh-TW": "封面左上角",
+  "es": "Esquina superior izquierda de la portada",
+  "ko": "표지 왼쪽 위 모서리",
+  "vi": "Góc trên bên trái của bìa",
+  "de": "Obere linke Ecke des Covers",
+  "fr": "Coin supérieur gauche de la couverture",
+  "id": "Sudut kiri atas sampul"
+ },
+ "表紙の右上の角": {
+  "en": "Cover's top-right corner",
+  "zh-TW": "封面右上角",
+  "es": "Esquina superior derecha de la portada",
+  "ko": "표지 오른쪽 위 모서리",
+  "vi": "Góc trên bên phải của bìa",
+  "de": "Obere rechte Ecke des Covers",
+  "fr": "Coin supérieur droit de la couverture",
+  "id": "Sudut kanan atas sampul"
+ },
+ "表紙の右下の角": {
+  "en": "Cover's bottom-right corner",
+  "zh-TW": "封面右下角",
+  "es": "Esquina inferior derecha de la portada",
+  "ko": "표지 오른쪽 아래 모서리",
+  "vi": "Góc dưới bên phải của bìa",
+  "de": "Untere rechte Ecke des Covers",
+  "fr": "Coin inférieur droit de la couverture",
+  "id": "Sudut kanan bawah sampul"
+ },
+ "表紙の左下の角": {
+  "en": "Cover's bottom-left corner",
+  "zh-TW": "封面左下角",
+  "es": "Esquina inferior izquierda de la portada",
+  "ko": "표지 왼쪽 아래 모서리",
+  "vi": "Góc dưới bên trái của bìa",
+  "de": "Untere linke Ecke des Covers",
+  "fr": "Coin inférieur gauche de la couverture",
+  "id": "Sudut kiri bawah sampul"
+ },
+ "この表紙にする": {
+  "en": "Use This Cover",
+  "zh-TW": "使用這個封面",
+  "es": "Usar esta portada",
+  "ko": "이 표지로 하기",
+  "vi": "Dùng bìa này",
+  "de": "Dieses Cover verwenden",
+  "fr": "Utiliser cette couverture",
+  "id": "Pakai sampul ini"
+ },
+ "角が交差しています。四隅を表紙の角に合わせてください。": {
+  "en": "The corners cross. Line them up with the cover's four corners.",
+  "zh-TW": "角落交叉了。請把四個角對齊封面的四角。",
+  "es": "Las esquinas se cruzan. Ajústalas a las cuatro esquinas de la portada.",
+  "ko": "모서리가 교차했어요. 네 모서리를 표지의 모서리에 맞춰 주세요.",
+  "vi": "Các góc đang bắt chéo nhau. Hãy khớp bốn góc với các góc của bìa.",
+  "de": "Die Ecken überkreuzen sich. Richte sie an den vier Ecken des Covers aus.",
+  "fr": "Les coins se croisent. Alignez-les sur les quatre coins de la couverture.",
+  "id": "Sudutnya bersilangan. Sejajarkan keempat sudut dengan sudut sampul."
+ },
+ "角を動かして、表紙の四隅に合わせられます。": {
+  "en": "Drag the corners to match the cover's four corners.",
+  "zh-TW": "可以拖動角落，對齊封面的四個角。",
+  "es": "Arrastra las esquinas para ajustarlas a las de la portada.",
+  "ko": "모서리를 움직여 표지의 네 모서리에 맞출 수 있어요.",
+  "vi": "Kéo các góc để khớp với bốn góc của bìa.",
+  "de": "Ziehe die Ecken auf die vier Ecken des Covers.",
+  "fr": "Faites glisser les coins pour les aligner sur ceux de la couverture.",
+  "id": "Geser sudut-sudutnya agar pas dengan keempat sudut sampul."
+ },
+ "表紙が見つかりませんでした。角を動かして、表紙の四隅に合わせてください。": {
+  "en": "Couldn't find the cover. Drag the corners to match its four corners.",
+  "zh-TW": "找不到封面。請拖動角落，對齊封面的四個角。",
+  "es": "No se encontró la portada. Arrastra las esquinas para ajustarlas a las suyas.",
+  "ko": "표지를 찾지 못했어요. 모서리를 움직여 표지의 네 모서리에 맞춰 주세요.",
+  "vi": "Không tìm thấy bìa. Hãy kéo các góc để khớp với bốn góc của bìa.",
+  "de": "Kein Cover gefunden. Ziehe die Ecken auf die vier Ecken des Covers.",
+  "fr": "Couverture introuvable. Faites glisser les coins pour les aligner sur les siens.",
+  "id": "Sampul tidak ditemukan. Geser sudut-sudutnya agar pas dengan keempat sudut sampul."
+ },
+ "ニュアンス": {
+  "en": "Nuance",
+  "zh-TW": "語感",
+  "es": "Matiz",
+  "ko": "뉘앙스",
+  "vi": "Sắc thái",
+  "de": "Nuance",
+  "fr": "Nuance",
+  "id": "Nuansa"
+ },
+ "似た語との違い": {
+  "en": "Similar Words",
+  "zh-TW": "近義詞的差別",
+  "es": "Palabras parecidas",
+  "ko": "비슷한 말과의 차이",
+  "vi": "Phân biệt từ gần nghĩa",
+  "de": "Ähnliche Wörter",
+  "fr": "Mots proches",
+  "id": "Kata yang mirip"
+ },
+ "由来": {
+  "en": "Origin",
+  "zh-TW": "字源",
+  "es": "Origen",
+  "ko": "유래",
+  "vi": "Nguồn gốc",
+  "de": "Herkunft",
+  "fr": "Origine",
+  "id": "Asal-usul"
+ },
+ "台湾の人が使う場面": {
+  "en": "When people in Taiwan use it",
+  "zh-TW": "台灣人什麼時候會用",
+  "es": "Cuándo lo usan en Taiwán",
+  "ko": "대만 사람들이 쓰는 상황",
+  "vi": "Khi nào người Đài Loan dùng",
+  "de": "Wann man es in Taiwan sagt",
+  "fr": "Quand on l'emploie à Taïwan",
+  "id": "Kapan orang Taiwan memakainya"
+ },
+ "なぜこの意味になるか": {
+  "en": "Why it means this",
+  "zh-TW": "為什麼是這個意思",
+  "es": "Por qué significa esto",
+  "ko": "왜 이런 뜻이 되었나",
+  "vi": "Vì sao có nghĩa này",
+  "de": "Warum es das bedeutet",
+  "fr": "Pourquoi ce sens",
+  "id": "Mengapa artinya begini"
+ },
+ "使う場面": {
+  "en": "When it's used",
+  "zh-TW": "使用情境",
+  "es": "Cuándo se usa",
+  "ko": "쓰는 상황",
+  "vi": "Khi nào dùng",
+  "de": "Wann man es sagt",
+  "fr": "Quand l'employer",
+  "id": "Kapan dipakai"
+ },
+ "この単語": {
+  "en": "This word",
+  "zh-TW": "這個詞",
+  "es": "Esta palabra",
+  "ko": "이 단어",
+  "vi": "Từ này",
+  "de": "Dieses Wort",
+  "fr": "Ce mot",
+  "id": "Kata ini"
+ },
+ "助動詞": {
+  "en": "Auxiliary verb",
+  "zh-TW": "助動詞",
+  "es": "Verbo auxiliar",
+  "ko": "조동사",
+  "vi": "Trợ động từ",
+  "de": "Hilfsverb",
+  "fr": "Auxiliaire",
+  "id": "Kata kerja bantu"
+ },
+ "数詞": {
+  "en": "Numeral",
+  "zh-TW": "數詞",
+  "es": "Numeral",
+  "ko": "수사",
+  "vi": "Số từ",
+  "de": "Numerale",
+  "fr": "Numéral",
+  "id": "Numeralia"
+ },
+ "感嘆詞": {
+  "en": "Interjection",
+  "zh-TW": "感嘆詞",
+  "es": "Interjección",
+  "ko": "감탄사",
+  "vi": "Thán từ",
+  "de": "Interjektion",
+  "fr": "Interjection",
+  "id": "Interjeksi"
+ },
+ "限定詞": {
+  "en": "Determiner",
+  "zh-TW": "限定詞",
+  "es": "Determinante",
+  "ko": "한정사",
+  "vi": "Từ hạn định",
+  "de": "Determinativ",
+  "fr": "Déterminant",
+  "id": "Determinan"
+ },
+ "品詞：量詞": {
+  "ja": "量詞",
+  "en": "Measure word",
+  "zh-TW": "量詞",
+  "es": "Clasificador",
+  "ko": "양사",
+  "vi": "Lượng từ",
+  "de": "Zählwort",
+  "fr": "Classificateur",
+  "id": "Kata penggolong"
+ },
+ "そのほか": {
+  "en": "Others",
+  "zh-TW": "其他",
+  "es": "Otras",
+  "ko": "기타",
+  "vi": "Khác",
+  "de": "Weitere",
+  "fr": "Autres",
+  "id": "Lainnya"
+ },
+ "調べています…": {
+  "en": "Looking it up…",
+  "zh-TW": "查詢中…",
+  "es": "Buscando…",
+  "ko": "찾는 중…",
+  "vi": "Đang tra…",
+  "de": "Wird nachgeschlagen …",
+  "fr": "Recherche…",
+  "id": "Mencari…"
+ },
+ "囲んで調べる": {
+  "en": "Circle to Look Up",
+  "zh-TW": "圈選查詢",
+  "es": "Rodear para buscar",
+  "ko": "동그라미로 찾기",
+  "vi": "Khoanh để tra",
+  "de": "Einkreisen und nachschlagen",
+  "fr": "Entourer pour chercher",
+  "id": "Lingkari untuk cari"
+ },
+ "調べたい言葉を指でなぞるか、丸で囲んでください": {
+  "en": "Trace or circle the word you want to look up",
+  "zh-TW": "用手指劃過或圈起想查的詞",
+  "es": "Traza o rodea con el dedo la palabra que quieres buscar",
+  "ko": "찾고 싶은 단어를 손가락으로 따라 긋거나 동그라미로 감싸 주세요",
+  "vi": "Dùng ngón tay vạch qua hoặc khoanh tròn từ bạn muốn tra",
+  "de": "Fahre das Wort, das du nachschlagen willst, mit dem Finger nach oder kreise es ein",
+  "fr": "Trace ou entoure du doigt le mot que tu veux chercher",
+  "id": "Gores atau lingkari kata yang ingin kamu cari"
+ },
+ "2本の指で動かす・拡大できます": {
+  "en": "Use two fingers to move and zoom",
+  "zh-TW": "用兩根手指移動、放大",
+  "es": "Usa dos dedos para mover y ampliar",
+  "ko": "두 손가락으로 이동하고 확대할 수 있어요",
+  "vi": "Dùng hai ngón tay để di chuyển và phóng to",
+  "de": "Mit zwei Fingern verschieben und zoomen",
+  "fr": "Utilise deux doigts pour déplacer et zoomer",
+  "id": "Gunakan dua jari untuk menggeser dan memperbesar"
+ },
+ "もう一覧にあります": {
+  "en": "Already in the list",
+  "zh-TW": "已在清單中",
+  "es": "Ya está en la lista",
+  "ko": "이미 목록에 있어요",
+  "vi": "Đã có trong danh sách",
+  "de": "Schon in der Liste",
+  "fr": "Déjà dans la liste",
+  "id": "Sudah ada di daftar"
+ },
+ "一覧に入れました": {
+  "en": "Added to the list",
+  "zh-TW": "已加入清單",
+  "es": "Añadida a la lista",
+  "ko": "목록에 넣었어요",
+  "vi": "Đã thêm vào danh sách",
+  "de": "Zur Liste hinzugefügt",
+  "fr": "Ajouté à la liste",
+  "id": "Ditambahkan ke daftar"
+ },
+ "この言葉を調べる": {
+  "en": "Look Up This Word",
+  "zh-TW": "查這個詞",
+  "es": "Buscar esta palabra",
+  "ko": "이 단어 찾기",
+  "vi": "Tra từ này",
+  "de": "Dieses Wort nachschlagen",
+  "fr": "Chercher ce mot",
+  "id": "Cari kata ini"
+ },
+ "言葉が見つかりませんでした。囲み直してください": {
+  "en": "No word found. Try circling it again.",
+  "zh-TW": "找不到詞，請重新圈選。",
+  "es": "No se encontró ninguna palabra. Vuelve a rodearla.",
+  "ko": "단어를 찾지 못했어요. 다시 감싸 주세요.",
+  "vi": "Không tìm thấy từ. Hãy khoanh lại.",
+  "de": "Kein Wort gefunden. Kreise es noch einmal ein.",
+  "fr": "Aucun mot trouvé. Entoure-le à nouveau.",
+  "id": "Kata tidak ditemukan. Coba lingkari lagi."
+ },
+ "長すぎます。言葉だけを囲んでください": {
+  "en": "That's too long. Circle just the word.",
+  "zh-TW": "太長了，請只圈起那個詞。",
+  "es": "Es demasiado largo. Rodea solo la palabra.",
+  "ko": "너무 길어요. 단어만 감싸 주세요.",
+  "vi": "Quá dài. Chỉ khoanh từ cần tra thôi.",
+  "de": "Zu lang. Kreise nur das Wort ein.",
+  "fr": "C'est trop long. Entoure seulement le mot.",
+  "id": "Terlalu panjang. Lingkari katanya saja."
+ },
+ "囲んだ字を、1つの言葉として調べます": {
+  "en": "The circled characters are looked up as one word",
+  "zh-TW": "會把圈起的字當成一個詞來查",
+  "es": "Los caracteres rodeados se buscan como una sola palabra",
+  "ko": "감싼 글자를 한 단어로 찾아요",
+  "vi": "Các chữ đã khoanh sẽ được tra như một từ",
+  "de": "Die eingekreisten Zeichen werden als ein Wort nachgeschlagen",
+  "fr": "Les caractères entourés sont cherchés comme un seul mot",
+  "id": "Huruf yang dilingkari dicari sebagai satu kata"
+ },
+ "{1}語をまとめて移します": {
+  "en": "Everything in this wordbook ({1}) moves",
+  "zh-TW": "整本單字本（{1}個詞）都會移過去",
+  "es": "Se moverá todo el cuaderno ({1})",
+  "ko": "단어장 전체({1}개)를 옮겨요",
+  "vi": "Chuyển toàn bộ sổ ({1} từ)",
+  "de": "Das ganze Vokabelheft ({1}) wird verschoben",
+  "fr": "Tout le carnet ({1}) sera déplacé",
+  "id": "Seluruh buku kata ({1}) akan dipindahkan"
+ },
+ "{1}語を移します": {
+  "en": "Words to move: {1}",
+  "zh-TW": "要移動的詞：{1}個",
+  "es": "Palabras que se moverán: {1}",
+  "ko": "옮길 단어: {1}개",
+  "vi": "Số từ sẽ chuyển: {1}",
+  "de": "Zu verschiebende Wörter: {1}",
+  "fr": "Mots à déplacer : {1}",
+  "id": "Kata yang dipindahkan: {1}"
+ },
+ "移す言葉": {
+  "en": "Moving",
+  "zh-TW": "要移動的詞",
+  "es": "Qué se mueve",
+  "ko": "옮길 단어",
+  "vi": "Từ sẽ chuyển",
+  "de": "Was verschoben wird",
+  "fr": "À déplacer",
+  "id": "Yang dipindahkan"
+ },
+ "ほかの単語帳がありません": {
+  "en": "You have no other wordbooks",
+  "zh-TW": "沒有其他單字本",
+  "es": "No tienes otros cuadernos",
+  "ko": "다른 단어장이 없어요",
+  "vi": "Chưa có sổ từ vựng nào khác",
+  "de": "Du hast keine anderen Vokabelhefte",
+  "fr": "Tu n'as pas d'autre carnet",
+  "id": "Tidak ada buku kata lain"
+ },
+ "移す先の単語帳": {
+  "en": "Move To",
+  "zh-TW": "移到哪本單字本",
+  "es": "Mover a",
+  "ko": "옮길 단어장",
+  "vi": "Chuyển đến sổ",
+  "de": "Verschieben nach",
+  "fr": "Déplacer vers",
+  "id": "Pindahkan ke"
+ },
+ "言葉の解説・絵・復習の記録・番号はそのまま移ります。番号のある言葉は、移す先の単語帳の中で番号順に並びます。": {
+  "en": "Each word keeps its explanation, picture, review history and number. Numbered words fall into number order in the other wordbook.",
+  "zh-TW": "詞的解說、圖片、複習紀錄和編號都會一起移過去。有編號的詞會在新的單字本裡依編號排列。",
+  "es": "Cada palabra conserva su explicación, imagen, historial de repaso y número. Las palabras numeradas se ordenan por número en el otro cuaderno.",
+  "ko": "단어의 해설·그림·복습 기록·번호는 그대로 옮겨져요. 번호가 있는 단어는 옮긴 단어장에서 번호순으로 정렬돼요.",
+  "vi": "Lời giải thích, hình, lịch sử ôn tập và số thứ tự của từ đều được giữ nguyên. Từ có số sẽ được xếp theo thứ tự số trong sổ mới.",
+  "de": "Erklärung, Bild, Wiederholungsverlauf und Nummer bleiben erhalten. Nummerierte Wörter werden im anderen Vokabelheft nach Nummer sortiert.",
+  "fr": "Chaque mot garde son explication, son image, son historique de révision et son numéro. Les mots numérotés sont rangés par numéro dans l'autre carnet.",
+  "id": "Penjelasan, gambar, riwayat ulasan, dan nomor tiap kata tetap terbawa. Kata bernomor diurutkan menurut nomor di buku kata tujuan."
+ },
+ "ほかの単語帳にまとめる": {
+  "en": "Merge into Another Wordbook",
+  "zh-TW": "合併到其他單字本",
+  "es": "Unir a otro cuaderno",
+  "ko": "다른 단어장에 합치기",
+  "vi": "Gộp vào sổ khác",
+  "de": "In anderes Vokabelheft zusammenführen",
+  "fr": "Fusionner dans un autre carnet",
+  "id": "Gabungkan ke buku kata lain"
+ },
+ "ほかの単語帳に移す": {
+  "en": "Move to Another Wordbook",
+  "zh-TW": "移到其他單字本",
+  "es": "Mover a otro cuaderno",
+  "ko": "다른 단어장으로 옮기기",
+  "vi": "Chuyển sang sổ khác",
+  "de": "In anderes Vokabelheft verschieben",
+  "fr": "Déplacer vers un autre carnet",
+  "id": "Pindahkan ke buku kata lain"
+ },
+ "まとめる": {
+  "en": "Merge",
+  "zh-TW": "合併",
+  "es": "Unir",
+  "ko": "합치기",
+  "vi": "Gộp",
+  "de": "Zusammenführen",
+  "fr": "Fusionner",
+  "id": "Gabungkan"
+ },
+ "移す": {
+  "en": "Move",
+  "zh-TW": "移動",
+  "es": "Mover",
+  "ko": "옮기기",
+  "vi": "Chuyển",
+  "de": "Verschieben",
+  "fr": "Déplacer",
+  "id": "Pindahkan"
+ },
+ "移した後、「{1}」は単語帳の棚からなくなります。": {
+  "en": "Afterwards, “{1}” will no longer be on your shelf.",
+  "zh-TW": "移動後，「{1}」會從書架上消失。",
+  "es": "Después, «{1}» ya no estará en tu estante.",
+  "ko": "옮긴 뒤에는 ‘{1}’이(가) 책장에서 사라져요.",
+  "vi": "Sau đó, “{1}” sẽ không còn trên kệ.",
+  "de": "Danach steht „{1}“ nicht mehr im Regal.",
+  "fr": "Ensuite, « {1} » ne sera plus sur l'étagère.",
+  "id": "Setelah itu, “{1}” tidak ada lagi di rak."
+ },
+ "{1}語を「{2}」に移しますか？": {
+  "en": "Move {1} words to “{2}”?",
+  "zh-TW": "要把{1}個詞移到「{2}」嗎？",
+  "es": "¿Mover {1} palabras a «{2}»?",
+  "ko": "단어 {1}개를 ‘{2}’(으)로 옮길까요?",
+  "vi": "Chuyển {1} từ sang “{2}”?",
+  "de": "{1} Wörter nach „{2}“ verschieben?",
+  "fr": "Déplacer {1} mots vers « {2} » ?",
+  "id": "Pindahkan {1} kata ke “{2}”?"
+ },
+ "この言葉を「{1}」に移しますか？": {
+  "en": "Move this word to “{1}”?",
+  "zh-TW": "要把這個詞移到「{1}」嗎？",
+  "es": "¿Mover esta palabra a «{1}»?",
+  "ko": "이 단어를 ‘{1}’(으)로 옮길까요?",
+  "vi": "Chuyển từ này sang “{1}”?",
+  "de": "Dieses Wort nach „{1}“ verschieben?",
+  "fr": "Déplacer ce mot vers « {1} » ?",
+  "id": "Pindahkan kata ini ke “{1}”?"
+ },
+ "「{1}」に移しました": {
+  "en": "Moved to “{1}”",
+  "zh-TW": "已移到「{1}」",
+  "es": "Movido a «{1}»",
+  "ko": "‘{1}’(으)로 옮겼어요",
+  "vi": "Đã chuyển sang “{1}”",
+  "de": "Nach „{1}“ verschoben",
+  "fr": "Déplacé vers « {1} »",
+  "id": "Dipindahkan ke “{1}”"
  }
 }

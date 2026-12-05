@@ -4,3 +4,5 @@
 "NSPhotoLibraryAddUsageDescription" = "CatchWords cũng lưu ảnh bạn chụp vào ứng dụng Ảnh.";
 "NSPhotoLibraryUsageDescription" = "CatchWords dùng hình ảnh trong thư viện ảnh của bạn để tìm từ.";
 "CapturePlace" = "CatchWords chỉ dùng vị trí chính xác khi bạn chụp ảnh, để ghi lại đúng địa chỉ (đến số nhà) nơi bạn chụp.";
+"NSMicrophoneUsageDescription" = "CatchWords dùng micrô trong phần ôn sổ từ vựng để kiểm tra bạn đã nói được từ hay chưa. Giọng nói chỉ được nhận dạng trên iPhone này và không bao giờ được gửi đi.";
+"NSSpeechRecognitionUsageDescription" = "CatchWords dùng nhận dạng giọng nói trong phần ôn sổ từ vựng để nghe những từ bạn nói. Việc nhận dạng chỉ diễn ra trên iPhone này và giọng nói không bao giờ được gửi đi.";
