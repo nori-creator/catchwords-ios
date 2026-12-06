@@ -34,9 +34,13 @@ final class ToneJudgeTests: XCTestCase {
         XCTAssertEqual(w.tones, [1, 2, 3, 4, 5])
         XCTAssertEqual(w.mean.count, ToneJudge.featureCount)
         XCTAssertEqual(w.scale.count, ToneJudge.featureCount)
-        XCTAssertEqual(w.hidden.weights.first?.count, ToneJudge.featureCount)
-        XCTAssertEqual(w.output.weights.count, w.tones.count)
-        XCTAssertEqual(w.output.weights.first?.count, w.hidden.bias.count)
+        XCTAssertFalse(w.members.isEmpty)
+        for net in w.members {
+            XCTAssertEqual(net.hidden.weights.first?.count, ToneJudge.featureCount)
+            XCTAssertEqual(net.hidden.weights.count, net.hidden.bias.count)
+            XCTAssertEqual(net.output.weights.count, w.tones.count)
+            XCTAssertEqual(net.output.weights.first?.count, net.hidden.bias.count)
+        }
         XCTAssertGreaterThan(w.line, 0)
         XCTAssertLessThan(w.line, w.sure)
         XCTAssertLessThan(w.sure, 1)
