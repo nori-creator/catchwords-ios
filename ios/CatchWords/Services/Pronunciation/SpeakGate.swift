@@ -12,7 +12,11 @@ import Foundation
 ///    -eng/-en and -ing/-in (Yeh 2015, National Taiwan University; never after a — Yang 2007). It fails
 ///    when it heard another word — the tone line names the syllable when only a tone differs (書 heard as 樹 shù) —
 ///    unless the tone judge (`ToneJudge`) hears every syllable written in another tone as the right tone with a chance of
-///    `sure` (0.5) or more (the recognition is less sure of an isolated word's tones).
+///    `sure` (0.5) or more (the recognition is less sure of an isolated word's tones). A word it heard is still checked
+///    by the tone judge with a strict line (`heardWordLine`, 0.02): a recognizer leans toward the word it knows, and a
+///    public one (Whisper) wrote about half the words it heard right as the same word with one whole tone said as
+///    another (2026-12-06, owner: もう一度言わせる). At 0.02 the judge stops 74–91 % of those and 1–2 % said right
+///    (`tools/pronunciation-lab/cv_asr_leniency.py`).
 /// 2. **Without recognition** (not allowed, not on this phone, nothing came back) the tone judge is the listener: every
 ///    syllable's right tone at a chance of `line` (0.05) or more, except a syllable natives say in another tone than the
 ///    dictionary's (3+3, 一, 不 — saying the written tone is still the word) and a neutral one.
@@ -31,6 +35,9 @@ enum SpeakGate {
     static let tries = 3
     /// The pitch line without recognition: each syllable's score.
     static let syllableLine = ProsodyScore.close
+    /// The tone judge's line on a word the recognition heard: a syllable under it is clearly another tone. Strict, so the
+    /// recognition still decides everything else (a near miss passes).
+    nonisolated static let heardWordLine = 0.02
 
     nonisolated enum Reason: Sendable, Equatable {
         case passed
@@ -38,7 +45,8 @@ enum SpeakGate {
         case notHeard
         /// The phone heard another word. `syllable`/`tone`: only that syllable's tone differed (the tone it heard).
         case otherWord(String, syllable: Int?, tone: Int?)
-        /// No recognition here, and this syllable's pitch is another tone.
+        /// This syllable's pitch is another tone: without recognition (under the judge's `line`), or the recognition took
+        /// the word but the judge clearly hears another tone (under `heardWordLine`).
         case pitch(syllable: Int)
     }
 
@@ -123,7 +131,11 @@ enum SpeakGate {
         let tones = judge?.judge(take, word: word) ?? []
         switch heard {
         case .word:
-            return (.passed, tones)
+            // The recognition leans toward the word: a tone the judge clearly hears as another still asks again.
+            guard judge != nil, let miss = toneMiss(tones, surface: ToneSandhi.surface(word), line: heardWordLine) else {
+                return (.passed, tones)
+            }
+            return (.pitch(syllable: miss), tones)
         case .other(let text):
             guard let diffs = toneDifferences(heard: text, word: word) else {
                 return (.otherWord(text, syllable: nil, tone: nil), tones)

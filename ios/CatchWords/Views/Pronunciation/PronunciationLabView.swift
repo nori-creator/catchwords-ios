@@ -621,11 +621,11 @@ private struct LabAccuracyTab: View {
                     .padding(.top, 4)
                 metric(L("変えた声調なのに「その語」と聞いた"), g.leniency.toneTakenAsWord.hit,
                        g.leniency.toneTakenAsWord.all, pass: nil)
-                metric(L("そのうち声調の判定（厳しめの線）なら止める"), g.leniency.judgeStops.hit,
+                metric(L("そのうち声調の判定で止めた"), g.leniency.judgeStops.hit,
                        g.leniency.judgeStops.all, pass: nil)
                 metric(L("正しい読みで、声調の判定も合格にする"), g.leniency.rightKept.hit, g.leniency.rightKept.all,
                        pass: LabEvaluation.correctPass)
-                Text(L("音声認識は言葉をよく使う形に寄せて聞くので、声調だけの違いを見逃すことがあります。下の2行は、認識が「その語」と聞いた時にも声調の判定で確かめた場合の数です（今の復習はまだ確かめていません）。"))
+                Text(L("音声認識は言葉をよく使う形に寄せて聞くので、声調だけの違いを見逃すことがあります。復習では、認識が「その語」と聞いた時も声調の判定（厳しめの線）で確かめ、声調がはっきり違えばもう一度言ってもらいます。"))
                     .scaledFont(size: 12)
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)

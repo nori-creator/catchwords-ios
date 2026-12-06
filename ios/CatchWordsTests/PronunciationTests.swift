@@ -898,17 +898,34 @@ final class PronunciationTests: XCTestCase {
         return SpeakVerdict(score: score, heard: heard, take: take, trace: [], diagnosis: d)
     }
 
-    /// The phone took it for the word: a Taiwanese listener would, so it passes, whatever the pitch (the review is for
-    /// remembering the word). Only the score is shown; no lines.
+    /// The phone took it for the word: it passes (the review is for remembering the word) — only the score is shown,
+    /// no lines — unless the tone judge clearly hears a syllable in another tone (under `heardWordLine`): a recognizer
+    /// leans toward the word it knows (owner 2026-12-06: もう一度言わせる). Then the same two lines as without recognition.
     @MainActor
     func testTheGatePassesWhatTheRecognitionHeard() throws {
         let word = tones("學校", [("xué", 2), ("xiào", 4)])
-        let v = try gateVerdict([4, 4], band: [2, 4], word: word, heard: .word)
-        let c = SpeakGate.check(v, word: word)
-        XCTAssertTrue(c.passed)
-        XCTAssertNil(c.problem)
-        XCTAssertNil(c.advice)
-        XCTAssertEqual(c.score, v.score?.total)
+        let right = try gateVerdict([2, 4], band: [2, 4], word: word, heard: .word)
+        let ok = SpeakGate.check(right, word: word)
+        XCTAssertTrue(ok.passed)
+        XCTAssertNil(ok.problem)
+        XCTAssertNil(ok.advice)
+        XCTAssertEqual(ok.score, right.score?.total)
+
+        let swapped = try gateVerdict([4, 4], band: [2, 4], word: word, heard: .word)
+        XCTAssertEqual(SpeakGate.decide(heard: .word, take: swapped.take, word: word, score: swapped.score, judge: nil).reason,
+                       .passed, "without the tone judge the recognition alone decides")
+        let judge = try XCTUnwrap(ToneJudge.shared)
+        let first = try XCTUnwrap(judge.judge(swapped.take, word: word).first)
+        let c = SpeakGate.check(swapped, word: word)
+        if first.wanted < SpeakGate.heardWordLine {
+            XCTAssertEqual(c.reason, .pitch(syllable: 0), "學 said in the 4th: asked again")
+            XCTAssertFalse((c.problem ?? "").isEmpty)
+            XCTAssertFalse((c.advice ?? "").isEmpty)
+        } else {
+            XCTAssertTrue(c.passed, "not clearly another tone: the recognition decides")
+        }
+        XCTAssertGreaterThan(SpeakGate.heardWordLine, 0)
+        XCTAssertLessThan(SpeakGate.heardWordLine, judge.weights.line, "stricter than the line without recognition")
     }
 
     /// What the recognition wrote is read by its characters' readings: the same sounds (舒 for 書), or a sound most
@@ -1022,16 +1039,20 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(some.withRecognition.right.all, 2)
         XCTAssertGreaterThanOrEqual(some.withRecognition.right.hit, 1, "heard as the word: passed")
         XCTAssertEqual(some.withRecognition.tone.all, 1)
-        XCTAssertEqual(some.withRecognition.tone.hit, 0, "heard as the word: passed although a tone was changed")
-        XCTAssertTrue(some.misses.contains { $0.take.id == takes[changed].id && $0.recognition && $0.reason == .passed })
+        // Heard as the word with a tone changed: stopped only where the tone judge clearly hears another tone (學校 has no
+        // tone natives change, so both syllables are judged).
+        let word = try XCTUnwrap(WordTones.make(headword: "學校", zhuyin: takes[changed].zhuyin, pinyin: nil))
+        let judged = ToneJudge.shared?.judge(NormalizedSyllable.make(takes[changed].take, range: takes[changed].range),
+                                             word: word) ?? []
+        let stopped = judged.contains { $0.wanted < SpeakGate.heardWordLine }
+        XCTAssertEqual(some.withRecognition.tone.hit, stopped ? 1 : 0)
+        XCTAssertEqual(some.misses.contains { $0.take.id == takes[changed].id && $0.recognition && $0.reason == .passed },
+                       !stopped)
         XCTAssertEqual(some.without.right.all, 6)
-        // How lenient the recognition was: the changed tone it took for the word, and whether the tone judge's strict
-        // line would have stopped it (學校 has no tone natives change, so both syllables are judged).
+        // How lenient the recognition was: the changed tone it took for the word, and how many the tone judge stopped.
         XCTAssertEqual(none.leniency, GateLab.Leniency(), "nothing run through recognition")
         XCTAssertEqual(some.leniency.toneTakenAsWord, GateLab.Count(hit: 1, all: 1))
-        XCTAssertEqual(some.leniency.judgeStops.all, 1)
-        let lenient = try XCTUnwrap(some.misses.first { $0.take.id == takes[changed].id && $0.recognition })
-        XCTAssertEqual(some.leniency.judgeStops.hit, lenient.chances.contains { $0 < GateLab.strictLine } ? 1 : 0)
+        XCTAssertEqual(some.leniency.judgeStops, GateLab.Count(hit: stopped ? 1 : 0, all: 1))
         XCTAssertEqual(some.leniency.rightKept.all, 1, "the right reading heard as the word (not the silent one)")
     }
 

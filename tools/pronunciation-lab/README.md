@@ -375,7 +375,8 @@ YIN の高さを使い、声の出始め・終わりは YIN がなめらかに�
   惜しい間違い 99.0% を通す）。
 - Whisper は文から切った語をあまり当てない（正しい読みでも 3〜4 割）。iPhone の認識が学習者のはっきりした1語を
   当てる割合はもっと高いはずなので、割合（何割を見逃すか）を読む。
-- 復習の決まりはまだ変えていない（「認識されたら合格」はオーナーが決めた形。変えるかを伺う）。
+- オーナーの判断（2026-12-06「もう一度言わせる」）で、復習は認識が「その語」と聞いた時も声調の判定を線 0.02 で
+  確かめ、はっきり別の声調ならもう一度言ってもらう（`SpeakGate.heardWordLine`）。
 
     python -I cv_asr_leniency.py run <cvgate.pkl> <cv dir> <aligned.jsonl> <whisper dir> <out.pkl> 70 8   # 約 1 時間（small）
     python -I cv_asr_leniency.py report <out.pkl>

@@ -40,18 +40,16 @@ nonisolated enum GateLab {
 
     /// How the recognition takes a tone said as another (2026-12-06): a recognizer reads a word with its language model,
     /// so it may write the right word for a tone said wrong (a public recognizer, Whisper, on Taiwanese voices with one
-    /// whole tone changed: about 6 in 10 of the words it heard right). What the tone judge would add with a strict line.
+    /// whole tone changed: about half of the words it heard right). The review checks such a word with the tone judge's
+    /// strict line (`SpeakGate.heardWordLine`); these rows show what that adds on this phone.
     nonisolated struct Leniency: Sendable, Equatable {
         /// A changed tone the recognition still took for the word.
         var toneTakenAsWord = Count()
-        /// Of those, the ones the tone judge would stop at `strictLine`.
+        /// Of those, the ones the tone judge stops at `SpeakGate.heardWordLine`.
         var judgeStops = Count()
-        /// A right reading the recognition took for the word that the tone judge also passes at `strictLine`.
+        /// A right reading the recognition took for the word that the tone judge also passes.
         var rightKept = Count()
     }
-
-    /// The judge's line for a word the recognition took as right, if the review checked it too (not decided yet).
-    static let strictLine = 0.02
 
     nonisolated struct Report: Sendable, Equatable {
         var withRecognition = Column()
@@ -106,7 +104,8 @@ nonisolated enum GateLab {
                 }
                 if recognition { report.withRecognition = column } else { report.without = column }
                 if recognition, heard == .word, !take.isSoundChange {
-                    let stops = SpeakGate.toneMiss(tones, surface: ToneSandhi.surface(word), line: Self.strictLine) != nil
+                    // Heard as the word: only the tone judge's strict line can have stopped it.
+                    let stops = !passed
                     if take.isCorrect {
                         report.leniency.rightKept.all += 1
                         if !stops { report.leniency.rightKept.hit += 1 }
