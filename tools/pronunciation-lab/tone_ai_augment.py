@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import os
+import pickle
 import sys
 import time
 from collections import defaultdict
@@ -88,6 +89,16 @@ def speaker_ranges(root: Path, utts) -> dict[str, tuple[float, float]]:
             s = u["syllables"][k]
             st[u["spk"]].extend(hz[(times >= s["start"]) & (times < s["end"]) & ~np.isnan(hz)])
     return {s: (float(np.median(v)), max(1.0, float(np.std(v)))) for s, v in st.items()}
+
+
+def cached_ranges(root: Path, utts, out: Path) -> dict[str, tuple[float, float]]:
+    """`speaker_ranges` over every utterance of the speakers, kept beside `out` so a run that goes on skips it."""
+    path = out.with_suffix(".ranges.json")
+    if path.exists():
+        return {k: tuple(v) for k, v in json.loads(path.read_text()).items()}
+    refs = speaker_ranges(root, utts)
+    path.write_text(json.dumps(refs))
+    return refs
 
 
 def toward(f0: np.ndarray, times: np.ndarray, start: float, end: float, contour_z: np.ndarray,
@@ -155,6 +166,29 @@ def pick(utts, per_tone: int, seed: int, min_len: float = 0.10, per_utt: int = 2
     return picks
 
 
+class Progress:
+    """Rows kept every `every` syllables in `<out>.partial.pkl`, so a run that is stopped (the 2-hour limit on
+    2026-12-06 killed a run with nothing saved) goes on from where it was: `done` syllables are skipped on the
+    next run."""
+
+    def __init__(self, out: Path, every: int = 50):
+        self.path, self.every = out.with_suffix(".partial.pkl"), every
+        self.done, self.rows = 0, []
+        if self.path.exists():
+            self.done, self.rows = pickle.loads(self.path.read_bytes())
+            print(f"going on from {self.done} syllables, {len(self.rows)} variants", flush=True)
+
+    def step(self, n: int):
+        if n % self.every == 0:
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_bytes(pickle.dumps((n, self.rows)))
+            tmp.replace(self.path)
+
+    def finish(self, out: Path):
+        save(out, self.rows)
+        self.path.unlink(missing_ok=True)
+
+
 def save(out: Path, rows: list[dict]):
     keys = rows[0].keys()
     np.savez_compressed(out, **{k: np.array([r[k] for r in rows]) for k in keys if not k.startswith("hub")},
@@ -168,26 +202,29 @@ def make(root: Path, aligned: Path, model_dir: Path, features: Path, out: Path, 
     per, _ = templates(features)
     utts = [u for u in T.syllables(aligned) if folds.get(u["spk"], TEST_FOLD) != TEST_FOLD]
     print(f"{len(utts)} training utterances, {len({u['spk'] for u in utts})} speakers", flush=True)
-    refs = speaker_ranges(root, utts)
-    run = T.hubert_runner(model_dir)
-    rng = np.random.default_rng(5)
-    rows, t0, n = [], time.time(), 0
-    for tone, items in sorted(pick(utts, per_tone, seed=3).items()):
-        for u, s in items:
-            _, x = wavfile.read(root / "test" / "wav" / u["spk"] / u["utt"])
-            r = Resynth(x.astype(np.float64) / 32768, s, run, refs[u["spk"]])
-            others = [o for o in (1, 2, 3, 4) if o != tone]
-            plan = [(0.0, tone), (1.0, int(rng.choice(others))), (float(rng.choice(PARTIAL)), int(rng.choice(others)))]
-            for a, other in plan:
-                f = r.features(toward(r.f0, r.t, r.start, r.end, per[u["spk"]][other - 1], r.ref, a))
-                if f is None:
-                    continue
-                rows.append(dict(spk=u["spk"], own=tone, other=other, share=a, pitch=f[1], hub=f[0]))
-            n += 1
-            if n % 100 == 0:
-                print(f"{n} syllables, {len(rows)} variants, {time.time() - t0:.0f} s", flush=True)
-    save(out, rows)
-    print(f"saved {len(rows)} variants in {time.time() - t0:.0f} s", flush=True)
+    items = [(tone, u, s) for tone, its in sorted(pick(utts, per_tone, seed=3).items()) for u, s in its]
+    prog = Progress(out)
+    todo = items[prog.done:]
+    refs = cached_ranges(root, utts, out) if todo else {}
+    run = T.hubert_runner(model_dir) if todo else None
+    t0 = time.time()
+    for n, (tone, u, s) in enumerate(todo, start=prog.done + 1):
+        # each syllable its own random plan, so a run that goes on draws the same plans as one that never stopped
+        rng = np.random.default_rng((5, n))
+        _, x = wavfile.read(root / "test" / "wav" / u["spk"] / u["utt"])
+        r = Resynth(x.astype(np.float64) / 32768, s, run, refs[u["spk"]])
+        others = [o for o in (1, 2, 3, 4) if o != tone]
+        plan = [(0.0, tone), (1.0, int(rng.choice(others))), (float(rng.choice(PARTIAL)), int(rng.choice(others)))]
+        for a, other in plan:
+            f = r.features(toward(r.f0, r.t, r.start, r.end, per[u["spk"]][other - 1], r.ref, a))
+            if f is None:
+                continue
+            prog.rows.append(dict(spk=u["spk"], own=tone, other=other, share=a, pitch=f[1], hub=f[0]))
+        prog.step(n)
+        if n % 100 == 0:
+            print(f"{n}/{len(items)} syllables, {len(prog.rows)} variants, {time.time() - t0:.0f} s", flush=True)
+    prog.finish(out)
+    print(f"saved {len(prog.rows)} variants in {time.time() - t0:.0f} s", flush=True)
 
 
 def testset(root: Path, aligned: Path, model_dir: Path, features: Path, out: Path, per_tone: int):
@@ -195,26 +232,32 @@ def testset(root: Path, aligned: Path, model_dir: Path, features: Path, out: Pat
     folds = fold_of(features)
     per, _ = templates(features)
     utts = [u for u in T.syllables(aligned) if folds.get(u["spk"]) == TEST_FOLD]
-    refs = speaker_ranges(root, utts)
-    run = T.hubert_runner(model_dir)
-    rows, t0 = [], time.time()
-    for tone, items in sorted(pick(utts, per_tone, seed=11, min_len=0.12, per_utt=1).items()):
-        for u, s in items:
-            _, x = wavfile.read(root / "test" / "wav" / u["spk"] / u["utt"])
-            r = Resynth(x.astype(np.float64) / 32768, s, run, refs[u["spk"]])
-            for a in M.SHARES:
-                f = r.features(M.bend(r.f0, r.t, r.start, r.end, tone, a))
-                if f is not None:
-                    rows.append(dict(spk=u["spk"], own=tone, kind="bend", other=tone, share=a, pitch=f[1], hub=f[0]))
-            for other in (1, 2, 3, 4):
-                if other == tone:
-                    continue
-                f = r.features(toward(r.f0, r.t, r.start, r.end, per[u["spk"]][other - 1], r.ref, 1.0))
-                if f is not None:
-                    rows.append(dict(spk=u["spk"], own=tone, kind="swap", other=other, share=1.0, pitch=f[1], hub=f[0]))
-        print(f"tone {tone}: {len(items)} syllables, {time.time() - t0:.0f} s", flush=True)
-    save(out, rows)
-    print(f"saved {len(rows)} test variants", flush=True)
+    items = [(tone, u, s) for tone, its in sorted(pick(utts, per_tone, seed=11, min_len=0.12, per_utt=1).items())
+             for u, s in its]
+    prog = Progress(out, every=20)
+    todo = items[prog.done:]
+    refs = cached_ranges(root, utts, out) if todo else {}
+    run = T.hubert_runner(model_dir) if todo else None
+    t0 = time.time()
+    for n, (tone, u, s) in enumerate(todo, start=prog.done + 1):
+        _, x = wavfile.read(root / "test" / "wav" / u["spk"] / u["utt"])
+        r = Resynth(x.astype(np.float64) / 32768, s, run, refs[u["spk"]])
+        for a in M.SHARES:
+            f = r.features(M.bend(r.f0, r.t, r.start, r.end, tone, a))
+            if f is not None:
+                prog.rows.append(dict(spk=u["spk"], own=tone, kind="bend", other=tone, share=a, pitch=f[1], hub=f[0]))
+        for other in (1, 2, 3, 4):
+            if other == tone:
+                continue
+            f = r.features(toward(r.f0, r.t, r.start, r.end, per[u["spk"]][other - 1], r.ref, 1.0))
+            if f is not None:
+                prog.rows.append(dict(spk=u["spk"], own=tone, kind="swap", other=other, share=1.0, pitch=f[1],
+                                      hub=f[0]))
+        prog.step(n)
+        if n % 20 == 0:
+            print(f"{n}/{len(items)} syllables, {time.time() - t0:.0f} s", flush=True)
+    prog.finish(out)
+    print(f"saved {len(prog.rows)} test variants", flush=True)
 
 
 # --------------------------------------------------------------------------------------------------------------------
