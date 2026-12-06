@@ -821,6 +821,24 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(d.elements[.consonant], 100)
     }
 
+    /// zh said like z, -ing like -in: many people in Taiwan say them so and the review gate passes them, so the ear
+    /// does not name them as a thing to fix and counts them as close (70), not wrong (35).
+    func testTaiwanMergedSoundsAreNotNamed() throws {
+        let phones: [[PhoneEar.Verdict]?] = [
+            [heard(.initial, "zh", as: "z", logP: -4), heard(.final, "-i(zh)", as: "-i(z)", logP: -4)],
+            [heard(.initial, "d"), heard(.final, "ao")],
+        ]
+        let d = try diagnose([1, 4], band: [1, 4], word: tones("知道", [("zhī", 1), ("dào", 4)]), phones: phones)
+        XCTAssertFalse(d.issues.contains { $0.kind == .consonantSound })
+        XCTAssertFalse(d.issues.contains { $0.kind == .vowelSound })
+        XCTAssertEqual(d.elements[.consonant], 85, "(70 + 100) / 2")
+        XCTAssertEqual(d.elements[.vowel], 85)
+        XCTAssertTrue(PhoneEar.taiwanSame("ing", "in"))
+        XCTAssertTrue(PhoneEar.taiwanSame("s", "sh"))
+        XCTAssertFalse(PhoneEar.taiwanSame("zh", "j"), "zh heard as j is a real mistake")
+        XCTAssertFalse(PhoneEar.taiwanSame("an", "ang"), "-an/-ang are kept apart in Taiwan")
+    }
+
     /// The breath already names a consonant with its ms: the AI ear does not name the same consonant twice. A sound
     /// with no natives' line is not judged, and a sound under the line but still heard as itself is not named.
     func testTheAIEarDoesNotRepeatTheBreath() throws {

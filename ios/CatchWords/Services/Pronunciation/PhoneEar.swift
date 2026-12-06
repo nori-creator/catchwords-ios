@@ -223,9 +223,20 @@ nonisolated final class PhoneEar: @unchecked Sendable {
     /// closer to another 70, under the natives' line 35; nil when not judged.
     static func score(_ v: Verdict) -> Int? {
         guard let wrong = v.wrong else { return nil }
-        if wrong { return 35 }
+        if wrong, !taiwanSame(v.wanted, v.heard) { return 35 }
         return v.heard == v.wanted ? 100 : 70
     }
+
+    /// Two sounds many people in Taiwan do not keep apart: zh/z, ch/c, sh/s (and the buzzed i after them), -eng/-en,
+    /// -ing/-in. The review gate passes them (`SpeakGate.taiwanSame`, owner 2026-12-06), so the ear does not call one
+    /// heard as the other wrong — it counts as close (70) and is not named as a thing to fix.
+    nonisolated static func taiwanSame(_ a: String, _ b: String) -> Bool {
+        guard a != b else { return true }
+        return taiwanPairs.contains([a, b].sorted().joined(separator: "|"))
+    }
+
+    private static let taiwanPairs: Set<String> = Set([("zh", "z"), ("ch", "c"), ("sh", "s"), ("-i(zh)", "-i(z)"),
+                                                        ("eng", "en"), ("ing", "in")].map { [$0.0, $0.1].sorted().joined(separator: "|") })
 
     /// Per syllable, the consonant (the lower of the breath's score and the AI ear's) and the vowel part (the AI
     /// ear's). Without the AI ear the consonants are the breath's and the vowels empty.

@@ -301,7 +301,9 @@ YIN の高さを使い、声の出始め・終わりは YIN がなめらかに�
   この組は合格にしている。→ アプリの `PhoneEar.json` を「本土＋台湾、線は台湾」に替えた（`phone_heads.py --taiwan`）。
 - VowelJudge は母音ごとの線が無い（1 本）ので o が残る。学習者の母音の点は PhoneEar の韻母から取るので、VowelJudge は今は使わない。
 - 声調の「見つける」は別の音節と比べた数で、HuBERT は音節の違いも手がかりにできる（上限の数）。同じ音節の声調だけを変えた試験
-  （`tone_ai_morph.py`）で決める。高さだけの判定は、文の中の崩れた声調では弱い。
+  （`tone_ai_morph.py`、本土の声）では、まるごと違う形に曲げても HuBERT が見つけたのは 42〜80 %（2 声が上がらない 43 %・3 声が
+  低くならない 43 %・4 声が下がらない 53 %・1 声が低い 80 %）。声調はこれまでどおり、ネイティブの範囲と高さを比べる判定（`ProsodyScore`）が主。
+  高さだけの判定は、文の中の崩れた声調では弱い。
 
     python -I cv_vowels.py <aishell3> <aishell aligned.jsonl> <cv> <cv aligned.jsonl>   # results/cv_vowels.json
     python -I cv_phones.py <aishell tone_features.npz> <cv tone_features.npz>            # results/cv_phones.json

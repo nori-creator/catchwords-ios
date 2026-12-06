@@ -157,7 +157,7 @@ nonisolated struct SpeakDiagnosis: Sendable, Equatable {
             }
             // The AI ear: a consonant or vowel part heard as another (the breath, when measured, says it with numbers).
             if phones.indices.contains(k), let verdicts = phones[k] {
-                for v in verdicts where v.wrong == true && v.heard != v.wanted {
+                for v in verdicts where v.wrong == true && v.heard != v.wanted && !PhoneEar.taiwanSame(v.wanted, v.heard) {
                     if v.part == .initial, breathSaid { continue }
                     let p = exp(v.logP)
                     found.append(SpeakIssue(kind: v.part == .initial ? .consonantSound : .vowelSound, syllable: k,
