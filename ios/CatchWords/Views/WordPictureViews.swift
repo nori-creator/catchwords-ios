@@ -144,6 +144,35 @@ struct WordPictureHero<Fallback: View>: View {
     }
 }
 
+/// A word read from a page that has no picture: its characters set large in the Taiwan shapes, on the card the picture
+/// would fill (owner 2026-12-06: 「カメラモードで撮った画像の中の一部を使うのではなくて、普通に文字を書いてほしい」 — the
+/// characters cut from the photo were hard to read). As large as the card allows: one or two characters about half its
+/// height, a long word across its width.
+struct WordGlyphCard: View {
+    let headword: String
+
+    var body: some View {
+        Theme.card
+            .aspectRatio(1.3, contentMode: .fit)
+            .overlay {
+                GeometryReader { g in
+                    let count = CGFloat(max(1, headword.count))
+                    let size = min(g.size.height * 0.46, g.size.width * 0.8 / count)
+                    Text(verbatim: headword)
+                        .font(.system(size: max(24, size), weight: .medium))
+                        .foregroundStyle(Theme.foreground)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.4)
+                        .taiwanGlyphs()
+                        .padding(.horizontal, 16)
+                        .frame(width: g.size.width, height: g.size.height)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: headword))
+    }
+}
+
 /// The picture as the page's photo card (rounded and shadowed by the hero around it), the phrases under its panels.
 private struct WordPictureCard: View {
     let picture: WordPictures.Picture

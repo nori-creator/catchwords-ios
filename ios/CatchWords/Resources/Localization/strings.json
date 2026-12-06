@@ -3422,7 +3422,10 @@
   "zh-TW": "日期",
   "es": "Fecha",
   "ko": "날짜",
-  "vi": "Ngày"
+  "vi": "Ngày",
+  "de": "Datum",
+  "fr": "Date",
+  "id": "Tanggal"
  },
  "日付を選ぶ": {
   "en": "Pick a date",
@@ -12948,6 +12951,36 @@
   "de": "{1} Wörter zum Vokabelheft hinzugefügt",
   "fr": "{1} mots ajoutés au carnet",
   "id": "{1} kata ditambahkan ke buku kata"
+ },
+ "単語帳に追加しました": {
+  "en": "Added to your wordbook",
+  "zh-TW": "已加入單字本",
+  "es": "Añadido al cuaderno",
+  "ko": "단어장에 추가했어요",
+  "vi": "Đã thêm vào sổ từ vựng",
+  "de": "Zum Vokabelheft hinzugefügt",
+  "fr": "Ajouté au carnet",
+  "id": "Ditambahkan ke buku kata"
+ },
+ "「{1}」に{2}語": {
+  "en": "{2} words in “{1}”",
+  "zh-TW": "「{1}」新增{2}個詞",
+  "es": "{2} palabras en «{1}»",
+  "ko": "‘{1}’에 {2}단어",
+  "vi": "{2} từ trong “{1}”",
+  "de": "{2} Wörter in „{1}“",
+  "fr": "{2} mots dans « {1} »",
+  "id": "{2} kata di “{1}”"
+ },
+ "聽寫の前の日と当日は、聽寫の練習が先に出ます。": {
+  "en": "The day before the dictation and on the day, dictation practice comes first.",
+  "zh-TW": "聽寫的前一天和當天，會先出現聽寫練習。",
+  "es": "El día antes del dictado y ese mismo día, la práctica de dictado aparece primero.",
+  "ko": "받아쓰기 전날과 당일에는 받아쓰기 연습이 먼저 나와요.",
+  "vi": "Vào hôm trước và ngày chính tả, phần luyện chính tả sẽ hiện trước.",
+  "de": "Am Tag vor dem Diktat und am Diktattag kommt zuerst die Diktatübung.",
+  "fr": "La veille de la dictée et le jour même, l’entraînement à la dictée passe en premier.",
+  "id": "Sehari sebelum dikte dan pada harinya, latihan dikte muncul lebih dulu."
  },
  "単語帳 {1}": {
   "en": "Wordbook {1}",

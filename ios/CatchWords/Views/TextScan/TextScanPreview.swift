@@ -86,6 +86,20 @@ struct TextScanPreview: View {
     }
 }
 
+/// 「単語帳に追加しました」 (owner 2026-12-06): the page's words flying into the book over the scan screen, or its last moment.
+struct TextScanAddedPreview: View {
+    let frozen: Bool
+    var body: some View {
+        ZStack {
+            TextScanPreview(reading: false)
+            BookAddedBurst(added: .init(bookId: "preview-book", title: "當代中文課程 5-1",
+                                        words: ["資源回收", "環保", "垃圾", "減少", "塑膠袋", "生活"],
+                                        stickerIds: (1...6).map { "s\($0)" }),
+                           frozen: frozen) {}
+        }
+    }
+}
+
 /// 「囲んで調べる」 (owner 2026-12-05): the page full screen with 資源回收 drawn round — chosen, or looked up.
 struct TextPickPreview: View {
     let found: Bool

@@ -4,31 +4,30 @@ import SwiftUI
 /// later choices): the photo small at the top, a blue-white line running over it from left to right until every word has
 /// come, each word read marked by an underline (A 下線 — marks never overlap), and the words added below the photo one
 /// by one as they arrive: the characters with their reading as the app writes it, the meaning, a speaker. All are ticked
-/// at first except names and words already in the dex; 「n語を単語帳に追加」 adds them in one go.
+/// at first except words already in the dex; 「n語を単語帳に追加」 adds them in one go.
 struct TextScanView: View {
     @State var model: TextScanModel
     /// Back to the camera (✕).
     let onClose: () -> Void
     /// 「写真に切り替える」 for a photo with no characters (taken in 文字 mode by mistake).
     let onSwitchToPhoto: () -> Void
-    /// The words were added: the book they went into and their stickers (the 図鑑 tab's shelf opens it).
-    var onSaved: (_ bookId: String, _ stickerIds: [String]) -> Void = { _, _ in }
+    /// The words were added (and their burst is over): the book they went into, its name and the words' stickers. The
+    /// camera stays in 文字 for the next page (owner 2026-12-06: 「単語帳に毎回移動してるけど、続けて取れるように…
+    /// 文字モードで続けて撮れるように保持しといて」).
+    var onSaved: (_ bookId: String, _ title: String, _ stickerIds: [String]) -> Void = { _, _, _ in }
 
     @Environment(\.appReduceMotion) private var reduceMotion
     @State private var renaming = false
     @State private var draftTitle = ""
-    /// The photo's zoom and where it is moved to (pinch and drag; after a read it goes to the words read, owner
-    /// 2026-11-30: 「文字が小さい場合は拡大するとかしてちゃんとどこをスキャンしたのか見やすいように」).
-    @State private var zoom: CGFloat = 1
-    @State private var pan: CGSize = .zero
-    @State private var pinchStart: CGFloat?
-    @State private var panStart: CGSize?
-    /// The photo's size on screen at zoom 1.
-    @State private var stageSize: CGSize = .zero
-    /// The learner moved or pinched the photo: it is no longer zoomed for them.
-    @State private var handZoomed = false
+    /// The photo (a scroll view: pinch where the fingers are, move to any corner — `PageStage`). After a read it zooms to
+    /// the words read when they are small (owner 2026-11-30: 「文字が小さい場合は拡大するとかしてちゃんとどこをスキャンした
+    /// のか見やすいように」), unless the learner moved it.
+    @State private var stage = PageStageHandle()
+    @State private var focus: PageStage.FocusRequest?
     /// 「囲んで調べる」 is open, at this point of the page (its unit square).
     @State private var picking: PickFocus?
+    /// 「n語を単語帳に追加」 went through: the words fly into the book (`BookAddedBurst`), then back to the camera.
+    @State private var added: BookAddedBurst.Added?
 
     struct PickFocus: Identifiable {
         let point: CGPoint
@@ -43,14 +42,17 @@ struct TextScanView: View {
                 photoStage
                     .padding(.horizontal, 20)
                     .padding(.top, 6)
-                photoHint
-                    .padding(.top, 8)
                 progress
-                    .padding(.top, 6)
+                    .padding(.top, 8)
                 sheet
-                    .padding(.top, 14)
+                    .padding(.top, 12)
             }
-            if case .saved(let n) = model.phase { savedNotice(n) }
+            if let added {
+                BookAddedBurst(added: added) {
+                    onSaved(added.bookId, added.title, added.stickerIds)
+                }
+                .transition(.opacity)
+            }
         }
         .fullScreenCover(item: $picking) { f in
             TextPickView(model: model, focus: f.point) { picking = nil }
@@ -62,7 +64,7 @@ struct TextScanView: View {
             Button(L("キャンセル"), role: .cancel) {}
             Button(L("決定する")) {
                 let t = draftTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !t.isEmpty { model.bookTitle = String(t.prefix(40)); model.bookId = nil; model.titleChosen = true }
+                if !t.isEmpty { model.bookTitle = String(t.prefix(40)); model.titleChosen = true; model.choose(bookId: nil) }
             }
         }
     }
@@ -81,180 +83,11 @@ struct TextScanView: View {
             .accessibilityLabel(L("閉じる"))
             .accessibilityIdentifier("textscan.close")
             Spacer()
-            if zoom > 1.01 {
-                // Up here, not on the photo: a button on its corner hid the words there (owner 2026-12-05).
-                Button {
-                    handZoomed = true
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) { zoom = 1; pan = .zero }
-                } label: {
-                    Label(L("全体を見る"), systemImage: "arrow.down.right.and.arrow.up.left")
-                        .scaledFont(size: 13, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .frame(height: 32)
-                        .background(.white.opacity(0.12), in: Capsule())
-                }
-                .accessibilityIdentifier("textscan.fit")
-                .transition(.opacity)
-            }
-        }
-        .animation(.easeOut(duration: 0.2), value: zoom > 1.01)
-        .padding(.horizontal, 16)
-        .frame(height: 44)
-    }
-
-    // MARK: Photo, underlines and the running line
-
-    private var photoStage: some View {
-        let aspect = model.photo.size.width / max(1, model.photo.size.height)
-        return Color.clear
-            .aspectRatio(aspect, contentMode: .fit)
-            .frame(maxHeight: 320)
-            .overlay {
-                photoContent
-                    .scaleEffect(zoom)
-                    .offset(pan)
-                    .allowsHitTesting(false)
-            }
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { stageSize = $0 }
-            .clipShape(.rect(cornerRadius: 16, style: .continuous))
-            // Only the photo's own frame takes touches (a zoomed photo's hidden part must not cover the buttons round it).
-            .contentShape(.rect(cornerRadius: 16, style: .continuous))
-            .gesture(pinch.simultaneously(with: drag))
-            .onTapGesture(coordinateSpace: .local) { p in press(p) }
-            .onChange(of: model.phase) { _, phase in
-                if phase == .ready { zoomToWords() }
-            }
-            .accessibilityHidden(true)
-    }
-
-    /// A press on the photo (the stage's own points), read on the page as it is zoomed and moved: the page's unit square,
-    /// and a finger's reach (about 14 pt on screen, whatever the zoom).
-    private func press(_ p: CGPoint) {
-        guard stageSize.width > 0, stageSize.height > 0 else { return }
-        let c = CGPoint(x: (p.x - stageSize.width / 2 - pan.width) / zoom + stageSize.width / 2,
-                        y: (p.y - stageSize.height / 2 - pan.height) / zoom + stageSize.height / 2)
-        model.press(at: CGPoint(x: c.x / stageSize.width, y: c.y / stageSize.height),
-                    radius: 14 / (stageSize.height * zoom))
-    }
-
-    /// Where the photo is looking (the middle of what shows, in the page's unit square): 「囲んで調べる」 opens there.
-    private var visibleCentre: CGPoint {
-        guard stageSize.width > 0, stageSize.height > 0 else { return CGPoint(x: 0.5, y: 0.5) }
-        return CGPoint(x: 0.5 - pan.width / (stageSize.width * zoom), y: 0.5 - pan.height / (stageSize.height * zoom))
-    }
-
-    /// The photo with its marks, at zoom 1 (the stage scales and moves it).
-    private var photoContent: some View {
-        Image(uiImage: model.photo)
-            .resizable()
-            .scaledToFit()
-            .overlay {
-                GeometryReader { geo in
-                    ZStack(alignment: .topLeading) {
-                        UnderlineMarks(marks: marks, size: geo.size, zoom: zoom)
-                        lookingMark(size: geo.size)
-                        stopMark(size: geo.size)
-                        if model.isReading, !reduceMotion { sweep(size: geo.size) }
-                    }
-                }
-            }
-    }
-
-    /// Pinch the photo (1× to 4×).
-    private var pinch: some Gesture {
-        MagnifyGesture()
-            .onChanged { v in
-                let base = pinchStart ?? zoom
-                if pinchStart == nil { pinchStart = zoom }
-                handZoomed = true
-                zoom = min(4, max(1, base * v.magnification))
-                pan = clampedPan(pan)
-            }
-            .onEnded { _ in
-                pinchStart = nil
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
-                    if zoom < 1.05 { zoom = 1 }
-                    pan = clampedPan(pan)
-                }
-            }
-    }
-
-    /// Move a zoomed photo.
-    private var drag: some Gesture {
-        DragGesture(minimumDistance: 8)
-            .onChanged { v in
-                guard zoom > 1.01 else { return }
-                let base = panStart ?? pan
-                if panStart == nil { panStart = pan }
-                handZoomed = true
-                pan = clampedPan(CGSize(width: base.width + v.translation.width, height: base.height + v.translation.height))
-            }
-            .onEnded { _ in panStart = nil }
-    }
-
-    /// The photo never moves off its frame.
-    private func clampedPan(_ p: CGSize) -> CGSize {
-        let mx = stageSize.width * (zoom - 1) / 2
-        let my = stageSize.height * (zoom - 1) / 2
-        return CGSize(width: min(mx, max(-mx, p.width)), height: min(my, max(-my, p.height)))
-    }
-
-    /// After a read: the photo zooms to the words it found when they are small on it (a whole textbook page, its
-    /// characters a few points high), so their underlines can be seen. Not once the learner has zoomed it themselves.
-    private func zoomToWords() {
-        guard !handZoomed, stageSize.width > 0 else { return }
-        let rects = model.words.flatMap { model.page.lineBoxes(at: $0.at, length: $0.length) }
-        guard let first = rects.first else { return }
-        let u = rects.dropFirst().reduce(first) { $0.union($1) }
-        let target = min(3, max(1, 0.86 / max(u.width, u.height, 0.01)))
-        guard target > 1.15 else { return }
-        let p = CGSize(width: (0.5 - u.midX) * stageSize.width * target, height: (0.5 - u.midY) * stageSize.height * target)
-        withAnimation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.88)) {
-            zoom = target
-            pan = clampedPan(p)
-        }
-    }
-
-    /// The characters pressed or drawn round while their word is being read: a soft blue box round them.
-    @ViewBuilder private func lookingMark(size: CGSize) -> some View {
-        if let r = model.looking {
-            let pad: CGFloat = 2 / zoom
-            ForEach(Array(model.page.lineBoxes(at: r.lowerBound, length: r.count).enumerated()), id: \.offset) { _, b in
-                RoundedRectangle(cornerRadius: 3 / zoom, style: .continuous)
-                    .fill(Theme.primaryBright.opacity(0.22))
-                    .overlay(RoundedRectangle(cornerRadius: 3 / zoom, style: .continuous).stroke(Theme.primaryBright, lineWidth: 1.2 / zoom))
-                    .frame(width: b.width * size.width + pad * 2, height: b.height * size.height + pad * 2)
-                    .position(x: b.midX * size.width, y: b.midY * size.height)
-            }
-            .allowsHitTesting(false)
-        }
-    }
-
-    /// Under the photo: what a press does (or what the last press found), and 「囲んで調べる」 — the page full screen to
-    /// draw round a word (owner 2026-12-05: 「ユーザーが自分で調べたい単語を囲った時にうまく囲めない」).
-    private var photoHint: some View {
-        HStack(spacing: 10) {
-            Group {
-                if let notice = model.tapNotice {
-                    Text(notice)
-                } else if model.looking != nil {
-                    Text(L("調べています…"))
-                } else if model.phase == .ready, !model.words.isEmpty {
-                    Text(L("写真の字を押すと、その言葉も読めます"))
-                } else {
-                    Text(verbatim: " ")
-                }
-            }
-            .scaledFont(size: 12, weight: .semibold)
-            .foregroundStyle(.white.opacity(0.7))
-            .lineLimit(2)
-            .minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .animation(.easeOut(duration: 0.2), value: model.tapNotice)
+            // 「囲んで調べる」 up here, where 「全体を見る」 was (owner 2026-12-06: 「全体を見るボタンいらないから、右上に置いて
+            // ほしい」 — under the photo it stood out; a pinch shows the whole page again).
             if model.phase == .ready, !model.noText {
                 Button {
-                    picking = PickFocus(point: visibleCentre)
+                    picking = PickFocus(point: stage.visibleCentre)
                 } label: {
                     Label(L("囲んで調べる"), systemImage: "lasso")
                         .scaledFont(size: 13, weight: .semibold)
@@ -268,8 +101,63 @@ struct TextScanView: View {
                 .transition(.opacity)
             }
         }
-        .padding(.horizontal, 20)
         .animation(.easeOut(duration: 0.2), value: model.phase == .ready)
+        .padding(.horizontal, 16)
+        .frame(height: 44)
+    }
+
+    // MARK: Photo, underlines and the running line
+
+    /// The photo, taller now that nothing sits under it (owner 2026-12-06: 「その分画像を大きくして」). What a press found (or
+    /// that a word is being read) shows for a moment on its bottom edge.
+    private var photoStage: some View {
+        let aspect = model.photo.size.width / max(1, model.photo.size.height)
+        return Color.clear
+            .aspectRatio(aspect, contentMode: .fit)
+            .frame(maxHeight: 362)
+            .overlay {
+                PageStage(photo: model.photo, page: model.page, marks: marks, looking: model.looking,
+                          stop: model.isReading ? nil : model.next, reading: model.isReading, focus: focus,
+                          handle: stage) { point, radius in
+                    model.press(at: point, radius: radius)
+                }
+            }
+            .clipShape(.rect(cornerRadius: 16, style: .continuous))
+            .overlay(alignment: .bottom) { pressNotice.padding(.bottom, 10) }
+            .onChange(of: model.phase) { _, phase in
+                if phase == .ready { zoomToWords() }
+            }
+            .onAppear { if model.phase == .ready { zoomToWords() } }
+            .accessibilityHidden(true)
+    }
+
+    /// After a read: the photo zooms to the words it found when they are small on it (a whole textbook page, its
+    /// characters a few points high), so their underlines can be seen. Not once the learner has zoomed it themselves.
+    private func zoomToWords() {
+        let rects = model.words.flatMap { model.page.lineBoxes(at: $0.at, length: $0.length) }
+        guard let first = rects.first else { return }
+        let u = rects.dropFirst().reduce(first) { $0.union($1) }
+        let target = min(3, max(1, 0.86 / max(u.width, u.height, 0.01)))
+        guard target > 1.15 else { return }
+        focus = PageStage.FocusRequest(id: (focus?.id ?? 0) + 1, rect: u, zoom: target)
+    }
+
+    /// What the last press found, or that its word is being read (in place of the line that stood under the photo).
+    @ViewBuilder private var pressNotice: some View {
+        let text: String? = model.tapNotice ?? (model.looking != nil ? L("調べています…") : nil)
+        if let text {
+            Text(text)
+                .scaledFont(size: 12, weight: .semibold)
+                .foregroundStyle(.white)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(.black.opacity(0.62), in: Capsule())
+                .padding(.horizontal, 12)
+                .transition(.opacity)
+                .allowsHitTesting(false)
+        }
     }
 
     /// One underline per line each word read covers (a word broken over two lines gets two), in the page's unit square.
@@ -282,48 +170,6 @@ struct TextScanView: View {
             }
         }
         return out
-    }
-
-    @ViewBuilder private func stopMark(size: CGSize) -> some View {
-        if let n = model.next, !model.isReading, let r = model.page.lineBoxes(at: max(0, n - 1), length: 1).first {
-            stopLine(y: min(size.height - 1, r.maxY * size.height + 7), width: size.width)
-        }
-    }
-
-    /// 「ここまで」: where this read stopped on the page (the next read starts after it).
-    private func stopLine(y: CGFloat, width: CGFloat) -> some View {
-        ZStack(alignment: .trailing) {
-            Path { p in
-                p.move(to: CGPoint(x: 0, y: 0))
-                p.addLine(to: CGPoint(x: width, y: 0))
-            }
-            .stroke(Theme.gold, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-            .frame(width: width, height: 1.5)
-            Text(L("ここまで"))
-                .scaledFont(size: 10, weight: .bold)
-                .foregroundStyle(Theme.toastInk)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(Theme.gold, in: Capsule())
-                .padding(.trailing, 6)
-        }
-        .frame(width: width)
-        .position(x: width / 2, y: y)
-    }
-
-    /// The blue-white line, left to right over and over until the last word of this read has come (the Cibby video).
-    private func sweep(size: CGSize) -> some View {
-        TimelineView(.animation) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.4) / 1.4
-            let eased = 0.5 - cos(t * .pi) / 2
-            Rectangle()
-                .fill(.white)
-                .frame(width: 3, height: size.height)
-                .shadow(color: Theme.primary.opacity(0.9), radius: 6)
-                .shadow(color: Theme.primary.opacity(0.5), radius: 14)
-                .position(x: eased * size.width, y: size.height / 2)
-        }
-        .allowsHitTesting(false)
     }
 
     /// How far this read is (the words come in up to 30).
@@ -515,7 +361,7 @@ struct TextScanView: View {
     private var footer: some View {
         VStack(spacing: 10) {
             Menu {
-                Button(L("新しい単語帳「\(model.bookTitle)」")) { model.bookId = nil }
+                Button(L("新しい単語帳「\(model.bookTitle)」")) { model.choose(bookId: nil) }
                 Button(L("名前を変える")) {
                     draftTitle = model.bookTitle
                     renaming = true
@@ -523,7 +369,7 @@ struct TextScanView: View {
                 if !model.books.isEmpty {
                     Divider()
                     ForEach(model.books) { b in
-                        Button(L("「\(b.title)」に入れる（\(b.count)語）")) { model.bookId = b.id }
+                        Button(L("「\(b.title)」に入れる（\(b.count)語）")) { model.choose(bookId: b.id) }
                     }
                 }
             } label: {
@@ -542,7 +388,7 @@ struct TextScanView: View {
                 Text(notice).scaledFont(size: 13).foregroundStyle(Theme.destructive).frame(maxWidth: .infinity, alignment: .leading)
             }
             Button {
-                Task { if await model.add() { closeSoon() } }
+                Task { await add() }
             } label: {
                 Group {
                     if model.phase == .saving {
@@ -573,72 +419,33 @@ struct TextScanView: View {
         return model.pickedCount > 0 ? L("\(model.pickedCount)語を単語帳に追加") : L("追加する語を選んでください")
     }
 
-    private func savedNotice(_ n: Int) -> some View {
-        VStack(spacing: 10) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 44, weight: .semibold))
-                .foregroundStyle(Theme.primary)
-            Text(L("\(n)語を単語帳に追加しました"))
-                .scaledFont(size: 17, weight: .semibold)
-                .foregroundStyle(Theme.foreground)
-        }
-        .padding(.horizontal, 28)
-        .padding(.vertical, 22)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .transition(.scale(scale: 0.9).combined(with: .opacity))
-    }
-
-    private func closeSoon() {
-        Task {
-            try? await Task.sleep(for: .milliseconds(1300))
-            if let saved = model.saved { onSaved(saved.bookId, saved.stickerIds) } else { onClose() }
+    /// The words go into their book with a burst (owner 2026-12-06: 「単語帳に追加しましたっていう何かエフェクトアニメーション
+    /// や音声が欲しい」), then the camera is back in 文字 for the next page.
+    private func add() async {
+        let words = model.words.filter { model.picked.contains($0.headword) }.map(\.headword)
+        let title = model.destinationName
+        guard await model.add(), let saved = model.saved else { return }
+        withAnimation(.easeOut(duration: 0.2)) {
+            added = BookAddedBurst.Added(bookId: saved.bookId, title: title, words: words, stickerIds: saved.stickerIds)
         }
     }
 }
 
-/// The underlines under the words read (A 下線, owner 2026-11-29: marks never overlap the next word). Its own view: written
-/// inline, the nested loops were more than the compiler could type-check in time.
+/// The underlines under the words read (A 下線, owner 2026-11-29: marks never overlap the next word), drawn by the photo
+/// (`PageStage`) and 囲んで調べる (`PagePickView`).
 ///
 /// Owner 2026-12-05 (「青い線が太くて、正確じゃないから、単語の下が囲むように、正確にもっときっちりとした下線」): the
 /// boxes are fitted to the characters' ink (`PageText.fitted`), and the line runs the word's exact width just under its
 /// characters — thin, its thickness and gap kept about the same on screen at any zoom (at most 2.2 pt and 3 pt).
-struct UnderlineMarks: View {
+enum UnderlineMarks {
     struct Mark: Identifiable {
         let id: String
         let rect: CGRect
         let on: Bool
     }
 
-    let marks: [Mark]
-    let size: CGSize
-    /// The photo's zoom: the line is drawn thinner in the photo so it keeps its size on screen.
-    var zoom: CGFloat = 1
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(marks) { m in
-                line(m)
-            }
-        }
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
-    }
-
     /// The line's thickness and its gap under the characters, on screen, for characters `height` points high there.
     static func metrics(characterHeight height: CGFloat) -> (thickness: CGFloat, gap: CGFloat) {
         (min(2.2, max(1.2, height * 0.09)), min(3, max(1, height * 0.12)))
-    }
-
-    private func line(_ m: Mark) -> some View {
-        let z: CGFloat = max(zoom, 0.01)
-        let (thickOnScreen, gapOnScreen) = Self.metrics(characterHeight: m.rect.height * size.height * z)
-        let thick: CGFloat = thickOnScreen / z
-        let width: CGFloat = max(2, m.rect.width * size.width)
-        let x: CGFloat = m.rect.midX * size.width
-        let y: CGFloat = min(size.height - thick / 2, m.rect.maxY * size.height + gapOnScreen / z + thick / 2)
-        return Capsule()
-            .fill(Theme.primaryBright.opacity(m.on ? 1 : 0.4))
-            .frame(width: width, height: thick)
-            .position(x: x, y: y)
-            .transition(.scale(scale: 0.01, anchor: .leading).combined(with: .opacity))
     }
 }

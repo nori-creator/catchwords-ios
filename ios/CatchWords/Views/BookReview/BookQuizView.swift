@@ -10,6 +10,8 @@ struct BookQuizView: View {
 
     @Environment(DexStore.self) private var dex
     @Environment(BookStore.self) private var books
+    /// 聽寫の日 (owner 2026-12-06: 「ティンシェの中で、日にちを設定できるようにしておいて」), opened from 聽寫の練習's top bar.
+    @State private var settingDay = false
 
     private static let ink = Color(hex: 0xEAF2FF)
     private static let sub = Color.white.opacity(0.6)
@@ -33,6 +35,9 @@ struct BookQuizView: View {
         }
         .environment(\.colorScheme, .dark)
         .statusBarTone(.light, covering: true)
+        .sheet(isPresented: $settingDay) {
+            if let id = model.bookId { DictationDaySheet(bookId: id) }
+        }
         .task { await model.start() }
         .onDisappear { model.speech.stop() }
     }
@@ -65,10 +70,42 @@ struct BookQuizView: View {
             } else {
                 Spacer()
             }
+            if model.dictation, let id = model.bookId {
+                dayButton(books.book(id)?.examDate)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .frame(height: 48)
+    }
+
+    /// 聽寫の練習's own 聽寫の日: the day when it is set (「12/9」), else the calendar alone.
+    private func dayButton(_ day: Date?) -> some View {
+        Button { settingDay = true } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "calendar")
+                    .font(.system(size: 14, weight: .semibold))
+                if let day {
+                    Text(verbatim: Self.shortDay(day))
+                        .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, day == nil ? 0 : 10)
+            .frame(minWidth: 36, minHeight: 36)
+            .background(.white.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L("聽寫の日"))
+        .accessibilityIdentifier("bookquiz.examDay")
+    }
+
+    static func shortDay(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: L10n.lang)
+        f.timeZone = TimeZone(identifier: "Asia/Taipei") ?? .current
+        f.setLocalizedDateFormatFromTemplate("Md")
+        return f.string(from: d)
     }
 
     private func segmentColor(_ i: Int) -> Color {
@@ -667,5 +704,55 @@ private struct BookQuizSummary: View {
             .padding(.bottom, 12)
         }
         .padding(.horizontal, 20)
+    }
+}
+
+/// 聽寫の日 inside 聽寫の練習 (owner 2026-12-06: the row on the wordbook page went; 聽寫 is to sit with 予習・復習): on or
+/// off, and the day. The day before it (and the day itself) 聽寫の練習 is the button to press, and new words are brought
+/// forward for it.
+struct DictationDaySheet: View {
+    let bookId: String
+
+    @Environment(BookStore.self) private var store
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let book = store.book(bookId)
+        NavigationStack {
+            Form {
+                Section {
+                    Toggle(isOn: Binding(get: { book?.examDay != nil }, set: { on in
+                        let day = on ? Book.dayString(Self.defaultDay()) : nil
+                        Task { if let m = await store.update(bookId, examDay: .some(day)) { router.showNotice(m) } }
+                    })) {
+                        Label(L("聽寫の日"), systemImage: "calendar")
+                    }
+                    .accessibilityIdentifier("dictation.dayOn")
+                    if let day = book?.examDate {
+                        DatePicker(L("日付"), selection: Binding(get: { day }, set: { d in
+                            Task { if let m = await store.update(bookId, examDay: .some(Book.dayString(d))) { router.showNotice(m) } }
+                        }), in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date)
+                        .environment(\.timeZone, TimeZone(identifier: "Asia/Taipei") ?? .current)
+                    }
+                } footer: {
+                    Text(L("聽寫の前の日と当日は、聽寫の練習が先に出ます。"))
+                }
+            }
+            .navigationTitle(L("聽寫の日"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L("完了")) { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
+    }
+
+    /// A week from today (a lesson takes about a week in a regular class: owner 2026-11-29).
+    static func defaultDay() -> Date {
+        Calendar.current.date(byAdding: .day, value: 7, to: Date()) ?? Date()
     }
 }

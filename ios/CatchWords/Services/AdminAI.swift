@@ -12,7 +12,8 @@ import Observation
 final class AdminAccess {
     static let shared = AdminAccess()
 
-    /// True only after the server said so for the account signed in now.
+    /// True once the server said so for the account signed in now (until its answer comes on a new launch, the answer
+    /// it gave last time on this phone).
     private(set) var isAdmin: Bool = false
     /// The account the answer above belongs to (nil: not asked yet).
     private var checkedUser: String?
@@ -22,12 +23,15 @@ final class AdminAccess {
     /// Asks the server unless this account already has an answer. Never throws, never waits in front of a screen.
     func refresh() async {
         guard let uid = SupabaseClient.shared.userId else {
-            clear()
+            // Not signed in (yet): no role now, but the kept answer stays for when the account is back.
+            isAdmin = false
+            checkedUser = nil
             return
         }
         if checkedUser != uid {
-            // Another account: the previous answer is not this one's.
-            isAdmin = false
+            // Another account: the previous answer is not this one's — but this account's own last answer, kept on the
+            // phone, holds until the server's comes (the developer's word pictures show the moment the app opens).
+            isAdmin = Self.remembered == uid
         }
         guard checkedUser != uid, checkingUser != uid else { return }
         checkingUser = uid
@@ -38,14 +42,19 @@ final class AdminAccess {
             guard SupabaseClient.shared.userId == uid else { return }
             isAdmin = answer.isAdmin
             checkedUser = uid
+            Self.remembered = answer.isAdmin ? uid : nil
         } catch {
             guard SupabaseClient.shared.userId == uid else { return }
-            isAdmin = false
-            // A dropped connection may succeed on the next visit to 設定; any other failure (no such
-            // function on this server, a refusal, an answer that does not read) stays "no" for this account.
+            // A dropped connection may succeed next time (the app's next opening, a visit to 設定): meanwhile the last
+            // answer kept on the phone stands. Any other failure (no such function on this server, a refusal, an
+            // answer that does not read) is "no" for this account.
             switch error as? APIError {
-            case .offline?, .timeout?: break
-            default: checkedUser = uid
+            case .offline?, .timeout?:
+                isAdmin = Self.remembered == uid
+            default:
+                isAdmin = false
+                checkedUser = uid
+                Self.remembered = nil
             }
         }
     }
@@ -55,13 +64,21 @@ final class AdminAccess {
         guard let uid = SupabaseClient.shared.userId else { return }
         self.isAdmin = isAdmin
         checkedUser = uid
+        Self.remembered = isAdmin ? uid : nil
     }
 
-    /// Sign-out or account switch: nothing of the previous account's role stays.
+    /// Sign-out or account switch: nothing of the previous account's role stays (on the phone neither).
     func clear() {
         isAdmin = false
         checkedUser = nil
         checkingUser = nil
+        Self.remembered = nil
+    }
+
+    /// The account the server last said is the developer's (only that: a "no" keeps nothing).
+    private static var remembered: String? {
+        get { UserDefaults.standard.string(forKey: "admin.rememberedUser") }
+        set { UserDefaults.standard.set(newValue, forKey: "admin.rememberedUser") }
     }
 }
 

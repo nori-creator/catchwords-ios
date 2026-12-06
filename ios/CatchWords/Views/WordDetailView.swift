@@ -1087,6 +1087,11 @@ struct WordDetailView: View {
             // A word read from a page shows its picture (Pro) in place of the characters' crop once it has one
             // (`WordPictureViews.swift`; it reads the pictures itself, so this page is not redrawn by them).
             WordPictureHero(headword: pictureJob?.headword) {
+                if shown.isBookOnly, shown.objectImageUrl == nil, let w = word, !w.headword.isEmpty {
+                    // A word read from a page with no picture yet: the characters themselves, set large — not the
+                    // characters cut from the photo (owner 2026-12-06: 「その画像の中の文字を使ってるから見づらい」).
+                    WordGlyphCard(headword: w.headword)
+                } else {
                 // A cut-out stands on the page by itself — no grey box around it (owner 2026-10-11); a photo keeps its card.
                 (isCut ? Color.clear : Theme.surface2)
                     .aspectRatio(heroRatio(isCut: isCut, path: shown.cutoutImageUrl), contentMode: .fit)
@@ -1101,6 +1106,7 @@ struct WordDetailView: View {
                             .allowsHitTesting(false)
                             .id(path)
                     }
+                }
             }
         }
     }

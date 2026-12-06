@@ -267,6 +267,9 @@ struct UIPreviewRoot: View {
             // 文字で撮る単語帳 (2026-11-29): the words of a page, read and all in; and while they are still coming.
             case "textscan": TextScanPreview(reading: false)
             case "textscan-reading": TextScanPreview(reading: true)
+            // 「単語帳に追加しました」 (2026-12-06): the words flying into the book, and its last moment.
+            case "textscan-added": TextScanAddedPreview(frozen: false)
+            case "textscan-added-end": TextScanAddedPreview(frozen: true)
             // 囲んで調べる (2026-12-05): the page full screen, characters drawn round, and the word they were.
             case "textscan-pick": TextPickPreview(found: false)
             case "textscan-pick-found": TextPickPreview(found: true)
