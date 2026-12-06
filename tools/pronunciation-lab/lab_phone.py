@@ -203,22 +203,30 @@ def aishell(root: Path, aligned: Path, model_dir: Path, features: Path, ear_path
                 app.add(ear, xa, ini, fin)
                 aligner.add(ear, xb, ini, fin)
             done += 1
-            if done % 100 == 0:
+            if done % 50 == 0:
+                # Saved as it goes: a long run that is stopped still leaves its numbers.
+                save(dict(stretches=done, analysis_failed=failed, partial=True, whole_sentence=whole.summary(),
+                          clip_aligner_spans=aligner.summary(), clip_app_spans=app.summary()), quiet=True)
                 print(f"{done} stretches", flush=True)
             if done >= limit:
                 break
         if done >= limit:
             break
-    result = dict(stretches=done, analysis_failed=failed, whole_sentence=whole.summary(),
-                  clip_aligner_spans=aligner.summary(), clip_app_spans=app.summary())
-    for name in ("whole_sentence", "clip_aligner_spans", "clip_app_spans"):
-        for part in ("initial", "final"):
-            r = result[name][part]
-            print(f"{name:20s} {part:7s} right called wrong {r['right_called_wrong']:.3f} (n {r['n']})  "
-                  f"accuracy {r['accuracy']:.3f}  mean caught {r['mean_caught']}")
+    save(dict(stretches=done, analysis_failed=failed, whole_sentence=whole.summary(),
+              clip_aligner_spans=aligner.summary(), clip_app_spans=app.summary()))
+
+
+def save(result: dict, quiet: bool = False):
+    if not quiet:
+        for name in ("whole_sentence", "clip_aligner_spans", "clip_app_spans"):
+            for part in ("initial", "final"):
+                r = result[name][part]
+                print(f"{name:20s} {part:7s} right called wrong {r['right_called_wrong']:.3f} (n {r['n']})  "
+                      f"accuracy {r['accuracy']:.3f}  mean caught {r['mean_caught']}")
     out = HERE / "results" / "lab_phone_aishell.json"
     out.write_text(json.dumps(result, ensure_ascii=False, indent=1))
-    print(f"wrote {out}")
+    if not quiet:
+        print(f"wrote {out}")
 
 
 # MARK: - The lab's export
