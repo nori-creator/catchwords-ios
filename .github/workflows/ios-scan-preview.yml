@@ -4,6 +4,8 @@
 # 本物のアプリを -uiDemo -uiAutoScan YES で開き（Views/TextScan/DemoScan.swift）、カメラの「文字」に Claude が作った 3 枚の頁を
 # 1 枚ずつかざして、頁が自分で撮られ（AutoShot。端末と同じ決まり）、撮った頁が束に飛び、言葉が 1 語ずつ入り、確かめる画面が
 # 開くまでを録画する。iPhone と iPad（オーナーの端末）の両方。録画・写真・記録は artifact「scan-preview-*」に置く。
+# Claude の環境からは artifact を取り出せない（保存先のホストがネットワークで許されていない）ので、写真と、録画を 20 コマ/秒で
+# 切った絵（6 秒ずつ 1 枚、scripts/video_frames.swift）は ci-previews の scan-preview/<端末>/ にも置く（Claude が動画に組み直す）。
 # シミュレーターにはカメラが無いので、頁の見つけ方（Vision）は端末でしか確かめられない。録画に音は入らない。
 name: iOS scan preview（連続スキャンの完成図）
 on:
@@ -17,7 +19,7 @@ concurrency:
   group: ios-scan-preview-${{ github.ref }}
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   preview:
     runs-on: macos-26
@@ -71,6 +73,7 @@ jobs:
           rm -f "$TRACE"
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/scan-${{ matrix.device }}.mp4" &
           REC=$!
+          REC_T0=$SECONDS
           sleep 1
           xcrun simctl launch "$UDID" "$BUNDLE_ID" -uiDemo zh-TW -uiDemoReset YES -onboarding.done YES -tour.pending NO \
             -ui.lang ja -AppleLanguages "(ja)" -AppleLocale ja_JP -uiAutoScan YES >/dev/null
@@ -79,6 +82,8 @@ jobs:
           until grep -q "autoscan camera" "$TRACE" 2>/dev/null || [ $n -ge 120 ]; do sleep 0.5; n=$((n + 1)); done
           grep -q "autoscan camera" "$TRACE" || echo "::warning::カメラが開くのを待ちきれませんでした"
           START=$SECONDS
+          # Where the camera opened in the recording (the frames are cut from a second before).
+          echo $(( START - REC_T0 )) > "$RUNNER_TEMP/camera_at"
           # The demo's pages (DemoScan): the first is held still from about 2 s, taken at about 2.7 s; one every 3.4 s;
           # the review opens about 2 s after the third.
           for spec in "2 hold" "4 taken" "7 second" "11 third" "15 review" "24 review-end"; do
@@ -97,9 +102,28 @@ jobs:
           sleep 4
           xcrun simctl io "$UDID" screenshot "$OUT/${{ matrix.device }}-session.png" >/dev/null
           xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null
-          # The recording cut into frames on one sheet (10 a second), to look at the motion without the video.
-          swift scripts/video_frames.swift "$OUT/scan-${{ matrix.device }}.mp4" "$OUT" "frames-${{ matrix.device }}" 10 320 0 || true
-          ls -la "$OUT"
+          # The recording from a second before the camera opened, cut into frames (20 a second) on a sheet every 6 s, to
+          # be put together again into a video where only pictures reach (ci-previews).
+          AT=$(( $(cat "$RUNNER_TEMP/camera_at" 2>/dev/null || echo 7) - 1 )); [ "$AT" -lt 0 ] && AT=0
+          WIDTH=360; [ "${{ matrix.device }}" = ipad ] && WIDTH=480
+          for seg in 0 1 2 3 4; do
+            swift scripts/video_frames.swift "$OUT/scan-${{ matrix.device }}.mp4" "$OUT/frames" "frames-${{ matrix.device }}-$seg" 20 $WIDTH $(( AT + seg * 6 )) 6 || true
+          done
+          # The screenshots small (JPEG, 1400 px at most) for ci-previews.
+          mkdir -p "$OUT/stills"
+          for f in "$OUT"/*.png; do
+            [ -f "$f" ] && sips -s format jpeg -s formatOptions 82 -Z 1400 "$f" --out "$OUT/stills/$(basename "${f%.png}").jpg" >/dev/null
+          done
+          ls -la "$OUT" "$OUT/frames" "$OUT/stills"
+      - name: 写真と切ったコマを ci-previews に置く
+        if: always()
+        run: |
+          OUT="$RUNNER_TEMP/scan"
+          mkdir -p "$OUT"
+          echo "${{ github.sha }}" > "$OUT/COMMIT"
+          CI_PREVIEWS_REPLACE=1 bash scripts/push_ci_previews.sh "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
+            "scan-preview/${{ matrix.device }}" "scan preview ${{ matrix.device }} @ ${{ github.sha }}" \
+            "$OUT"/COMMIT "$OUT"/trace-*.txt "$OUT"/stills/*.jpg "$OUT"/frames/*
       - name: 完成図を残す
         if: always()
         uses: actions/upload-artifact@v4
