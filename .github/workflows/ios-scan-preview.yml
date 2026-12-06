@@ -11,8 +11,15 @@ name: iOS scan preview（連続スキャンの完成図）
 on:
   push:
     branches: ["claude/**"]
+    # Only when the scan itself changed: on every push to ios/** it took two macOS runners for about 20 minutes each
+    # and kept the other work's checks (and TestFlight) waiting (2026-12-06).
     paths:
-      - "ios/**"
+      - "ios/CatchWords/Views/TextScan/**"
+      - "ios/CatchWords/ViewModels/PageScanner.swift"
+      - "ios/CatchWords/ViewModels/TextScanModel.swift"
+      - "ios/CatchWords/ViewModels/TextScanSession.swift"
+      - "ios/CatchWords/Services/Page*.swift"
+      - "ios/CatchWords/Views/CaptureView.swift"
       - ".github/workflows/ios-scan-preview.yml"
   workflow_dispatch:
 concurrency:
@@ -73,7 +80,9 @@ jobs:
           rm -f "$TRACE"
           # The trace's clock is UTC (`UITestTrace`): where the recording starts on that clock (seconds into the day) puts
           # the trace's moments on the recording. simctl's screenshots and the runner's own clock came seconds late on a
-          # busy runner (2026-12-06): every still was taken after the scan had ended.
+          # busy runner (2026-12-06): every still was taken after the scan had ended. Even so the recording's own frames
+          # came about 3 s later than its "Recording started" (2026-12-06, ecf94f0): the stills are near their moment, not
+          # on it — the frames (20 a second) are the ones to trust.
           now() { python3 -c 'import time; print(f"{time.time() % 86400:.3f}")'; }
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/scan-${{ matrix.device }}.mp4" 2> "$OUT/rec.log" &
           REC=$!

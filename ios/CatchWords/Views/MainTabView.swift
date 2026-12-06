@@ -555,7 +555,7 @@ struct MainTabView: View {
             for _ in 0..<60 where !dex.hasLoaded { try? await Task.sleep(for: .milliseconds(250)) }
             // The demo's pages ready and the scan's sounds read before the camera opens (`DemoScan.prepare`).
             DemoScan.prepare()
-            SoundService.shared.warmScanSounds()
+            await SoundService.shared.prepareScanSounds()
             try? await Task.sleep(for: .seconds(2))
             UITestTrace.log("autoscan camera")
             router.cameraTextMode = true
