@@ -1025,6 +1025,14 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(some.withRecognition.tone.hit, 0, "heard as the word: passed although a tone was changed")
         XCTAssertTrue(some.misses.contains { $0.take.id == takes[changed].id && $0.recognition && $0.reason == .passed })
         XCTAssertEqual(some.without.right.all, 6)
+        // How lenient the recognition was: the changed tone it took for the word, and whether the tone judge's strict
+        // line would have stopped it (學校 has no tone natives change, so both syllables are judged).
+        XCTAssertEqual(none.leniency, GateLab.Leniency(), "nothing run through recognition")
+        XCTAssertEqual(some.leniency.toneTakenAsWord, GateLab.Count(hit: 1, all: 1))
+        XCTAssertEqual(some.leniency.judgeStops.all, 1)
+        let lenient = try XCTUnwrap(some.misses.first { $0.take.id == takes[changed].id && $0.recognition })
+        XCTAssertEqual(some.leniency.judgeStops.hit, lenient.chances.contains { $0 < GateLab.strictLine } ? 1 : 0)
+        XCTAssertEqual(some.leniency.rightKept.all, 1, "the right reading heard as the word (not the silent one)")
     }
 
     /// Three tries, then 不正解; a try with nothing heard uses none.

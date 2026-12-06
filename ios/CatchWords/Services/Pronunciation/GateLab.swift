@@ -38,9 +38,25 @@ nonisolated enum GateLab {
         var id: String { "\(take.id)-\(recognition)" }
     }
 
+    /// How the recognition takes a tone said as another (2026-12-06): a recognizer reads a word with its language model,
+    /// so it may write the right word for a tone said wrong (a public recognizer, Whisper, on Taiwanese voices with one
+    /// whole tone changed: about 6 in 10 of the words it heard right). What the tone judge would add with a strict line.
+    nonisolated struct Leniency: Sendable, Equatable {
+        /// A changed tone the recognition still took for the word.
+        var toneTakenAsWord = Count()
+        /// Of those, the ones the tone judge would stop at `strictLine`.
+        var judgeStops = Count()
+        /// A right reading the recognition took for the word that the tone judge also passes at `strictLine`.
+        var rightKept = Count()
+    }
+
+    /// The judge's line for a word the recognition took as right, if the review checked it too (not decided yet).
+    static let strictLine = 0.02
+
     nonisolated struct Report: Sendable, Equatable {
         var withRecognition = Column()
         var without = Column()
+        var leniency = Leniency()
         var misses: [Miss] = []
         /// Recordings whose word could not be read (no reading in the dictionary) — left out.
         var unread = 0
@@ -89,6 +105,20 @@ nonisolated enum GateLab {
                     if !passed { column.tone.hit += 1 }
                 }
                 if recognition { report.withRecognition = column } else { report.without = column }
+                if recognition, heard == .word, !take.isSoundChange {
+                    let stops = SpeakGate.toneMiss(tones, surface: ToneSandhi.surface(word), line: Self.strictLine) != nil
+                    if take.isCorrect {
+                        report.leniency.rightKept.all += 1
+                        if !stops { report.leniency.rightKept.hit += 1 }
+                    } else {
+                        report.leniency.judgeStops.all += 1
+                        if stops { report.leniency.judgeStops.hit += 1 }
+                    }
+                }
+                if recognition, !take.isCorrect, !take.isSoundChange, heard != .unavailable {
+                    report.leniency.toneTakenAsWord.all += 1
+                    if heard == .word { report.leniency.toneTakenAsWord.hit += 1 }
+                }
                 if !right {
                     report.misses.append(Miss(take: take, recognition: recognition, reason: reason,
                                               chances: tones.map(\.wanted)))

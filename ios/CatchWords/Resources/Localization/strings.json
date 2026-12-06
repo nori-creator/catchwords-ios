@@ -19515,5 +19515,40 @@
   "es": "Referencia: con muestras hechas de las voces de 325 personas de Taiwán (sin reconocimiento, una palabra a la vez), pasa el 98 % de las lecturas correctas y se detiene el 88 % de las palabras con un tono cambiado",
   "ko": "참고: 대만 사람 325명의 목소리로 만든 견본(인식 없음, 한 단어씩)에서는 바른 읽기의 98%가 통과하고, 성조를 하나 바꾼 단어의 88%를 걸러냅니다",
   "vi": "Tham khảo: với mẫu làm từ giọng của 325 người Đài Loan (không nhận dạng, từng từ một), 98% cách đọc đúng được qua và 88% từ đổi một thanh điệu bị chặn lại"
+ },
+ "音声認識が声調の違いを見逃すか": {
+  "en": "Does speech recognition miss a wrong tone?",
+  "zh-TW": "語音辨識會不會漏掉聲調錯誤",
+  "es": "¿El reconocimiento de voz deja pasar un tono equivocado?",
+  "ko": "음성 인식이 성조 오류를 놓치는지",
+  "vi": "Nhận dạng giọng nói có bỏ sót thanh điệu sai không?"
+ },
+ "変えた声調なのに「その語」と聞いた": {
+  "en": "Tone changed, but heard as the word",
+  "zh-TW": "聲調改了，卻聽成這個詞",
+  "es": "Tono cambiado, pero oído como la palabra",
+  "ko": "성조를 바꿨는데도 그 단어로 들음",
+  "vi": "Đã đổi thanh điệu nhưng vẫn nghe ra đúng từ"
+ },
+ "そのうち声調の判定（厳しめの線）なら止める": {
+  "en": "Of those, stopped by the tone judge (strict line)",
+  "zh-TW": "其中聲調判斷（較嚴的標準）會攔下",
+  "es": "De ellos, los que el juez de tonos detendría (línea estricta)",
+  "ko": "그중 성조 판정(엄격한 기준)이 막는 것",
+  "vi": "Trong số đó, bộ chấm thanh điệu (ngưỡng chặt) sẽ chặn lại"
+ },
+ "正しい読みで、声調の判定も合格にする": {
+  "en": "Right readings the tone judge also passes",
+  "zh-TW": "正確的念法，聲調判斷也算合格",
+  "es": "Lecturas correctas que el juez de tonos también aprueba",
+  "ko": "바른 발음 중 성조 판정도 합격시키는 것",
+  "vi": "Cách đọc đúng mà bộ chấm thanh điệu cũng cho đạt"
+ },
+ "音声認識は言葉をよく使う形に寄せて聞くので、声調だけの違いを見逃すことがあります。下の2行は、認識が「その語」と聞いた時にも声調の判定で確かめた場合の数です（今の復習はまだ確かめていません）。": {
+  "en": "Speech recognition leans toward common words, so it can miss a difference in tone alone. The two lines below show what would happen if the tone judge also checked a word the recognition took as right (the review does not check it yet).",
+  "zh-TW": "語音辨識會偏向常用的詞，所以可能漏掉只有聲調不同的錯誤。下面兩行是辨識聽成這個詞時，再用聲調判斷確認的結果（目前的複習還沒有確認）。",
+  "es": "El reconocimiento de voz se inclina hacia las palabras comunes, así que puede dejar pasar una diferencia solo de tono. Las dos líneas de abajo muestran qué pasaría si el juez de tonos revisara también una palabra que el reconocimiento dio por buena (el repaso todavía no la revisa).",
+  "ko": "음성 인식은 자주 쓰는 단어 쪽으로 듣기 때문에 성조만 다른 오류를 놓칠 수 있습니다. 아래 두 줄은 인식이 그 단어로 들었을 때도 성조 판정으로 확인했을 경우의 수입니다(지금 복습에서는 아직 확인하지 않습니다).",
+  "vi": "Nhận dạng giọng nói nghiêng về các từ thông dụng nên có thể bỏ sót lỗi chỉ khác thanh điệu. Hai dòng bên dưới cho thấy kết quả nếu bộ chấm thanh điệu kiểm tra thêm cả từ mà nhận dạng đã cho là đúng (phần ôn tập hiện chưa kiểm tra)."
  }
 }
