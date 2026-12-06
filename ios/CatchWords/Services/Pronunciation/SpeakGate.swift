@@ -77,6 +77,8 @@ enum SpeakGate {
         }
         let issues = verdict.diagnosis?.issues ?? []
         let surface = ToneSandhi.surface(word)
+        let judge = ToneJudge.shared
+        let tones = judge?.judge(verdict.take, word: word) ?? []
         switch verdict.heard {
         case .word:
             return Check(reason: .passed, score: score.total)
@@ -85,9 +87,12 @@ enum SpeakGate {
             case .same:
                 return Check(reason: .passed, score: score.total)
             case .tone(let k, let tone):
-                // The recognition hears an isolated word's tones less surely than its sounds: a syllable whose pitch is
-                // in the natives' range (`ProsodyScore.good`) is taken as said right.
-                if score.syllables.indices.contains(k), score.syllables[k].total >= ProsodyScore.good {
+                // The recognition hears an isolated word's tones less surely than its sounds: a syllable the tone judge
+                // is sure of (`ToneJudge.sure`) is taken as said right — without the judge, one whose pitch is in the
+                // natives' range (`ProsodyScore.good`).
+                if let judge, let j = tones[safe: k] {
+                    if j.wanted >= judge.weights.sure { return Check(reason: .passed, score: score.total) }
+                } else if score.syllables.indices.contains(k), score.syllables[k].total >= ProsodyScore.good {
                     return Check(reason: .passed, score: score.total)
                 }
                 let label = word.label(k)
@@ -108,17 +113,30 @@ enum SpeakGate {
                              advice: line, issue: issue)
             }
         case .unavailable:
-            guard let k = pitchMiss(score, surface: surface) else { return Check(reason: .passed, score: score.total) }
+            let miss = judge.map { toneMiss(tones, surface: surface, line: $0.weights.line) }
+                ?? pitchMiss(score, surface: surface)
+            guard let k = miss else { return Check(reason: .passed, score: score.total) }
             let label = word.label(k)
-            let issue = issues.first { $0.syllable == k && pitchKinds.contains($0.kind) }
-                ?? toneIssue(k, said: surface[safe: k]?.said ?? word.syllables[k].tone)
-            let problem = L("「\(label)」: \(SpeakFeedbackText.topic(issue.kind))")
+            let said = surface[safe: k]?.said ?? word.syllables[k].tone
+            let issue = issues.first { $0.syllable == k && pitchKinds.contains($0.kind) } ?? toneIssue(k, said: said)
+            let heardTone = tones[safe: k].map(\.heard).flatMap { $0 != said && $0 != 5 ? $0 : nil }
+            let problem = heardTone.map { L("「\(label)」が\(ToneLabel.name($0))に聞こえました") }
+                ?? L("「\(label)」: \(SpeakFeedbackText.topic(issue.kind))")
             return Check(reason: .pitch(syllable: k), score: score.total, problem: problem,
                          advice: advice(issue, verdict: verdict, word: word), issue: issue)
         }
     }
 
-    /// The first syllable under the pitch line, leaving out the syllables natives change (3+3, 一, 不).
+    /// The first syllable the tone judge does not hear as the tone natives say there, leaving out the syllables natives
+    /// change (3+3, 一, 不) and neutral ones (a neutral syllable said full is still the word).
+    nonisolated static func toneMiss(_ tones: [ToneJudge.Syllable], surface: [ToneSandhi.Syllable], line: Double) -> Int? {
+        tones.indices.first { k in
+            let s = surface[safe: k]
+            return s?.change == nil && s?.said != 5 && tones[k].wanted < line
+        }
+    }
+
+    /// Without the tone judge: the first syllable under the pitch line, leaving out the syllables natives change.
     nonisolated static func pitchMiss(_ score: ProsodyScore, surface: [ToneSandhi.Syllable]) -> Int? {
         score.syllables.indices.first { k in
             let changed = surface.indices.contains(k) && surface[k].change != nil
