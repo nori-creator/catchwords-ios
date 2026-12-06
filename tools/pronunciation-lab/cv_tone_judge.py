@@ -80,26 +80,48 @@ def features(take: list[E.NormSyl], tones: list[int], k: int) -> list[float]:
     return out
 
 
-def rows_of(records, ranges, r, jitter: bool, use_variants: bool):
+AUGMENT = os.environ.get("TONE_AUGMENT", "clear,word").split(",")
+RIGHT = ("native", "vocoded", "clear_right", "word_right")
+WRONG = ("clear_wrong", "native_wrong", "word_wrong")
+EITHER = ("word_near",)
+
+
+def labelled(rec):
+    """(take, labels) for training: the natives' own token, and the variants `AUGMENT` names with the tone said on each
+    syllable (a whole word said alone: every syllable; one syllable replaced: that syllable only)."""
+    said = E.surface(rec["tones"])
+    out = []
+    if rec["take"] is not None:
+        out.append((rec["take"], {k: said[k] for k in range(rec["n"])}))
+    v = rec["variants"]
+    if not v:
+        return out
+    k = rec["at"]
+    if "clear" in AUGMENT:
+        for name, label in (("clear_right", said[k]), ("clear_wrong", rec["said"])):
+            if v.get(name) is not None:
+                out.append((v[name], {k: label}))
+    if "word" in AUGMENT:
+        for name in ("word_right", "word_wrong"):
+            if v.get(name) is not None:
+                labels = {j: said[j] for j in range(rec["n"])}
+                if name == "word_wrong":
+                    labels[k] = rec["said"]
+                out.append((v[name], labels))
+    return out
+
+
+def rows_of(records, ranges, r, jitter: bool, use_variants: bool = True):
     """Training rows: (features, tone said, speaker)."""
     X, y, spk = [], [], []
     for rec in records:
         rng = ranges[rec["spk"]]
         rr = jittered(rng, r) if jitter else rng
-        said = E.surface(rec["tones"])
-        if rec["take"] is not None:
-            nz = E.normalize(rec["take"], rr)
-            for k in range(rec["n"]):
-                X.append(features(nz, rec["tones"], k))
-                y.append(said[k])
-                spk.append(rec["spk"])
-        if use_variants and rec["variants"]:
-            k = rec["at"]
-            for name, label in (("clear_right", said[k]), ("clear_wrong", rec["said"])):
-                t = rec["variants"].get(name)
-                if t is None:
-                    continue
-                nz = E.normalize(t, rr)
+        items = labelled(rec) if use_variants else [(rec["take"], {k: t for k, t in enumerate(E.surface(rec["tones"]))})] \
+            if rec["take"] is not None else []
+        for take, labels in items:
+            nz = E.normalize(take, rr)
+            for k, label in labels.items():
                 X.append(features(nz, rec["tones"], k))
                 y.append(label)
                 spk.append(rec["spk"])
@@ -126,125 +148,163 @@ def folds(spk: np.ndarray, n: int = 5) -> dict:
     return {names[i]: int(j % n) for j, i in enumerate(order)}
 
 
+def chances_all(model, rec, ranges):
+    """Out-of-fold: for the token and each variant, every syllable's chance of the tone natives say there."""
+    rng = ranges[rec["spk"]]
+    said = E.surface(rec["tones"])
+    items = [("native", rec["take"])] + [(k, v) for k, v in rec["variants"].items()]
+    feats, where = [], []
+    for name, take in items:
+        if take is None:
+            continue
+        nz = E.normalize(take, rng)
+        for j in range(rec["n"]):
+            feats.append(features(nz, rec["tones"], j))
+            where.append((name, j))
+    if not feats:
+        return {}
+    p = model.predict_proba(np.array(feats, np.float32))
+    col = {t: i for i, t in enumerate(model.classes_.tolist())}
+    out = defaultdict(lambda: [0.0] * rec["n"])
+    heard = defaultdict(lambda: [0] * rec["n"])
+    for (name, j), row in zip(where, p):
+        out[name][j] = float(row[col[said[j]]]) if said[j] in col else 0.0
+        heard[name][j] = int(model.classes_[row.argmax()])
+    return dict(p=dict(out), heard=dict(heard))
+
+
 def evaluate(cache: Path, out: Path | None):
     data = pickle.loads(cache.read_bytes())
     ranges, records = data["ranges"], data["records"]
     records = [r for r in records if r["spk"] in ranges]
     fold = folds(np.array([r["spk"] for r in records]))
     r = np.random.default_rng(5)
-    judged = []   # per record: dict(kind → min chance over the judged syllables / chance at the changed syllable)
+    rows = []
     for f in range(5):
         train = [x for x in records if fold[x["spk"]] != f]
         test = [x for x in records if fold[x["spk"]] == f]
         if not test or not train:
             continue
-        X1, y1, _ = rows_of(train, ranges, r, jitter=False, use_variants=True)
-        X2, y2, _ = rows_of(train, ranges, r, jitter=True, use_variants=True)
+        X1, y1, _ = rows_of(train, ranges, r, jitter=False)
+        X2, y2, _ = rows_of(train, ranges, r, jitter=True)
         model = make_model().fit(np.vstack([X1, X2]), np.concatenate([y1, y2]))
         acc = model.score(*rows_of(test, ranges, r, jitter=False, use_variants=False)[:2])
         print(f"fold {f}: train rows {len(y1) + len(y2)}, natives' syllables right {100 * acc:.1f}%", flush=True)
         for rec in test:
-            rng = ranges[rec["spk"]]
-            said = E.surface(rec["tones"])
-            exempt = set(range(rec["n"])) - set(judged_syllables(rec["tones"], said))
-            row = dict(rec=rec)
-            if rec["take"] is not None:
-                nz = E.normalize(rec["take"], rng)
-                row["native"] = min((chance(model, nz, rec["tones"], k).get(said[k], 0.0)
-                                     for k in range(rec["n"]) if k not in exempt), default=1.0)
-            if rec["variants"]:
-                k = rec["at"]
-                for name in ("vocoded", "clear_right", "clear_wrong", "native_wrong"):
-                    t = rec["variants"].get(name)
-                    if t is None:
-                        continue
-                    nz = E.normalize(t, rng)
-                    if name in ("vocoded", "clear_right"):
-                        row[name] = min((chance(model, nz, rec["tones"], j).get(said[j], 0.0)
-                                         for j in range(rec["n"]) if j not in exempt), default=1.0)
-                    else:
-                        row[name] = chance(model, nz, rec["tones"], k).get(said[k], 0.0)
-            judged.append(row)
-    table = {}
-    print("\n線（正しい声調の確率）  native 通す  clear_right 通す  vocoded 通す  clear_wrong 止める  native_wrong 止める")
-    for line in (0.02, 0.05, 0.08, 0.1, 0.15, 0.2, 0.25, 0.3):
-        rates = {}
-        for name in ("native", "clear_right", "vocoded", "clear_wrong", "native_wrong"):
-            v = np.array([x[name] for x in judged if name in x])
-            rates[name] = float(np.mean(v >= line if name in ("native", "clear_right", "vocoded") else v < line))
-        table[str(line)] = rates
-        print(f"  {line:4.2f}               {100 * rates['native']:5.1f}%      {100 * rates['clear_right']:5.1f}%"
-              f"        {100 * rates['vocoded']:5.1f}%       {100 * rates['clear_wrong']:5.1f}%"
-              f"            {100 * rates['native_wrong']:5.1f}%")
-    by_n = defaultdict(lambda: defaultdict(list))
-    for x in judged:
-        for name in ("native", "clear_right", "clear_wrong", "native_wrong"):
-            if name in x:
-                by_n[x["rec"]["n"]][name].append(x[name])
-    line = 0.1
-    print(f"\n語の長さごと（線 {line}）")
-    for n in sorted(by_n):
-        d = by_n[n]
-        print(f"  {n}音節: native {100 * np.mean(np.array(d['native']) >= line):5.1f}%  clear_right "
-              f"{100 * np.mean(np.array(d['clear_right']) >= line):5.1f}%  clear_wrong "
-              f"{100 * np.mean(np.array(d['clear_wrong']) < line):5.1f}%  native_wrong "
-              f"{100 * np.mean(np.array(d['native_wrong']) < line):5.1f}%")
+            c = chances_all(model, rec, ranges)
+            if c:
+                rows.append(dict(spk=rec["spk"], n=rec["n"], pos=rec["pos"], tones=rec["tones"], at=rec.get("at"),
+                                 said=rec.get("said"), **c))
+    if out:
+        out.with_suffix(".rows.pkl").write_bytes(pickle.dumps(rows))
+    table = report(rows)
     if SYNTHETIC.exists():
-        X1, y1, _ = rows_of(records, ranges, r, jitter=False, use_variants=True)
-        X2, y2, _ = rows_of(records, ranges, r, jitter=True, use_variants=True)
+        X1, y1, _ = rows_of(records, ranges, r, jitter=False)
+        X2, y2, _ = rows_of(records, ranges, r, jitter=True)
         synthetic_check(make_model().fit(np.vstack([X1, X2]), np.concatenate([y1, y2])), SYNTHETIC)
     band = band_baseline(records, ranges)
     if out:
-        out.write_text(json.dumps(dict(judge=table, band=band), ensure_ascii=False, indent=1))
-    return judged
+        out.write_text(json.dumps(dict(judge=table, band=band, augment=AUGMENT), ensure_ascii=False, indent=1))
+    return rows
+
+
+def gate_fails(row, name, line):
+    """SpeakGate without recognition: some judged syllable under the line."""
+    said = E.surface(row["tones"])
+    ks = judged_syllables(row["tones"], said)
+    p = row["p"][name]
+    return any(p[k] < line for k in ks)
+
+
+def report(rows, lines=(0.02, 0.03, 0.05, 0.08, 0.1, 0.15, 0.2), by_length_line=0.05):
+    names = [n for n in RIGHT + EITHER + WRONG if any(n in x["p"] for x in rows)]
+    print("\n線   " + "  ".join(f"{n}({'通す' if n not in WRONG else '止める'})" for n in names))
+    table = {}
+    for line in lines:
+        rates = {}
+        for name in names:
+            v = [gate_fails(x, name, line) for x in rows if name in x["p"]]
+            rates[name] = float(np.mean(v) if name in WRONG else 1 - np.mean(v))
+        table[str(line)] = rates
+        print(f"{line:4.2f} " + "  ".join(f"{100 * rates[n]:6.1f}%" for n in names))
+    print(f"\n語の長さ・場所ごと（線 {by_length_line}）")
+    groups = defaultdict(list)
+    for x in rows:
+        groups[(x["pos"], x["n"])].append(x)
+    for key in sorted(groups):
+        g = groups[key]
+        parts = []
+        for name in names:
+            v = [gate_fails(x, name, by_length_line) for x in g if name in x["p"]]
+            if v:
+                parts.append(f"{name} {100 * (np.mean(v) if name in WRONG else 1 - np.mean(v)):5.1f}%")
+        print(f"  {key[0]:5s} {key[1]}: ({len(g)}) " + "  ".join(parts))
+    print("\n認識が別の声調を聞いた時に「正しい」と見直す線（変えた音節の確率 ≥ 線）")
+    for sure in (0.3, 0.4, 0.5, 0.6, 0.7):
+        parts = []
+        for name in ("word_right", "clear_right", "word_wrong", "clear_wrong", "word_near"):
+            v = [x["p"][name][x["at"]] >= sure for x in rows if name in x["p"] and x["at"] is not None]
+            if v:
+                parts.append(f"{name} {100 * np.mean(v):5.1f}%")
+        print(f"  {sure:.1f}: " + "  ".join(parts))
+    return table
 
 
 def band_baseline(records, ranges, limit=E.PATTERN_LIMIT):
-    """Today's check: bands of up to 24 other natives (same tones, length, place), every syllable ≥ 65 but 3+3's."""
-    pool = defaultdict(list)
+    """Today's check (`SpeakGate.syllableLine`): every judged syllable ≥ 65 against a band. Sentence tokens against up
+    to 24 other natives' tokens of the same tones, length and place; words said alone against up to 24 other speakers'
+    words said alone (like natives' lab recordings), and against one other speaker's (like the AI voice today)."""
+    sentence, alone = defaultdict(list), defaultdict(list)
     for x in records:
         if x["take"] is not None:
-            pool[(x["n"], x["pos"], tuple(x["tones"]))].append(x)
+            sentence[(x["n"], x["pos"], tuple(x["tones"]))].append((x["spk"], x["take"]))
+        if x["variants"].get("word_right") is not None:
+            alone[(x["n"], tuple(x["tones"]))].append((x["spk"], x["variants"]["word_right"]))
     r = np.random.default_rng(3)
     counts = defaultdict(lambda: [0, 0])
+
+    def band_of(pool, x, size):
+        others = [o for o in pool if o[0] != x["spk"]]
+        if len(others) < min(size, 2):
+            return None
+        others = [others[i] for i in r.permutation(len(others))[:size]]
+        return E.make_band([E.normalize(t, ranges[s]) for s, t in others])
+
     for x in records:
-        others = [o for o in pool[(x["n"], x["pos"], tuple(x["tones"]))] if o["spk"] != x["spk"]]
-        if len(others) < 2:
-            continue
-        others = [others[i] for i in r.permutation(len(others))[:limit]]
-        band = E.make_band([E.normalize(o["take"], ranges[o["spk"]]) for o in others])
-        if band is None:
-            continue
         rng = ranges[x["spk"]]
         said = E.surface(x["tones"])
-        exempt = set(range(x["n"])) - set(judged_syllables(x["tones"], said))
+        ks = judged_syllables(x["tones"], said)
 
-        def passes(t):
+        def fails(t, band):
             sc = E.score(E.normalize(t, rng), band)
-            return None if sc is None else all(s.total >= E.CLOSE for k, s in enumerate(sc.syllables) if k not in exempt)
+            return None if sc is None else any(sc.syllables[k].total < E.CLOSE for k in ks)
 
-        def at_k(t):
-            sc = E.score(E.normalize(t, rng), band)
-            return None if sc is None else sc.syllables[x["at"]].total >= E.CLOSE
-
-        cases = [("native", x["take"], passes)]
-        for name in ("vocoded", "clear_right"):
-            cases.append((name, x["variants"].get(name), passes))
-        for name in ("clear_wrong", "native_wrong"):
-            cases.append((name, x["variants"].get(name), at_k))
-        for name, t, fn in cases:
-            if t is None:
+        jobs = [("sentence", band_of(sentence[(x["n"], x["pos"], tuple(x["tones"]))], x, limit),
+                 ["native", "vocoded", "clear_right", "clear_wrong", "native_wrong"])]
+        if x["variants"]:
+            pool = alone[(x["n"], tuple(x["tones"]))]
+            jobs += [("alone 24", band_of(pool, x, limit), ["word_right", "word_near", "word_wrong"]),
+                     ("alone 1", band_of(pool, x, 1), ["word_right", "word_near", "word_wrong"])]
+        for label, band, names in jobs:
+            if band is None:
                 continue
-            v = fn(t)
-            if v is None:
-                continue
-            c = counts[name]
-            c[0] += 1
-            c[1] += v if name in ("native", "vocoded", "clear_right") else (not v)
-    print("\n今の判定（帯 24人・音節 ≥ 65）: " + "  ".join(
-        f"{k} {'通す' if k in ('native', 'vocoded', 'clear_right') else '止める'} {100 * v[1] / v[0]:.1f}% ({v[0]})"
-        for k, v in counts.items() if v[0]))
-    return {k: round(v[1] / v[0], 4) for k, v in counts.items() if v[0]}
+            for name in names:
+                t = x["take"] if name == "native" else x["variants"].get(name)
+                if t is None:
+                    continue
+                v = fails(t, band)
+                if v is None:
+                    continue
+                c = counts[(label, name)]
+                c[0] += 1
+                c[1] += v if name in WRONG else (not v)
+    print("\n今の判定（帯・音節 ≥ 65）:")
+    out = {}
+    for (label, name), v in sorted(counts.items()):
+        if v[0]:
+            out[f"{label}/{name}"] = round(v[1] / v[0], 4)
+            print(f"  {label:9s} {name:13s} {'止める' if name in WRONG else '通す'} {100 * v[1] / v[0]:5.1f}% ({v[0]})")
+    return out
 
 
 def judged_syllables(written, said):
