@@ -120,10 +120,18 @@ final class LabStore {
             /// The mouth and jaw numbers while the word was said (absent when the camera was off).
             var face: [NativeFace.Frame]?
         }
+        /// A learner's recording for the native ear (`EarStore`) — never a native's reading.
+        nonisolated struct LearnerEntry: Codable, Sendable {
+            var take: LearnerTake
+            var wavBase64: String?
+        }
         var format: String
         var exportedAt: Date
         var appVersion: String
         var takes: [Entry]
+        /// The learners' recordings and the natives' marks on them (absent in files from before 2026-12-06).
+        var learnerTakes: [LearnerEntry]?
+        var ratings: [EarRating]?
     }
 
     /// One JSON file of every recording (with or without the audio), in the temporary folder, for the share sheet.
@@ -135,8 +143,14 @@ final class LabStore {
                 ? (try? Data(contentsOf: Self.audioURL(t.id)))?.base64EncodedString() : nil,
                 face: NativeFace.load(t.id))
         }
+        let ear = EarStore.shared
+        let learners = ear.takes.map { t in
+            ExportFile.LearnerEntry(take: t, wavBase64: includeAudio
+                ? (try? Data(contentsOf: EarStore.audioURL(t.id)))?.base64EncodedString() : nil)
+        }
         let file = ExportFile(format: "catchwords-pronunciation-lab-1", exportedAt: Date(),
-                              appVersion: "\(version) (\(build))", takes: entries)
+                              appVersion: "\(version) (\(build))", takes: entries,
+                              learnerTakes: learners, ratings: ear.ratings)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]

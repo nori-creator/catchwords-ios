@@ -9,7 +9,7 @@ import SwiftUI
 /// this phone (`NativeReferenceLoader`).
 struct PronunciationLabView: View {
     enum Tab: String, CaseIterable, Identifiable {
-        case record, accuracy, recognition, export
+        case record, ear, accuracy, recognition, export
         var id: String { rawValue }
     }
 
@@ -22,6 +22,7 @@ struct PronunciationLabView: View {
             VStack(spacing: 0) {
                 Picker("", selection: $tab) {
                     Text(L("録音")).tag(Tab.record)
+                    Text(L("耳")).tag(Tab.ear)
                     Text(L("精度")).tag(Tab.accuracy)
                     Text(L("認識")).tag(Tab.recognition)
                     Text(L("書き出し")).tag(Tab.export)
@@ -31,6 +32,7 @@ struct PronunciationLabView: View {
                 .padding(.vertical, 8)
                 switch tab {
                 case .record: LabRecordTab(store: store)
+                case .ear: LabEarTab(store: store)
                 case .accuracy: LabAccuracyTab(store: store)
                 case .recognition: LabRecognitionTab(store: store)
                 case .export: LabExportTab(store: store)

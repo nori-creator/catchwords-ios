@@ -15979,5 +15979,250 @@
   "es": "El tono se mueve de otra forma",
   "ko": "높이의 움직임이 달라요",
   "vi": "Cao độ chuyển động khác mẫu"
+ },
+ "1つの単語を1〜2回。何日かに分けて読むと、いろいろな間違いが集まります。": {
+  "en": "Read each word once or twice. Reading on different days collects more kinds of mistakes.",
+  "zh-TW": "每個單字念一到兩次。分幾天念，能收集到更多種錯誤。",
+  "es": "Lee cada palabra una o dos veces. Si lees en días distintos, se reúnen errores más variados.",
+  "ko": "단어마다 한두 번 읽어 주세요. 며칠에 나눠 읽으면 여러 가지 실수가 모여요.",
+  "vi": "Đọc mỗi từ một hoặc hai lần. Đọc vào nhiều ngày khác nhau sẽ thu được nhiều kiểu lỗi hơn."
+ },
+ "2人の耳の一致": {
+  "en": "Two listeners agree",
+  "zh-TW": "兩位聽者的一致",
+  "es": "Acuerdo entre dos oyentes",
+  "ko": "두 청취자의 일치",
+  "vi": "Hai người nghe trùng khớp"
+ },
+ "① 学習者が単語を読む → ② 台湾の人が聞いて、音節ごとに「正しい／違う」を押す → ③ アプリの判定が人の耳とどれだけ合うかを下の表で見ます。採点する人には、アプリの点数を見せません。": {
+  "en": "① A learner reads the words → ② a Taiwanese native listens and taps “Right” or “Wrong” for each syllable → ③ the table below shows how closely the app’s judgment matches a human ear. The rater never sees the app’s score.",
+  "zh-TW": "① 學習者念單字 → ② 台灣人聽了之後，每個音節按「正確／不對」→ ③ 在下面的表看 App 的判斷和人耳有多一致。評分的人看不到 App 的分數。",
+  "es": "① Un estudiante lee las palabras → ② una persona taiwanesa escucha y marca «Correcto» o «Incorrecto» en cada sílaba → ③ la tabla de abajo muestra cuánto coincide la app con el oído humano. Quien evalúa no ve la puntuación de la app.",
+  "ko": "① 학습자가 단어를 읽어요 → ② 대만 사람이 듣고 음절마다 ‘맞음/틀림’을 눌러요 → ③ 앱의 판정이 사람의 귀와 얼마나 맞는지 아래 표에서 봐요. 채점하는 사람에게는 앱의 점수를 보여 주지 않아요.",
+  "vi": "① Người học đọc các từ → ② người Đài Loan nghe và bấm “Đúng/Sai” cho từng âm tiết → ③ bảng bên dưới cho thấy đánh giá của ứng dụng khớp với tai người đến mức nào. Người chấm không thấy điểm của ứng dụng."
+ },
+ "あと{1}件・今回{2}件": {
+  "en": "{1} left · {2} done now",
+  "zh-TW": "還有 {1} 筆，這次 {2} 筆",
+  "es": "Quedan {1} · {2} hechas ahora",
+  "ko": "남은 {1}건 · 이번 {2}건",
+  "vi": "Còn {1} · Lần này {2}"
+ },
+ "この学習者の録音と採点を全部消しますか？": {
+  "en": "Delete all of this learner’s recordings and ratings?",
+  "zh-TW": "要刪除這位學習者的所有錄音和評分嗎？",
+  "es": "¿Eliminar todas las grabaciones y evaluaciones de este estudiante?",
+  "ko": "이 학습자의 녹음과 채점을 모두 삭제할까요?",
+  "vi": "Xóa toàn bộ bản ghi âm và điểm chấm của người học này?"
+ },
+ "この学習者の録音：{1}回": {
+  "en": "This learner’s recordings: {1}",
+  "zh-TW": "這位學習者的錄音：{1} 次",
+  "es": "Grabaciones de este estudiante: {1}",
+  "ko": "이 학습자의 녹음: {1}회",
+  "vi": "Bản ghi của người học này: {1}"
+ },
+ "この学習者は、精度の検査のために、声と分析した数値を保存することに同意しています": {
+  "en": "This learner agrees to have their voice and its measurements saved to test accuracy",
+  "zh-TW": "這位學習者同意為了檢查準確度，保存聲音和分析後的數值",
+  "es": "Este estudiante acepta que se guarden su voz y sus mediciones para comprobar la precisión",
+  "ko": "이 학습자는 정확도를 검사하기 위해 목소리와 분석한 수치를 저장하는 데 동의했어요",
+  "vi": "Người học này đồng ý lưu giọng nói và các số đo để kiểm tra độ chính xác"
+ },
+ "とばす": {
+  "en": "Skip",
+  "zh-TW": "跳過",
+  "es": "Saltar",
+  "ko": "건너뛰기",
+  "vi": "Bỏ qua"
+ },
+ "アプリの判定と人の耳": {
+  "en": "The app vs. the human ear",
+  "zh-TW": "App 的判斷與人耳",
+  "es": "La app frente al oído humano",
+  "ko": "앱의 판정과 사람의 귀",
+  "vi": "Ứng dụng so với tai người"
+ },
+ "ネイティブの耳で採点": {
+  "en": "Rated by a native ear",
+  "zh-TW": "由母語者的耳朵評分",
+  "es": "Evaluado por un oído nativo",
+  "ko": "원어민의 귀로 채점",
+  "vi": "Chấm bằng tai người bản xứ"
+ },
+ "一致の度合い（κ）：{1}　0.6 以上なら、人の耳どうしがよく合っています": {
+  "en": "Agreement (κ): {1} — 0.6 or higher means the two listeners agree well",
+  "zh-TW": "一致程度（κ）：{1}　0.6 以上表示兩位聽者相當一致",
+  "es": "Grado de acuerdo (κ): {1}. Con 0,6 o más, los oyentes coinciden bien",
+  "ko": "일치 정도(κ): {1} — 0.6 이상이면 두 사람의 귀가 잘 맞아요",
+  "vi": "Mức độ trùng khớp (κ): {1} — từ 0,6 trở lên là hai người nghe khá thống nhất"
+ },
+ "今回{1}件を採点しました。ありがとうございました。": {
+  "en": "You rated {1} this time. Thank you!",
+  "zh-TW": "這次評了 {1} 筆，謝謝！",
+  "es": "Evaluaste {1} esta vez. ¡Gracias!",
+  "ko": "이번에 {1}건을 채점했어요. 감사합니다!",
+  "vi": "Bạn đã chấm {1} bản lần này. Cảm ơn bạn!"
+ },
+ "保存して次へ": {
+  "en": "Save and next",
+  "zh-TW": "儲存並看下一筆",
+  "es": "Guardar y seguir",
+  "ko": "저장하고 다음",
+  "vi": "Lưu và tiếp"
+ },
+ "全部消す": {
+  "en": "Delete all",
+  "zh-TW": "全部刪除",
+  "es": "Eliminar todo",
+  "ko": "모두 삭제",
+  "vi": "Xóa tất cả"
+ },
+ "分からない": {
+  "en": "Not sure",
+  "zh-TW": "不確定",
+  "es": "No sé",
+  "ko": "모르겠음",
+  "vi": "Không chắc"
+ },
+ "台湾でふつうに聞いて、自然に聞こえるかで判断してください。": {
+  "en": "Judge by whether it would sound natural to you in everyday Taiwan.",
+  "zh-TW": "請以在台灣平常聽起來自不自然來判斷。",
+  "es": "Juzga si sonaría natural en el día a día en Taiwán.",
+  "ko": "대만에서 평소에 들었을 때 자연스럽게 들리는지로 판단해 주세요.",
+  "vi": "Hãy đánh giá xem nghe có tự nhiên như hằng ngày ở Đài Loan không."
+ },
+ "合格ライン：耳が「正しい」とした音節の95%以上を範囲内、「違う」とした音節の90%以上を見つける（それぞれ20音節以上で判定）": {
+  "en": "Pass line: 95%+ of syllables the ear marked Right in range, and 90%+ of those marked Wrong caught (judged with 20+ syllables of each)",
+  "zh-TW": "合格標準：耳朵判為「正確」的音節 95% 以上在範圍內，判為「不對」的音節找出 90% 以上（各有 20 個音節以上才判定）",
+  "es": "Criterio: el 95 % o más de las sílabas marcadas «Correcto» dentro del rango y el 90 % o más de las marcadas «Incorrecto» detectadas (con 20 o más sílabas de cada una)",
+  "ko": "합격 기준: 귀가 ‘맞음’으로 한 음절의 95% 이상을 범위 안으로, ‘틀림’으로 한 음절의 90% 이상을 찾아내기(각각 20음절 이상일 때 판정)",
+  "vi": "Ngưỡng đạt: từ 95% âm tiết tai chấm “Đúng” nằm trong phạm vi và phát hiện từ 90% âm tiết chấm “Sai” (cần từ 20 âm tiết mỗi loại)"
+ },
+ "学習者の録音は、ネイティブの手本には決して入りません。": {
+  "en": "A learner’s recordings never go into the native models.",
+  "zh-TW": "學習者的錄音絕不會放進母語者的範本裡。",
+  "es": "Las grabaciones de estudiantes nunca entran en los modelos nativos.",
+  "ko": "학습자의 녹음은 원어민 기준에 절대 들어가지 않아요.",
+  "vi": "Bản ghi của người học không bao giờ được đưa vào mẫu bản xứ."
+ },
+ "手本を聞かずに、ふだんの自分の発音で読んでください。": {
+  "en": "Read in your usual pronunciation, without listening to the model first.",
+  "zh-TW": "請不要先聽範本，用自己平常的發音念。",
+  "es": "Lee con tu pronunciación habitual, sin escuchar antes el modelo.",
+  "ko": "본보기를 먼저 듣지 말고 평소 자신의 발음으로 읽어 주세요.",
+  "vi": "Hãy đọc bằng cách phát âm thường ngày, không nghe mẫu trước."
+ },
+ "採点するものはありません": {
+  "en": "Nothing to rate",
+  "zh-TW": "沒有要評分的錄音",
+  "es": "No hay nada que evaluar",
+  "ko": "채점할 것이 없어요",
+  "vi": "Không có gì để chấm"
+ },
+ "採点する人（ネイティブ）": {
+  "en": "Rater (native speaker)",
+  "zh-TW": "評分者（母語者）",
+  "es": "Evaluador (hablante nativo)",
+  "ko": "채점자(원어민)",
+  "vi": "Người chấm (người bản xứ)"
+ },
+ "採点を始める（あと{1}件）": {
+  "en": "Start rating ({1} left)",
+  "zh-TW": "開始評分（還有 {1} 筆）",
+  "es": "Empezar a evaluar (quedan {1})",
+  "ko": "채점 시작(남은 {1}건)",
+  "vi": "Bắt đầu chấm (còn {1})"
+ },
+ "正しい": {
+  "en": "Right",
+  "zh-TW": "正確",
+  "es": "Correcto",
+  "ko": "맞음",
+  "vi": "Đúng"
+ },
+ "耳": {
+  "en": "Ear",
+  "zh-TW": "耳朵",
+  "es": "Oído",
+  "ko": "귀",
+  "vi": "Tai"
+ },
+ "耳が「正しい」→ 範囲内": {
+  "en": "Ear: Right → in range",
+  "zh-TW": "耳朵：正確 → 範圍內",
+  "es": "Oído: Correcto → dentro del rango",
+  "ko": "귀: 맞음 → 범위 안",
+  "vi": "Tai: Đúng → trong phạm vi"
+ },
+ "耳が「違う」→ 65点未満（違う）": {
+  "en": "Ear: Wrong → under 65 (wrong)",
+  "zh-TW": "耳朵：不對 → 未滿 65 分（不對）",
+  "es": "Oído: Incorrecto → menos de 65 (incorrecto)",
+  "ko": "귀: 틀림 → 65점 미만(틀림)",
+  "vi": "Tai: Sai → dưới 65 (sai)"
+ },
+ "耳が「違う」→ 見つけた": {
+  "en": "Ear: Wrong → caught",
+  "zh-TW": "耳朵：不對 → 找出",
+  "es": "Oído: Incorrecto → detectado",
+  "ko": "귀: 틀림 → 찾아냄",
+  "vi": "Tai: Sai → phát hiện"
+ },
+ "耳が聞いた声調（ほしい声調 → 聞こえた声調）": {
+  "en": "Tones the ear heard (wanted → heard)",
+  "zh-TW": "耳朵聽到的聲調（應有的聲調 → 聽到的聲調）",
+  "es": "Tonos que oyó el oído (esperado → oído)",
+  "ko": "귀가 들은 성조(원래 성조 → 들린 성조)",
+  "vi": "Thanh điệu tai nghe được (cần → nghe thành)"
+ },
+ "耳で採点": {
+  "en": "Rate by ear",
+  "zh-TW": "用耳朵評分",
+  "es": "Evaluar de oído",
+  "ko": "귀로 채점",
+  "vi": "Chấm bằng tai"
+ },
+ "耳の意見が分かれた・分からなかった音節：{1}（表に入れません）": {
+  "en": "Syllables the ears disagreed on or weren’t sure about: {1} (left out of the table)",
+  "zh-TW": "聽者意見不同或不確定的音節：{1}（不列入表中）",
+  "es": "Sílabas sin acuerdo o sin certeza: {1} (fuera de la tabla)",
+  "ko": "귀의 의견이 갈렸거나 모르겠다고 한 음절: {1}(표에 넣지 않아요)",
+  "vi": "Âm tiết người nghe không thống nhất hoặc không chắc: {1} (không đưa vào bảng)"
+ },
+ "聞こえた声調": {
+  "en": "Tone heard",
+  "zh-TW": "聽到的聲調",
+  "es": "Tono oído",
+  "ko": "들린 성조",
+  "vi": "Thanh nghe được"
+ },
+ "記号（例：L1）": {
+  "en": "Code (e.g., L1)",
+  "zh-TW": "代號（例：L1）",
+  "es": "Código (p. ej., L1)",
+  "ko": "기호(예: L1)",
+  "vi": "Mã (vd: L1)"
+ },
+ "読む単語": {
+  "en": "Words to read",
+  "zh-TW": "要念的單字",
+  "es": "Palabras para leer",
+  "ko": "읽을 단어",
+  "vi": "Từ cần đọc"
+ },
+ "違う": {
+  "en": "Wrong",
+  "zh-TW": "不對",
+  "es": "Incorrecto",
+  "ko": "틀림",
+  "vi": "Sai"
+ },
+ "違う音節が1つの録音 → 場所も当てた": {
+  "en": "One wrong syllable → found where",
+  "zh-TW": "只有一個音節不對 → 也找對位置",
+  "es": "Una sílaba incorrecta → acertó dónde",
+  "ko": "틀린 음절이 하나 → 위치도 맞힘",
+  "vi": "Một âm tiết sai → xác định đúng vị trí"
  }
 }
