@@ -54,7 +54,8 @@ def load(path: Path) -> list[tuple[E.LabTake, Optional[np.ndarray]]]:
             continue
         take = E.LabTake(t["speaker"], t["headword"], list(t["correctTones"]), list(t["saidTones"]),
                          E.SpeakerRange(t["range"]["low"], t["range"]["high"]), _take_from_json(t["take"]),
-                         meta={"id": t.get("id"), "gender": t.get("gender"), "heard": t.get("heard")})
+                         meta={"id": t.get("id"), "gender": t.get("gender"), "heard": t.get("heard"),
+                               "zhuyin": t.get("zhuyin")})
         out.append((take, _wav(entry["wavBase64"]) if entry.get("wavBase64") else None))
     return out
 

@@ -1,0 +1,292 @@
+import CoreML
+import Foundation
+
+// 子音・母音の AI の耳（2026-12-06、オーナー「母音や発音判定…足りないことを今すぐ実装を始めて」）。中国語で事前学習した音声の
+// AI（TencentGameMate/chinese-hubert-base、MIT）の 10 層目を、音節の 3 つの部分（始め・中・終わり）で平均し、小さな判定
+// （ロジスティック回帰）が「どの子音（声母）・どの母音（韻母）に聞こえるか」を出す。中国本土の読み上げ（AISHELL-3、Apache 2.0）の
+// 聞いたことのない話者で、子音 98.6 %・母音 97.6 % を当て、学習者のよくある取り違え（zh↔z・-n↔-ng・ü↔u など）を平均 99 % 見つける
+// （ネイティブの正しい音の 5 % だけを間違いと言う線。tools/pronunciation-lab/phone_ai.py・results/phone_ai.json）。
+// ただし本土の読み上げで「別の単語の同じ音」と比べた数 — 台湾の声で同じ単語の音を変えた試験（発音ラボの「音を変える」）で
+// 線を決め直すまで、学習者の画面には出さない。AI の本体（約 81 MB、`build_hubert_coreml.py`）は、入れ方をオーナーが決めるまで
+// アプリに入れていない（`HubertEar.shared` は nil。判定の数値 `PhoneEar.json` だけ同梱）。声は端末の外に出さない。
+
+/// Chinese HuBERT, cut after layer 10, on the phone: 16 kHz samples → 50 frames a second of 768 numbers. The model is
+/// `ChineseHuBERT10.mlmodelc` in the app or in Application Support/Pronunciation (nil when neither has it).
+nonisolated final class HubertEar: @unchecked Sendable {
+    static let modelName = "ChineseHuBERT10"
+    static let shared: HubertEar? = HubertEar(url: HubertEar.modelURL())
+
+    /// The network takes 0.4–8 s of audio (`build_hubert_coreml.py`).
+    static let minSamples = 6_400
+    static let maxSamples = 128_000
+
+    /// Where a downloaded model is kept (Application Support, not backed up).
+    static var installedURL: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("Pronunciation", isDirectory: true)
+            .appendingPathComponent("\(modelName).mlmodelc", isDirectory: true)
+    }
+
+    static func modelURL() -> URL? {
+        if let url = Bundle.main.url(forResource: modelName, withExtension: "mlmodelc") { return url }
+        if let url = installedURL, FileManager.default.fileExists(atPath: url.path) { return url }
+        return nil
+    }
+
+    private let model: MLModel
+    private let lock = NSLock()
+
+    init?(url: URL?) {
+        guard let url else { return nil }
+        let config = MLModelConfiguration()
+        config.computeUnits = .all
+        guard let model = try? MLModel(contentsOf: url, configuration: config) else { return nil }
+        self.model = model
+    }
+
+    /// The frames of a recording (frame i is centred at 0.02·i + 0.0125 s); nil when the network fails. Audio longer
+    /// than 8 s is cut; shorter than 0.4 s is padded with silence.
+    func frames(_ samples: [Float]) -> [[Float]]? {
+        var x = Array(samples.prefix(Self.maxSamples))
+        if x.count < Self.minSamples { x += [Float](repeating: 0, count: Self.minSamples - x.count) }
+        lock.lock()
+        defer { lock.unlock() }
+        let input = MLMultiArray(MLShapedArray<Float>(scalars: x, shape: [1, x.count]))
+        guard let provider = try? MLDictionaryFeatureProvider(dictionary: ["wave": MLFeatureValue(multiArray: input)]),
+              let out = try? model.prediction(from: provider).featureValue(for: "frames")?.multiArrayValue,
+              out.shape.count == 3 else { return nil }
+        let count = out.shape[1].intValue, dims = out.shape[2].intValue
+        let scalars = MLShapedArray<Float>(converting: out).scalars
+        guard scalars.count == count * dims else { return nil }
+        let rows = (0..<count).map { t in Array(scalars[(t * dims)..<((t + 1) * dims)]) }
+        return rows
+    }
+}
+
+/// Which consonant (声母) and which vowel part (韻母) a syllable sounds like, from HuBERT frames: two logistic heads
+/// (`PhoneEar.json`, written by `tools/pronunciation-lab/phone_heads.py`; `PhoneEarTests` checks this file against it).
+nonisolated final class PhoneEar: @unchecked Sendable {
+    static let shared = PhoneEar(bundle: .main)
+
+    nonisolated enum Part: String, Sendable, Equatable { case initial, final }
+
+    nonisolated struct Head: Sendable {
+        var thirds: Int
+        var classes: [String]
+        var mean: [Float]
+        var scale: [Float]
+        /// classes × inputs, row by row.
+        var weights: [Float]
+        var bias: [Float]
+        /// Per class: log P(that sound) under which 5 % of natives' right syllables fall (nil: too few natives).
+        var lines: [Double?]
+        var inputs: Int { mean.count }
+    }
+
+    nonisolated struct Verdict: Sendable, Equatable {
+        var part: Part
+        /// The sound the word wants, as the heads name it (`parts(_:)`).
+        var wanted: String
+        /// log P(the wanted sound).
+        var logP: Double
+        var line: Double?
+        /// The sound it sounds most like, and how sure.
+        var heard: String
+        var heardP: Double
+        /// Under the natives' line: the wrong sound (nil: no line for this sound — not judged).
+        var wrong: Bool? { line.map { logP < $0 } }
+    }
+
+    let heads: [Part: Head]
+    let frameSeconds: Double
+    let frameOffset: Double
+
+    init(heads: [Part: Head], frameSeconds: Double = 0.02, frameOffset: Double = 0.0125) {
+        self.heads = heads
+        self.frameSeconds = frameSeconds
+        self.frameOffset = frameOffset
+    }
+
+    convenience init?(bundle: Bundle) {
+        guard let url = bundle.url(forResource: "PhoneEar", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        self.init(json: data)
+    }
+
+    /// `PhoneEar.json` as `phone_heads.py` writes it (big arrays as base64 float32).
+    private nonisolated struct FileFormat: Decodable {
+        nonisolated struct H: Decodable {
+            var thirds: Int
+            var classes: [String]
+            var mean: String
+            var scale: String
+            var weights: String
+            var bias: [Float]
+            var lines: [Double?]
+        }
+
+        var frameSeconds: Double
+        var frameOffset: Double
+        var heads: [String: H]
+    }
+
+    convenience init?(json data: Data) {
+        guard let file = try? JSONDecoder().decode(FileFormat.self, from: data) else { return nil }
+        var heads: [Part: Head] = [:]
+        for (name, h) in file.heads {
+            guard let part = Part(rawValue: name), let mean = PhoneEar.floats(h.mean), let scale = PhoneEar.floats(h.scale),
+                  let weights = PhoneEar.floats(h.weights), mean.count == scale.count,
+                  weights.count == mean.count * h.classes.count, h.bias.count == h.classes.count,
+                  h.lines.count == h.classes.count else { return nil }
+            heads[part] = Head(thirds: h.thirds, classes: h.classes, mean: mean, scale: scale, weights: weights,
+                               bias: h.bias, lines: h.lines)
+        }
+        guard heads[.initial] != nil, heads[.final] != nil else { return nil }
+        self.init(heads: heads, frameSeconds: file.frameSeconds, frameOffset: file.frameOffset)
+    }
+
+    /// float32, little-endian, base64.
+    static func floats(_ b64: String) -> [Float]? {
+        guard let data = Data(base64Encoded: b64), data.count % 4 == 0 else { return nil }
+        return data.withUnsafeBytes { raw in
+            (0..<(data.count / 4)).map { Float(bitPattern: UInt32(littleEndian: raw.loadUnaligned(fromByteOffset: $0 * 4, as: UInt32.self))) }
+        }
+    }
+
+    // MARK: - Sounds
+
+    private static let initialList = ["zh", "ch", "sh", "b", "p", "m", "f", "d", "t", "n", "l", "g", "k", "h", "j", "q",
+                                      "x", "r", "z", "c", "s"]
+    private static let glides: [String: String] = [
+        "yi": "i", "ya": "ia", "ye": "ie", "yao": "iao", "you": "iou", "yan": "ian", "yin": "in", "yang": "iang",
+        "ying": "ing", "yong": "iong", "yu": "v", "yue": "ve", "yuan": "van", "yun": "vn", "wu": "u", "wa": "ua",
+        "wo": "uo", "wai": "uai", "wei": "uei", "wan": "uan", "wen": "uen", "wang": "uang", "weng": "ueng",
+    ]
+
+    /// A pinyin syllable (toneless or numbered; ü or v) → (initial, final) as the heads name them (`phone_ai.split`):
+    /// ∅ for no initial, ü written v, y/w folded into the final, iu/ui/un written in full (iou, uei, uen), and the two
+    /// buzzed i apart: zhi → -i(zh), si → -i(z).
+    static func parts(_ syllable: String) -> (initial: String, final: String) {
+        var s = syllable.lowercased().replacingOccurrences(of: "ü", with: "v")
+        while let c = s.last, c.isNumber { s.removeLast() }
+        if s == "er" || s == "r" { return ("∅", "er") }
+        if let first = s.first, first == "y" || first == "w" {
+            if let g = glides[s] { return ("∅", g) }
+            return ("∅", first == "y" ? String(s.dropFirst()) : "u" + s.dropFirst())
+        }
+        let ini = initialList.first { s.hasPrefix($0) } ?? ""
+        var fin = String(s.dropFirst(ini.count))
+        let palatal = ini == "j" || ini == "q" || ini == "x"
+        if palatal, fin.hasPrefix("u") { fin = "v" + fin.dropFirst() }
+        switch fin {
+        case "iu": fin = "iou"
+        case "ui": fin = "uei"
+        case "un": fin = palatal ? "vn" : "uen"
+        default: break
+        }
+        if fin == "i", ["zh", "ch", "sh", "r"].contains(ini) { fin = "-i(zh)" }
+        else if fin == "i", ["z", "c", "s"].contains(ini) { fin = "-i(z)" }
+        return (ini.isEmpty ? "∅" : ini, fin)
+    }
+
+    /// A head's sound name as a learner reads pinyin: v → ü, iou → iu, uei → ui, uen → un, -i(zh) → i.
+    static func display(_ sound: String) -> String {
+        switch sound {
+        case "iou": return "iu"
+        case "uei": return "ui"
+        case "uen": return "un"
+        case "-i(zh)", "-i(z)": return "i"
+        case "∅": return "—"
+        default: return sound.replacingOccurrences(of: "v", with: "ü")
+        }
+    }
+
+    // MARK: - Frames → a syllable's input
+
+    /// The mean of the frames centred in `from..<to`, in 3 equal parts (start, middle, end — `tone_ai.thirds`); nil
+    /// with fewer than 2 frames.
+    func thirds(_ frames: [[Float]], from: Double, to: Double) -> [Float]? {
+        let sel = frames.indices.filter {
+            let c = frameSeconds * Double($0) + frameOffset
+            return c >= from && c < to
+        }
+        guard sel.count >= 2, let dims = frames.first?.count else { return nil }
+        let n = sel.count
+        let groups: [ArraySlice<Int>]
+        if n >= 3 {
+            // numpy.array_split: the first n % 3 parts get one more.
+            var out: [ArraySlice<Int>] = []
+            var at = 0
+            for k in 0..<3 {
+                let len = n / 3 + (k < n % 3 ? 1 : 0)
+                out.append(sel[at..<(at + len)])
+                at += len
+            }
+            groups = out
+        } else {
+            groups = Array(repeating: sel[...], count: 3)
+        }
+        var out: [Float] = []
+        out.reserveCapacity(3 * dims)
+        for g in groups {
+            var sum = [Double](repeating: 0, count: dims)
+            for i in g { for k in 0..<dims { sum[k] += Double(frames[i][k]) } }
+            out += sum.map { Float($0 / Double(g.count)) }
+        }
+        return out
+    }
+
+    /// Where each syllable of a take is looked for: from where the voice before it ended (the first: a little before
+    /// its voice, for the consonant) to where its own voice ends — the consonant belongs to the syllable it starts.
+    static func spans(_ take: ProsodyTake, lead: Double = 0.12) -> [(from: Double, to: Double)] {
+        take.syllables.indices.map { k in
+            let s = take.syllables[k]
+            let from = k == 0 ? max(0, s.start - lead) : take.syllables[k - 1].end
+            return (from, s.end)
+        }
+    }
+
+    // MARK: - The heads
+
+    /// log P(each sound) for a syllable's input (the first `thirds` thirds of it).
+    func logProbabilities(_ part: Part, input: [Float]) -> [Double]? {
+        guard let h = heads[part], input.count >= h.inputs else { return nil }
+        let n = h.inputs
+        var z = [Double](repeating: 0, count: n)
+        for k in 0..<n { z[k] = (Double(input[k]) - Double(h.mean[k])) / (h.scale[k] == 0 ? 1 : Double(h.scale[k])) }
+        var logits = [Double](repeating: 0, count: h.classes.count)
+        for c in h.classes.indices {
+            var sum = Double(h.bias[c])
+            let row = c * n
+            for k in 0..<n { sum += Double(h.weights[row + k]) * z[k] }
+            logits[c] = sum
+        }
+        let top = logits.max() ?? 0
+        let logSum = log(logits.reduce(0) { $0 + exp($1 - top) }) + top
+        return logits.map { $0 - logSum }
+    }
+
+    /// The consonant and the vowel part of one syllable against the ones its pinyin wants. A sound the heads do not
+    /// know (too rare in the data) is left out.
+    func judge(input: [Float], syllable: String) -> [Verdict] {
+        let wanted = Self.parts(syllable)
+        var out: [Verdict] = []
+        for (part, sound) in [(Part.initial, wanted.initial), (Part.final, wanted.final)] {
+            guard let h = heads[part], let k = h.classes.firstIndex(of: sound),
+                  let lp = logProbabilities(part, input: input) else { continue }
+            let best = lp.indices.max { lp[$0] < lp[$1] } ?? k
+            out.append(Verdict(part: part, wanted: sound, logP: lp[k], line: h.lines[k], heard: h.classes[best],
+                               heardP: exp(lp[best])))
+        }
+        return out
+    }
+
+    /// Every syllable of a recording: its consonant and vowel verdicts, nil for a syllable too short to judge. nil when
+    /// the AI's model is not on this phone or the counts differ.
+    func judge(samples: [Float], take: ProsodyTake, syllables: [String], ear: HubertEar? = HubertEar.shared) -> [[Verdict]?]? {
+        guard let ear, syllables.count == take.syllables.count, let frames = ear.frames(samples) else { return nil }
+        return zip(Self.spans(take), syllables).map { span, syllable in
+            thirds(frames, from: span.from, to: span.to).map { judge(input: $0, syllable: syllable) }
+        }
+    }
+}
