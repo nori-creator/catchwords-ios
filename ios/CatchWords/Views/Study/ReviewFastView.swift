@@ -265,7 +265,7 @@ private struct ReviewFastCard: View {
     }
 
     private func row(_ option: ReviewQuestion.Option) -> some View {
-        let state = state(option)
+        let state = rowState(option)
         return HStack(spacing: 10) {
             Text(option.text)
                 .scaledFont(size: 22, weight: .semibold)
@@ -321,7 +321,7 @@ private struct ReviewFastCard: View {
         }
     }
 
-    private func state(_ option: ReviewQuestion.Option) -> RowState {
+    private func rowState(_ option: ReviewQuestion.Option) -> RowState {
         guard let answer else { return .plain }
         if option.right { return .right }
         if option.text == answer.chosen { return .wrong }

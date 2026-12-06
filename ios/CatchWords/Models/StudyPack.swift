@@ -200,7 +200,7 @@ final class StudyPacks {
     private var asking: Set<String> = []
     private var missUntil: [String: Date] = [:]
 
-    private struct Reply: Decodable {
+    nonisolated private struct Reply: Decodable, Sendable {
         let pack: StudyPack?
     }
 

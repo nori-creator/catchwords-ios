@@ -24,7 +24,7 @@ enum WordDrill {
 
     /// The sentences that say the chunk (its fixed words in order), with their meaning: the pack's, else the card's.
     static func sentences(_ w: StudyWord, chunk: UsageChunk, pack: StudyPack?) -> [(zh: String, ja: String)] {
-        let keys = keys(chunk)
+        let keys = WordDrill.keys(chunk)
         var out: [(zh: String, ja: String)] = []
         func add(_ zh: String, _ ja: String) {
             let s = zh.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -59,7 +59,7 @@ enum WordDrill {
     /// The short drill of a chunk (nil when the chunk has no formula).
     static func make(_ w: StudyWord, chunk: UsageChunk, pack: StudyPack?) -> PatternDrill? {
         guard chunk.formula != nil else { return nil }
-        let keys = keys(chunk)
+        let keys = WordDrill.keys(chunk)
         let head = chunk.headForm(w.headword)
         let marks = keys.filter { $0.contains(head) || head.contains($0) }
         let found = sentences(w, chunk: chunk, pack: pack)
