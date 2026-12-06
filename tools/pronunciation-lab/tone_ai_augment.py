@@ -26,6 +26,21 @@ Only the speakers of folds 1-4 are augmented; fold 0's speakers stay unheard for
     python -I tone_ai_augment.py make     <aishell3> <aligned.jsonl> <hubert dir> <features.npz> <aug.npz> [per tone]
     python -I tone_ai_augment.py testset  <aishell3> <aligned.jsonl> <hubert dir> <features.npz> <test.npz> [per tone]
     python -I tone_ai_augment.py evaluate <features.npz> <aug.npz> <test.npz> [results.json]
+
+A run that is stopped goes on from its last save (`<out>.partial.pkl`, every 50 syllables; 20 for the test set).
+
+Result (2026-12-06, AISHELL-3, 300 syllables per tone → 3,543 training variants; 240 test syllables → 1,883 variants;
+results/tone_ai_augment.json). With HuBERT layer 10:
+
+| | real whole wrong tones caught | pitch alone swapped: flagged | hears the new tone | false alarm, no bend |
+|---|---|---|---|---|
+| natural syllables only | 98.9 % | 60.2 % | 20.5 % | 5.1 % |
+| + pitch training | 98.9 % | 78.8 % | 28.5 % | 9.3 % |
+
+The training on bent pitch moves the judge toward the pitch (a swapped pitch with the right sounds is flagged 79 %
+instead of 60 %) without losing the real wrong tones, but it still mostly hears the word's tone (29 % hear the new one)
+and its false alarms on unbent syllables nearly double. Not yet a pitch listener: the app keeps the pitch engine for
+tones, and this judge stays in the lab.
 """
 from __future__ import annotations
 
