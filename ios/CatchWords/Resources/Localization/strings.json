@@ -14847,5 +14847,95 @@
   "de": "Der Buchrücken wurde nicht gefunden. Ziehe die Ecken auf seine Ecken und die mittleren Punkte auf seine Kanten. Der Pfeil zeigt nach oben.",
   "fr": "Tranche introuvable. Alignez les coins sur ses coins et les points du milieu sur ses bords. La flèche indique le haut de la tranche.",
   "id": "Punggung buku tidak ditemukan. Sesuaikan keempat sudut dengan sudutnya dan titik tengah dengan tepinya. Tanda panah menunjukkan bagian atas punggung buku."
+ },
+ "そのまま": {
+  "en": "Hold still",
+  "zh-TW": "保持不動",
+  "es": "No la muevas",
+  "ko": "그대로 들고 있어요",
+  "vi": "Giữ yên",
+  "de": "Ruhig halten",
+  "fr": "Ne bougez plus",
+  "id": "Tahan sebentar"
+ },
+ "撮った頁": {
+  "en": "Pages",
+  "zh-TW": "已拍的頁",
+  "es": "Páginas",
+  "ko": "찍은 페이지",
+  "vi": "Trang đã chụp",
+  "de": "Seiten",
+  "fr": "Pages",
+  "id": "Halaman"
+ },
+ "撮りました。次の頁へ": {
+  "en": "Got it. Next page",
+  "zh-TW": "拍好了，換下一頁",
+  "es": "Lista. Siguiente página",
+  "ko": "찍었어요. 다음 페이지로",
+  "vi": "Đã chụp. Sang trang tiếp",
+  "de": "Erfasst. Nächste Seite",
+  "fr": "C’est pris. Page suivante",
+  "id": "Sudah. Halaman berikutnya"
+ },
+ "頁をかざすと自動で撮ります": {
+  "en": "Hold a page in view to scan it",
+  "zh-TW": "把頁面對著鏡頭就會自動拍",
+  "es": "Enfoca una página y se escaneará sola",
+  "ko": "페이지를 비추면 자동으로 찍어요",
+  "vi": "Đưa trang vào khung để tự động chụp",
+  "de": "Halte eine Seite ins Bild – sie wird automatisch erfasst",
+  "fr": "Cadrez une page : elle est prise automatiquement",
+  "id": "Arahkan ke halaman, nanti terfoto otomatis"
+ },
+ "この頁はもう読み込みました": {
+  "en": "You already scanned this page",
+  "zh-TW": "這一頁已經讀過了",
+  "es": "Ya escaneaste esta página",
+  "ko": "이미 읽은 페이지예요",
+  "vi": "Trang này đã được đọc rồi",
+  "de": "Diese Seite ist schon gelesen",
+  "fr": "Cette page a déjà été lue",
+  "id": "Halaman ini sudah dibaca"
+ },
+ "{1}頁目": {
+  "en": "Page {1}",
+  "zh-TW": "第 {1} 頁",
+  "es": "Página {1}",
+  "ko": "{1}페이지",
+  "vi": "Trang {1}",
+  "de": "Seite {1}",
+  "fr": "Page {1}",
+  "id": "Halaman {1}"
+ },
+ "この頁を外す": {
+  "en": "Remove This Page",
+  "zh-TW": "移除這一頁",
+  "es": "Quitar esta página",
+  "ko": "이 페이지 빼기",
+  "vi": "Bỏ trang này",
+  "de": "Diese Seite entfernen",
+  "fr": "Retirer cette page",
+  "id": "Hapus halaman ini"
+ },
+ "頁がありません": {
+  "en": "No pages",
+  "zh-TW": "沒有頁面",
+  "es": "No hay páginas",
+  "ko": "페이지가 없어요",
+  "vi": "Chưa có trang nào",
+  "de": "Keine Seiten",
+  "fr": "Aucune page",
+  "id": "Belum ada halaman"
+ },
+ "順番を待っています": {
+  "en": "Waiting its turn",
+  "zh-TW": "等待讀取",
+  "es": "Esperando su turno",
+  "ko": "차례를 기다리는 중",
+  "vi": "Đang chờ đến lượt",
+  "de": "Wartet, bis sie dran ist",
+  "fr": "En attente",
+  "id": "Menunggu giliran"
  }
 }

@@ -3,9 +3,15 @@ import UIKit
 /// 文字で撮る単語帳: one photographed page, read (`PageReader`, on this phone) and its words streamed in one by one
 /// (`PageWordsAPI.read`). Owner 2026-11-28〜29: 30 words per read, 「続きを読む」 from where it stopped, all ticked at first
 /// except words already in the dex (names too since 2026-12-06), added in one go to the wordbook the page belongs to.
+///
+/// 連続スキャン (owner 2026-12-06): each page taken is one of these, read one after another in the background
+/// (`TextScanSession`); the words come in at the pace the owner chose (「速さは普通」, one every 0.28 s), each with its
+/// note (`onReveal`: the 澄んだ粒 bell and a light tap).
 @Observable
-final class TextScanModel {
+final class TextScanModel: Identifiable {
     enum Phase: Equatable {
+        /// Taken, waiting for the pages before it to be read.
+        case waiting
         /// Vision is reading the page, or words are coming in.
         case reading
         case ready
@@ -14,12 +20,13 @@ final class TextScanModel {
         case saved(Int)
     }
 
+    let id = UUID()
     /// The page as shown (upright, so the boxes match it).
     let photo: UIImage
     private(set) var page: PageText = .empty
     private(set) var words: [PageWord] = []
     private(set) var picked: Set<String> = []
-    private(set) var phase: Phase = .reading
+    private(set) var phase: Phase = .waiting
     /// Where 「続きを読む」 starts; nil once the page is done (or before the first read ends).
     private(set) var next: Int?
     /// Free words left today (nil: no limit).
@@ -60,6 +67,23 @@ final class TextScanModel {
     private(set) var looking: Range<Int>?
     /// The free words are used up, or the press found nothing (shown for a moment under the photo).
     private(set) var tapNotice: String?
+    /// The words the other pages of the scan already have (never read twice, `TextScanSession`).
+    @ObservationIgnored var others: () -> [String] = { [] }
+    /// A word has come (`index`: its place in this read, from 0): the session plays its note.
+    @ObservationIgnored var onReveal: ((PageWord, Int) -> Void)?
+    /// The phone has read the page's characters (`prepare`).
+    private(set) var prepared = false
+    /// The page small (240 px): the camera's pile and the review's strip draw this, never the whole photo (a 12 MP
+    /// photo drawn at 44 pt still takes its full size in memory).
+    private(set) var thumb: UIImage?
+    /// The last word that came, while its read runs (the photo's band follows it, its row shines once).
+    private(set) var lastWord: PageWord?
+    /// When the last word came (the next waits until `revealGap` has passed).
+    @ObservationIgnored private var lastReveal: ContinuousClock.Instant?
+
+    /// 「速さは普通」 (owner 2026-12-06, the proposal page's ふつう): one word every 0.28 s at most, however fast they come
+    /// from the server — fast enough not to wait, slow enough to see each one land.
+    static let revealGap: Duration = .milliseconds(280)
 
     init(photo: UIImage, owned: @escaping (String) -> Bool) {
         self.photo = PageReader.upright(photo)
@@ -76,28 +100,57 @@ final class TextScanModel {
 
     func isOwned(_ w: PageWord) -> Bool { owned(w.headword) }
 
-    func start() {
+    /// Reads the page's characters on this phone (Vision), once (a second call waits for the first). A page with none is
+    /// marked `noText`.
+    func prepare() async {
+        if let preparing { await preparing.value; return }
+        let t = Task { await self.readCharacters() }
+        preparing = t
+        await t.value
+    }
+
+    @ObservationIgnored private var preparing: Task<Void, Never>?
+
+    private func readCharacters() async {
+        if thumb == nil {
+            let photo = self.photo
+            thumb = await Task.detached(priority: .userInitiated) { ImageTools.resized(photo, maxSide: 240, opaque: true) }.value
+        }
+        guard !prepared else { return }
+        if !isPreview { page = await PageReader.read(photo) }
+        prepared = true
+        guard page.hasHan else {
+            noText = true
+            phase = .ready
+            return
+        }
+        if !page.heading.isEmpty, !titleChosen { bookTitle = page.heading }
+        decideDestination()
+    }
+
+    /// The shelf and where the book used last ended (the first page of a scan decides where its words go).
+    func loadShelf() async {
         guard !isPreview else { return }
-        task?.cancel()
-        task = Task {
-            page = await PageReader.read(photo)
-            guard !Task.isCancelled else { return }
-            guard page.hasHan else {
-                noText = true
-                phase = .ready
-                return
-            }
-            if !page.heading.isEmpty { bookTitle = page.heading }
-            decideDestination()
-            await read(from: 0)
+        books = await PageWordsAPI.books()
+        if let last = Self.lastBookId {
+            lastTail = await BookStore.numberedEntries(last).max { $0.position < $1.position }
         }
-        Task {
-            books = await PageWordsAPI.books()
-            if let last = Self.lastBookId {
-                lastTail = await BookStore.numberedEntries(last).max { $0.position < $1.position }
-            }
-            decideDestination()
-        }
+        decideDestination()
+    }
+
+    /// The page's first read (its turn in the scan).
+    func readPage() async {
+        await prepare()
+        guard page.hasHan, phase == .waiting else { return }
+        await read(from: 0)
+    }
+
+    /// Today's free words ran out on an earlier page: this one is not read (「続きは明日」).
+    func markLimit() {
+        guard phase == .waiting else { return }
+        limitReached = true
+        next = 0
+        phase = .ready
     }
 
     /// The last numbered word of the book used last (where a page that goes on from it starts).
@@ -290,15 +343,43 @@ final class TextScanModel {
 
     func cancel() { task?.cancel() }
 
+    /// The word on its way waits its turn (`revealGap` after the last), then joins the list and plays its note.
+    private func reveal(_ w: PageWord) async -> Bool {
+        if let last = lastReveal {
+            let wait = Self.revealGap - (ContinuousClock.now - last)
+            if wait > .zero { try? await Task.sleep(for: wait) }
+        }
+        guard !Task.isCancelled else { return false }
+        // Another page of the scan may have found it meanwhile.
+        guard !words.contains(where: { $0.headword == w.headword }), !others().contains(w.headword) else { return true }
+        lastReveal = .now
+        words.append(w)
+        lastWord = w
+        // Names are ticked too (owner 2026-12-06: 「固有名詞も、必ず選択して」 — 巴塞隆納 is a word of the lesson).
+        if !owned(w.headword) { picked.insert(w.headword) }
+        onReveal?(w, readCount)
+        readCount += 1
+        return true
+    }
+
+    /// Where the words come from: the server, or (the UI previews) a script.
+    private func stream(from: Int, examples: Bool) -> AsyncThrowingStream<PageWordEvent, Error> {
+        #if DEBUG
+        if let script { return Self.scripted(script) }
+        #endif
+        return PageWordsAPI.read(text: page.text, from: from, skip: words.map(\.headword) + others(), examples: examples)
+    }
+
     private func read(from: Int, examples: Bool = false) async {
         readFrom = from
         readingExamples = examples
         readCount = 0
+        lastReveal = nil
         phase = .reading
         next = nil
         var failure: String?
         do {
-            for try await ev in PageWordsAPI.read(text: page.text, from: from, skip: words.map(\.headword), examples: examples) {
+            for try await ev in stream(from: from, examples: examples) {
                 switch ev {
                 case .word(var w):
                     guard !words.contains(where: { $0.headword == w.headword }) else { continue }
@@ -306,10 +387,7 @@ final class TextScanModel {
                     if let n = BookOrder.number(w.number), let place = page.numberedPlace(of: w.headword, number: n) {
                         w.at = place
                     }
-                    words.append(w)
-                    readCount += 1
-                    // Names are ticked too (owner 2026-12-06: 「固有名詞も、必ず選択して」 — 巴塞隆納 is a word of the lesson).
-                    if !owned(w.headword) { picked.insert(w.headword) }
+                    guard await reveal(w) else { return }
                 case .title(let t):
                     // The lesson's title as the AI read it (the running head is small: OCR read 傳統與現代 第四課 as
                     // 得統典現代 第均理, owner 2026-11-30) — unless the learner named the book or chose where it goes.
@@ -337,11 +415,12 @@ final class TextScanModel {
         guard !Task.isCancelled else { return }
         // A read that broke off after some words keeps them; 「もう一度」 under the list starts it again.
         stoppedEarly = failure != nil && !words.isEmpty
+        lastWord = nil
         if let failure, words.isEmpty {
             phase = .failed(failure)
         } else {
+            // The chord and the feel of a finished scan are the session's (`TextScanSession`).
             phase = .ready
-            if !words.isEmpty { Haptics.success() }
         }
     }
 
@@ -349,6 +428,18 @@ final class TextScanModel {
         guard phase != .reading, phase != .saving else { return }
         if picked.contains(w.headword) { picked.remove(w.headword) } else { picked.insert(w.headword) }
         Haptics.selection()
+    }
+
+    /// Every word ticked but those already in the dex (all of them when every word is in the dex).
+    func pickAll() {
+        guard phase == .ready else { return }
+        picked = Set(words.filter { !owned($0.headword) }.map(\.headword))
+        if picked.isEmpty { picked = Set(words.map(\.headword)) }
+    }
+
+    func pickNone() {
+        guard phase == .ready else { return }
+        picked.removeAll()
     }
 
     /// 「すべて選択」 / 「選択を解除」 (dex words are left out of 「すべて選択」, as at first).
@@ -363,19 +454,24 @@ final class TextScanModel {
         Haptics.selection()
     }
 
-    /// 「n語を単語帳に追加」.
-    func add() async -> Bool {
-        let chosen = words.filter { picked.contains($0.headword) }
+    /// Where this page's words go: the book chosen, or the new one this page makes (its id made once and kept, so trying
+    /// again after a failure adds to the same book). The scan's other pages go where its first page goes.
+    var saveTarget: String { bookId ?? newBookId }
+
+    /// The words chosen on this page.
+    var chosen: [PageWord] { words.filter { picked.contains($0.headword) } }
+
+    /// 「n語を単語帳に追加」: this page's chosen words into the book `target` named `title` (the scan's first page's).
+    func add(into target: String? = nil, title: String? = nil) async -> Bool {
+        let chosen = self.chosen
         guard !chosen.isEmpty, phase == .ready else { return false }
         phase = .saving
         var crops: [String: UIImage] = [:]
         for w in chosen { if let c = PageWordsAPI.crop(photo, page: page, word: w) { crops[w.headword] = c } }
         do {
-            // A new book's id is made once and kept, so trying again after a failure adds to the same book.
-            let target = bookId ?? newBookId
-            newBookId = target
-            let added = try await PageWordsAPI.add(words: chosen, crops: crops, bookId: target,
-                                                   title: bookTitle.isEmpty ? Self.defaultTitle() : bookTitle)
+            let target = target ?? saveTarget
+            let name = title ?? (bookTitle.isEmpty ? Self.defaultTitle() : bookTitle)
+            let added = try await PageWordsAPI.add(words: chosen, crops: crops, bookId: target, title: name)
             // The textbook's numbers and the parts they count in (owner 2026-12-01: 番号順に並べて), kept before the
             // shelf reads the book again.
             await saveNumbers(chosen, added: added)
@@ -385,7 +481,9 @@ final class TextScanModel {
             // The page stays on this phone for the review on the page (never uploaded).
             let (photo, page) = (self.photo, self.page)
             let pairs = added.entries.map { (stickerId: $0.stickerId, headword: $0.headword) }
-            Task { await PageStore.shared.save(photo: photo, page: page, words: chosen, added: pairs, bookId: added.book.id) }
+            if !isPreview {
+                Task { await PageStore.shared.save(photo: photo, page: page, words: chosen, added: pairs, bookId: added.book.id) }
+            }
             phase = .saved(added.entries.count)
             // B (owner 2026-11-29): the added words get their pictures one after another (Pro; the server skips words
             // that already have one, at no cost).
@@ -453,6 +551,8 @@ final class TextScanModel {
     static func preview(photo: UIImage, page: PageText, words: [PageWord], reading: Bool, next: Int?, owned: Set<String>) -> TextScanModel {
         let m = TextScanModel(photo: photo, owned: { owned.contains($0) })
         m.isPreview = true
+        m.prepared = true
+        m.thumb = ImageTools.resized(m.photo, maxSide: 240, opaque: true)
         // Fitted to the drawn page's ink, as `PageReader` fits a photographed page's boxes.
         m.page = page.fitted(to: PageInk.makeNow(m.photo))
         m.words = words
@@ -462,6 +562,39 @@ final class TextScanModel {
         m.next = next
         if !page.heading.isEmpty { m.bookTitle = page.heading }
         return m
+    }
+
+    /// The words the UI previews' server sends for this page (nil: the real server).
+    @ObservationIgnored var script: [PageWord]?
+
+    /// A page of the UI previews: its characters known (drawn, not read by Vision — on the simulator Vision takes a
+    /// minute), its words sent by `script` as the server sends them, one by one.
+    static func scripted(photo: UIImage, page: PageText, words: [PageWord], owned: Set<String> = []) -> TextScanModel {
+        let m = TextScanModel(photo: photo, owned: { owned.contains($0) })
+        m.isPreview = true
+        m.prepared = true
+        m.thumb = ImageTools.resized(m.photo, maxSide: 240, opaque: true)
+        m.page = page.fitted(to: PageInk.makeNow(m.photo))
+        m.script = words
+        if !page.heading.isEmpty { m.bookTitle = page.heading }
+        return m
+    }
+
+    /// The script's words as the server's stream: a word every 0.15 s (faster than they are shown), then the end.
+    private static func scripted(_ words: [PageWord]) -> AsyncThrowingStream<PageWordEvent, Error> {
+        AsyncThrowingStream { c in
+            let task = Task {
+                try? await Task.sleep(for: .milliseconds(400))
+                for w in words {
+                    guard !Task.isCancelled else { break }
+                    c.yield(.word(w))
+                    try? await Task.sleep(for: .milliseconds(150))
+                }
+                c.yield(.done(next: nil, count: words.count, left: nil, list: false))
+                c.finish()
+            }
+            c.onTermination = { _ in task.cancel() }
+        }
     }
     #endif
 

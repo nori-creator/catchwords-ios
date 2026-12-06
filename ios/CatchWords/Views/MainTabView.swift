@@ -81,6 +81,9 @@ final class AppRouter {
     var openBookId: String?
     /// The camera opens in 文字 mode (the empty shelf's 「文字で撮る」).
     var cameraTextMode = false
+    /// 連続スキャン: the pages taken in 文字 mode and not added yet (kept here, so going to another tab and back keeps
+    /// them and their reading goes on).
+    let textScan = TextScanSession()
     /// A catch's GET moment is playing and its word is about to land: the 図鑑's page is built now, unseen under the
     /// camera screen, and put where the word will land (`MainTabView`'s pages, `DexView.warm`). Set by the GET moment
     /// once its headline has settled (`CatchCelebrationView.warmDex`); gone when the landing opens the 図鑑, when the GET
@@ -542,6 +545,17 @@ struct MainTabView: View {
             if !AIConsent.shared.isGranted { AIConsent.shared.grant() }
             for _ in 0..<60 where !dex.hasLoaded { try? await Task.sleep(for: .milliseconds(250)) }
             try? await Task.sleep(for: .seconds(3))
+            router.tab = .camera
+        }
+        // CI's 連続スキャン (`AutoScan`): the AI consent given, then the camera in 文字.
+        .task {
+            guard AutoScan.isOn else { return }
+            for _ in 0..<120 where !AIConsent.shared.isLoaded { try? await Task.sleep(for: .milliseconds(250)) }
+            if !AIConsent.shared.isGranted { AIConsent.shared.grant() }
+            for _ in 0..<60 where !dex.hasLoaded { try? await Task.sleep(for: .milliseconds(250)) }
+            try? await Task.sleep(for: .seconds(2))
+            UITestTrace.log("autoscan camera")
+            router.cameraTextMode = true
             router.tab = .camera
         }
         // … and after each landing, back to the camera for the next round.
