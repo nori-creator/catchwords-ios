@@ -6,6 +6,8 @@ import {
   isPageWord,
   PAGE_WINDOW,
   locatePageWord,
+  locateNearWord,
+  locateNumberedWord,
   pageWindow,
   pageWindowRange,
   pageWordEvents,
@@ -316,5 +318,66 @@ describe("a textbook vocabulary page (owner 2026-11-30: headwords first with the
     );
     expect(out[0]).toMatchObject({ t: "word", w: "刪減", at: second });
     expect(out[out.length - 1]).toMatchObject({ t: "done", next: null });
+  });
+});
+
+describe("numbered headwords the phone misread or that come again in an example (owner 2026-12-06)", () => {
+  // A spread as the phone reads it: the left page's row and the right page's row of the same height on one line, the
+  // headwords in bold misread (渴望 → 渦望, 惡夢 → 悪夢), and 婚外情 written again in a later example.
+  const text = [
+    "09 婚外倩 hūnwàiqíng N extramarital affair",
+    "婚外情不但對婚姻和家庭的和諧造成傷害",
+    "12 雙方 shuāngfāng N both parties 22 悪夢 èmèng N nightmare",
+    "男女雙方從結婚的那一天起",
+    "13 渦望 kěwàng N/Vst longing 23 夫妻 fūqī N husband and wife",
+    "在連續幾天的加班後，美真渴望有一個輕鬆的週末",
+    "結婚七年的夫妻發生婚外情的可能性",
+  ].join("\n");
+  const fix = (_: string, item: { pinyin: string; reading_zhuyin: string }) => item;
+  async function* lines(...rows: string[]) {
+    for (const r of rows) yield r + "\n";
+  }
+
+  it("places a misread headword after its printed number", () => {
+    expect(locateNumberedWord(text, "渴望", "13")).toBe(text.indexOf("渦望"));
+    expect(locateNumberedWord(text, "惡夢", "22")).toBe(text.indexOf("悪夢"));
+    expect(locateNumberedWord(text, "婚外情", "09")).toBe(text.indexOf("婚外倩"));
+    // A number on the page, but the run after it is another length: not this word.
+    expect(locateNumberedWord(text, "雙方面", "12")).toBe(-1);
+    expect(locateNumberedWord(text, "渴望", "14")).toBe(-1);
+  });
+
+  it("finds a word with one character misread", () => {
+    expect(locateNearWord(text, "婚外情", 0)).toBe(text.indexOf("婚外倩"));
+    // Two characters: too short to guess.
+    expect(locateNearWord(text, "渴望", 0)).toBe(-1);
+  });
+
+  it("streams every numbered headword at its own entry, never in an example", async () => {
+    const out: PageWordEvent[] = [];
+    for await (const e of pageWordEvents({
+      chunks: lines("婚外情\thūn wài qíng\t不倫\t語\t09", "雙方\tshuāng fāng\t双方\t語\t12", "渴望\tkě wàng\t渇望する\t語\t13",
+        "惡夢\tè mèng\t悪夢\t語\t22", "夫妻\tfū qī\t夫婦\t語\t23"),
+      text,
+      from: 0,
+      max: 30,
+      left: null,
+      stop: () => {},
+      fixReading: fix,
+      windowEnd: text.length,
+    })) out.push(e);
+    const words = out.filter((e) => e.t === "word") as Array<{ w: string; at: number }>;
+    expect(words.map((w) => w.w)).toEqual(["婚外情", "雙方", "渴望", "惡夢", "夫妻"]);
+    const at = Object.fromEntries(words.map((w) => [w.w, w.at]));
+    expect(at["婚外情"]).toBe(text.indexOf("09 ") + 3);
+    expect(at["渴望"]).toBe(text.indexOf("13 ") + 3);
+    expect(at["惡夢"]).toBe(text.indexOf("22 ") + 3);
+    expect(at["雙方"]).toBe(text.indexOf("12 ") + 3);
+  });
+
+  it("tells the AI to keep every number and to write misread headwords right", () => {
+    const prompt = buildPageWordsPrompt({ window: text, max: 30, readerName: "日本語", languageRule: "" });
+    expect(prompt).toContain("1つも飛ばさない");
+    expect(prompt).toContain("正しい繁体字に直して");
   });
 });

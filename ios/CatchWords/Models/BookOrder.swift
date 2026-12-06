@@ -14,7 +14,7 @@ nonisolated enum BookOrder {
     /// The part's place in a lesson: 引言 (and its kin) first, then 課文一, 課文二…, then anything else. A numbered word
     /// whose part is not known goes with 課文一 (most of a lesson's words are there).
     static func rank(_ section: String?) -> Int {
-        guard let s = section?.replacingOccurrences(of: " ", with: ""), !s.isEmpty else { return 1 }
+        guard let s = split(section).part?.replacingOccurrences(of: " ", with: ""), !s.isEmpty else { return 1 }
         if ["引言", "前言", "導言", "导言", "暖身"].contains(where: { s.contains($0) }) { return 0 }  // l10n-ignore
         if let r = s.range(of: "課文") ?? s.range(of: "课文") {  // l10n-ignore
             if let n = numeral(String(s[r.upperBound...])) { return n }
@@ -25,9 +25,10 @@ nonisolated enum BookOrder {
 
     /// The book's entries in the textbook's order (numbered words by part and number, then the rest as added).
     static func ordered(_ entries: [Book.Entry]) -> [Book.Entry] {
+        // Lesson, then part, then number (a book of a volume holds its lessons one after another: owner 2026-12-06).
         let numbered = entries.filter { $0.number != nil }.sorted {
-            let a = (rank($0.section), $0.number ?? 0, $0.position)
-            let b = (rank($1.section), $1.number ?? 0, $1.position)
+            let a = (lessonRank($0.section), rank($0.section), $0.number ?? 0, $0.position)
+            let b = (lessonRank($1.section), rank($1.section), $1.number ?? 0, $1.position)
             return a < b
         }
         let rest = entries.filter { $0.number == nil }.sorted { $0.position < $1.position }
@@ -50,8 +51,10 @@ nonisolated enum BookOrder {
         for e in ordered(moving) where !taken.contains(e.stickerId) {
             var section = e.section
             if let n = e.number {
-                if section == nil || parts[section!]?.contains(n) == true {
-                    section = likelyPart(for: n, among: parts) ?? section
+                if split(section).part == nil || parts[section!]?.contains(n) == true {
+                    // Only a part of the word's own lesson.
+                    let lesson = split(section).lesson
+                    section = likelyPart(for: n, among: parts.filter { split($0.key).lesson == lesson }) ?? section
                 }
                 if let s = section { parts[s, default: []].insert(n) }
             }
@@ -188,6 +191,135 @@ nonisolated enum BookOrder {
             out[w.stickerId] = (number: near.value, section: part)
         }
         return out.count >= 3 ? out : nil
+    }
+
+    // MARK: Lessons
+
+    // A volume of the textbook holds several lessons (當代中文課程 5-1: 第四課 and 第五課), and each lesson's parts count
+    // from 01 again (owner 2026-12-06: 「4課と5課を分けたい…5課は5課として下に作って」). A word's lesson is kept in front
+    // of its part in `book_entries.section` — 「第五課 引言」 — so a book without lessons reads as before.
+
+    nonisolated(unsafe) private static let lessonPattern = try? NSRegularExpression(
+        pattern: "第\\s*([一二三四五六七八九十ㄧ0-9０-９]{1,3})\\s*[課课]"  // l10n-ignore
+    )
+
+    /// A section's lesson and part: 「第五課 課文一」 → (第五課, 課文一), 「引言」 → (nil, 引言), 「第五課」 → (第五課, nil).
+    static func split(_ section: String?) -> (lesson: String?, part: String?) {
+        guard let raw = section?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return (nil, nil) }
+        let ns = raw as NSString
+        guard let m = lessonPattern?.firstMatch(in: raw, range: NSRange(location: 0, length: ns.length)), m.range.location == 0,
+              let n = numeral(ns.substring(with: m.range(at: 1))) else { return (nil, raw) }
+        let rest = ns.substring(from: m.range.location + m.range.length).trimmingCharacters(in: .whitespaces)
+        return (lessonName(n), rest.isEmpty ? nil : rest)
+    }
+
+    /// A lesson and a part as one section (nil when neither).
+    static func joined(lesson: String?, part: String?) -> String? {
+        switch (lesson, part) {
+        case let (l?, p?): "\(l) \(p)"
+        case let (l?, nil): l
+        case let (nil, p?): p
+        case (nil, nil): nil
+        }
+    }
+
+    /// The first lesson named in `text` (a running head, the AI's title of the page), tidied: 第5課 → 第五課.
+    static func lesson(in text: String?) -> String? {
+        guard let text, !text.isEmpty, let re = lessonPattern else { return nil }
+        let ns = text as NSString
+        guard let m = re.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)),
+              let n = numeral(ns.substring(with: m.range(at: 1))), n > 0, n <= 40 else { return nil }
+        return lessonName(n)
+    }
+
+    /// The lesson printed at the top or the foot of a photographed page (its running head: 「代理孕母，帶來幸福？｜第五課｜」).
+    /// A lesson named in the middle of the page (an example sentence) is not the page's.
+    static func runningHeadLesson(_ page: PageText) -> String? {
+        guard let re = lessonPattern else { return nil }
+        let units = Array(page.text.utf16)
+        let marks = page.boxes.indices.filter { $0 < units.count && units[$0] != 10 && units[$0] != 32 }.map { page.boxes[$0] }
+        guard let top = marks.map(\.minY).min(), let bottom = marks.map(\.maxY).max(), bottom > top else { return nil }
+        let ns = page.text as NSString
+        for m in re.matches(in: page.text, range: NSRange(location: 0, length: ns.length)) {
+            guard m.range.location < page.boxes.count, let n = numeral(ns.substring(with: m.range(at: 1))), n > 0, n <= 40
+            else { continue }
+            let y = page.boxes[m.range.location].midY
+            if y < top + (bottom - top) * 0.15 || y > bottom - (bottom - top) * 0.06 { return lessonName(n) }
+        }
+        return nil
+    }
+
+    /// 第五課 → 5.
+    static func lessonNumber(_ lesson: String?) -> Int? {
+        guard let lesson else { return nil }
+        return split(lesson).lesson.flatMap { l in
+            numeral(String(l.dropFirst().dropLast()))
+        }
+    }
+
+    static func lessonName(_ n: Int) -> String { "第" + chineseNumeral(n) + "課" }  // l10n-ignore
+
+    /// The lesson after this one (第四課 → 第五課).
+    static func nextLesson(_ lesson: String?) -> String? {
+        lessonNumber(lesson).map { lessonName($0 + 1) }
+    }
+
+    /// Where a section's lesson goes in the book: words under no lesson first (a book read before lessons were kept).
+    static func lessonRank(_ section: String?) -> Int { lessonNumber(split(section).lesson) ?? 0 }
+
+    /// The lessons of a book's numbered words read without them (owner 2026-12-06: 5-1's 第四課 and 第五課 were mixed —
+    /// 引言 01 刪減, 01 代理孕母, 02 鬥牛, 02 案例…). In the order the words were added, a part's number seen again starts
+    /// another lesson; each run of words is named by the lessons known in it (a page's running head, `known`), else by
+    /// the run before or after it (第四課 before 第五課). Answers the new section of each word it can name; a run no
+    /// lesson can be told for keeps what it had.
+    static func lessons(of entries: [Book.Entry], known: [String: String]) -> [String: String] {
+        let numbered = entries.filter { $0.number != nil }.sorted { $0.position < $1.position }
+        guard !numbered.isEmpty else { return [:] }
+        // Runs: a new one where a part's number comes again, or where a known lesson changes.
+        var runs: [[Book.Entry]] = []
+        var keys: Set<String> = []
+        var runLesson: String?
+        for e in numbered {
+            let (had, part) = split(e.section)
+            let lesson = had ?? known[e.stickerId]
+            let key = "\(part ?? "")#\(e.number ?? 0)"
+            let other = lesson != nil && runLesson != nil && lesson != runLesson
+            // A part starting again (its 01–03 seen already) — not a later number read twice in two spellings.
+            let again = keys.contains(key) && (e.number ?? 0) <= 3
+            if runs.isEmpty || again || other {
+                runs.append([])
+                keys = []
+                runLesson = nil
+            }
+            runs[runs.count - 1].append(e)
+            keys.insert(key)
+            if let lesson, runLesson == nil { runLesson = lesson }
+        }
+        guard runs.count > 1 || numbered.contains(where: { split($0.section).lesson != nil || known[$0.stickerId] != nil }) else {
+            return [:]
+        }
+        // Each run's lesson: the most common one known in it.
+        var names: [Int?] = runs.map { run in
+            let named = run.compactMap { split($0.section).lesson ?? known[$0.stickerId] }
+            return Dictionary(grouping: named, by: { $0 }).max { $0.value.count < $1.value.count }.flatMap { lessonNumber($0.key) }
+        }
+        // Runs with none: from their neighbours (the one before + 1, or the one after - 1).
+        for _ in 0..<runs.count {
+            for i in names.indices where names[i] == nil {
+                if i > 0, let p = names[i - 1] { names[i] = p + 1 } else if i + 1 < names.count, let n = names[i + 1], n > 1 { names[i] = n - 1 }
+            }
+        }
+        var out: [String: String] = [:]
+        for (i, run) in runs.enumerated() {
+            guard let n = names[i] else { continue }
+            let lesson = lessonName(n)
+            for e in run {
+                let (had, part) = split(e.section)
+                guard had != lesson, let section = joined(lesson: lesson, part: part) else { continue }
+                out[e.stickerId] = section
+            }
+        }
+        return out
     }
 
     // MARK: Pieces

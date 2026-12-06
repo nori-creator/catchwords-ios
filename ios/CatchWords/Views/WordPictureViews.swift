@@ -137,7 +137,7 @@ struct WordPictureHero<Fallback: View>: View {
                 }
             }
             .animation(.easeInOut(duration: 0.4), value: picture?.url)
-            .waitBeam(pictures.enabled && pictures.making.contains(headword), cornerRadius: 28)
+            .waitBeam(pictures.shows && pictures.making.contains(headword), cornerRadius: 28)
         } else {
             fallback
         }
@@ -201,7 +201,7 @@ struct WordPictureHeroControls: View {
 
     var body: some View {
         let pictures = WordPictures.shared
-        if pictures.enabled {
+        if pictures.shows {
             let has = pictures.picture(job.headword) != nil
             let making = pictures.making.contains(job.headword)
             ZStack {

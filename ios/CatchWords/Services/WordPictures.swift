@@ -66,13 +66,23 @@ final class WordPictures {
     /// `-uiPreview`: the pictures on screen are the preview's own, drawn on the phone — nothing is read or made.
     private var frozen = false
 
-    func picture(_ headword: String) -> Picture? { enabled ? byWord[headword] : nil }
+    /// The server has shown this account pictures (now, or before on this phone — `Kept`): Pro or the developer,
+    /// whatever the phone's own check says. The server decides who sees them (`getWordPictures` answers nothing to
+    /// others), so its answer is what counts (owner 2026-12-06, 1.0.8 (1131): 「過去に取ったはずの単語帳の画像が全部消えて、
+    /// 文字だけになってる」 — the developer check at launch had failed, and with it every picture went).
+    private(set) var granted = false
+    /// Pictures are shown (and made): the phone's own check, or the server's answer.
+    var shows: Bool { enabled || granted }
+
+    func picture(_ headword: String) -> Picture? { shows ? byWord[headword] : nil }
 
     /// Reads the pictures these words already have (nothing for those without Pro). Words whose read failed (the
     /// network, a launch before the session was ready) are asked again next time — never left without their picture.
     func load(_ headwords: [String]) async {
         guard !frozen else { return }
-        guard enabled else {
+        // Asked of the server whatever the phone's check says (it answers nothing to those without Pro). Before the
+        // account is known, the words wait for it.
+        guard SupabaseClient.shared.userId != nil else {
             askedWhileOff.formUnion(headwords)
             return
         }
@@ -91,9 +101,24 @@ final class WordPictures {
                 asked.subtract(part)
                 continue
             }
-            // A word the server has no picture for keeps the one kept on this phone (made on it): never taken away.
+            // A word the server has no picture for keeps the one kept on this phone (made on it): never taken away —
+            // unless the server answers nothing at all for words it gave pictures before (Pro has ended).
+            if !got.isEmpty {
+                granted = true
+            } else if !enabled, part.contains(where: { byWord[$0] != nil }) {
+                granted = false
+            }
             for p in got { byWord[p.headword] = p }
         }
+    }
+
+    /// The account is in: the pictures kept for it show, and the words asked for before it was known are read.
+    func accountReady() async {
+        guard !frozen, SupabaseClient.shared.userId != nil else { return }
+        if !restored { restore() }
+        let waiting = Array(askedWhileOff)
+        askedWhileOff = []
+        if !waiting.isEmpty { await load(waiting) }
     }
 
     // MARK: Kept on this phone
@@ -122,6 +147,8 @@ final class WordPictures {
         var merged = Dictionary(kept.pictures.map { ($0.headword, $0) }, uniquingKeysWith: { _, b in b })
         for (k, v) in byWord { merged[k] = v }
         byWord = merged
+        // The server gave this account these pictures: they show at once, before any check answers.
+        if !kept.pictures.isEmpty { granted = true }
     }
 
     /// Written a moment after the last change (a book's pictures arrive together).
@@ -143,7 +170,7 @@ final class WordPictures {
 
     /// B: pictures for words just added, one after another (words that have one are skipped by the server at no cost).
     func makeAll(_ jobs: [Job]) {
-        guard enabled else { return }
+        guard shows else { return }
         for j in jobs where byWord[j.headword] == nil && !queue.contains(where: { $0.headword == j.headword }) {
             queue.append(j)
         }
@@ -152,7 +179,7 @@ final class WordPictures {
 
     /// A: make (or remake) one word's picture now, ahead of the others.
     func make(_ job: Job) {
-        guard enabled else { return }
+        guard shows else { return }
         queue.removeAll { $0.headword == job.headword }
         queue.insert(job, at: 0)
         start()
@@ -202,6 +229,7 @@ final class WordPictures {
     /// The account changed: nothing of the last one stays (its list of pictures on this phone neither).
     func reset() {
         enabled = false
+        granted = false
         restored = false
         byWord = [:]
         making = []

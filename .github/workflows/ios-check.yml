@@ -106,6 +106,7 @@ jobs:
             -only-testing:CatchWordsTests/PageInkTests \
             -only-testing:CatchWordsTests/PageTextPickTests \
             -only-testing:CatchWordsTests/CoverCropTests \
+            -only-testing:CatchWordsTests/SpineCropTests \
             -only-testing:CatchWordsTests/BookMatchTests \
             -only-testing:CatchWordsTests/CardCatchPickTests \
             -only-testing:CatchWordsTests/MeaningGlossTests \

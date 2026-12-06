@@ -180,13 +180,54 @@ struct BookSpineView: View {
     let height: CGFloat
     var showsCount = true
 
+    @Environment(DexStore.self) private var dex: DexStore?
+
+    /// The spine's width on the shelf for a book of this height: a photographed spine keeps its own proportions (a
+    /// thin one stands thin), but never thinner than a finger can find; a cloth spine, the width it is given.
+    static func width(for book: Book, height: CGFloat, cloth: CGFloat) -> CGFloat {
+        guard let path = book.spinePath, let aspect = SpineCrop.aspect(ofPath: path) else { return cloth }
+        return min(64, max(16, (height * aspect).rounded()))
+    }
+
     var body: some View {
         let v = BookCloth.value(for: book)
+        ZStack {
+            Color(hex: v)
+            if let path = book.spinePath {
+                // The learner's own spine, straightened when it was photographed.
+                StickerImage(path: path, url: dex?.url(for: path), contentMode: .fill, maxPoints: height)
+                    .frame(width: width, height: height)
+                if showsCount {
+                    Text("\(book.entries.count)")
+                        .font(.system(size: 9, weight: .bold).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 3)
+                        .frame(minHeight: 14)
+                        .background(.black.opacity(0.55), in: Capsule())
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, 4)
+                }
+            } else {
+                cloth(v)
+            }
+        }
+        .frame(width: width, height: height)
+        // The rounded spine: lighter on its left, darker on its right.
+        .overlay(alignment: .leading) { Rectangle().fill(.white.opacity(0.16)).frame(width: 2) }
+        .overlay(alignment: .trailing) { Rectangle().fill(.black.opacity(0.18)).frame(width: 2) }
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 2, bottomTrailingRadius: 2,
+                                          topTrailingRadius: 3))
+        .shadow(color: .black.opacity(0.25), radius: 2, x: 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(book.title)
+    }
+
+    /// The cloth spine: two bands, the title running down it, the count at its foot.
+    private func cloth(_ v: UInt32) -> some View {
         let ink = BookCloth.ink(for: v)
         let title = BookTitleParts.split(book.title)
         let text = (title.label.map { $0 + " " } ?? "") + title.title.components(separatedBy: CharacterSet(charactersIn: "，,。")).first!
-        ZStack {
-            Color(hex: v)
+        return ZStack {
             VStack(spacing: 0) {
                 Rectangle().fill(.white.opacity(0.35)).frame(height: 3).padding(.top, 12)
                 spineTitle(text, ink: ink)
@@ -201,15 +242,6 @@ struct BookSpineView: View {
                 Rectangle().fill(.white.opacity(0.35)).frame(height: 3).padding(.bottom, 10)
             }
         }
-        .frame(width: width, height: height)
-        // The rounded spine: lighter on its left, darker on its right.
-        .overlay(alignment: .leading) { Rectangle().fill(.white.opacity(0.16)).frame(width: 2) }
-        .overlay(alignment: .trailing) { Rectangle().fill(.black.opacity(0.18)).frame(width: 2) }
-        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 2, bottomTrailingRadius: 2,
-                                          topTrailingRadius: 3))
-        .shadow(color: .black.opacity(0.25), radius: 2, x: 2)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(book.title)
     }
 
     /// Han runs down the spine one character under another (縦書き); other titles are turned on their side.

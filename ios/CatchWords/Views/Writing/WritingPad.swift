@@ -25,6 +25,8 @@ struct WritingPad: View {
     @State private var ink: [CGPoint] = []
     @State private var freeInk: [[CGPoint]] = []
     @State private var missesHere = 0
+    /// How far each stroke written right sat from the model's (the learner's character a little to one side).
+    @State private var offsets: [CGPoint] = []
     @State private var mistakes = 0
     @State private var shakes = 0
     @State private var hintFill: CGFloat = 0
@@ -175,10 +177,13 @@ struct WritingPad: View {
 
     private func judge(_ line: [CGPoint]) {
         guard let s = strokes, !line.isEmpty else { ink = []; return }
-        let verdict = StrokeMatch.judge(line, expected: done, medians: s.medians, leniency: level.leniency)
+        let verdict = StrokeMatch.judge(line, expected: done, medians: s.medians, leniency: level.leniency, shift: shift)
         ink = []
         if verdict == .right {
             let i = done
+            // Where the learner's character sits: the next strokes are looked for there too.
+            let a = StrokeMatch.centroid(line), b = StrokeMatch.centroid(s.medians[i])
+            offsets.append(CGPoint(x: a.x - b.x, y: a.y - b.y))
             done += 1
             missesHere = 0
             hinting = false
@@ -206,8 +211,17 @@ struct WritingPad: View {
         withAnimation(.easeInOut(duration: reduceMotion ? 0.1 : 0.6)) { hintFill = 1 }
     }
 
+    /// The learner's strokes' offset from the model's so far, damped and kept within a stroke's reach.
+    private var shift: CGPoint {
+        guard !offsets.isEmpty else { return .zero }
+        let m = StrokeMatch.centroid(offsets)
+        let clamp = { (v: CGFloat) in max(-180, min(180, v * 0.8)) }
+        return CGPoint(x: clamp(m.x), y: clamp(m.y))
+    }
+
     private func reset() {
         let n = strokes?.count ?? 0
+        offsets = []
         done = 0
         fill = Array(repeating: 0, count: n)
         ink = []

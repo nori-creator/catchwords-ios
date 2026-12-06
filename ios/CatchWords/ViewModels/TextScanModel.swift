@@ -93,8 +93,30 @@ final class TextScanModel {
         }
         Task {
             books = await PageWordsAPI.books()
+            if let last = Self.lastBookId {
+                lastTail = await BookStore.numberedEntries(last).max { $0.position < $1.position }
+            }
             decideDestination()
         }
+    }
+
+    /// The last numbered word of the book used last (where a page that goes on from it starts).
+    private var lastTail: Book.Entry?
+
+    /// The page goes on from the book used last (owner 2026-12-06: 「続けて取った場合は同じ単語帳として認識して…数字が連続
+    /// している場合など」): the lesson it names is that book's or the next, its numbers follow that book's last ones, or
+    /// — nothing on the page to tell — it was taken soon after the last page went in.
+    private func continuesLastBook() -> Bool {
+        let inARow = Self.lastAddedAt.map { Date().timeIntervalSince($0) < 30 * 60 } ?? false
+        let reached = BookOrder.split(lastTail?.section).lesson
+        if let lesson = BookOrder.lesson(in: aiTitle) ?? BookOrder.runningHeadLesson(page), let reached {
+            return lesson == reached || lesson == BookOrder.nextLesson(reached)
+        }
+        let numbers = words.compactMap { BookOrder.number($0.number) }
+        if let first = numbers.min(), let tail = lastTail?.number {
+            return (first > tail && first - tail <= 3) || (first <= 3 && inARow)
+        }
+        return inARow
     }
 
     /// The book this page goes into, unless the learner chose one (owner 2026-12-06): the book its title names, a new
@@ -106,11 +128,32 @@ final class TextScanModel {
         switch BookMatch.choose(titles: titles, books: shelf, last: Self.lastBookId) {
         case .matched(let id)?, .last(let id)?:
             bookId = id
-        case .series(let t)?, .new(let t)?:
+        case .series(let t)?:
+            // Another number of the series — or the running head's number misread (5-1 as 5-l): a page that goes on
+            // from the last book stays in it.
+            if let last = Self.lastBookId, books.contains(where: { $0.id == last }), continuesLastBook() {
+                bookId = last
+            } else {
+                bookId = nil
+                if !titleChosen { bookTitle = String(t.prefix(40)) }
+            }
+        case .new(let t)?:
             bookId = nil
             if !titleChosen { bookTitle = String(t.prefix(40)) }
         case nil:
             break
+        }
+    }
+
+    /// When the last words went into a book, for this account (pages taken in a row go to the same book).
+    static var lastAddedAt: Date? {
+        get {
+            guard let uid = SupabaseClient.shared.userId else { return nil }
+            return UserDefaults.standard.object(forKey: "textscan.lastAt.\(uid)") as? Date
+        }
+        set {
+            guard let uid = SupabaseClient.shared.userId else { return }
+            UserDefaults.standard.set(newValue, forKey: "textscan.lastAt.\(uid)")
         }
     }
 
@@ -278,6 +321,8 @@ final class TextScanModel {
                     left = l
                     limitReached = l == 0 && n != nil
                     if list, !examples { isList = true }
+                    // The page's numbers are known now: whether it goes on from the last book.
+                    decideDestination()
                 case .failed(let m):
                     failure = m
                 }
@@ -336,6 +381,7 @@ final class TextScanModel {
             await saveNumbers(chosen, added: added)
             saved = (added.book.id, added.entries.map(\.stickerId))
             Self.lastBookId = added.book.id
+            Self.lastAddedAt = Date()
             // The page stays on this phone for the review on the page (never uploaded).
             let (photo, page) = (self.photo, self.page)
             let pairs = added.entries.map { (stickerId: $0.stickerId, headword: $0.headword) }
@@ -363,7 +409,9 @@ final class TextScanModel {
         let numbered = chosen.filter { BookOrder.number($0.number) != nil && byHead[$0.headword] != nil }
             .sorted { ($0.at < 0 ? Int.max : $0.at) < ($1.at < 0 ? Int.max : $1.at) }
         guard !numbered.isEmpty else { return }
-        var current = await BookStore.lastSection(added.book.id)
+        let before = await BookStore.numberedEntries(added.book.id)
+        let last = before.filter { !added.entries.map(\.stickerId).contains($0.stickerId) }.max { $0.position < $1.position }
+        var current = BookOrder.split(last?.section).part
         var items: [String: (number: Int, section: String?)] = [:]
         for w in numbered {
             guard let n = BookOrder.number(w.number), let sticker = byHead[w.headword] else { continue }
@@ -376,6 +424,19 @@ final class TextScanModel {
                 current = before
             }
             items[sticker] = (n, current)
+        }
+        // The lesson (owner 2026-12-06: 4課 and 5課 of one volume in one book): the one the page names (the AI's title
+        // of it, its running head), else the one the book had reached — or the next one when this page's parts start
+        // again where that lesson already has them (第五課's 引言 01 after 第四課's).
+        var lesson = BookOrder.lesson(in: aiTitle) ?? BookOrder.runningHeadLesson(page)
+        if lesson == nil, let reached = BookOrder.split(last?.section).lesson {
+            let others = Set(before.filter { e in !items.keys.contains(e.stickerId) && BookOrder.split(e.section).lesson == reached }
+                .map { "\(BookOrder.split($0.section).part ?? "")#\($0.number ?? 0)" })
+            let again = items.values.filter { others.contains("\($0.section ?? "")#\($0.number)") }.count
+            lesson = again >= max(2, (items.count + 1) / 2) ? BookOrder.nextLesson(reached) : reached
+        }
+        if let lesson {
+            for (k, v) in items { items[k] = (v.number, BookOrder.joined(lesson: lesson, part: v.section)) }
         }
         await BookStore.saveNumbers(added.book.id, items)
     }

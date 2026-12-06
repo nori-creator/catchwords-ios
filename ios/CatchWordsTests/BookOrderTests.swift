@@ -79,4 +79,57 @@ final class BookOrderTests: XCTestCase {
         XCTAssertTrue(BookOrder.moved([entry("x", 0, 1, "課文一")], into: book).isEmpty)
         XCTAssertEqual(BookOrder.moved([entry("y", 5, nil, nil)], into: Book(id: "e", title: "e")).first?.position, 0)
     }
+
+    // MARK: Lessons (owner 2026-12-06: 5-1 holds 第四課 and 第五課, each counting from 引言 01)
+
+    func testSectionsKeepTheirLesson() {
+        XCTAssertEqual(BookOrder.split("第五課 課文一").lesson, "第五課")
+        XCTAssertEqual(BookOrder.split("第五課 課文一").part, "課文一")
+        XCTAssertNil(BookOrder.split("引言").lesson)
+        XCTAssertEqual(BookOrder.split("第 5 课").lesson, "第五課")
+        XCTAssertNil(BookOrder.split("第五課").part)
+        XCTAssertEqual(BookOrder.joined(lesson: "第五課", part: "引言"), "第五課 引言")
+        XCTAssertEqual(BookOrder.rank("第五課 引言"), 0)
+        XCTAssertEqual(BookOrder.rank("第五課 課文二"), 2)
+        XCTAssertEqual(BookOrder.lesson(in: "代理孕母，帶來幸福？ 第五課"), "第五課")
+        XCTAssertEqual(BookOrder.nextLesson("第九課"), "第十課")
+    }
+
+    func testLessonsComeOneAfterAnother() {
+        let list = [
+            entry("a1", 0, 1, "第四課 引言"),
+            entry("b1", 1, 1, "第五課 引言"),
+            entry("a2", 2, 2, "第四課 引言"),
+            entry("b2", 3, 2, "第五課 引言"),
+            entry("ak1", 4, 1, "第四課 課文一"),
+        ]
+        XCTAssertEqual(BookOrder.ordered(list).map(\.stickerId), ["a1", "a2", "ak1", "b1", "b2"])
+    }
+
+    func testTheOwnersBookIsSplitWhereItsPartsStartAgain() {
+        // 5-1 as kept on the server: 第四課 (引言 1–12, 課文一, 課文二), then 第五課 from 引言 01, no lesson on any word.
+        var list: [Book.Entry] = []
+        var pos = 0
+        for n in 1...12 { list.append(entry("4i\(n)", pos, n, "引言")); pos += 1 }
+        for n in 1...44 { list.append(entry("4k\(n)", pos, n, "課文一")); pos += 1 }
+        for n in 1...37 { list.append(entry("4l\(n)", pos, n, "課文二")); pos += 1 }
+        for n in 1...22 { list.append(entry("5i\(n)", pos, n, "引言")); pos += 1 }
+        for n in 1...28 { list.append(entry("5k\(n)", pos, n, "課文一")); pos += 1 }
+        // Only one page of 第五課 told its lesson (its running head); none of 第四課's did.
+        let out = BookOrder.lessons(of: list, known: ["5i21": "第五課", "5k1": "第五課"])
+        XCTAssertEqual(out["4i1"], "第四課 引言")
+        XCTAssertEqual(out["4l37"], "第四課 課文二")
+        XCTAssertEqual(out["5i1"], "第五課 引言")
+        XCTAssertEqual(out["5k28"], "第五課 課文一")
+        var fixed = list
+        for i in fixed.indices { if let s = out[fixed[i].stickerId] { fixed[i].section = s } }
+        let order = BookOrder.ordered(fixed).map(\.stickerId)
+        XCTAssertEqual(Array(order.prefix(2)), ["4i1", "4i2"])
+        XCTAssertEqual(order.firstIndex(of: "5i1"), 93)
+        // Nothing known: nothing changed.
+        XCTAssertTrue(BookOrder.lessons(of: list, known: [:]).isEmpty)
+        // One lesson only, never split: a later number read twice is not a new lesson.
+        let one = [entry("x", 0, 1, "引言"), entry("y", 1, 9, "引言"), entry("z", 2, 9, "引言")]
+        XCTAssertEqual(Set(BookOrder.lessons(of: one, known: ["x": "第三課"]).values), ["第三課 引言"])
+    }
 }
