@@ -30,8 +30,11 @@ enum PronunciationHistory {
         var pitch: Int
         var length: Int
         var loudness: Int
-        /// The stop's or affricate's breath (right 100, close 70, wrong 35); nil when the syllable has none.
+        /// The stop's or affricate's breath (right 100, close 70, wrong 35); nil when the syllable has none. With the AI
+        /// ear (`PhoneEar`), the lower of that and the consonant's sound.
         var consonant: Int?
+        /// The vowel part's sound by the AI ear (`PhoneEar.score`); nil without it.
+        var vowel: Int? = nil
     }
 
     private static let perWord = 30
@@ -63,17 +66,18 @@ enum PronunciationHistory {
                                             syllables: score.syllables.map(\.total), understood: verdict.understood,
                                             pitch: score.pitch, length: score.length, loudness: score.loudness,
                                             consonant: verdict.consonant, vowel: verdict.vowel,
-                                            parts: parts(score, consonants: verdict.consonants)))
+                                            parts: parts(score, consonants: verdict.consonants, vowels: verdict.vowels)))
     }
 
     /// Each syllable's parts, weighed inside the pitch as the score weighs them.
-    nonisolated static func parts(_ score: ProsodyScore, consonants: [Int?]) -> [Part] {
+    nonisolated static func parts(_ score: ProsodyScore, consonants: [Int?], vowels: [Int?] = []) -> [Part] {
         let w = ProsodyScore.weights
         return score.syllables.enumerated().map { k, s in
             let pitch = (w.height * s.height + w.movement * s.movement) / max(w.height + w.movement, 1e-9)
             return Part(pitch: Int((100 * pitch).rounded()), length: Int((100 * s.length).rounded()),
                         loudness: Int((100 * s.loudness).rounded()),
-                        consonant: consonants.indices.contains(k) ? consonants[k] : nil)
+                        consonant: consonants.indices.contains(k) ? consonants[k] : nil,
+                        vowel: vowels.indices.contains(k) ? vowels[k] : nil)
         }
     }
 

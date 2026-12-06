@@ -28,6 +28,9 @@ nonisolated struct SpeakIssue: Sendable, Equatable, Identifiable {
         case louder, softer
         /// The breath of a stop or affricate (ms).
         case breathShort, breathLong
+        /// The AI ear (`PhoneEar`) hears another consonant / another vowel part than the word's (how likely the
+        /// wanted sound is, against the natives' line).
+        case consonantSound, vowelSound
     }
 
     var kind: Kind
@@ -40,10 +43,13 @@ nonisolated struct SpeakIssue: Sendable, Equatable, Identifiable {
     var cost: Double
     /// Which corner of the hexagon it belongs to.
     var skill: PronunciationSkill
+    /// For a sound the AI ear heard as another: the sound the word wants and the one it heard (`PhoneEar` names).
+    var wanted: String? = nil
+    var heard: String? = nil
 
     var id: String { "\(kind.rawValue)-\(syllable ?? -1)" }
 
-    nonisolated enum Unit: Sendable, Equatable { case level, movement, share, seconds, decibels, milliseconds }
+    nonisolated enum Unit: Sendable, Equatable { case level, movement, share, seconds, decibels, milliseconds, chance }
 
     var unit: Unit {
         switch kind {
@@ -54,6 +60,7 @@ nonisolated struct SpeakIssue: Sendable, Equatable, Identifiable {
         case .tempoSlow, .tempoFast: .seconds
         case .louder, .softer: .decibels
         case .breathShort, .breathLong: .milliseconds
+        case .consonantSound, .vowelSound: .chance
         }
     }
 }
@@ -93,11 +100,14 @@ nonisolated struct SpeakDiagnosis: Sendable, Equatable {
     /// The breath the natives' stops have, ms: aspirated about 50–90 (Lee 2015), unaspirated under 30.
     static let aspiratedTarget = 70.0
     static let unaspiratedTarget = 15.0
+    /// A consonant or vowel heard as another changes the word, as a tone does.
+    static let phoneImportance = 0.95
 
     static func make(take: [NormalizedSyllable], band: ProsodyBand, score: ProsodyScore, word: WordTones,
-                     breaths: [ConsonantScore.Breath] = []) -> SpeakDiagnosis {
+                     breaths: [ConsonantScore.Breath] = [], phones: [[PhoneEar.Verdict]?] = []) -> SpeakDiagnosis {
         let surface = ToneSandhi.surface(word)
-        let parts = PronunciationHistory.parts(score, consonants: breaths.map(\.score))
+        let sounds = PhoneEar.syllableScores(phones, breaths: breaths.map(\.score))
+        let parts = PronunciationHistory.parts(score, consonants: sounds.consonants, vowels: sounds.vowels)
         let elements = PronunciationSkills.elements(parts: parts, surface: surface)
         guard take.count == band.syllables.count, take.count == score.syllables.count, take.count == surface.count else {
             return SpeakDiagnosis(elements: elements, issues: [], polish: nil)
@@ -136,12 +146,25 @@ nonisolated struct SpeakDiagnosis: Sendable, Equatable {
                                         mine: t.meanLoudness, model: r.meanLoudness,
                                         cost: importance.loudness * (1 - s.loudness), skill: .stress))
             }
+            var breathSaid = false
             if breaths.indices.contains(k), let judged = breaths[k].judged, judged == .tooShort || judged == .tooLong {
                 let aspirated = breaths[k].kind == .aspirated
+                breathSaid = true
                 found.append(SpeakIssue(kind: judged == .tooShort ? .breathShort : .breathLong, syllable: k,
                                         mine: (breaths[k].vot ?? 0) * 1000,
                                         model: aspirated ? aspiratedTarget : unaspiratedTarget,
                                         cost: importance.breath * 0.65, skill: .consonant))
+            }
+            // The AI ear: a consonant or vowel part heard as another (the breath, when measured, says it with numbers).
+            if phones.indices.contains(k), let verdicts = phones[k] {
+                for v in verdicts where v.wrong == true && v.heard != v.wanted {
+                    if v.part == .initial, breathSaid { continue }
+                    let p = exp(v.logP)
+                    found.append(SpeakIssue(kind: v.part == .initial ? .consonantSound : .vowelSound, syllable: k,
+                                            mine: p, model: v.line.map { exp($0) } ?? 0, cost: phoneImportance * (1 - p),
+                                            skill: v.part == .initial ? .consonant : .vowel, wanted: v.wanted,
+                                            heard: v.heard))
+                }
             }
         }
         // Most important first; equal ones keep the word's order.

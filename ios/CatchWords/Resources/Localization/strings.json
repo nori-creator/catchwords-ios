@@ -16273,5 +16273,138 @@
   "es": "Sonido cambiado → no se reconoció como la palabra",
   "ko": "바꾼 소리 → 그 단어로 인식하지 않음",
   "vi": "Âm đã đổi → không bị nhận là từ đó"
+ },
+ "「{1}」の子音が「{2}」に聞こえます。": {
+  "en": "The consonant of “{1}” sounds like “{2}”. ",
+  "zh-TW": "「{1}」的聲母聽起來像「{2}」。",
+  "es": "La consonante de «{1}» suena como «{2}». ",
+  "ko": "‘{1}’의 자음이 ‘{2}’처럼 들려요. ",
+  "vi": "Phụ âm của “{1}” nghe giống “{2}”. "
+ },
+ "「{1}」の母音が「{2}」に聞こえます。": {
+  "en": "The vowel of “{1}” sounds like “{2}”. ",
+  "zh-TW": "「{1}」的韻母聽起來像「{2}」。",
+  "es": "La vocal de «{1}» suena como «{2}». ",
+  "ko": "‘{1}’의 모음이 ‘{2}’처럼 들려요. ",
+  "vi": "Nguyên âm của “{1}” nghe giống “{2}”. "
+ },
+ "「{1}」らしさ: あなた {2}%・ネイティブは {3}% 以上": {
+  "en": "How much it sounds like “{1}”: you {2}%, natives {3}% or more",
+  "zh-TW": "像「{1}」的程度：你 {2}%，母語者 {3}% 以上",
+  "es": "Cuánto suena a «{1}»: tú {2} %, nativos {3} % o más",
+  "ko": "‘{1}’다운 정도: 나 {2}%, 원어민 {3}% 이상",
+  "vi": "Mức giống “{1}”: bạn {2}%, người bản xứ từ {3}% trở lên"
+ },
+ "「イ」の舌のまま、唇を小さく丸めて前に突き出しましょう。": {
+  "en": "Keep your tongue as for “ee” and round your lips small, pushing them forward.",
+  "zh-TW": "舌頭保持發「一」的位置，把嘴唇收圓往前嘟。",
+  "es": "Mantén la lengua como para la «i» y redondea los labios, adelantándolos.",
+  "ko": "‘이’를 낼 때의 혀 그대로 입술을 작게 오므려 앞으로 내밀어 보세요.",
+  "vi": "Giữ lưỡi như khi đọc “i”, tròn môi nhỏ và đưa ra phía trước."
+ },
+ "「オ」から、唇をすぼめて「ウ」へ移りましょう。": {
+  "en": "Start from “o” and round your lips into “oo”.",
+  "zh-TW": "從「ㄛ」開始，嘴唇收圓滑到「ㄨ」。",
+  "es": "Empieza en «o» y cierra los labios redondeados hacia «u».",
+  "ko": "‘오’에서 시작해 입술을 오므리며 ‘우’로 옮겨 가세요.",
+  "vi": "Bắt đầu từ “o” rồi chúm môi chuyển sang “u”."
+ },
+ "丸く突き出した唇の「ウ」から、口を開いて「オ」へ移りましょう。": {
+  "en": "Start from “oo” with rounded, pushed-out lips, then open into “o”.",
+  "zh-TW": "從嘴唇嘟圓的「ㄨ」開始，張開嘴滑到「ㄛ」。",
+  "es": "Empieza en «u» con los labios redondeados y adelantados, y abre hacia «o».",
+  "ko": "입술을 둥글게 내민 ‘우’에서 시작해 입을 벌리며 ‘오’로 옮겨 가세요.",
+  "vi": "Bắt đầu từ “u” với môi tròn đưa ra, rồi mở miệng sang “o”."
+ },
+ "口を半分開け、唇は丸めずに、のどの奥で「ウ」と「オ」の間の音を出しましょう。": {
+  "en": "Open your mouth halfway, keep your lips unrounded, and make a sound between “oo” and “o” at the back of your throat.",
+  "zh-TW": "嘴巴半開，嘴唇不要圓，在喉嚨深處發出介於「ㄨ」和「ㄛ」之間的音。",
+  "es": "Abre la boca a medias, sin redondear los labios, y haz un sonido entre «u» y «o» en el fondo de la garganta.",
+  "ko": "입을 반쯤 벌리고 입술은 둥글게 하지 말고, 목 안쪽에서 ‘우’와 ‘오’ 사이의 소리를 내 보세요.",
+  "vi": "Mở miệng một nửa, không tròn môi, phát âm giữa “u” và “o” ở sâu trong cổ họng."
+ },
+ "唇も歯も使わず、のどの奥で息をこすりましょう（下唇はかみません）。": {
+  "en": "Don't use your lips or teeth: let the breath rub at the back of your mouth (don't bite your lower lip).",
+  "zh-TW": "不用嘴唇也不用牙齒，讓氣流在喉嚨後方摩擦（不要咬下唇）。",
+  "es": "No uses los labios ni los dientes: deja que el aire roce en el fondo de la boca (no muerdas el labio inferior).",
+  "ko": "입술도 이도 쓰지 말고 목 안쪽에서 숨을 마찰시켜 보세요(아랫입술은 물지 않아요).",
+  "vi": "Không dùng môi hay răng, để hơi cọ xát ở sâu trong khoang miệng (không cắn môi dưới)."
+ },
+ "唇を小さく丸めて前に突き出し、舌の奥を上げましょう（日本語の「ウ」より丸く）。": {
+  "en": "Round your lips small and push them forward, raising the back of your tongue (rounder than a relaxed “oo”).",
+  "zh-TW": "嘴唇收小變圓往前嘟，舌根抬高（嘴唇要嘟得很圓）。",
+  "es": "Redondea los labios y adelántalos, elevando la parte de atrás de la lengua (más redondo que una «u» relajada).",
+  "ko": "입술을 작게 오므려 앞으로 내밀고 혀 안쪽을 올려 보세요(편한 ‘우’보다 더 둥글게).",
+  "vi": "Tròn môi nhỏ, đưa ra trước và nâng cuống lưỡi lên (tròn hơn “u” thả lỏng)."
+ },
+ "子音が違う音に聞こえる": {
+  "en": "The consonant sounds different",
+  "zh-TW": "聲母聽起來是別的音",
+  "es": "La consonante suena distinta",
+  "ko": "자음이 다른 소리로 들림",
+  "vi": "Phụ âm nghe thành âm khác"
+ },
+ "母音が違う音に聞こえる": {
+  "en": "The vowel sounds different",
+  "zh-TW": "韻母聽起來是別的音",
+  "es": "La vocal suena distinta",
+  "ko": "모음이 다른 소리로 들림",
+  "vi": "Nguyên âm nghe thành âm khác"
+ },
+ "子音や母音が1つ変わると、別の言葉になります（zhī「知」と zī「資」など）。この判定は、中国語の音声で学習した AI が、音節ごとに「どの音に聞こえるか」を出しています。": {
+  "en": "Change one consonant or vowel and it becomes another word (zhī and zī, for example). This check comes from an AI trained on Chinese speech that tells, syllable by syllable, which sound it hears.",
+  "zh-TW": "只要改了一個聲母或韻母，就會變成別的詞（例如 zhī「知」和 zī「資」）。這個判斷來自用中文語音訓練的 AI，逐個音節判斷聽起來像哪個音。",
+  "es": "Si cambia una consonante o una vocal, se convierte en otra palabra (por ejemplo, zhī y zī). Esta evaluación la hace una IA entrenada con habla china, que indica sílaba por sílaba qué sonido oye.",
+  "ko": "자음이나 모음 하나만 바뀌어도 다른 말이 돼요(예: zhī와 zī). 이 판정은 중국어 음성으로 학습한 AI가 음절마다 어떤 소리로 들리는지 알려 주는 거예요.",
+  "vi": "Chỉ cần đổi một phụ âm hoặc nguyên âm là thành từ khác (ví dụ zhī và zī). Phần đánh giá này do AI học từ giọng nói tiếng Trung đưa ra, cho biết từng âm tiết nghe giống âm nào."
+ },
+ "手本をよく聞いて、「{1}」の音をまねしましょう。": {
+  "en": "Listen closely to the model and copy the “{1}” sound.",
+  "zh-TW": "仔細聽示範，模仿「{1}」的音。",
+  "es": "Escucha bien el modelo e imita el sonido «{1}».",
+  "ko": "예시를 잘 듣고 ‘{1}’ 소리를 따라 해 보세요.",
+  "vi": "Nghe kỹ mẫu và bắt chước âm “{1}”."
+ },
+ "舌は zh・ch・sh の形のまま、声だけ伸ばしましょう（「イ」にしない）。": {
+  "en": "Keep your tongue in the zh, ch, sh position and just let your voice continue (not “ee”).",
+  "zh-TW": "舌頭保持 zh、ch、sh 的位置，只把聲音拉長（不要念成「一」）。",
+  "es": "Mantén la lengua en la posición de zh, ch, sh y solo prolonga la voz (no digas «i»).",
+  "ko": "혀는 zh, ch, sh 모양 그대로 두고 소리만 늘여 보세요(‘이’로 하지 않아요).",
+  "vi": "Giữ lưỡi ở vị trí zh, ch, sh và chỉ kéo dài giọng (không đọc thành “i”)."
+ },
+ "舌は z・c・s の形のまま、口を横に引いて声だけ出しましょう（「イ」にしない）。": {
+  "en": "Keep your tongue in the z, c, s position, spread your lips and just voice it (not “ee”).",
+  "zh-TW": "舌頭保持 z、c、s 的位置，嘴角往兩邊拉，只發出聲音（不要念成「一」）。",
+  "es": "Mantén la lengua en la posición de z, c, s, estira los labios y solo emite la voz (no digas «i»).",
+  "ko": "혀는 z, c, s 모양 그대로 두고 입을 옆으로 당겨 소리만 내 보세요(‘이’로 하지 않아요).",
+  "vi": "Giữ lưỡi ở vị trí z, c, s, kéo môi sang hai bên và chỉ phát ra giọng (không đọc thành “i”)."
+ },
+ "舌先を上の前歯の裏に近づけて、すき間から息を出しましょう。舌先は立てません。": {
+  "en": "Bring the tip of your tongue close to the back of your upper front teeth and let the air out through the gap. Don't curl the tip up.",
+  "zh-TW": "舌尖靠近上排門牙的背面，讓氣從縫隙出來。舌尖不要翹起來。",
+  "es": "Acerca la punta de la lengua a la parte de atrás de los dientes de arriba y deja salir el aire por el hueco. No levantes la punta.",
+  "ko": "혀끝을 윗앞니 뒤쪽에 가까이 대고 틈으로 숨을 내보내세요. 혀끝을 세우지 않아요.",
+  "vi": "Đưa đầu lưỡi lại gần mặt sau răng cửa trên và cho hơi thoát qua khe hở. Không cong đầu lưỡi lên."
+ },
+ "舌先を上の歯ぐきに付けたまま、鼻から声を出しましょう。": {
+  "en": "Keep the tip of your tongue on the ridge behind your upper teeth and let your voice out through your nose.",
+  "zh-TW": "舌尖貼住上牙齦，讓聲音從鼻子出來。",
+  "es": "Mantén la punta de la lengua en la encía de arriba y deja salir la voz por la nariz.",
+  "ko": "혀끝을 윗잇몸에 붙인 채로 코로 소리를 내 보세요.",
+  "vi": "Giữ đầu lưỡi chạm lợi trên và cho giọng thoát ra qua mũi."
+ },
+ "舌先を上の歯ぐきに付けて、舌の両わきから声を出しましょう。鼻には抜きません。": {
+  "en": "Put the tip of your tongue on the ridge behind your upper teeth and let your voice flow around both sides of your tongue, not through your nose.",
+  "zh-TW": "舌尖貼住上牙齦，讓聲音從舌頭兩側出來，不要從鼻子出去。",
+  "es": "Pon la punta de la lengua en la encía de arriba y deja que la voz salga por los lados de la lengua, no por la nariz.",
+  "ko": "혀끝을 윗잇몸에 대고 혀 양옆으로 소리를 내 보세요. 코로 빼지 않아요.",
+  "vi": "Đặt đầu lưỡi lên lợi trên và cho giọng thoát ra hai bên lưỡi, không qua mũi."
+ },
+ "舌先を下の前歯の裏に付け、舌の真ん中を上あごに近づけて、唇を横に引きましょう。": {
+  "en": "Rest the tip of your tongue behind your lower front teeth, raise the middle of your tongue toward the roof of your mouth, and spread your lips.",
+  "zh-TW": "舌尖抵住下排門牙背面，舌面中間靠近上顎，嘴角往兩邊拉。",
+  "es": "Apoya la punta de la lengua detrás de los dientes de abajo, acerca el centro de la lengua al paladar y estira los labios.",
+  "ko": "혀끝을 아랫앞니 뒤에 대고 혀 가운데를 입천장 쪽으로 올리며 입술을 옆으로 당겨 보세요.",
+  "vi": "Đặt đầu lưỡi sau răng cửa dưới, nâng giữa lưỡi lên gần vòm miệng và kéo môi sang hai bên."
  }
 }

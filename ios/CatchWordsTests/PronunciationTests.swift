@@ -929,11 +929,11 @@ final class PronunciationTests: XCTestCase {
     }
 
     func diagnose(_ said: [Int], band natives: [Int], word: WordTones, slower: Double = 1,
-                  breaths: [ConsonantScore.Breath] = []) throws -> SpeakDiagnosis {
+                  breaths: [ConsonantScore.Breath] = [], phones: [[PhoneEar.Verdict]?] = []) throws -> SpeakDiagnosis {
         let band = try XCTUnwrap(band(natives))
         let take = try XCTUnwrap(learner(said, slower: slower))
         let score = try XCTUnwrap(ProsodyScore.score(take, against: band))
-        return SpeakDiagnosis.make(take: take, band: band, score: score, word: word, breaths: breaths)
+        return SpeakDiagnosis.make(take: take, band: band, score: score, word: word, breaths: breaths, phones: phones)
     }
 
     /// The right tones: nothing to fix, and the try's elements are there (声調・強弱・リズム; no 変調 in this word).
@@ -995,6 +995,72 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(breath.model, SpeakDiagnosis.aspiratedTarget)
         XCTAssertEqual(breath.skill, .consonant)
         XCTAssertEqual(d.elements[.consonant], 68, "(100 + 35) / 2")
+    }
+
+    // MARK: - The AI ear in 直す所 (PhoneEar)
+
+    func heard(_ part: PhoneEar.Part, _ wanted: String, as heard: String? = nil, logP: Double = -0.05,
+               line: Double? = -2) -> PhoneEar.Verdict {
+        PhoneEar.Verdict(part: part, wanted: wanted, logP: logP, line: line, heard: heard ?? wanted, heardP: 0.9)
+    }
+
+    /// 知道 with 知's vowel heard as 「i」 (an 「イ」 after zh): 「母音が違う音に聞こえる」 on that syllable, with how
+    /// likely the wanted sound was against the natives' line, and 母音 drops for the try.
+    func testAVowelHeardAsAnotherIsNamed() throws {
+        let phones: [[PhoneEar.Verdict]?] = [
+            [heard(.initial, "zh"), heard(.final, "-i(zh)", as: "i", logP: -4)],
+            [heard(.initial, "d"), heard(.final, "ao")],
+        ]
+        let d = try diagnose([1, 4], band: [1, 4], word: tones("知道", [("zhī", 1), ("dào", 4)]), phones: phones)
+        let vowel = try XCTUnwrap(d.issues.first { $0.kind == .vowelSound })
+        XCTAssertEqual(vowel.syllable, 0)
+        XCTAssertEqual(vowel.wanted, "-i(zh)")
+        XCTAssertEqual(vowel.heard, "i")
+        XCTAssertEqual(vowel.skill, .vowel)
+        XCTAssertEqual(vowel.unit, .chance)
+        XCTAssertEqual(vowel.mine, exp(-4), accuracy: 1e-9)
+        XCTAssertEqual(vowel.model, exp(-2), accuracy: 1e-9)
+        XCTAssertFalse(d.issues.contains { $0.kind == .consonantSound }, "both consonants were heard right")
+        XCTAssertEqual(d.elements[.vowel], 68, "(35 + 100) / 2")
+        XCTAssertEqual(d.elements[.consonant], 100)
+    }
+
+    /// The breath already names a consonant with its ms: the AI ear does not name the same consonant twice. A sound
+    /// with no natives' line is not judged, and a sound under the line but still heard as itself is not named.
+    func testTheAIEarDoesNotRepeatTheBreath() throws {
+        let breaths = [ConsonantScore.Breath(kind: .unaspirated, initial: "d", vot: 0.012, judged: .right),
+                       ConsonantScore.Breath(kind: .aspirated, initial: "t", vot: 0.018, judged: .tooShort)]
+        let phones: [[PhoneEar.Verdict]?] = [
+            [heard(.initial, "d", line: nil), heard(.final, "i", logP: -3)],
+            [heard(.initial, "t", as: "d", logP: -5), heard(.final, "u")],
+        ]
+        let d = try diagnose([4, 2], band: [4, 2], word: tones("地圖", [("dì", 4), ("tú", 2)]), breaths: breaths,
+                             phones: phones)
+        XCTAssertNotNil(d.issues.first { $0.kind == .breathShort && $0.syllable == 1 })
+        XCTAssertFalse(d.issues.contains { $0.kind == .consonantSound })
+        XCTAssertFalse(d.issues.contains { $0.kind == .vowelSound }, "「i」 under the line but heard as 「i」")
+        // 子音: d 100 (breath right, the ear has no line), t 35 (the lower of breath and ear). 母音: the weak 「i」
+        // still counts low (35) though it is not named; u 100.
+        XCTAssertEqual(d.elements[.consonant], 68)
+        XCTAssertEqual(d.elements[.vowel], 68)
+    }
+
+    /// The parts of the score: the consonant is the lower of the breath and the ear; without the ear the breath alone.
+    func testPhoneScores() {
+        XCTAssertNil(PhoneEar.score(heard(.final, "a", line: nil)))
+        XCTAssertEqual(PhoneEar.score(heard(.final, "a")), 100)
+        XCTAssertEqual(PhoneEar.score(heard(.final, "a", as: "e")), 70, "above the line, closer to another")
+        XCTAssertEqual(PhoneEar.score(heard(.final, "a", as: "e", logP: -3)), 35)
+        let none = PhoneEar.syllableScores([], breaths: [100, nil])
+        XCTAssertEqual(none.consonants, [100, nil])
+        XCTAssertTrue(none.vowels.isEmpty)
+        let both = PhoneEar.syllableScores([[heard(.initial, "t", as: "d", logP: -3), heard(.final, "u")], nil],
+                                           breaths: [100, 35])
+        XCTAssertEqual(both.consonants, [35, 35])
+        XCTAssertEqual(both.vowels, [100, nil])
+        XCTAssertEqual(PhoneEar.toneless("Lǜ"), "lü")
+        XCTAssertEqual(PhoneEar.toneless("zhī"), "zhi")
+        XCTAssertEqual(PhoneEar.parts(PhoneEar.toneless("xué")).final, "ve")
     }
 
     /// The list is at most three long, most important first, and a polish line only when there is nothing to fix.

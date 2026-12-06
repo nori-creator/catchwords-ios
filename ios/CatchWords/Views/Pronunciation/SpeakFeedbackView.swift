@@ -550,7 +550,7 @@ struct IssueGauge: View {
         case .milliseconds:
             BreathZone(ms: issue.mine, aspirated: breath.map { $0.kind == .aspirated } ?? (issue.kind == .breathShort),
                        heard: breath?.vot != nil, tint: tint)
-        case .decibels:
+        case .decibels, .chance:
             EmptyView()
         }
     }
@@ -771,6 +771,8 @@ enum SpeakFeedbackText {
         case .softer: L("強すぎる")
         case .breathShort: L("息が足りない（有気音）")
         case .breathLong: L("息が多すぎる（無気音）")
+        case .consonantSound: L("子音が違う音に聞こえる")
+        case .vowelSound: L("母音が違う音に聞こえる")
         }
     }
 
@@ -816,6 +818,9 @@ enum SpeakFeedbackText {
             return L("息: あなた \(Int(a.rounded())) ミリ秒・目安 50〜90 ミリ秒")
         case .breathLong:
             return L("息: あなた \(Int(a.rounded())) ミリ秒・目安 30 ミリ秒未満")
+        case .consonantSound, .vowelSound:
+            let wanted = PhoneEar.display(issue.wanted ?? "")
+            return L("「\(wanted)」らしさ: あなた \(percent(a))%・ネイティブは \(percent(b))% 以上")
         }
     }
 
@@ -846,6 +851,46 @@ enum SpeakFeedbackText {
             return L("「\(s)」の \(initial) は、息を強く出す音です。口の前に手をかざして、息が当たるのを感じながら言いましょう")
         case .breathLong:
             return L("「\(s)」の \(initial) は、息を出さない音です。息をためずに、声と同時に出しましょう")
+        case .consonantSound:
+            let heard = L("「\(s)」の子音が「\(PhoneEar.display(issue.heard ?? ""))」に聞こえます。")
+            return heard + soundAdvice(issue.wanted ?? "", part: .initial)
+        case .vowelSound:
+            let heard = L("「\(s)」の母音が「\(PhoneEar.display(issue.heard ?? ""))」に聞こえます。")
+            return heard + soundAdvice(issue.wanted ?? "", part: .final)
+        }
+    }
+
+    /// How to make the sound the word wants (one line; the same words as the 3D lab where it has them).
+    static func soundAdvice(_ wanted: String, part: PhoneEar.Part) -> String {
+        if part == .initial {
+            switch wanted {
+            case "zh", "ch", "sh":
+                return L("舌先を上の歯ぐきの後ろへ立てましょう。舌の真ん中は上げません（『シ』にしない）。台湾では強く反らなくて大丈夫です。")
+            case "r": return L("舌先を上げたまま、どこにも当てずに、弾かずに声を伸ばしましょう。")
+            case "z", "c", "s": return L("舌先を上の前歯の裏に近づけて、すき間から息を出しましょう。舌先は立てません。")
+            case "j", "q", "x": return L("舌先を下の前歯の裏に付け、舌の真ん中を上あごに近づけて、唇を横に引きましょう。")
+            case "f": return L("上の歯で下唇を軽くかんで、息を出しましょう。")
+            case "h": return L("唇も歯も使わず、のどの奥で息をこすりましょう（下唇はかみません）。")
+            case "n": return L("舌先を上の歯ぐきに付けたまま、鼻から声を出しましょう。")
+            case "l": return L("舌先を上の歯ぐきに付けて、舌の両わきから声を出しましょう。鼻には抜きません。")
+            case "p", "t", "k":
+                return L("口の前に手を当てて、息がはっきり当たるくらい強く出してから声を出しましょう。")
+            case "b", "d", "g": return L("息を出さずに、すぐ声を出しましょう（濁った音にはしません）。")
+            default: return L("手本をよく聞いて、「\(PhoneEar.display(wanted))」の音をまねしましょう。")
+            }
+        }
+        switch wanted {
+        case "v", "ve", "van", "vn": return L("「イ」の舌のまま、唇を小さく丸めて前に突き出しましょう。")
+        case "e": return L("口を半分開け、唇は丸めずに、のどの奥で「ウ」と「オ」の間の音を出しましょう。")
+        case "u": return L("唇を小さく丸めて前に突き出し、舌の奥を上げましょう（日本語の「ウ」より丸く）。")
+        case "uo": return L("丸く突き出した唇の「ウ」から、口を開いて「オ」へ移りましょう。")
+        case "ou": return L("「オ」から、唇をすぼめて「ウ」へ移りましょう。")
+        case "-i(zh)": return L("舌は zh・ch・sh の形のまま、声だけ伸ばしましょう（「イ」にしない）。")
+        case "-i(z)": return L("舌は z・c・s の形のまま、口を横に引いて声だけ出しましょう（「イ」にしない）。")
+        default:
+            if wanted.hasSuffix("ng") { return L("最後は口を開けたまま、舌の奥を上あごの奥に付けて終えましょう。") }
+            if wanted.hasSuffix("n") { return L("最後に舌先を上の歯ぐきにぴたっと付けて終えましょう。") }
+            return L("手本をよく聞いて、「\(PhoneEar.display(wanted))」の音をまねしましょう。")
         }
     }
 
@@ -870,6 +915,8 @@ enum SpeakFeedbackText {
             L("長さは、高さの次に大切な手がかりです。音節の長さの割合がずれると、リズムが不自然に聞こえます。")
         case .louder, .softer:
             L("強さは、高さや長さより弱い手がかりです。それでも強弱の形がそろうと、より自然に聞こえます。")
+        case .consonantSound, .vowelSound:
+            L("子音や母音が1つ変わると、別の言葉になります（zhī「知」と zī「資」など）。この判定は、中国語の音声で学習した AI が、音節ごとに「どの音に聞こえるか」を出しています。")
         case .breathShort, .breathLong:
             L("p・t・k・q・ch・c（有気音）と b・d・g・j・zh・z（無気音）は、息の量だけで別の言葉になります。有気音の息は、ふつう 0.05〜0.09 秒続きます（Lee 2015）。日本語を話す人は、言葉の途中の有気音の息が弱くなりやすいことが知られています。")
         }

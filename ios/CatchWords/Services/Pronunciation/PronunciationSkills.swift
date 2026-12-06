@@ -54,7 +54,10 @@ nonisolated struct SkillReport: Sendable, Equatable {
 nonisolated enum PronunciationSkills {
     /// The elements that have a measurement good enough to show. 母音 waits for a vowel judge that passes on natives
     /// (the formant estimate gave 68 % of native syllables a tongue fix on real voices — AISHELL-3, 2026-11-29).
-    static let measured: Set<PronunciationSkill> = [.tone, .sandhi, .consonant, .stress, .rhythm]
+    /// With the AI ear shown to learners (`PhoneEar.forLearners`), 母音 is measured too.
+    static var measured: Set<PronunciationSkill> {
+        PhoneEar.forLearners ? Set(PronunciationSkill.allCases) : [.tone, .sandhi, .consonant, .stress, .rhythm]
+    }
     /// How much each element counts in ネイティブ度: tones first (they carry the meaning and are what listeners hear
     /// most as a foreign accent), consonants and vowels next, loudness and rhythm least. Only measured elements count,
     /// their weights scaled to add up to 1. Provisional until the lab's native listeners.
@@ -104,6 +107,7 @@ nonisolated enum PronunciationSkills {
                 out[.tone, default: []].append(p.pitch)
             }
             if let c = p.consonant { out[.consonant, default: []].append(c) }
+            if let v = p.vowel { out[.vowel, default: []].append(v) }
             out[.stress, default: []].append(p.loudness)
             out[.rhythm, default: []].append(p.length)
         }

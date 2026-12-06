@@ -68,6 +68,11 @@ nonisolated final class HubertEar: @unchecked Sendable {
 nonisolated final class PhoneEar: @unchecked Sendable {
     static let shared = PhoneEar(bundle: .main)
 
+    /// Shown to learners (the feedback's 直す所, the hexagon's 子音 and 母音): only after the lab's 「音を変える」 table
+    /// passes on Taiwanese voices — 95 % of natives' right sounds kept, 90 % of changed sounds caught — and the owner
+    /// has tried it on a phone. Until then the code runs nowhere but the lab and the tests.
+    static let forLearners = false
+
     nonisolated enum Part: String, Sendable, Equatable { case initial, final }
 
     nonisolated struct Head: Sendable {
@@ -199,6 +204,37 @@ nonisolated final class PhoneEar: @unchecked Sendable {
         case "∅": return "—"
         default: return sound.replacingOccurrences(of: "v", with: "ü")
         }
+    }
+
+    /// Pinyin with tone marks → toneless, ü kept: 「lǜ」 → 「lü」, 「zhī」 → 「zhi」.
+    static func toneless(_ pinyin: String) -> String {
+        let marks: Set<Unicode.Scalar> = ["\u{0304}", "\u{0301}", "\u{030C}", "\u{0300}"]
+        let kept = pinyin.decomposedStringWithCanonicalMapping.unicodeScalars.filter { !marks.contains($0) }
+        return String(String.UnicodeScalarView(kept)).precomposedStringWithCanonicalMapping.lowercased()
+    }
+
+    /// A verdict as a part of the score (the same steps as the breath's): the wanted sound heard 100, kept but
+    /// closer to another 70, under the natives' line 35; nil when not judged.
+    static func score(_ v: Verdict) -> Int? {
+        guard let wrong = v.wrong else { return nil }
+        if wrong { return 35 }
+        return v.heard == v.wanted ? 100 : 70
+    }
+
+    /// Per syllable, the consonant (the lower of the breath's score and the AI ear's) and the vowel part (the AI
+    /// ear's). Without the AI ear the consonants are the breath's and the vowels empty.
+    static func syllableScores(_ phones: [[Verdict]?], breaths: [Int?]) -> (consonants: [Int?], vowels: [Int?]) {
+        guard !phones.isEmpty else { return (breaths, []) }
+        let count = max(phones.count, breaths.count)
+        var consonants: [Int?] = [], vowels: [Int?] = []
+        for k in 0..<count {
+            let verdicts = phones.indices.contains(k) ? (phones[k] ?? []) : []
+            let breath = breaths.indices.contains(k) ? breaths[k] : nil
+            let sound = verdicts.first { $0.part == .initial }.flatMap { PhoneEar.score($0) }
+            consonants.append([breath, sound].compactMap { $0 }.min())
+            vowels.append(verdicts.first { $0.part == .final }.flatMap { PhoneEar.score($0) })
+        }
+        return (consonants, vowels)
     }
 
     // MARK: - Frames → a syllable's input
