@@ -125,8 +125,12 @@ export const synthesizeSpeech = createServerFn({ method: "POST" })
       .createSignedUrl(path, SIGNED_URL_TTL);
     if (cached?.signedUrl) return { audio_url: cached.signedUrl, locked: false };
 
-    // Cache hits above are free and unlimited — the cap only meters real synthesis.
-    await assertWithinDailyCap(userId, "tts");
+    // Cache hits above are free and unlimited — the cap only meters real synthesis. The developer has no cap
+    // (2026-12-01: 単語帳を開くと語・例文の声を先に作るので、1日 500 に届いて端末の声に落ちていた).
+    const { data: developer } = await (supabase as unknown as {
+      rpc: (f: string, a: unknown) => PromiseLike<{ data: unknown }>;
+    }).rpc("has_role", { _user_id: userId, _role: "admin" });
+    if (developer !== true) await assertWithinDailyCap(userId, "tts");
     /**
      * **全員の置き場に貯めてよい文か**を、合成と並べて調べる（監査 2026-10-03、
      * `tts-share.ts`）。見出し語と辞書の例文だけ貯める。日記の一文などは貯めない。

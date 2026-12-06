@@ -415,9 +415,16 @@ struct SettingsView: View {
                 } label: { legalLabel(L("チュートリアルをもう一度")) }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("settings.tour")
+                // The writing questions' sources, as their licences ask (全字庫 named, the Arphic licence in full).
+                Button { showStrokeCredits = true } label: { legalLabel(L("書き順のデータ")) }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("settings.strokes")
             }
         }
+        .sheet(isPresented: $showStrokeCredits) { StrokeCreditsView() }
     }
+
+    @State private var showStrokeCredits = false
 
     private func legalLabel(_ title: String) -> some View {
         Text(title)

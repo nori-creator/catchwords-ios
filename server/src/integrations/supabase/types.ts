@@ -774,6 +774,7 @@ export type Database = {
           review_id: string
           reviewed_at: string
           score: number
+          source: string
           sticker_id: string
           user_id: string
         }
@@ -788,6 +789,7 @@ export type Database = {
           review_id: string
           reviewed_at?: string
           score: number
+          source?: string
           sticker_id: string
           user_id: string
         }
@@ -802,6 +804,7 @@ export type Database = {
           review_id?: string
           reviewed_at?: string
           score?: number
+          source?: string
           sticker_id?: string
           user_id?: string
         }

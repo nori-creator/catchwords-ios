@@ -171,6 +171,7 @@ struct ZhuyinWordView: View {
     private var lang: String { language ?? NativeAPI.targetLanguage }
 
     var body: some View {
+        let _ = UITestTrace.tick("ZhuyinWordView")
         switch lang {
         case "en": plainWord
         case "ja": japaneseWord

@@ -170,8 +170,13 @@ final class DexStore {
             let signing = Task { await self.signPaths(for: rows) }
             async let hidden: Void = loadAlbumHidden()
             async let places: Void = loadAlbumPlacements()
+            // The later photos of a word (home album pages of their own) are read with them and put on screen in the same
+            // frame as the words (owner 2026-11-30: yesterday's milk tea — a second photo of 奶茶 — showed only after the
+            // reviews and every link, and popped in).
+            async let met = readEncounters()
             await hidden
             await places
+            let metRead = await met
             guard client.userId == uid else { return }
             // Only the words of the language being learned (web listMyStickers → matchesTargetLanguage).
             // A catch still being saved in the background stays on screen (its save swaps it for the real row).
@@ -189,7 +194,13 @@ final class DexStore {
                 r.cutoutImageUrl = kept.cutout
                 return r
             }
-            stickers = provisional + savedMeanwhile + present(fresh.filter { $0.word?.matches(language) ?? true })
+            // Words added from a page in 文字 mode (`capture_type: scan`) live in their wordbooks, not in the dex, the home
+            // album or the map (owner 2026-11-28: 図鑑と単語帳は分ける).
+            stickers = provisional + savedMeanwhile + present(fresh.filter { ($0.word?.matches(language) ?? true) && !$0.isBookOnly })
+            if let metRead { applyEncounters(metRead) }
+            // They are read with the rest all the same: kept aside for the books (`bookStickers`).
+            let bookRows = present(fresh.filter { $0.isBookOnly && ($0.word?.matches(language) ?? true) })
+            bookStickers = Dictionary(bookRows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             serverAnswered = true
             // 「保存待ち」 words of this language that are not on screen yet (launch without a snapshot, a language switch).
             restoreUnsaved()
@@ -208,9 +219,13 @@ final class DexStore {
             await signing.value
             UITestTrace.once("picture links signed")
             guard client.userId == uid else { return }
-            // Behind the screen: the re-encounter photos the dex squares cycle through, and the newest pictures put
-            // on disk.
-            Task { await loadEncounterPhotos() }
+            // Behind the screen: the links of the later photos (read above with the words; read again here when that read
+            // failed), and the newest pictures put on disk.
+            if metRead == nil {
+                Task { await loadEncounterPhotos() }
+            } else {
+                Task { await signEncounterPaths() }
+            }
             prefetchNewest()
             scheduleSnapshot()
         } catch {
@@ -240,7 +255,7 @@ final class DexStore {
     /// The sticker now standing for `id`: a page opened on a catch still being saved keeps its provisional id, and
     /// becomes the saved word in place once the save is done (owner 2026-10-11: 「キャッチしたてのときその単語の
     /// 詳細に進めない」 — the page now opens at once).
-    func current(_ id: String) -> Sticker? { sticker(id: adoptedIds[id] ?? id) }
+    func current(_ id: String) -> Sticker? { sticker(id: adoptedIds[id] ?? id) ?? bookStickers[id] }
 
     /// When reviews come due (for おまかせ reminders).
     /// This learning language's cards only (R1).
@@ -251,7 +266,15 @@ final class DexStore {
 
     /// The photos the home album shows (the ones taken off the album stay in the dex only).
     /// Re-encounter photos are pages too, on the day they were met (`albumEncounters`).
-    var albumStickers: [Sticker] { (stickers + albumEncounters).filter { !albumHidden.contains($0.id) } }
+    /// The home album's photos. A word looked up in しらべる with no photo of its own (`capture_type` text) is in the dex
+    /// and the review, never in the album: the album is the learner's own photos (owner 2026-11-08 — the dictionary is
+    /// a separate way in from the camera). Its later photo, if the thing is caught, is an encounter and shows there.
+    var albumStickers: [Sticker] {
+        (stickers + albumEncounters).filter { !albumHidden.contains($0.id) && !Self.isLookupOnly($0) }
+    }
+
+    /// Looked up (しらべる) and never photographed.
+    nonisolated static func isLookupOnly(_ s: Sticker) -> Bool { s.captureType == "text" && !s.hasOwnPhoto }
     /// How many of this account's photos are off the album (the ones still in the dex or met again).
     var albumHiddenCount: Int { (stickers + albumEncounters).filter { albumHidden.contains($0.id) }.count }
 
@@ -446,7 +469,7 @@ final class DexStore {
             DexSnapshot.load(uid: uid, lang: lang, reader: reader)
         }.value
         guard let saved, !serverAnswered, stickers.isEmpty, client.userId == uid, language == lang else { return }
-        stickers = saved.stickers
+        stickers = saved.stickers.filter { !$0.isBookOnly }
         albumHidden = Set(saved.albumHidden).union(localAlbumHidden())
         var places: [String: DayLayoutSticker] = [:]
         for p in saved.placements {
@@ -454,6 +477,12 @@ final class DexStore {
                                             albumX: p.x, albumY: p.y, albumScale: p.scale, albumRot: p.rot)
         }
         albumPlacements = places
+        // The later photos of a word, in the same first frame as the words (owner 2026-11-30: a second photo of 奶茶 was
+        // missing from the first frame and popped in).
+        if let met = saved.encounters, encounterEntries.isEmpty {
+            encounterEntries = met
+            encounterPhotos = Self.encounterPictures(met)
+        }
         hasLoaded = true
         restoreUnsaved()
         installSample()
@@ -479,7 +508,8 @@ final class DexStore {
         }
         let payload = DexSnapshot.Payload(version: DexSnapshot.version,
                                           stickers: stickers.filter { !Self.isProvisional($0.id) && !$0.isSample },
-                                          albumHidden: Array(albumHidden), placements: placements)
+                                          albumHidden: Array(albumHidden), placements: placements,
+                                          encounters: encounterEntries.filter { !$0.id.hasPrefix("local-") })
         let lang = language
         let reader = L10n.lang
         Task.detached(priority: .utility) { DexSnapshot.save(payload, uid: uid, lang: lang, reader: reader) }
@@ -526,6 +556,13 @@ final class DexStore {
     /// One read of every re-encounter photo of this account (RLS: the owner's own rows), signed together.
     /// A server without the photo columns, or no connection, leaves the squares on their one picture.
     func loadEncounterPhotos() async {
+        guard let read = await readEncounters() else { return }
+        applyEncounters(read)
+        await signEncounterPaths()
+    }
+
+    /// Every re-encounter row of this account, oldest first, as entries (nil: not readable now).
+    private func readEncounters() async -> [EncounterEntry]? {
         struct Row: Decodable {
             let id: String?
             let sticker_id: String
@@ -539,7 +576,7 @@ final class DexStore {
             var hero_role: String? = nil
             var location_custom: Bool? = nil
         }
-        guard let uid = client.userId else { return }
+        guard let uid = client.userId else { return nil }
         // Where it was met (the dex map, the word page's places) and the picture tools of a later photo (owner
         // 2026-10-30). A server without the selfie / picture-choice columns yet (20261030120000_encounter_pictures)
         // is read without them, then without the place too, rather than losing every re-encounter.
@@ -549,8 +586,7 @@ final class DexStore {
             read = try? await readAll("encounters?select=\(base)\(extra)&user_id=eq.\(uid)&order=created_at.asc,id.asc",
                                       as: Row.self, decoder: SupabaseDate.decoder)
         }
-        guard let rows = read, client.userId == uid else { return }
-        var out: [String: [DexPicture]] = [:]
+        guard let rows = read, client.userId == uid else { return nil }
         var entries: [EncounterEntry] = []
         for r in rows {
             let cut = r.cutout_path.flatMap { $0.isEmpty ? nil : $0 }
@@ -561,25 +597,43 @@ final class DexStore {
                                               selfie: r.selfie_path.flatMap { $0.isEmpty ? nil : $0 }, heroRole: r.hero_role,
                                               placeCustom: r.location_custom))
             }
-            guard let p = cut ?? image, out[r.sticker_id]?.contains(where: { $0.path == p }) != true else { continue }
-            out[r.sticker_id, default: []].append(DexPicture(path: p, isCutout: cut != nil))
         }
-        encounterPhotos = out
+        return entries
+    }
+
+    /// Puts read re-encounters on screen: the home album's pages and the pictures the dex squares cycle through.
+    private func applyEncounters(_ entries: [EncounterEntry]) {
+        encounterPhotos = Self.encounterPictures(entries)
         // A re-encounter recorded on this phone meanwhile (its row may not be readable yet) keeps its album page.
         let pendingLocal = encounterEntries.filter { e in
             e.id.hasPrefix("local-") && !entries.contains { $0.stickerId == e.stickerId && abs($0.at.timeIntervalSince(e.at)) < 120 }
         }
         encounterEntries = entries + pendingLocal
-        // The album shows the photo or the cut-out (設定 › ホームに表示する写真): both are signed, and the selfie.
-        let paths = out.values.flatMap { $0 }.map(\.path) + entries.flatMap { [$0.image, $0.cutout, $0.selfie].compactMap { $0 } }
-        await sign(paths.filter { signed[$0] == nil })
+        scheduleSnapshot()
+    }
+
+    /// The pictures of each word's later photos, oldest first, once each (the cut-out when there is one).
+    private static func encounterPictures(_ entries: [EncounterEntry]) -> [String: [DexPicture]] {
+        var out: [String: [DexPicture]] = [:]
+        for e in entries {
+            guard let p = e.cutout ?? e.image, out[e.stickerId]?.contains(where: { $0.path == p }) != true else { continue }
+            out[e.stickerId, default: []].append(DexPicture(path: p, isCutout: e.cutout != nil))
+        }
+        return out
+    }
+
+    /// The album shows the photo or the cut-out (設定 › ホームに表示する写真): both are signed, and the selfie.
+    private func signEncounterPaths() async {
+        let paths = encounterPhotos.values.flatMap { $0 }.map(\.path)
+            + encounterEntries.flatMap { [$0.image, $0.cutout, $0.selfie].compactMap { $0 } }
+        await sign(Array(Set(paths)).filter { signed[$0] == nil })
     }
 
     // MARK: - Re-encounters in the home album
 
     /// A re-encounter with a photo (`encounters`): a page of the home album on the day it was met, like a catch
     /// (owner 2026-10-15: 再会した単語の切り抜きもホームのアルバムに出す).
-    nonisolated struct EncounterEntry: Equatable, Sendable {
+    nonisolated struct EncounterEntry: Equatable, Sendable, Codable {
         let id: String
         let stickerId: String
         var image: String?
@@ -880,6 +934,51 @@ final class DexStore {
     static func isAccountChanged(_ error: Error) -> Bool {
         if case .server(409, "account changed")? = SaveFailure.root(error) as? APIError { return true }
         return false
+    }
+
+    // MARK: - しらべる: a looked-up word into the dex
+
+    /// Saves a word found in しらべる (`LookupEntryView`) without a photo: the same `saveSticker` as a catch, marked
+    /// `capture_type: text`, with the card made while its entry was open. The picture the learner picked becomes its
+    /// stand-in (`setPlaceholder`); none picked, the internet's first picture is found later (`autoHeroSoon`). A word
+    /// already in the dex comes back as it is (the server returns its sticker; nothing is added).
+    func saveLookup(_ entry: LookupEntry, card: CardDetails, picture: WebImageCandidate?) async throws -> Sticker {
+        guard let uid = client.userId else { throw APIError.unauthorized }
+        let language = NativeAPI.targetLanguage
+        let word = Self.wordFields(entry.candidate, card)
+        let data: [String: Any] = [
+            "client_catch_id": UUID().uuidString.lowercased(),
+            "word": word,
+            "new_shelf": NSNull(),
+            "language": language,
+            "capture_type": "text",
+        ]
+        struct Saved: Decodable {
+            let id: String
+            let wordId: String?
+            enum CodingKeys: String, CodingKey { case id, wordId = "word_id" }
+        }
+        let saved = try await NativeAPI.call("saveSticker", data, as: Saved.self, timeout: 45, asUser: uid, retryOnDrop: true)
+        guard client.userId == uid else { throw Self.accountChanged }
+        if let had = sticker(id: saved.id) { return had }
+        let fresh = (try? await fetchSticker(id: saved.id)) ?? present([Sticker(
+            id: saved.id, wordId: saved.wordId ?? "", objectImageUrl: nil, cutoutImageUrl: nil, selfieImageUrl: nil,
+            caption: nil, locationName: nil, takenAt: Date(), captureType: "text",
+            word: Self.localWord(word, id: saved.wordId ?? "", language: language)
+        )])[0]
+        guard client.userId == uid else { throw Self.accountChanged }
+        if language == self.language, !stickers.contains(where: { $0.id == fresh.id }) {
+            stickers.insert(fresh, at: 0)
+            savedSinceLoad.insert(fresh.id)
+        }
+        retireSample(ifDuplicating: fresh)
+        scheduleSnapshot()
+        if let picture, !fresh.hasOwnPhoto, fresh.placeholderImageUrl == nil {
+            if (try? await setPlaceholder(fresh, to: picture)) == nil { autoHeroSoon(fresh) }
+        } else {
+            autoHeroSoon(fresh)
+        }
+        return sticker(id: fresh.id) ?? fresh
     }
 
     // MARK: - Uploads ahead (card catch: the photos go up while the card is on screen)
@@ -1249,7 +1348,8 @@ final class DexStore {
         // The sample word is written again for the new language from its file (`applyReader` would blank it: its text
         // is marked for the old one). Provisional entries and the sample have no word id to ask the server about.
         stickers = stickers.map { $0.isSample ? (SampleSticker.make(reader: L10n.lang, takenAt: $0.takenAt) ?? $0) : applyReader($0) }
-        let ids = Array(Set(stickers.map(\.wordId))).filter { !$0.isEmpty }
+        bookStickers = bookStickers.mapValues(applyReader)
+        let ids = Array(Set(stickers.map(\.wordId) + bookStickers.values.map(\.wordId))).filter { !$0.isEmpty }
         Task { await loadReaderMeanings(ids, afterLanguageSwitch: true) }
     }
 
@@ -1322,6 +1422,7 @@ final class DexStore {
         }
         guard lang == L10n.lang else { return }
         stickers = stickers.map(applyReader)
+        bookStickers = bookStickers.mapValues(applyReader)
         scheduleSnapshot()
         // The widget was redrawn right after a language switch, before these meanings came: again with them (else the
         // word of the day has no meaning until the next foreground). Only then — at launch the widget is written once
@@ -1333,10 +1434,24 @@ final class DexStore {
     /// those sections as filling). Owned by the store, so leaving the page does not cancel it.
     private(set) var generatingWords: Set<String> = []
 
+    // MARK: Wordbooks' words (文字で撮る単語帳)
+
+    /// Words that live only in wordbooks (`capture_type` 'scan'), by sticker id. Never in `stickers`: the dex, the album,
+    /// the map, the dex's review and its counts leave them out (owner 2026-11-28: 図鑑と復習は分ける). A book's page and
+    /// the word page read them here (`current`), so a word opened from a book fills in like any word.
+    private(set) var bookStickers: [String: Sticker] = [:]
+    /// Book words deleted on this phone (their page, the book's list): the books drop them without reading again.
+    private(set) var bookWordsDeleted: Set<String> = []
+    /// Book words (sticker ids) whose explanation is still to be read or written, oldest first (`fillBookWords`).
+    @ObservationIgnored var fillQueue: [String] = []
+    /// Sticker ids already put through the queue this session.
+    @ObservationIgnored var fillSeen: Set<String> = []
+    @ObservationIgnored var fillRunning = 0
+
     /// web StickerSheet: read this reader's explanation of the word; when there is none for exactly
     /// this reader, write one (`generateCard` → `updateWordExtras`, which files it under the reader's
     /// key on the server) in the background.
-    func loadExplanation(wordId: String, target: String) async {
+    func loadExplanation(wordId: String, target: String, wait: Bool = false) async {
         struct Res: Decodable { let picked: ReaderLanguage.Explanation?; let unavailable: Bool?; let level: ReaderLanguage.LevelContent? }
         let lang = L10n.lang
         let l1 = ReaderLanguage.l1(native: ReaderLanguage.native, target: target)
@@ -1346,15 +1461,20 @@ final class DexStore {
         if let p = r.picked { explanations[wordId] = p } else { explanations.removeValue(forKey: wordId) }
         if let lv = r.level { levels[wordId] = lv } else { levels.removeValue(forKey: wordId) }
         stickers = stickers.map { $0.wordId == wordId ? applyReader($0) : $0 }
+        reapplyBookWords(wordId)
         if r.unavailable == true { return }
         await ProfileStore.syncLanguageToServer()
         // Writing a new explanation uses the AI (`generateCard`): only with the AI consent.
+        // A word only in a wordbook counts against the free day's 10 (`book_card`); past it, its meaning and reading
+        // stay and the rest waits for tomorrow.
+        let bookWord = isBookOnly(wordId)
         guard AIConsent.shared.isGranted, ReaderLanguage.serverWritesIn(lang), ReaderLanguage.needsGeneration(r.picked, lang: lang, l1: l1, level: r.level),
-              let shared = sharedWords[wordId], !generatingWords.contains(wordId) else { return }
+              let shared = sharedWords[wordId], !generatingWords.contains(wordId),
+              !(bookWord && bookCardLimitedToday) else { return }
         generatingWords.insert(wordId)
-        Task {
+        let write: () async -> Void = { [self] in
             defer { generatingWords.remove(wordId) }
-            await generateExplanation(word: shared, shown: r.picked, lang: lang, l1: l1)
+            await generateExplanation(word: shared, shown: r.picked, lang: lang, l1: l1, book: bookWord)
             guard lang == L10n.lang,
                   let again = try? await NativeAPI.call("getWordExplanation", ["word_id": wordId, "explain_lang": lang, "l1": l1],
                                                         as: Res.self, timeout: 20),
@@ -1362,12 +1482,34 @@ final class DexStore {
             explanations[wordId] = p
             if let lv = again.level { levels[wordId] = lv }
             stickers = stickers.map { $0.wordId == wordId ? applyReader($0) : $0 }
+            reapplyBookWords(wordId)
         }
+        // A book's words are written one after another (`fillBookWords`); a page opened on a word writes it at once.
+        if wait { await write() } else { Task { await write() } }
     }
 
-    private func generateExplanation(word: Word, shown: ReaderLanguage.Explanation?, lang: String, l1: String) async {
-        guard let raw = try? await NativeAPI.call("generateCard", ["headword": word.headword, "targetLanguage": word.language ?? language], timeout: 60),
-              let card = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
+    /// The free day's wordbook explanations are used up (`BOOK_CARD_DAILY`, owner 2026-11-29: 10 a day); Taiwan's date.
+    private(set) var bookCardLimitDay: String?
+    var bookCardLimitedToday: Bool { bookCardLimitDay == SRS.taipeiDay(Date()) }
+
+    /// A word that is only in a wordbook (read from a page), not in the dex.
+    func isBookOnly(_ wordId: String) -> Bool {
+        !stickers.contains { $0.wordId == wordId } && bookStickers.values.contains { $0.wordId == wordId }
+    }
+
+    private func generateExplanation(word: Word, shown: ReaderLanguage.Explanation?, lang: String, l1: String, book: Bool = false) async {
+        var body: [String: Any] = ["headword": word.headword, "targetLanguage": word.language ?? language]
+        if book { body["book"] = true }
+        let raw: Data
+        do {
+            raw = try await NativeAPI.call("generateCard", body, timeout: 60)
+        } catch APIError.limit(_) where book {
+            bookCardLimitDay = SRS.taipeiDay(Date())
+            return
+        } catch {
+            return
+        }
+        guard let card = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
               var fresh = card["extras"] as? [String: Any] else { return }
         // Keep what is already on screen and only fill what was empty (web keepShownFields), so the
         // chunks the learner is reading do not swap into different ones when the new notes arrive.
@@ -1994,7 +2136,8 @@ final class DexStore {
 
     /// Web `regenerateCardSection`. `onlyIfEmpty` = first fill of a missing section (free, like the web's
     /// AutoFillSections); otherwise a full rewrite of the section (Pro on the web).
-    func fillSection(wordId: String, section: String, onlyIfEmpty: Bool) async -> Bool {
+    /// `book`: a word read from a page (server: the chunks get their formulas, and ニュアンス・似た語との違い・由来 are written).
+    func fillSection(wordId: String, section: String, onlyIfEmpty: Bool, book: Bool = false) async -> Bool {
         // 発音のコツ・覚え方・語源・部首 are no longer on the word page, and the server stops writing them (owner 2026-10-15).
         guard !Self.retiredSections.contains(section) else { return false }
         // Written in the server's language of this account: not before the screen's language has reached it.
@@ -2002,7 +2145,7 @@ final class DexStore {
         guard ReaderLanguage.serverWritesIn(L10n.lang) else { return false }
         struct Res: Decodable { let ok: Bool?; let filled: Bool? }
         let r = try? await NativeAPI.call("regenerateCardSection", [
-            "word_id": wordId, "section": section, "only_if_empty": onlyIfEmpty,
+            "word_id": wordId, "section": section, "only_if_empty": onlyIfEmpty, "book": book,
         ], as: Res.self, timeout: 60)
         let ok = r?.ok == true || r?.filled == true
         // The section is written to this reader's rows (their language's, and for examples and chunks their band's —
@@ -2023,6 +2166,7 @@ final class DexStore {
         if let p = r.picked { explanations[wordId] = p }
         if let lv = r.level { levels[wordId] = lv }
         stickers = stickers.map { $0.wordId == wordId ? applyReader($0) : $0 }
+        reapplyBookWords(wordId)
     }
 
     /// Web `reportAndFixSection`: the AI finds which item is wrong (from the one-line note and what is
@@ -2092,6 +2236,7 @@ final class DexStore {
     }
 
     private func replace(_ id: String, _ transform: (Sticker) -> Sticker) {
+        if let b = bookStickers[id] { bookStickers[id] = transform(b) }
         guard let i = stickers.firstIndex(where: { $0.id == id }) else { return }
         stickers[i] = transform(stickers[i])
         scheduleSnapshot()
@@ -2111,6 +2256,9 @@ final class DexStore {
     /// The second half of `deleteFromServer`: the card leaves the lists (a sample is also marked as gone for good).
     func forgetDeleted(_ sticker: Sticker) {
         stickers.removeAll { $0.id == sticker.id }
+        // A book's word: gone from its books too (the rows went with the sticker on the server).
+        if bookStickers.removeValue(forKey: sticker.id) != nil { reviews[sticker.id] = nil }
+        bookWordsDeleted.insert(sticker.id)
         if sticker.isSample {
             reviews[sticker.id] = nil
             SampleSticker.markDeleted(userId: client.userId)
@@ -2129,6 +2277,8 @@ final class DexStore {
         }
         _ = try await NativeAPI.call("deleteSticker", ["sticker_id": sticker.id])
         stickers.removeAll { $0.id == sticker.id }
+        if bookStickers.removeValue(forKey: sticker.id) != nil { reviews[sticker.id] = nil }
+        bookWordsDeleted.insert(sticker.id)
         scheduleSnapshot()
     }
 
@@ -2142,6 +2292,11 @@ final class DexStore {
         serverAnswered = false
         prefetchTask?.cancel()
         stickers = []
+        bookStickers = [:]
+        bookWordsDeleted = []
+        fillQueue = []
+        fillSeen = []
+        fillRunning = 0
         encounterPhotos = [:]
         freshEncounters = [:]
         encounterEntries = []
@@ -2182,3 +2337,78 @@ nonisolated struct DexPicture: Hashable, Sendable {
     let path: String
     let isCutout: Bool
 }
+
+// MARK: - Wordbooks
+
+extension DexStore {
+    /// Reads the book words not on this phone yet (a photographed word the page had is the dex's own sticker) and asks
+    /// for their pictures' links. Answers every one it has, in the order given.
+    @discardableResult
+    func loadBookWords(_ ids: [String]) async -> [Sticker] {
+        let missing = Array(Set(ids.filter { current($0) == nil && !bookWordsDeleted.contains($0) }))
+        if !missing.isEmpty, client.session != nil {
+            var fetched: [Sticker] = []
+            for chunk in stride(from: 0, to: missing.count, by: 80).map({ Array(missing[$0..<min($0 + 80, missing.count)]) }) {
+                let list = chunk.joined(separator: ",")
+                guard let data = try? await selectStickers({ "stickers?select=\($0)&id=in.(\(list))" }),
+                      let rows = try? await Self.decodeOffMain([Sticker].self, from: data) else { continue }
+                fetched += rows
+            }
+            for s in present(fetched) where stickers.first(where: { $0.id == s.id }) == nil { bookStickers[s.id] = s }
+            await signPaths(for: fetched)
+        }
+        return ids.compactMap { current($0) }
+    }
+
+    /// The explanation of each new book word, written after the words were added (owner 2026-11-28: 「図鑑に追加された後に
+    /// 詳しい意味がどんどん追加されるように」): two at a time, in the order they were added. A word whose explanation is
+    /// already there for this reader is only read. Lasts beyond the screen that started it.
+    func fillBookWords(_ stickerIds: [String]) {
+        let fresh = stickerIds.filter { !fillSeen.contains($0) }
+        guard !fresh.isEmpty else { return }
+        fillSeen.formUnion(fresh)
+        fillQueue += fresh
+        while fillRunning < 2, !fillQueue.isEmpty {
+            fillRunning += 1
+            Task { await fillNext() }
+        }
+    }
+
+    private func fillNext() async {
+        defer { fillRunning -= 1 }
+        while !fillQueue.isEmpty {
+            if bookCardLimitedToday {
+                // The free day's explanations are used up: the rest are written when the book is opened tomorrow.
+                fillSeen.subtract(fillQueue)
+                fillQueue.removeAll()
+                return
+            }
+            let id = fillQueue.removeFirst()
+            if current(id) == nil { await loadBookWords([id]) }
+            guard let s = current(id), !s.wordId.isEmpty, s.word != nil else { continue }
+            await loadExplanation(wordId: s.wordId, target: s.word?.language ?? NativeAPI.targetLanguage, wait: true)
+        }
+    }
+
+    /// The book words still waiting for their explanation, or being written now (a book's page says how many).
+    func fillingCount(_ stickerIds: [String]) -> Int {
+        let waiting = Set(fillQueue)
+        return stickerIds.reduce(0) { n, id in
+            if waiting.contains(id) { return n + 1 }
+            guard let w = current(id)?.wordId, !w.isEmpty else { return n }
+            return generatingWords.contains(w) ? n + 1 : n
+        }
+    }
+
+    func reapplyBookWords(_ wordId: String) {
+        for (id, s) in bookStickers where s.wordId == wordId { bookStickers[id] = applyReader(s) }
+    }
+
+    #if DEBUG
+    /// Fixed book words for the UI previews (`BooksPreview`).
+    func previewBookWords(_ list: [Sticker]) {
+        for s in list { bookStickers[s.id] = s }
+    }
+    #endif
+}
+

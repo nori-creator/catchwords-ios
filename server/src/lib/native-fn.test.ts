@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NATIVE_ADMIN_FNS, NATIVE_FNS, publicMessage, statusForError } from "./native-fn";
+import { NATIVE_ADMIN_FNS, NATIVE_FNS, NATIVE_STREAM_FNS, publicMessage, statusForError } from "./native-fn";
 
 describe("native-fn allowlist", () => {
   it("exposes the capture, card, save and review functions iOS needs", () => {
@@ -30,6 +30,12 @@ describe("native-fn allowlist", () => {
     ]) {
       expect(NATIVE_FNS[name]).toBeTypeOf("function");
     }
+  });
+
+  it("streams the text-scan wordbook words, and keeps streamed functions off the plain list", async () => {
+    expect(await NATIVE_STREAM_FNS.readPageWords()).toBeTypeOf("function");
+    expect(NATIVE_FNS.readPageWords).toBeUndefined();
+    expect(statusForError(new Error("PAGE_WORDS_DAILY: 今日読める60語を読みました。"))).toBe(429);
   });
 
   it("does not expose AI functions the app never calls (check 2026-11-03 S16)", () => {
