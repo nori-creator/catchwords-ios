@@ -358,7 +358,7 @@ def export(cache: Path, line: float, sure: float):
     for tones in ([1], [2, 4], [3, 3], [4, 5], [3, 2, 1]):
         take = []
         start = 0.0
-        for t in tones:
+        for t in E.surface(tones):   # the shapes natives say (3+3's first as a 2nd)
             base = {1: 4.3, 2: 2.8, 3: 1.8, 4: 4.2, 5: 2.3}[t] + fr.normal(0, 0.2)
             slope = {1: 0.0, 2: 1.4, 3: -0.8, 4: -2.4, 5: -0.4}[t]
             levels = [base + slope * k / 9 + fr.normal(0, 0.05) for k in range(10)]
@@ -377,6 +377,8 @@ def export(cache: Path, line: float, sure: float):
                           chances=model.predict_proba(np.array(feats, np.float32)).tolist()))
     fixture = HERE.parents[1] / "ios" / "CatchWordsTests" / "ToneJudgeFixture.json"
     fixture.write_text(json.dumps(cases))
+    for c in cases:
+        print("  fixture", c["said"], [round(row[t - 1], 3) for row, t in zip(c["chances"], c["said"])])
     print("wrote", app, app.stat().st_size, "bytes and", fixture)
 
 
