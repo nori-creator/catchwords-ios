@@ -43,6 +43,7 @@ import engine as E  # noqa: E402
 TONES = [1, 2, 3, 4, 5]
 PLACES = ["first", "last", "alone"]
 HIDDEN = 48
+MEMBERS = 5
 JITTER_SCALE = (0.8, 1.25)
 JITTER_SHIFT = 0.35
 SYNTHETIC = Path(os.environ.get("DIAG_CACHE", "/tmp/diagnosis_eval.pkl"))
@@ -129,11 +130,17 @@ def rows_of(records, ranges, r, jitter: bool, use_variants: bool = True):
 
 
 def make_model():
+    """`MEMBERS` small networks that differ only in their start (and the rows held back to stop training), their
+    chances averaged: on two held-out folds of speakers the average passed more right readings (98.4 % vs 97.9 %), near
+    misses (96.4 vs 95.2) and natives' syllables (89.8 vs 87.8) at the same stop rate for a whole tone said as another
+    (88.1 vs 88.2, line 0.05) than one network; a loudness contour as more inputs did not (near misses 93.9)."""
+    from sklearn.ensemble import VotingClassifier
     from sklearn.neural_network import MLPClassifier
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
-    return make_pipeline(StandardScaler(), MLPClassifier((HIDDEN,), alpha=3e-3, max_iter=400, early_stopping=True,
-                                                        random_state=0))
+    members = [(f"m{i}", MLPClassifier((HIDDEN,), alpha=3e-3, max_iter=400, early_stopping=True, random_state=i))
+               for i in range(MEMBERS)]
+    return make_pipeline(StandardScaler(), VotingClassifier(members, voting="soft"))
 
 
 def chance(model, take, tones, k):
@@ -342,11 +349,17 @@ def export(cache: Path, line: float, sure: float):
     X1, y1, _ = rows_of(records, ranges, r, jitter=False, use_variants=True)
     X2, y2, _ = rows_of(records, ranges, r, jitter=True, use_variants=True)
     model = make_model().fit(np.vstack([X1, X2]), np.concatenate([y1, y2]))
-    scaler, mlp = model.steps[0][1], model.steps[1][1]
-    assert mlp.classes_.tolist() == TONES and mlp.out_activation_ == "softmax"
-    w = dict(tones=TONES, mean=scaler.mean_.tolist(), scale=scaler.scale_.tolist(),
-             hidden=dict(weights=mlp.coefs_[0].T.tolist(), bias=mlp.intercepts_[0].tolist()),
-             output=dict(weights=mlp.coefs_[1].T.tolist(), bias=mlp.intercepts_[1].tolist()),
+    scaler, vote = model.steps[0][1], model.steps[1][1]
+    assert vote.classes_.tolist() == TONES
+    members = []
+    for mlp in vote.estimators_:
+        # each member learned the tones as 0…4 (the vote's own labels), in `TONES` order
+        assert mlp.classes_.tolist() == list(range(len(TONES))) and mlp.out_activation_ == "softmax"
+        members.append(dict(hidden=dict(weights=np.round(mlp.coefs_[0].T, 7).tolist(),
+                                         bias=np.round(mlp.intercepts_[0], 7).tolist()),
+                            output=dict(weights=np.round(mlp.coefs_[1].T, 7).tolist(),
+                                        bias=np.round(mlp.intercepts_[1], 7).tolist())))
+    w = dict(tones=TONES, mean=scaler.mean_.tolist(), scale=scaler.scale_.tolist(), members=members,
              line=line, sure=sure,
              source="Common Voice Scripted Speech 27.0 zh-TW, speakers born in Taiwan (CC0); cv_tone_judge.py",
              speakers=len(ranges), rows=int(len(y1) + len(y2)))

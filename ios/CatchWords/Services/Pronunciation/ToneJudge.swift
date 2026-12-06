@@ -9,8 +9,9 @@ import Foundation
 /// The chance of each tone for one syllable of a word, from the app's own measures of it and its neighbours (pitch on the
 /// speaker's 1–5 scale, its share of the word, loudness) and the neighbours' tones as the word has them. The syllable's own
 /// tone is never an input: the review knows which tone it wants and asks how likely the voice is to be heard as it.
-/// A 1-hidden-layer network (`ToneJudge.json`, written by `cv_tone_judge.py --export`; `ToneJudgeTests` checks the
-/// same inputs give the same chances as the script).
+/// Five small 1-hidden-layer networks, their chances averaged (`ToneJudge.json`, written by
+/// `cv_tone_judge.py --export`; `ToneJudgeTests` checks the same inputs give the same chances as the script). Five
+/// passed more right readings and near misses than one at the same stop rate for a tone said as another.
 nonisolated final class ToneJudge: @unchecked Sendable {
     static let shared = ToneJudge(bundle: .main)
 
@@ -22,17 +23,36 @@ nonisolated final class ToneJudge: @unchecked Sendable {
         }
 
         /// The tones of the output, in order (1…5, 5 = neutral).
+        nonisolated struct Network: Decodable, Sendable {
+            var hidden: Layer
+            var output: Layer
+        }
+
         var tones: [Int]
+        /// The inputs' standardization, shared by every network.
         var mean: [Double]
         var scale: [Double]
-        var hidden: Layer
-        var output: Layer
+        var members: [Network]
         /// The wanted tone's chance under which a syllable is said as another tone (the review asks again): set where a
         /// small share of Taiwanese natives' own syllables fall, speakers held out (`cv_tone_judge.py`).
         var line: Double
         /// When the phone's recognition heard another tone, the wanted tone's chance at or above which the voice is
         /// taken as right anyway (the recognition hears a word said alone less surely than its sounds).
         var sure: Double
+
+        private enum CodingKeys: String, CodingKey { case tones, mean, scale, members, hidden, output, line, sure }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            tones = try c.decode([Int].self, forKey: .tones)
+            mean = try c.decode([Double].self, forKey: .mean)
+            scale = try c.decode([Double].self, forKey: .scale)
+            // The first weights were one network at the top level.
+            members = try c.decodeIfPresent([Network].self, forKey: .members)
+                ?? [Network(hidden: c.decode(Layer.self, forKey: .hidden), output: c.decode(Layer.self, forKey: .output))]
+            line = try c.decode(Double.self, forKey: .line)
+            sure = try c.decode(Double.self, forKey: .sure)
+        }
     }
 
     let weights: Weights
@@ -73,14 +93,23 @@ nonisolated final class ToneJudge: @unchecked Sendable {
         return out
     }
 
-    /// Each tone's chance for the inputs, in `weights.tones` order.
+    /// Each tone's chance for the inputs, in `weights.tones` order: the networks' chances averaged.
     func chances(_ input: [Double]) -> [Double] {
         let w = weights
         let x = zip(zip(input, w.mean), w.scale).map { ($0.0 - $0.1) / ($1 == 0 ? 1 : $1) }
-        let h = zip(w.hidden.weights, w.hidden.bias).map { row, b in
+        var total = [Double](repeating: 0, count: w.tones.count)
+        for net in w.members {
+            for (i, p) in Self.softmax(net, x).enumerated() where i < total.count { total[i] += p }
+        }
+        let n = Double(max(w.members.count, 1))
+        return total.map { $0 / n }
+    }
+
+    private static func softmax(_ net: Weights.Network, _ x: [Double]) -> [Double] {
+        let h = zip(net.hidden.weights, net.hidden.bias).map { row, b in
             max(0, zip(row, x).reduce(b) { $0 + $1.0 * $1.1 })
         }
-        let z = zip(w.output.weights, w.output.bias).map { row, b in zip(row, h).reduce(b) { $0 + $1.0 * $1.1 } }
+        let z = zip(net.output.weights, net.output.bias).map { row, b in zip(row, h).reduce(b) { $0 + $1.0 * $1.1 } }
         let top = z.max() ?? 0
         let e = z.map { exp($0 - top) }
         let sum = e.reduce(0, +)
