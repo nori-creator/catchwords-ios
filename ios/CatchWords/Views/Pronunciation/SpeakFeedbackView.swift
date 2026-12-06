@@ -47,35 +47,50 @@ struct SpeakFeedbackView: View {
 
     private func header(_ score: ProsodyScore) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
+            // The tier sits under the verdict, not beside it: beside a 3-digit score it was squeezed into two lines
+            // (「エクセレン／ト！」, CI preview 2026-12-05).
+            HStack(alignment: .center, spacing: 12) {
                 Text(verbatim: "\(score.total)")
                     .scaledFont(size: 46, weight: .heavy, monospacedDigit: true)
                     .foregroundStyle(ProsodyChartView.color(score.total))
+                    .fixedSize()
                     .accessibilityLabel(L("\(score.total)点"))
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text(Self.verdictLine(score.total))
                         .scaledFont(size: 16, weight: .bold)
                         .foregroundStyle(Theme.foreground)
-                    if let previous {
-                        Text(L("前回 \(previous) 点"))
-                            .scaledFont(size: 12)
-                            .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if caughtTier != nil || previous != nil {
+                        HStack(spacing: 8) {
+                            if let tier = caughtTier {
+                                Text(SpeakFeedbackText.tierName(tier))
+                                    .scaledFont(size: 12, weight: .heavy)
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 4)
+                                    .background(Theme.ok, in: Capsule())
+                            }
+                            if let previous {
+                                Text(L("前回 \(previous) 点"))
+                                    .scaledFont(size: 12)
+                                    .foregroundStyle(Theme.muted)
+                            }
+                        }
                     }
                 }
                 Spacer(minLength: 0)
-                if case .caught(let tier) = verdict.outcome {
-                    Text(SpeakFeedbackText.tierName(tier))
-                        .scaledFont(size: 13, weight: .heavy)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Theme.ok, in: Capsule())
-                }
             }
             understood
         }
         .coachCard()
         .accessibilityIdentifier("speakFeedback.score")
+    }
+
+    private var caughtTier: PronunciationCatch.Tier? {
+        if case .caught(let tier) = verdict.outcome { return tier }
+        return nil
     }
 
     static func verdictLine(_ total: Int) -> String {
@@ -339,8 +354,10 @@ struct SpeakFeedbackView: View {
             ProsodyChartView(syllables: word.syllables, band: band, take: verdict.take,
                              totals: score.syllables.map(\.total), trace: verdict.trace, height: 210)
             HStack(spacing: 14) {
-                legend(color: Theme.primary.opacity(0.25), text: L("ネイティブの範囲"))
-                legend(color: ProsodyChartView.color(score.total), text: L("あなたの声"))
+                legend([Theme.primary.opacity(0.25)], text: L("ネイティブの範囲"))
+                // The line takes each syllable's colour (green / gold / red), so the key shows all three.
+                legend([ProsodyChartView.color(100), ProsodyChartView.color(ProsodyScore.close),
+                        ProsodyChartView.color(0)], text: L("あなたの声"))
             }
             Text(L("横は本当の時間です。声が出た瞬間をそろえて、手本とあなたの長さを比べます。"))
                 .scaledFont(size: 11)
@@ -356,9 +373,13 @@ struct SpeakFeedbackView: View {
         .id("speakFeedback.chart")
     }
 
-    private func legend(color: Color, text: String) -> some View {
+    private func legend(_ colors: [Color], text: String) -> some View {
         HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 3).fill(color).frame(width: 16, height: 8)
+            HStack(spacing: 0) {
+                ForEach(colors.indices, id: \.self) { i in Rectangle().fill(colors[i]) }
+            }
+            .frame(width: colors.count > 1 ? 24 : 16, height: 8)
+            .clipShape(RoundedRectangle(cornerRadius: 3))
             Text(text).scaledFont(size: 12, weight: .medium).foregroundStyle(Theme.muted)
         }
     }
