@@ -1,0 +1,332 @@
+16:12:35.626 launch uiDemo=zh-TW lang=ja pid=25813
+16:12:36.631 main thread not answering for 1.0 s
+16:12:36.658 main stack after 1.0 s:
+    libsystem_kernel.dylib  mach_msg2_trap + 8
+    … 3 more in libsystem_kernel.dylib
+    libdispatch.dylib  _dispatch_mach_send_and_wait_for_reply + 563
+    … 1 more in libdispatch.dylib
+    libxpc.dylib  xpc_connection_send_message_with_reply_sync + 251
+    BoardServices  -[BSXPCServiceConnectionMessage _sendWithMode:] + 395
+    … 2 more in BoardServices
+    ActivityKit  __swift_instantiateConcreteTypeFromMangledNameAbstractV2 + 10087
+    … 1 more in ActivityKit
+    libswiftDispatch.dylib  partial apply forwarder for reabstraction thunk helper <A> from @callee_guaranteed () -> (@out A, @error @owned Swift.Error) to @escaping @callee_guaranteed () -> (@out A, @error @owned Swift.Error) + 19
+    … 4 more in libswiftDispatch.dylib
+    libdispatch.dylib  _dispatch_client_callout + 11
+    … 1 more in libdispatch.dylib
+    libswiftDispatch.dylib  merged implicit closure #2 (() -> ()) -> () in implicit closure #1 (__C.OS_dispatch_queue) -> (() -> ()) -> () in (extension in Dispatch):__C.OS_dispatch_queue.asyncAndWait<A>(execute: () throws -> A) throws -> A + 159
+    … 4 more in libswiftDispatch.dylib
+    ActivityKit  __swift_memcpy0_1 + 13983
+    … 2 more in ActivityKit
+    CatchWords  static CatchWords.ReviewActivityController.end(final: Swift.Optional<CatchWords.ReviewActivityAttributes.ContentState>) -> () + 551
+    CatchWords  (1) suspend resume partial function for closure #2 () async -> () in CatchWords.RootView.body.getter : some + 59
+    libswift_Concurrency.dylib  _ZN5swift34runJobInEstablishedExecutorContextEPNS_3JobE + 371
+16:12:36.766 main thread answering again after 1.1 s
+16:12:37.215 memory 27 MB
+16:12:38.072 tick MainTab.tourAnchors #1
+16:12:38.124 tabbar view in tab=home
+16:12:38.132 main thread not answering for 1.4 s
+16:12:38.224 main stack after 1.4 s:
+    SwiftUICore  generic specialization <SwiftUI.TypesettingConfigurationKey> of (extension in SwiftUI):SwiftUI.EnvironmentValues.subscript.getter : <A where A: SwiftUI.BridgedEnvironmentKey>(A.Type) -> A.Value + 44
+    … 5 more in SwiftUICore
+    AttributeGraph  _ZN2AG5Graph11UpdateStack6updateEv + 487
+    … 1 more in AttributeGraph
+    SwiftUICore  merged function signature specialization <Arg[3] = Owned To Guaranteed> of function signature specialization <Arg[1] = [Closure Propagated : $s7SwiftUI9GraphHostC17flushTransactionsyyFyycAA16AsyncTransaction33_F9F204BD2F + 351
+    … 2 more in SwiftUICore
+    SwiftUI  closure #1 () -> () in SwiftUI.(UserDefaultObserver in _F2BB00CEA25D2617C18DE8984EB64B53).Target.GraphAttribute.send() -> () + 211
+    SwiftUICore  SwiftUI.onMainThread(do: () -> ()) -> () + 55
+    SwiftUI  SwiftUI.(UserDefaultObserver in _F2BB00CEA25D2617C18DE8984EB64B53).Target.send() -> () + 227
+    … 1 more in SwiftUI
+    SwiftUICore  static SwiftUI.Update.dispatchActions() -> () + 1491
+    … 3 more in SwiftUICore
+    UIKitCore  block_destroy_helper + 251
+    … 3 more in UIKitCore
+    UpdateCycle  _ZN2UC10DriverCore18continueProcessingEv + 79
+    CoreFoundation  __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE0_PERFORM_FUNCTION__ + 23
+    … 4 more in CoreFoundation
+    GraphicsServices  GSEventRunModal + 115
+    UIKitCore  -[UIApplication _run] + 775
+    … 1 more in UIKitCore
+    SwiftUI  closure #1 (Swift.UnsafeMutablePointer<Swift.Optional<Swift.UnsafeMutablePointer<Swift.Int8>>>) -> Swift.Never in SwiftUI.(KitRendererCommon in _ACC2C5639A7D76F611E170E831FCA491)(Swift.AnyObject.Type) -> Swift.Never + 163
+    … 2 more in SwiftUI
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+    0x1095770e4
+    0x1092f04e4
+16:12:38.318 main thread answering again after 1.6 s
+16:12:38.416 stall 91ms
+16:12:38.949 +3.32 s dex read from the server words=7
+16:12:39.304 tick ZhuyinWordView #1
+16:12:39.452 tick MainTab.tourAnchors #10
+16:12:39.640 main thread not answering for 1.0 s
+16:12:40.205 main stack after 1.0 s:
+    libhvf.dylib  _ZN3HVF10LoaderHVGL15loadPartAtIndexEmRNS_9PartCacheEj + 284
+    … 6 more in libhvf.dylib
+    libFontParser.dylib  _ZNK26THierVariationsFontHandler14GetOutlinePathEjRK18TGlyphOutlineBatchPb + 219
+    … 5 more in libFontParser.dylib
+    CoreGraphics  CGFontCreateGlyphPath + 39
+    … 6 more in CoreGraphics
+    QuartzCore  CABackingStoreUpdate_ + 635
+    … 6 more in QuartzCore
+    UIKitCore  _UIApplicationFlushCATransaction + 47
+    … 3 more in UIKitCore
+    UpdateCycle  _ZN2UC10DriverCore18continueProcessingEv + 79
+    CoreFoundation  __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE0_PERFORM_FUNCTION__ + 23
+    … 4 more in CoreFoundation
+    GraphicsServices  GSEventRunModal + 115
+    UIKitCore  -[UIApplication _run] + 775
+    … 1 more in UIKitCore
+    SwiftUI  closure #1 (Swift.UnsafeMutablePointer<Swift.Optional<Swift.UnsafeMutablePointer<Swift.Int8>>>) -> Swift.Never in SwiftUI.(KitRendererCommon in _ACC2C5639A7D76F611E170E831FCA491)(Swift.AnyObject.Type) -> Swift.Never + 163
+    … 2 more in SwiftUI
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+    0x1095770e4
+    0x1092f04e4
+16:12:40.205 memory 100 MB
+16:12:41.131 memory 154 MB
+16:12:42.148 memory 211 MB
+16:12:42.210 main stack after 3.5 s:
+    libswiftCore.dylib  _ZN5swift12metadataimpl14ValueWitnessesINS0_9NativeBoxIyLm8ELm8ELm8EEEE18initializeWithTakeEPNS_11OpaqueValueES6_PKNS_14TargetMetadataINS_9InProcessEEE + 0
+    … 2 more in libswiftCore.dylib
+    CatchWords  CatchWords.PageInk.(measure in _D80FBAF70EE21254477BDE494E4BC0D8)(along: Swift.Range<CoreGraphics.CGFloat>, across: Swift.Range<CoreGraphics.CGFloat>, side: CoreGraphics.CGFloat, vertical: Swift.Bool) -> Swift.Optional<S + 5719
+    CatchWords  CatchWords.PageInk.tighten(_: __C.CGRect, count: Swift.Int) -> __C.CGRect + 1571
+    CatchWords  CatchWords.PageText.fitted(to: CatchWords.PageInk) -> CatchWords.PageText + 1831
+    CatchWords  static CatchWords.DemoScan.(ready in _BC0FBCB80106A3F7BBA747F4B19E63C6)(Swift.Int) -> CatchWords.DemoScan.(Ready in _BC0FBCB80106A3F7BBA747F4B19E63C6) + 595
+    CatchWords  static CatchWords.DemoScan.prepare() -> () + 315
+    CatchWords  (6) suspend resume partial function for closure #24 () async -> () in CatchWords.MainTabView.body.getter : some + 67
+    libswift_Concurrency.dylib  _ZN5swift34runJobInEstablishedExecutorContextEPNS_3JobE + 371
+16:12:42.327 main thread answering again after 3.7 s
+16:12:42.361 tick ZhuyinWordView #10
+16:12:42.422 stall 97ms
+16:12:42.425 +6.80 s picture links signed
+16:12:42.563 stall 116ms
+    after 87 ms:
+    SwiftUICore  merged type metadata accessor for SwiftUI.(CombinedAnimationState in _0E899C244938BDADF95265D65460D266)<Swift.Double>.Entry + 12
+    … 4 more in SwiftUICore
+    AttributeGraph  _ZN2AG5Graph11UpdateStack6updateEv + 487
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:12:43.385 stall 404ms
+    after 96 ms:
+    libsystem_kernel.dylib  mach_msg2_trap + 8
+    … 3 more in libsystem_kernel.dylib
+    libEmbeddedSystemAUs.dylib  _ZN10AURemoteIO10InitializeEv + 1487
+    CatchWords  closure #1 (Swift.Int) -> __C.AVAudioPlayerNode in CatchWords.TickEngine.(attachOne in _484E6689F0E1A87BDCBF488FB2F93E95)(Swift.Int, CatchWords.TickEngine.(Decoded in _484E6689F0E1A87BDCBF488FB2F93E95)) -> () + 203
+    CatchWords  partial apply forwarder for closure #1 (Swift.Int) -> __C.AVAudioPlayerNode in CatchWords.TickEngine.(attachOne in _484E6689F0E1A87BDCBF488FB2F93E95)(Swift.Int, CatchWords.TickEngine.(Decoded in _484E6689F0E1A87BDCBF488F + 31
+    CatchWords  (extension in Swift):Swift.Collection.map<A, B where B1: Swift.Error>((A.Element) throws(B1) -> A1) throws(B1) -> Swift.Array<A1> + 1011
+    CatchWords  CatchWords.TickEngine.(attachOne in _484E6689F0E1A87BDCBF488FB2F93E95)(Swift.Int, CatchWords.TickEngine.(Decoded in _484E6689F0E1A87BDCBF488FB2F93E95)) -> () + 935
+    CatchWords  (5) suspend resume partial function for CatchWords.TickEngine.prepare() async -> () + 455
+    after 320 ms:
+    libsystem_kernel.dylib  mach_msg2_trap + 8
+    … 3 more in libsystem_kernel.dylib
+    libEmbeddedSystemAUs.dylib  _ZN10AURemoteIO7CleanupEv + 415
+    CatchWords  closure #1 (Swift.Int) -> __C.AVAudioPlayerNode in CatchWords.TickEngine.(attachOne in _484E6689F0E1A87BDCBF488FB2F93E95)(Swift.Int, CatchWords.TickEngine.(Decoded in _484E6689F0E1A87BDCBF488FB2F93E95)) -> () + 203
+    CatchWords  partial apply forwarder for closure #1 (Swift.Int) -> __C.AVAudioPlayerNode in CatchWords.TickEngine.(attachOne in _484E6689F0E1A87BDCBF488FB2F93E95)(Swift.Int, CatchWords.TickEngine.(Decoded in _484E6689F0E1A87BDCBF488F + 31
+    CatchWords  (extension in Swift):Swift.Collection.map<A, B where B1: Swift.Error>((A.Element) throws(B1) -> A1) throws(B1) -> Swift.Array<A1> + 1011
+    CatchWords  CatchWords.TickEngine.(attachOne in _484E6689F0E1A87BDCBF488FB2F93E95)(Swift.Int, CatchWords.TickEngine.(Decoded in _484E6689F0E1A87BDCBF488FB2F93E95)) -> () + 935
+    CatchWords  (5) suspend resume partial function for CatchWords.TickEngine.prepare() async -> () + 455
+16:12:43.649 +8.03 s first photo on screen
+16:12:44.324 autoscan camera
+16:12:44.541 capture.stepView camera
+16:12:44.952 capture.stepView camera
+16:12:45.632 main thread not answering for 1.5 s
+16:12:45.673 main stack after 1.5 s:
+    libsystem_kernel.dylib  kevent_id + 8
+    libdispatch.dylib  _dispatch_kq_poll + 215
+    … 3 more in libdispatch.dylib
+    RenderBox  _ZN2RB11RenderFrameD2Ev + 63
+    … 1 more in RenderBox
+    libdispatch.dylib  _dispatch_client_callout + 11
+    … 1 more in libdispatch.dylib
+    RenderBox  -[RBLayer displayWithBounds:callback:] + 2979
+    … 1 more in RenderBox
+    QuartzCore  _ZN2CA5Layer28layout_and_display_if_neededEPNS_11TransactionE + 463
+    … 3 more in QuartzCore
+    UIKitCore  _UIApplicationFlushCATransaction + 47
+    … 3 more in UIKitCore
+    UpdateCycle  _ZN2UC10DriverCore18continueProcessingEv + 79
+    CoreFoundation  __CFMachPortPerform + 163
+    … 4 more in CoreFoundation
+    GraphicsServices  GSEventRunModal + 115
+    UIKitCore  -[UIApplication _run] + 775
+    … 1 more in UIKitCore
+    SwiftUI  closure #1 (Swift.UnsafeMutablePointer<Swift.Optional<Swift.UnsafeMutablePointer<Swift.Int8>>>) -> Swift.Never in SwiftUI.(KitRendererCommon in _ACC2C5639A7D76F611E170E831FCA491)(Swift.AnyObject.Type) -> Swift.Never + 163
+    … 2 more in SwiftUI
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+    0x1095770e4
+    0x1092f04e4
+16:12:46.007 stall 1668ms
+    after 82 ms:
+    libswiftCore.dylib  _ZZZL52swift_conformsToProtocolMaybeInstantiateSuperclassesPKN5swift14TargetMetadataINS_9InProcessEEEPKNS_24TargetProtocolDescriptorIS1_EEbENK3$_2clERKN12_GLOBAL__N_118ConformanceSectionEENKUlRKNS_35TargetProtocolConform + 68
+    … 3 more in libswiftCore.dylib
+    SwiftUICore  static (extension in SwiftUI):SwiftUI.ProtocolDescriptor.conformance(of: Any.Type) -> Swift.Optional<SwiftUI.TypeConformance<A>> + 55
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+    after 320 ms:
+    libswiftCore.dylib  _ZZZL52swift_conformsToProtocolMaybeInstantiateSuperclassesPKN5swift14TargetMetadataINS_9InProcessEEEPKNS_24TargetProtocolDescriptorIS1_EEbENK3$_2clERKN12_GLOBAL__N_118ConformanceSectionEENKUlRKNS_35TargetProtocolConform + 64
+    … 31 more in libswiftCore.dylib
+    SwiftUICore  (extension in SwiftUI):SwiftUI.BodyAccessor.makeBody(container: SwiftUI._GraphValue<A.Container>, inputs: inout SwiftUI._GraphInputs, fields: SwiftUI.DynamicPropertyCache.Fields) -> (SwiftUI._GraphValue<A.Body>, Swift.Op + 91
+    CatchWords  protocol witness for static SwiftUI.View._makeViewList(view: SwiftUI._GraphValue<A>, inputs: SwiftUI._ViewListInputs) -> SwiftUI._ViewListOutputs in conformance CatchWords.ShutterButton : SwiftUI.View in CatchWords + 11
+16:12:46.023 main thread answering again after 1.9 s
+16:12:46.698 stall 181ms
+    after 96 ms:
+    libsystem_kernel.dylib  kevent_id + 8
+    libdispatch.dylib  _dispatch_kq_poll + 215
+    … 3 more in libdispatch.dylib
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:12:47.379 autoscan page 1 auto
+16:12:47.396 capture.stepView camera
+16:12:47.850 stall 85ms
+16:12:48.239 capture.stepView camera
+16:12:49.043 stall 94ms
+16:12:50.191 stall 90ms
+16:12:50.449 stall 156ms
+    after 96 ms:
+    libsystem_kernel.dylib  kevent_id + 8
+    libdispatch.dylib  _dispatch_kq_poll + 215
+    … 3 more in libdispatch.dylib
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:12:50.835 autoscan page 2 auto
+16:12:50.837 capture.stepView camera
+16:12:51.047 stall 98ms
+    after 80 ms:
+    libsystem_kernel.dylib  __psynch_mutexwait + 8
+    libsystem_pthread.dylib  _pthread_mutex_firstfit_lock_wait + 79
+    … 1 more in libsystem_pthread.dylib
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:12:51.245 stall 104ms
+16:12:51.421 capture.stepView camera
+16:12:52.354 stall 111ms
+    after 81 ms:
+    libsystem_kernel.dylib  __psynch_mutexwait + 8
+    libsystem_pthread.dylib  _pthread_mutex_firstfit_lock_wait + 79
+    … 1 more in libsystem_pthread.dylib
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:12:52.528 stall 139ms
+    after 96 ms:
+    libsystem_kernel.dylib  kevent_id + 8
+    libdispatch.dylib  _dispatch_kq_poll + 215
+    … 3 more in libdispatch.dylib
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:12:52.655 stall 90ms
+16:12:53.437 stall 88ms
+16:12:53.694 stall 89ms
+    after 81 ms:
+    libsystem_kernel.dylib  mach_msg2_trap + 8
+    … 3 more in libsystem_kernel.dylib
+    libdispatch.dylib  _dispatch_mach_send_and_wait_for_reply + 563
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:12:53.865 stall 102ms
+    after 81 ms:
+    libsystem_kernel.dylib  __psynch_mutexwait + 8
+    libsystem_pthread.dylib  _pthread_mutex_firstfit_lock_wait + 79
+    … 1 more in libsystem_pthread.dylib
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:12:54.085 autoscan page 3 auto
+16:12:54.088 capture.stepView camera
+16:12:54.248 stall 83ms
+16:12:54.394 stall 117ms
+    after 94 ms:
+    libsystem_kernel.dylib  __psynch_mutexwait + 8
+    libsystem_pthread.dylib  _pthread_mutex_firstfit_lock_wait + 79
+    … 1 more in libsystem_pthread.dylib
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:12:54.589 stall 136ms
+    after 96 ms:
+    libsystem_kernel.dylib  mach_msg2_trap + 8
+    … 3 more in libsystem_kernel.dylib
+    QuartzCore  _ZN2CA7Context4pingEv + 247
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:12:54.631 memory 236 MB
+16:12:54.722 stall 109ms
+    after 96 ms:
+    libsystem_kernel.dylib  kevent_id + 8
+    libdispatch.dylib  _dispatch_kq_poll + 215
+    … 3 more in libdispatch.dylib
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:12:54.756 capture.stepView camera
+16:12:55.644 memory 415 MB
+16:12:55.915 stall 87ms
+16:12:56.309 autoscan review
+16:12:56.310 capture.stepView camera
+16:12:56.336 capture.stepView camera
+16:12:57.164 stall 841ms
+    after 81 ms:
+    SwiftUI  type metadata accessor for SwiftUI.(ResetSearchEnvironmentModifier in _366134F59E114783B313E1ABD2826F8F) + 0
+    libswiftCore.dylib  _ZNK12_GLOBAL__N_122DecodedMetadataBuilder22createBoundGenericTypeEPKN5swift23TargetContextDescriptorINS1_9InProcessEEEN7__swift9__runtime4llvm8ArrayRefINS1_19MetadataPackOrValueEEESB_ + 519
+    … 29 more in libswiftCore.dylib
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+    after 337 ms:
+    libicucore.A.dylib  u_strFromUTF8WithSub + 904
+    … 9 more in libicucore.A.dylib
+    UIFoundation  _NSCopyBreakIterator + 607
+16:12:58.241 stall 127ms
+16:12:58.376 stall 86ms
+16:12:58.479 tick ZhuyinWordView #50
+16:12:58.888 capture.stepView camera
+16:12:59.496 capture.stepView camera
+16:12:59.876 stall 511ms
+    after 96 ms:
+    0x109572058
+    libswiftCore.dylib  _ZL52swift_conformsToProtocolMaybeInstantiateSuperclassesPKN5swift14TargetMetadataINS_9InProcessEEEPKNS_24TargetProtocolDescriptorIS1_EEb + 539
+    … 5 more in libswiftCore.dylib
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+    after 320 ms:
+    CoreText  _ZNSt3__16vectorIN3OTL12GlyphLookups12LookupRangesE22TInlineBufferAllocatorIS3_Lm30EEE16__destroy_vectorclB9fqn210106Ev + 124
+    … 6 more in CoreText
+    UIFoundation  __NSCoreTypesetterCreateBaseLineFromAttributedString + 587
+16:13:00.607 tick ZhuyinWordView #100
+16:13:01.656 stall 324ms
+    after 81 ms:
+    UIKitCore  block_destroy_helper.18 + 111236
+    … 7 more in UIKitCore
+    SwiftUI  static SwiftUI.UIKitPlatformColorDefinition.resolvedHDRColor(_: Swift.AnyObject, environment: SwiftUI.EnvironmentValues) -> Swift.Optional<(extension in SwiftUI):SwiftUI.Color.ResolvedHDR> + 343
+16:13:02.018 stall 349ms
+    after 96 ms:
+    libswiftCore.dylib  @objc Swift.__StringStorage.isEqual(to: Swift.Optional<Swift.AnyObject>) -> Swift.Int8 + 0
+    UIFoundation  -[NSAttributeDictionary isEqualToDictionary:] + 491
+    Foundation  hashProbe + 351
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:13:02.202 stall 130ms
+16:13:02.479 stall 210ms
+    after 89 ms:
+    libswiftCore.dylib  _ZL26swift_cvw_initWithCopyImplPN5swift11OpaqueValueES1_PKNS_14TargetMetadataINS_9InProcessEEE + 560
+    … 1 more in libswiftCore.dylib
+    SwiftUI  function signature specialization <Arg[2] = Dead> of static (extension in SwiftUI):SwiftUI.TypesettingConfigurationKey.write(to: inout UIKit.UIMutableTraits, value: SwiftUI.TypesettingConfiguration) -> () + 343
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:13:02.809 scan done 38 words on 3 pages
+16:13:03.199 memory 440 MB
+16:13:03.449 stall 150ms
+    after 81 ms:
+    CoreText  _ZNK5TFont4HashEv + 0
+    UIFoundation  -[UICTFont hash] + 19
+    … 1 more in UIFoundation
+    CatchWords  static CatchWords.CatchWordsApp.$main() -> () + 39
+    CatchWords  main + 11
+16:13:04.414 capture.stepView camera
+16:13:04.931 capture.stepView camera
+16:13:06.154 capture.stepView camera
+16:13:06.602 capture.stepView camera
+16:13:06.765 tick ZhuyinWordView #200
+16:13:06.786 stall 173ms
+    after 94 ms:
+    UIKitCore  __swift_memcpy3_1 + 304
+    … 7 more in UIKitCore
+    SwiftUI  static SwiftUI.UIKitPlatformColorDefinition.resolvedHDRColor(_: Swift.AnyObject, environment: SwiftUI.EnvironmentValues) -> Swift.Optional<(extension in SwiftUI):SwiftUI.Color.ResolvedHDR> + 343
+16:13:09.631 memory 465 MB
+16:13:12.631 memory 491 MB

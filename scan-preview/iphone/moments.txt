@@ -1,0 +1,6 @@
+camera 12.87
+page1 15.92
+page2 19.38
+page3 22.63
+review 24.85
+done 31.35
