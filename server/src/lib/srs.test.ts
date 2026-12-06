@@ -207,6 +207,23 @@ describe("4択（見分ける）の証拠は控えめに数える", () => {
     );
   });
 
+  it("形ごとの係数（gain）: 弱い証拠ほど伸びが小さく、1 は思い出す形と同じ。範囲の外は端に寄せる", () => {
+    const prev = { ease: 2.5, interval_days: 20, repetitions: 3 };
+    const at = (gain: number) => nextSrs(prev, 5, { elapsedDays: 20, gain }).interval_days;
+    expect(at(0.35)).toBeLessThanOrEqual(at(0.5));
+    expect(at(0.5)).toBeLessThan(at(1));
+    expect(at(1)).toBe(nextSrs(prev, 5, { elapsedDays: 20, evidence: "recall" }).interval_days);
+    // gain は evidence より優先（4択と送られても、係数 1 なら思い出す形と同じ）。
+    expect(nextSrs(prev, 5, { elapsedDays: 20, evidence: "choice", gain: 1 })).toEqual(
+      nextSrs(prev, 5, { elapsedDays: 20, evidence: "recall" }),
+    );
+    expect(at(0)).toBe(at(0.2));
+    expect(at(3)).toBe(at(1));
+    // 間違いと未復習には掛けない。
+    expect(nextSrs(prev, 1, { elapsedDays: 20, gain: 0.35 })).toEqual(nextSrs(prev, 1, { elapsedDays: 20, gain: 1 }));
+    expect(nextSrs(fresh, 5, { gain: 0.35 })).toEqual(nextSrs(fresh, 5, { gain: 1 }));
+  });
+
   it("思い出す形（話す・打つ）の正解は 4択より大きく伸びる。上限は同じ 180 日", () => {
     const prev = { ease: 2.5, interval_days: 10, repetitions: 2 };
     const choice = nextSrs(prev, 5, { elapsedDays: 10, evidence: "choice" });

@@ -131,3 +131,191 @@ final class WordDrillTests: XCTestCase {
         XCTAssertNil(WordDrill.make(w, chunk: try XCTUnwrap(w.chunk), pack: nil))
     }
 }
+
+/// The learning mode's review (2026-12-06): the form by stage, the wrong chunks by difficulty, the chunk rotation, and
+/// the grade from the form, the answer and its time.
+@MainActor
+final class ReviewPlanTests: XCTestCase {
+    private func word(_ json: String) throws -> StudyWord {
+        StudyWord.make(id: "s1", word: try JSONDecoder().decode(Word.self, from: Data(json.utf8)), order: 0)
+    }
+
+    private let card = """
+    {"id":"w","headword":"補助","meaning_ja":"補助する","extras":{
+      "usage_patterns":[{"scene":"","chunk":{"parts":[{"text":"申請","pos":"V"},{"text":"租屋","pos":"N","slot":true,
+        "alts":[{"text":"學費","ja":"学費"}]},{"text":"補助","pos":"N"}],"ja":"家賃補助を申請する",
+        "formula":[{"text":"申請"},{"text":"名詞","slot":true},{"text":"補助"}]},
+        "example":{"zh":"我想申請租屋補助。","ja":"家賃補助を申請したい。"}},
+        {"scene":"","chunk":{"parts":[{"text":"政府","pos":"N"},{"text":"補助","pos":"V"}],"ja":"政府が補助する",
+        "formula":[{"text":"政府"},{"text":"補助"},{"text":"名詞","slot":true}]},
+        "example":{"zh":"政府補助學生。","ja":"政府が学生を補助する。"}}]}}
+    """
+
+    private func pack(_ chunk: String) throws -> StudyPack {
+        try JSONDecoder().decode(StudyPack.self, from: Data("""
+        {"v":1,"drill":[{"chunk":"\(chunk)","examples":[{"zh":"你可以申請房租補助。","ja":"家賃の補助を申請できる。"}],"swaps":[]}],
+         "choices":[{"chunk":"\(chunk)","ja":"家賃補助を申請する",
+           "far":[{"text":"參加活動","why":""},{"text":"打掃房間","why":""},{"text":"準備考試","why":""}],
+           "near":[{"text":"申請租屋證明","why":""},{"text":"提供租屋補助","why":""},{"text":"取消租屋補助","why":""}],
+           "one":[{"text":"申請租屋補貼","why":"差額"},{"text":"申請租屋輔助","why":""},{"text":"租屋申請補助","why":""}]}],
+         "contrast":{"conclusion":[],"quiz":[{"zh":"政府＿＿低收入家庭。","answer":"補貼","options":["補貼","補助","津貼"],"ja":"政府が低所得世帯に補填する。","why":"差額を埋めるので補貼。"}]},
+         "questions":[{"chunk":"\(chunk)","q":"你申請過什麼補助？","q_ja":"何の補助を申請したことがある？","model":"我申請過租屋補助。","model_ja":"家賃補助を申請したことがある。"}]}
+        """.utf8))
+    }
+
+    func test_theFormsFollowTheStage() {
+        XCTAssertEqual(ReviewPlan.forms(.see, roll: 7), [.chooseSay])
+        XCTAssertEqual(ReviewPlan.forms(.hear, roll: 2).first, .chooseSay)
+        XCTAssertEqual(ReviewPlan.forms(.hear, roll: 8).first, .sayChunk)
+        XCTAssertEqual(ReviewPlan.forms(.say, roll: 5).first, .contrast)
+        XCTAssertEqual(ReviewPlan.forms(.write, roll: 0).first, .saySentence)
+        XCTAssertEqual(ReviewPlan.forms(.use, roll: 0).first, .ownAnswer)
+        // Every stage can fall back to choosing a chunk: no word goes unasked for want of the pack.
+        for stage in BookStage.allCases {
+            for roll in 0..<10 { XCTAssertTrue(ReviewPlan.forms(stage, roll: roll).contains(.chooseSay), "\(stage) \(roll)") }
+        }
+    }
+
+    func test_noWordIsAskedAlone() throws {
+        // The meanings here are Japanese: read as a Japanese screen.
+        let savedLang = L10n.lang
+        defer { L10n.lang = savedLang }
+        L10n.lang = "ja"
+        let w = try word(card)
+        let chunk = try XCTUnwrap(w.formulaChunks.first).text
+        let p = try pack(chunk)
+        for stage in BookStage.allCases {
+            for roll in 0..<10 {
+                let q = try XCTUnwrap(ReviewPlan.question(w, stage: stage, fast: false, pack: p, pool: ["打開電腦", "喝咖啡"],
+                                                          lastAsked: [:], roll: roll, index: 0))
+                XCTAssertNotEqual(q.expected, w.headword)
+                XCTAssertFalse(q.options.contains { $0.text == w.headword && $0.right }, "\(q.form)")
+            }
+        }
+    }
+
+    func test_theWrongChunksGetCloserAsTheStageGoesUp() throws {
+        // The meanings here are Japanese: read as a Japanese screen.
+        let savedLang = L10n.lang
+        defer { L10n.lang = savedLang }
+        L10n.lang = "ja"
+        let w = try word(card)
+        let c = try XCTUnwrap(w.formulaChunks.first)
+        let p = try pack(c.text)
+        let see = try XCTUnwrap(ReviewPlan.make(.chooseSay, w, chunk: c, stage: .see, pack: p, pool: [], roll: 0, index: 0))
+        XCTAssertEqual(Set(see.options.filter { !$0.right }.map(\.text)), ["參加活動", "打掃房間", "準備考試"])
+        let hear = try XCTUnwrap(ReviewPlan.make(.chooseSay, w, chunk: c, stage: .hear, pack: p, pool: [], roll: 0, index: 0))
+        XCTAssertEqual(Set(hear.options.filter { !$0.right }.map(\.text)), ["申請租屋證明", "提供租屋補助", "取消租屋補助"])
+        let say = try XCTUnwrap(ReviewPlan.make(.chooseSay, w, chunk: c, stage: .say, pack: p, pool: [], roll: 0, index: 0))
+        XCTAssertEqual(Set(say.options.filter { !$0.right }.map(\.text)), ["申請租屋補貼", "申請租屋輔助", "租屋申請補助"])
+        XCTAssertEqual(say.options.filter(\.right).map(\.text), [c.text])
+        // Without the pack, other words' chunks stand in (never the answer twice).
+        let bare = try XCTUnwrap(ReviewPlan.make(.chooseSay, w, chunk: c, stage: .say, pack: nil,
+                                                 pool: ["打開電腦", c.text, "喝咖啡", "打開電腦"], roll: 0, index: 0))
+        XCTAssertEqual(Set(bare.options.map(\.text)), [c.text, "打開電腦", "喝咖啡"])
+        // One wrong chunk is too few to ask.
+        XCTAssertNil(ReviewPlan.make(.chooseSay, w, chunk: c, stage: .say, pack: nil, pool: ["喝咖啡"], roll: 0, index: 0))
+    }
+
+    func test_theOtherFormsReadThePack() throws {
+        // The meanings here are Japanese: read as a Japanese screen.
+        let savedLang = L10n.lang
+        defer { L10n.lang = savedLang }
+        L10n.lang = "ja"
+        let w = try word(card)
+        let c = try XCTUnwrap(w.formulaChunks.first)
+        let p = try pack(c.text)
+        let contrast = try XCTUnwrap(ReviewPlan.make(.contrast, w, chunk: c, stage: .say, pack: p, pool: [], roll: 0, index: 0))
+        XCTAssertEqual(contrast.options.count, 2)
+        XCTAssertEqual(contrast.right, "補貼")
+        XCTAssertEqual(contrast.before, "政府")
+        XCTAssertEqual(contrast.after, "低收入家庭。")
+        XCTAssertEqual(contrast.note, "差額を埋めるので補貼。")
+        let three = try XCTUnwrap(ReviewPlan.make(.contrast, w, chunk: c, stage: .write, pack: p, pool: [], roll: 0, index: 0))
+        XCTAssertEqual(three.options.count, 3)
+        XCTAssertGreaterThan(three.strength, contrast.strength)
+        let sentence = try XCTUnwrap(ReviewPlan.make(.saySentence, w, chunk: c, stage: .write, pack: p, pool: [], roll: 0, index: 0))
+        XCTAssertEqual(sentence.expected, "你可以申請房租補助。")
+        XCTAssertEqual(sentence.ask, "家賃の補助を申請できる。")
+        XCTAssertTrue(sentence.showsFormula)
+        let own = try XCTUnwrap(ReviewPlan.make(.ownAnswer, w, chunk: c, stage: .use, pack: p, pool: [], roll: 0, index: 0))
+        XCTAssertEqual(own.question, "你申請過什麼補助？")
+        XCTAssertEqual(own.keys, ["申請", "補助"])
+        // Without the pack: no similar-word quiz and no question.
+        XCTAssertNil(ReviewPlan.make(.contrast, w, chunk: c, stage: .say, pack: nil, pool: [], roll: 0, index: 0))
+        XCTAssertNil(ReviewPlan.make(.ownAnswer, w, chunk: c, stage: .use, pack: nil, pool: [], roll: 0, index: 0))
+        // 段2 shows the formula as a hint; 段3 does not.
+        XCTAssertTrue(try XCTUnwrap(ReviewPlan.make(.sayChunk, w, chunk: c, stage: .hear, pack: nil, pool: [], roll: 0, index: 0)).showsFormula)
+        XCTAssertFalse(try XCTUnwrap(ReviewPlan.make(.sayChunk, w, chunk: c, stage: .say, pack: nil, pool: [], roll: 0, index: 0)).showsFormula)
+    }
+
+    func test_eachTimeAnotherChunk() throws {
+        let w = try word(card)
+        let chunks = ReviewPlan.chunks(w).map(\.text)
+        XCTAssertEqual(chunks.count, 2)
+        XCTAssertEqual(ReviewPlan.nextChunk(ReviewPlan.chunks(w), lastAsked: [:])?.text, chunks[0])
+        XCTAssertEqual(ReviewPlan.nextChunk(ReviewPlan.chunks(w), lastAsked: [chunks[0]: Date()])?.text, chunks[1])
+        let old = Date(timeIntervalSince1970: 1_000)
+        XCTAssertEqual(ReviewPlan.nextChunk(ReviewPlan.chunks(w), lastAsked: [chunks[0]: Date(), chunks[1]: old])?.text, chunks[1])
+        // A word with no chunk is not asked.
+        let bare = try word(#"{"id":"w2","headword":"傳統","meaning_ja":"伝統"}"#)
+        XCTAssertNil(ReviewPlan.question(bare, stage: .see, fast: true, pack: nil, pool: ["喝咖啡", "打開電腦"], lastAsked: [:],
+                                         roll: 0, index: 0))
+    }
+
+    func test_theGradeFromTheFormTheAnswerAndItsTime() throws {
+        // The meanings here are Japanese: read as a Japanese screen.
+        let savedLang = L10n.lang
+        defer { L10n.lang = savedLang }
+        L10n.lang = "ja"
+        let w = try word(card)
+        let c = try XCTUnwrap(w.formulaChunks.first)
+        let q = try XCTUnwrap(ReviewPlan.make(.sayChunk, w, chunk: c, stage: .say, pack: nil, pool: [], roll: 0, index: 0))
+        // Within 1.5 times the usual time: Good, a full recall.
+        let good = ReviewGrade.of(q, correct: true, ms: 7000, usualMs: 6000, helped: false, inHead: false)
+        XCTAssertFalse(good.hard)
+        XCTAssertEqual(good.gain, 1)
+        XCTAssertEqual(good.evidence, "recall")
+        // Slower, or helped: Hard.
+        XCTAssertTrue(ReviewGrade.of(q, correct: true, ms: 9500, usualMs: 6000, helped: false, inHead: false).hard)
+        XCTAssertTrue(ReviewGrade.of(q, correct: true, ms: 2000, usualMs: 6000, helped: true, inHead: false).hard)
+        // Wrong is never Hard (it is Again on the server).
+        XCTAssertFalse(ReviewGrade.of(q, correct: false, ms: 20000, usualMs: 6000, helped: true, inHead: false).hard)
+        // Said in the head: the learner's own mark counts less.
+        XCTAssertEqual(ReviewGrade.of(q, correct: true, ms: 3000, usualMs: nil, helped: false, inHead: true).gain, ReviewPlan.inHeadMax)
+        // A choice made too fast to have been read is Hard; a choice is weak evidence.
+        let pick = try XCTUnwrap(ReviewPlan.make(.pick, w, chunk: c, stage: .see, pack: nil, pool: ["喝咖啡", "打開電腦"], roll: 0, index: 0))
+        let fast = ReviewGrade.of(pick, correct: true, ms: 400, usualMs: nil, helped: false, inHead: false)
+        XCTAssertTrue(fast.hard)
+        XCTAssertEqual(fast.gain, 0.5)
+        XCTAssertEqual(fast.evidence, "choice")
+    }
+
+    func test_theUsualTimeIsTheMedianOfTheLastAnswers() throws {
+        XCTAssertNil(ReviewTimes.median([1, 2, 3, 4]))
+        XCTAssertEqual(ReviewTimes.median([5, 1, 3, 2, 4]), 3)
+        XCTAssertEqual(ReviewTimes.median([1, 2, 3, 4, 5, 6]), 3)
+        let d = try XCTUnwrap(UserDefaults(suiteName: "ReviewPlanTests"))
+        d.removePersistentDomain(forName: "ReviewPlanTests")
+        for ms in 1...40 { ReviewTimes.note(.pick, ms: ms * 100, defaults: d) }
+        // Only the last 30 are kept (1100 … 4000): their median.
+        XCTAssertEqual(ReviewTimes.usual(.pick, defaults: d), 2550)
+        XCTAssertNil(ReviewTimes.usual(.sayChunk, defaults: d))
+    }
+
+    func test_aSentenceSaidAnotherWayStillCounts() throws {
+        // The meanings here are Japanese: read as a Japanese screen.
+        let savedLang = L10n.lang
+        defer { L10n.lang = savedLang }
+        L10n.lang = "ja"
+        let w = try word(card)
+        let c = try XCTUnwrap(w.formulaChunks.first)
+        let p = try pack(c.text)
+        let q = try XCTUnwrap(ReviewPlan.make(.saySentence, w, chunk: c, stage: .write, pack: p, pool: [], roll: 0, index: 0))
+        XCTAssertTrue(ReviewJudge.judge("你可以申請房租補助", q))
+        // The chunk's words in order, about as long, other words for the rest.
+        XCTAssertTrue(ReviewJudge.judge("我們能申請房屋補助", q))
+        // Without the chunk's words: not the form asked.
+        XCTAssertFalse(ReviewJudge.judge("你可以拿到房租的錢", q))
+    }
+}

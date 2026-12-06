@@ -826,6 +826,16 @@ const GradeInput = z.object({
    */
   evidence: z.enum(["choice", "recall"]).default("choice"),
   /**
+   * 証拠の強さ（学習の復習、2026-12-06「問題の種類、問題の難易度、回答の正解不正解、正解するまでの時間…をもとに」）:
+   * 安定度の伸びに掛ける係数 0.2〜1（`srs.ts` の `gain`）。省けば `evidence` のまま（4択 0.5・思い出す形 1）。
+   */
+  gain: z.number().min(0.2).max(1).optional(),
+  /**
+   * 端末が決めた「正解だが遅かった・お手本やヒントを見た」（FSRS の Hard）。時間はその人のその形のふだんの時間と
+   * 比べる（文を言う形は 8 秒では足りない）ので、送られた時は下の 8 秒の決まりを使わない。省けば今までどおり。
+   */
+  hard: z.boolean().optional(),
+  /**
    * どこで答えたか（`review_history.source`）: `book` = 単語帳の復習。1日の数は図鑑と単語帳それぞれに数える
    * （CLAUDE.md「`review_daily_limit` は図鑑と単語帳それぞれに効く」）。省けば図鑑。
    */
@@ -839,6 +849,22 @@ export type GradeInputData = z.infer<typeof GradeInput>;
  * 採点の入力を読む。**形が違えば ZodError**（`native-fn.ts` の `statusForError` が 400 と
  * 「送った内容の形が違います。アプリを最新にしてください。」にする — 500 にしない）。
  */
+/**
+ * 採点 0〜5: 正解 5、ぼかしを見たら −1、遅ければ −1（端末が `hard` を送った時はそれで決める — その人のその形の
+ * ふだんの時間と比べた物。送らない図鑑の復習は 8 秒）、不正解 1。
+ */
+export function gradeScore(data: Pick<GradeInputData, "correct" | "blur_seen" | "response_ms" | "hard">): number {
+  let score = 1;
+  if (data.correct) {
+    score = 5;
+    if (data.blur_seen) score -= 1;
+    if (data.hard !== undefined) {
+      if (data.hard) score = Math.min(score, 4);
+    } else if (data.response_ms > 8000) score -= 1;
+  }
+  return Math.max(0, Math.min(5, score));
+}
+
 export function parseGradeInput(input: unknown): GradeInputData {
   return GradeInput.parse(input);
 }
@@ -1015,14 +1041,7 @@ export async function gradeReviewWith(
     };
   }
 
-  // Score: correct=5 base; blur penalty -1; slow (>8s) -1; wrong=1.
-  let score = 1;
-  if (data.correct) {
-    score = 5;
-    if (data.blur_seen) score -= 1;
-    if (data.response_ms > 8000) score -= 1;
-  }
-  score = Math.max(0, Math.min(5, score));
+  const score = gradeScore(data);
 
   const elapsedDays = row.last_reviewed_at
     ? (nowMs - new Date(row.last_reviewed_at).getTime()) / 86400_000
@@ -1032,7 +1051,7 @@ export async function gradeReviewWith(
     score,
     // 図鑑の復習は 4択（`LightModeCard`）: 見分けた証拠なので伸びは控えめ（srs.ts の冒頭）。単語帳の復習の
     // 思い出して作る答え（言う・書く…）は `recall` で、伸びを削らない。
-    { elapsedDays, evidence: data.evidence },
+    { elapsedDays, evidence: data.evidence, gain: data.gain },
   );
 
   /**

@@ -34,6 +34,7 @@ struct StudyHomeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(BookStore.self) private var books
     @Environment(DexStore.self) private var dex
+    @Environment(ProfileStore.self) private var profile
     @State private var points: [GrammarPoint] = []
     @State private var openPoint: GrammarPoint?
     @State private var session: StudySession?
@@ -86,7 +87,14 @@ struct StudyHomeView: View {
             switch s.mode {
             case .previewFast: PreviewFastView(title: s.title, words: s.words)
             case .previewDeep: PreviewDeepView(title: s.title, words: s.words, start: StudyProgress.firstUndone(s.words))
-            case .reviewFast, .reviewDeep: StudyComingView(mode: s.mode)
+            case .reviewFast:
+                ReviewFastView(model: StudyReviewModel(
+                    title: s.title, books: s.books, store: books, dex: dex, minutes: profile.dailyMinutes,
+                    dailyLimit: profile.effectiveReviewLimit, fast: true))
+            case .reviewDeep:
+                ReviewDeepView(model: StudyReviewModel(
+                    title: s.title, books: s.books, store: books, dex: dex, minutes: profile.dailyMinutes,
+                    dailyLimit: profile.effectiveReviewLimit, fast: false))
             }
         }
     }
@@ -162,6 +170,8 @@ struct StudySession: Identifiable {
     let mode: StudyMode
     let title: String
     let words: [StudyWord]
+    /// The books the words are from (the review reads their review state itself).
+    let books: [Book]
 }
 
 enum StudyMode: CaseIterable {
@@ -295,28 +305,6 @@ extension StudyHomeView {
         let words = StudyWord.words([book], dex: dex)
         guard !words.isEmpty else { return }
         await WordPictures.shared.load(words.map(\.headword))
-        session = StudySession(mode: mode, title: book.title, words: words)
-    }
-}
-
-/// A mode not finished yet (shown to the developer only).
-struct StudyComingView: View {
-    let mode: StudyMode
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "hammer.fill")
-                .font(.system(size: 36, weight: .semibold))
-                .foregroundStyle(Theme.primary)
-            Text(L("作っている途中です"))
-                .scaledFont(size: 22, weight: .heavy)
-                .foregroundStyle(Theme.foreground)
-            Button(L("閉じる")) { dismiss() }
-                .font(.system(size: 17, weight: .semibold))
-                .padding(.top, 8)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background)
+        session = StudySession(mode: mode, title: book.title, words: words, books: [book])
     }
 }
