@@ -74,7 +74,7 @@ final class PageStageView: UIScrollView, UIScrollViewDelegate {
     private var base: CGSize = .zero
     /// The learner pinched or moved the page: no zoom of ours after that.
     private(set) var handled = false
-    private var focused: Int?
+    private var zoomedFor: Int?
 
     var onPress: (CGPoint, CGFloat) -> Void = { _, _ in }
     var marks: [UnderlineMarks.Mark] = [] {
@@ -155,7 +155,7 @@ final class PageStageView: UIScrollView, UIScrollViewDelegate {
         sweep.frame = CGRect(x: 0, y: 0, width: 3, height: base.height)
         redraw()
         runSweep()
-        if focused != nil { focused = nil }
+        if zoomedFor != nil { zoomedFor = nil }
         zoomToFocus(animated: false)
     }
 
@@ -177,8 +177,8 @@ final class PageStageView: UIScrollView, UIScrollViewDelegate {
 
     /// After a read, the words it found when they are small on the page (not once the learner zoomed it themselves).
     private func zoomToFocus(animated: Bool) {
-        guard let focus, focus.id != focused, !handled, base.width > 0 else { return }
-        focused = focus.id
+        guard let focus, focus.id != zoomedFor, !handled, base.width > 0 else { return }
+        zoomedFor = focus.id
         let z = min(maximumZoomScale, max(1, focus.zoom))
         let size = CGSize(width: base.width / z, height: base.height / z)
         let rect = CGRect(x: focus.rect.midX * base.width - size.width / 2, y: focus.rect.midY * base.height - size.height / 2,
