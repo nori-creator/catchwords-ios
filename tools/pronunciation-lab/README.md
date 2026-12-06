@@ -277,6 +277,36 @@ YIN の高さを使い、声の出始め・終わりは YIN がなめらかに�
 
     python -I tools/pronunciation-lab/diagnosis_eval.py   # 合成して表を出す（4 コアで約 5 分）
 
+## 台湾の人の声で試す（Common Voice 台灣華語、2026-12-06）
+
+元: Mozilla Data Collective の Common Voice 27.0 zh-TW（CC0）。自己申告の「出生地：」が台湾の話者 333 人・22,560 音節
+（`cv_prepare.py`、読みはアプリの `readSentence` = 台湾の読み、`cv_read.ts`。並べは `align_aishell.py`、特徴は `tone_ai.py extract`）。
+条件により録音は配り直さず、話者を特定しようとしない。リポジトリに入れるのは集計の数と、学習した判定の数値だけ。
+読み上げの文なので、単語だけを言う学習者より音が崩れやすい（ネイティブを間違いと言う率は高めに出る）。
+
+| 判定 | 学び方 | 台湾の人の正しい音を間違いと言う | 取り違えを見つける |
+|---|---|---|---|
+| 子音（PhoneEar） | 本土だけ（前の版） | 11.2 %（zh 19・ch 18・sh 18・l 18 %） | 98.0 % |
+| 子音（PhoneEar） | 本土＋台湾、線は台湾 | **5.1 %** | **96.9 %** |
+| 韻母（PhoneEar） | 本土だけ（前の版） | 12.7 %（-eng 23・-ing 22・o 21 %） | 96.7 % |
+| 韻母（PhoneEar） | 本土＋台湾、線は台湾 | **5.1 %** | **93.6 %** |
+| 母音（VowelJudge） | 本土だけ | 13.4 %（a 41・o 75 %） | 72.9 % |
+| 母音（VowelJudge） | 本土＋台湾、線は台湾（線が1本） | 5.0 %（o はまだ 46 %） | 67.4 % |
+| 声調（HuBERT） | 本土だけ | 10.0 % | 98.2 % |
+| 声調（HuBERT） | 本土＋台湾、線は台湾 | 5.0 % | 97.6 % |
+| 声調（高さだけ、MLP） | 本土＋台湾、線は台湾 | 5.0 % | 45.4 % |
+
+- 台湾に合わせて見つける率が下がったのは、台湾でふつう分けない組だけ: zh/z・ch/c・sh/s 87〜91 %、-n/-ng 59〜85 %、-i(zh)/-i(z) 70〜85 %。
+  ほかの取り違え（ü/u・ü/i・e/o・an/ang・l/r・f/h・有気/無気など）は 93〜100 % のまま。復習の合格ライン（`SpeakGate`）も
+  この組は合格にしている。→ アプリの `PhoneEar.json` を「本土＋台湾、線は台湾」に替えた（`phone_heads.py --taiwan`）。
+- VowelJudge は母音ごとの線が無い（1 本）ので o が残る。学習者の母音の点は PhoneEar の韻母から取るので、VowelJudge は今は使わない。
+- 声調の「見つける」は別の音節と比べた数で、HuBERT は音節の違いも手がかりにできる（上限の数）。同じ音節の声調だけを変えた試験
+  （`tone_ai_morph.py`）で決める。高さだけの判定は、文の中の崩れた声調では弱い。
+
+    python -I cv_vowels.py <aishell3> <aishell aligned.jsonl> <cv> <cv aligned.jsonl>   # results/cv_vowels.json
+    python -I cv_phones.py <aishell tone_features.npz> <cv tone_features.npz>            # results/cv_phones.json
+    python -I phone_heads.py <aishell features> PhoneEar.json PhoneEarFixture.json --taiwan <cv features>
+
 ## 口の3D ビューア（取りやめ）
 
 2026-12-06 にオーナーが口の3D・顔のカメラの機能をやめた（「予習、復習の問題で使えそうな機能以外消していいわ」）。
