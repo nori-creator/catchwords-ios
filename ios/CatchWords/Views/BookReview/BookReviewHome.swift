@@ -33,6 +33,7 @@ struct BookReviewHome: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         Spacer(minLength: 8)
+                        StudyEntryButton()
                         DexBookSwitch(books: true, tab: .review)
                     }
                     if !books.hasLoaded {

@@ -309,6 +309,8 @@ struct ReviewView: View {
                 // 右上に切り替えボタンを」 — the bar under the title still shows how far the round is). Not during the first-run
                 // tour (its steps are the 図鑑's).
                 if router.tour == .off {
+                    // The learning mode while it is being built (developer only, 2026-12-06).
+                    StudyEntryButton()
                     DexBookSwitch(books: false, tab: .review)
                 }
             }

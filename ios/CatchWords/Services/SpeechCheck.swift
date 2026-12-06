@@ -33,8 +33,9 @@ final class SpeechCheck {
         return await AVAudioApplication.requestRecordPermission()
     }
 
-    /// Listens until the word is heard or 5 seconds pass; `expected` and its `pinyin` decide when to stop early.
-    func listen(expected: String, pinyin: String) {
+    /// Listens until the word is heard or `seconds` pass (5 for a word; the learning mode's drill gives a sentence more);
+    /// `expected` and its `pinyin` decide when to stop early.
+    func listen(expected: String, pinyin: String, seconds: Double = 5) {
         stop()
         guard let recognizer, isAvailable else {
             state = .failed
@@ -75,7 +76,7 @@ final class SpeechCheck {
             }
         })
         stopTimer = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(5))
+            try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
             self?.request?.endAudio()
             try? await Task.sleep(for: .seconds(1))
@@ -92,6 +93,12 @@ final class SpeechCheck {
     func stop() {
         stopAudio()
         state = .idle
+    }
+
+    /// The learner has finished speaking (the button pressed while listening): what was heard so far is the answer.
+    func end() {
+        guard state == .listening else { return }
+        finish(lastText)
     }
 
     private func stopAudio() {

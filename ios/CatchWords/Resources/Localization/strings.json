@@ -14704,5 +14704,313 @@
   "de": "Nach „{1}“ verschoben",
   "fr": "Déplacé vers « {1} »",
   "id": "Dipindahkan ke “{1}”"
+ },
+ "{1}回のうち{2}回 言えました": {
+  "en": "You said {2} of {1}",
+  "zh-TW": "{1} 次中說出了 {2} 次",
+  "es": "Dijiste {2} de {1}",
+  "ko": "{1}번 중 {2}번 말했어요",
+  "vi": "Bạn nói được {2}/{1} lần"
+ },
+ "あなたの番です": {
+  "en": "Your turn",
+  "zh-TW": "換你說",
+  "es": "Tu turno",
+  "ko": "말할 차례예요",
+  "vi": "Đến lượt bạn"
+ },
+ "あなたの番の青": {
+  "en": "Your-turn blue",
+  "zh-TW": "輪到你時的藍色",
+  "es": "Azul de tu turno",
+  "ko": "내 차례의 파란색",
+  "vi": "Màu xanh khi đến lượt bạn"
+ },
+ "お手本を聞いて、次へ": {
+  "en": "Listen to the model, then go on",
+  "zh-TW": "聽一次示範，再繼續",
+  "es": "Escucha el modelo y sigue",
+  "ko": "모범 발음을 듣고 넘어가요",
+  "vi": "Nghe mẫu rồi tiếp tục"
+ },
+ "お手本を聞いています": {
+  "en": "Listening to the model",
+  "zh-TW": "正在聽示範",
+  "es": "Escuchando el modelo",
+  "ko": "모범 발음을 듣는 중",
+  "vi": "Đang nghe mẫu"
+ },
+ "こう組み立てる": {
+  "en": "How it's built",
+  "zh-TW": "這樣組成",
+  "es": "Cómo se forma",
+  "ko": "이렇게 만들어요",
+  "vi": "Cách ghép câu"
+ },
+ "ここを押さえる": {
+  "en": "Key points",
+  "zh-TW": "掌握重點",
+  "es": "Lo esencial",
+  "ko": "꼭 알아 둘 점",
+  "vi": "Điểm cần nhớ"
+ },
+ "この型": {
+  "en": "This pattern",
+  "zh-TW": "這個句型",
+  "es": "Esta estructura",
+  "ko": "이 문형",
+  "vi": "Mẫu câu này"
+ },
+ "この型を覚えましょう": {
+  "en": "Learn this pattern",
+  "zh-TW": "一起學這個句型",
+  "es": "Aprende esta estructura",
+  "ko": "이 문형을 익혀요",
+  "vi": "Cùng học mẫu câu này"
+ },
+ "この表示言語の文法の解説は、まだありません。": {
+  "en": "Grammar lessons aren't available in this language yet.",
+  "zh-TW": "目前還沒有這個顯示語言的文法說明。",
+  "es": "Aún no hay lecciones de gramática en este idioma.",
+  "ko": "이 앱 언어로 된 문법 설명은 아직 없어요.",
+  "vi": "Chưa có phần giải thích ngữ pháp bằng ngôn ngữ này."
+ },
+ "つづけて": {
+  "en": "Stay on",
+  "zh-TW": "持續",
+  "es": "Continuo",
+  "ko": "계속",
+  "vi": "Liên tục"
+ },
+ "できました": {
+  "en": "Done",
+  "zh-TW": "完成了",
+  "es": "Listo",
+  "ko": "다 했어요",
+  "vi": "Hoàn thành"
+ },
+ "どれを使う？": {
+  "en": "Which one to use?",
+  "zh-TW": "該用哪一個？",
+  "es": "¿Cuál usar?",
+  "ko": "어느 걸 쓸까요?",
+  "vi": "Dùng cái nào?"
+ },
+ "まねる": {
+  "en": "Imitate",
+  "zh-TW": "跟著說",
+  "es": "Imitar",
+  "ko": "따라 하기",
+  "vi": "Bắt chước"
+ },
+ "もう一度言ってみましょう": {
+  "en": "Try saying it again",
+  "zh-TW": "再說一次看看",
+  "es": "Inténtalo otra vez",
+  "ko": "한 번 더 말해 봐요",
+  "vi": "Thử nói lại lần nữa"
+ },
+ "わかる": {
+  "en": "Understand",
+  "zh-TW": "理解",
+  "es": "Entender",
+  "ko": "이해하기",
+  "vi": "Hiểu"
+ },
+ "タップで次へ": {
+  "en": "Tap to continue",
+  "zh-TW": "點一下繼續",
+  "es": "Toca para seguir",
+  "ko": "탭해서 다음으로",
+  "vi": "Chạm để tiếp tục"
+ },
+ "ヒント": {
+  "en": "Hint",
+  "zh-TW": "提示",
+  "es": "Pista",
+  "ko": "힌트",
+  "vi": "Gợi ý"
+ },
+ "下だけ": {
+  "en": "Bottom only",
+  "zh-TW": "只有下方",
+  "es": "Solo abajo",
+  "ko": "아래만",
+  "vi": "Chỉ phía dưới"
+ },
+ "予想": {
+  "en": "Expected",
+  "zh-TW": "預想",
+  "es": "Lo esperado",
+  "ko": "예상",
+  "vi": "Dự đoán"
+ },
+ "似た型との違い": {
+  "en": "Similar patterns",
+  "zh-TW": "和相似句型的差別",
+  "es": "Diferencias con estructuras parecidas",
+  "ko": "비슷한 문형과의 차이",
+  "vi": "Khác với mẫu câu tương tự"
+ },
+ "作っている途中・開発者だけに表示": {
+  "en": "In progress · developer only",
+  "zh-TW": "製作中，只有開發者看得到",
+  "es": "En desarrollo · solo para desarrolladores",
+  "ko": "제작 중 · 개발자만 볼 수 있어요",
+  "vi": "Đang phát triển · chỉ nhà phát triển thấy"
+ },
+ "使い方のポイント": {
+  "en": "Usage notes",
+  "zh-TW": "用法重點",
+  "es": "Claves de uso",
+  "ko": "용법 포인트",
+  "vi": "Lưu ý cách dùng"
+ },
+ "例えば": {
+  "en": "For example",
+  "zh-TW": "例如",
+  "es": "Por ejemplo",
+  "ko": "예를 들면",
+  "vi": "Ví dụ"
+ },
+ "否定": {
+  "en": "Negative",
+  "zh-TW": "否定",
+  "es": "Negativa",
+  "ko": "부정",
+  "vi": "Phủ định"
+ },
+ "図で見る": {
+  "en": "See it in a diagram",
+  "zh-TW": "看圖理解",
+  "es": "Míralo en un diagrama",
+  "ko": "그림으로 보기",
+  "vi": "Xem bằng sơ đồ"
+ },
+ "型": {
+  "en": "Pattern",
+  "zh-TW": "句型",
+  "es": "Estructura",
+  "ko": "문형",
+  "vi": "Mẫu"
+ },
+ "型で言い直す": {
+  "en": "Say it with the pattern",
+  "zh-TW": "用句型換句話說",
+  "es": "Dilo con la estructura",
+  "ko": "문형으로 바꿔 말하기",
+  "vi": "Nói lại bằng mẫu câu"
+ },
+ "型で言う": {
+  "en": "Use the pattern",
+  "zh-TW": "用句型說",
+  "es": "Usa la estructura",
+  "ko": "문형으로 말하기",
+  "vi": "Nói bằng mẫu câu"
+ },
+ "型のドリルで言ってみる": {
+  "en": "Practice saying it",
+  "zh-TW": "用句型練習說說看",
+  "es": "Practica diciéndolo",
+  "ko": "문형 연습으로 말해 보기",
+  "vi": "Luyện nói với mẫu câu"
+ },
+ "型を図で理解して、声に出して身につける": {
+  "en": "Understand each pattern in a diagram, then make it yours by saying it out loud",
+  "zh-TW": "用圖看懂句型，開口說出來就學會",
+  "es": "Entiende cada estructura con un diagrama y apréndela diciéndola en voz alta",
+  "ko": "문형을 그림으로 이해하고, 소리 내어 말하며 익혀요",
+  "vi": "Hiểu mẫu câu qua sơ đồ, nói thành tiếng để nhớ lâu"
+ },
+ "声なし": {
+  "en": "No voice",
+  "zh-TW": "不出聲",
+  "es": "Sin voz",
+  "ko": "소리 없이",
+  "vi": "Không nói"
+ },
+ "実際": {
+  "en": "Actually",
+  "zh-TW": "實際上",
+  "es": "Lo que pasó",
+  "ko": "실제",
+  "vi": "Thực tế"
+ },
+ "心の中で言ったら、タップ": {
+  "en": "Say it in your head, then tap",
+  "zh-TW": "在心裡說完後點一下",
+  "es": "Dilo mentalmente y toca",
+  "ko": "마음속으로 말한 뒤 탭하세요",
+  "vi": "Nói thầm trong đầu rồi chạm"
+ },
+ "文の形": {
+  "en": "Sentence forms",
+  "zh-TW": "句子的形式",
+  "es": "Formas de la oración",
+  "ko": "문장 형태",
+  "vi": "Dạng câu"
+ },
+ "毎回": {
+  "en": "Every turn",
+  "zh-TW": "每次",
+  "es": "Cada turno",
+  "ko": "매번",
+  "vi": "Mỗi lượt"
+ },
+ "疑問": {
+  "en": "Question",
+  "zh-TW": "疑問",
+  "es": "Pregunta",
+  "ko": "의문",
+  "vi": "Nghi vấn"
+ },
+ "答えを確かめましょう": {
+  "en": "Check the answer",
+  "zh-TW": "確認一下答案",
+  "es": "Revisa la respuesta",
+  "ko": "정답을 확인해요",
+  "vi": "Kiểm tra đáp án"
+ },
+ "言い直す": {
+  "en": "Rephrase",
+  "zh-TW": "換句話說",
+  "es": "Reformular",
+  "ko": "바꿔 말하기",
+  "vi": "Nói lại"
+ },
+ "言えました": {
+  "en": "You said it",
+  "zh-TW": "說出來了",
+  "es": "¡Lo dijiste!",
+  "ko": "말했어요",
+  "vi": "Bạn đã nói được"
+ },
+ "質問だけ": {
+  "en": "Questions only",
+  "zh-TW": "只聽問題",
+  "es": "Solo preguntas",
+  "ko": "질문만",
+  "vi": "Chỉ câu hỏi"
+ },
+ "質問を聞いて、型で答える": {
+  "en": "Listen and answer with the pattern",
+  "zh-TW": "聽問題，用句型回答",
+  "es": "Escucha y responde con la estructura",
+  "ko": "질문을 듣고 문형으로 답해요",
+  "vi": "Nghe câu hỏi, trả lời bằng mẫu câu"
+ },
+ "質問を聞いています": {
+  "en": "Listening to the question",
+  "zh-TW": "正在聽問題",
+  "es": "Escuchando la pregunta",
+  "ko": "질문을 듣는 중",
+  "vi": "Đang nghe câu hỏi"
+ },
+ "間違えやすい所": {
+  "en": "Common mistakes",
+  "zh-TW": "容易出錯的地方",
+  "es": "Errores comunes",
+  "ko": "틀리기 쉬운 곳",
+  "vi": "Lỗi thường gặp"
  }
 }
