@@ -11,7 +11,13 @@ layer 10, trained on every speaker, with each sound's line set on speakers held 
 The frames come from `build_hubert_coreml.py` (ChineseHuBERT10) on the phone; the heads are the same numbers either
 side, so `PhoneEarTests` checks the arithmetic, and the lab (「音を変える」) checks the judgement on Taiwanese voices.
 
-    python -I phone_heads.py <tone_features.npz> <PhoneEar.json> <PhoneEarFixture.json>
+With `--taiwan <cv tone_features.npz>` (Common Voice zh-TW, speakers born in Taiwan, CC0; `cv_prepare.py`) the heads
+learn from both, and each sound's line is set on the held-out Taiwanese natives (5 folds by speaker on each side; a
+sound with fewer than 25 Taiwanese natives takes its line from all held-out natives). Trained on mainland voices only,
+the heads told 11–13 % of Taiwanese natives' right syllables they were wrong (zh/ch/sh 18 %, -eng/-ing 22 %, o 21 %;
+`cv_phones.py`). The fixture's syllables stay AISHELL-3's: nothing taken from one Common Voice clip is written out.
+
+    python -I phone_heads.py <tone_features.npz> <PhoneEar.json> <PhoneEarFixture.json> [--taiwan <cv features.npz>]
 """
 from __future__ import annotations
 
@@ -67,22 +73,29 @@ def log_probs(model, X: np.ndarray) -> np.ndarray:
 def main():
     d = np.load(sys.argv[1])
     out, fixture_path = Path(sys.argv[2]), Path(sys.argv[3])
+    taiwan = np.load(sys.argv[sys.argv.index("--taiwan") + 1]) if "--taiwan" in sys.argv else None
     H = d[f"hubert{LAYER}"].astype(np.float32)
-    spk = d["spk"]
-    fold = T.folds(spk)
-    parts = [P.split(p) for p in d["pinyin"]]
+    fold = T.folds(d["spk"])
+    mainland = len(H)
+    pinyin = list(d["pinyin"])
+    if taiwan is not None:
+        H = np.vstack([H, taiwan[f"hubert{LAYER}"].astype(np.float32)])
+        fold = np.concatenate([fold, T.folds(taiwan["spk"])])
+        pinyin += list(taiwan["pinyin"])
+    is_tw = np.arange(len(H)) >= mainland
+    parts = [P.split(p) for p in pinyin]
     rng = np.random.default_rng(3)
     heads, fixture = {}, {"syllables": [], "parts": []}
     seen = {}
-    for p, (ini, fin) in zip(d["pinyin"], parts):
+    for p, (ini, fin) in zip(d["pinyin"], parts[:mainland]):
         seen.setdefault(app_base(p), (ini, fin))
     fixture["parts"] = [[b, i, f] for b, (i, f) in sorted(seen.items())]
-    picks = rng.choice(len(H), 6, replace=False)
+    picks = rng.choice(mainland, 6, replace=False)
     for name, n in HEADS.items():
         y = np.array([a if name == "initial" else b for a, b in parts])
         keep = np.isin(y, [c for c in set(y) if (y == c).sum() >= MIN_CLASS])
         classes = sorted(set(y[keep]))
-        X, yk, fk = H[keep][:, : n * DIMS], y[keep], fold[keep]
+        X, yk, fk, tk = H[keep][:, : n * DIMS], y[keep], fold[keep], is_tw[keep]
         held = np.zeros((len(yk), len(classes)))
         for f in range(5):
             m = make().fit(X[fk != f], yk[fk != f])
@@ -92,10 +105,14 @@ def main():
         lines, natives = [], []
         for i, c in enumerate(classes):
             right = yk == c
+            if tk.any() and (right & tk).sum() >= MIN_LINE:
+                right = right & tk
             natives.append(int(right.sum()))
             lines.append(round(float(np.quantile(logp[right, i], 0.05)), 4) if right.sum() >= MIN_LINE else None)
-        accuracy = float((np.array(classes)[held.argmax(1)] == yk).mean())
-        print(f"{name}: {len(classes)} sounds, held-out accuracy {accuracy:.3f}", flush=True)
+        judged = tk if tk.any() else np.ones(len(yk), bool)
+        accuracy = float((np.array(classes)[held[judged].argmax(1)] == yk[judged]).mean())
+        print(f"{name}: {len(classes)} sounds, held-out accuracy {accuracy:.3f}"
+              + (" (Taiwanese speakers)" if tk.any() else ""), flush=True)
         model = make().fit(X, yk)
         assert list(model.classes_) == classes
         sc, lr = model.named_steps["standardscaler"], model.named_steps["logisticregression"]
@@ -107,7 +124,9 @@ def main():
             fixture["syllables"].append(dict(head=name, pinyin=str(d["pinyin"][k]), input=b64(H[k][: n * DIMS]),
                                              logProbabilities=[round(float(v), 4) for v in log_probs(model, x[None])[0]]))
     ear = dict(model=f"ChineseHuBERT{LAYER}", layer=LAYER, dims=DIMS, frameSeconds=0.02, frameOffset=0.0125,
-               source="AISHELL-3 (Apache-2.0), TencentGameMate/chinese-hubert-base (MIT)", heads=heads)
+               source="AISHELL-3 (Apache-2.0)"
+               + (", Common Voice zh-TW speakers born in Taiwan (CC0)" if taiwan is not None else "")
+               + ", TencentGameMate/chinese-hubert-base (MIT)", heads=heads)
     out.write_text(json.dumps(ear, ensure_ascii=False, separators=(",", ":")))
     # Thirds: random frames, a span, and the 3 means `tone_ai.extract` would take.
     frames = rng.normal(size=(30, 4)).astype(np.float32)
