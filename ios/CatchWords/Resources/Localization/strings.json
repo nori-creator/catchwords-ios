@@ -15357,5 +15357,61 @@
   "es": "Imagina el significado con la imagen y los caracteres",
   "ko": "그림과 글자로 뜻을 떠올려요",
   "vi": "Đoán nghĩa qua hình và chữ"
+ },
+ "{1}語を予習しました。": {
+  "en": "You previewed {1} words.",
+  "zh-TW": "預習了 {1} 個單字。",
+  "es": "Preparaste {1} palabras.",
+  "ko": "단어 {1}개를 예습했어요.",
+  "vi": "Bạn đã xem trước {1} từ."
+ },
+ "予習が終わりました": {
+  "en": "Preview done",
+  "zh-TW": "預習完成",
+  "es": "Preparación terminada",
+  "ko": "예습을 마쳤어요",
+  "vi": "Đã xem trước xong"
+ },
+ "型で言ってみる": {
+  "en": "Say it with the pattern",
+  "zh-TW": "用句型說說看",
+  "es": "Dilo con la estructura",
+  "ko": "문형으로 말해 보기",
+  "vi": "Nói thử bằng mẫu câu"
+ },
+ "小テスト・使い分け": {
+  "en": "Quick quiz: which word?",
+  "zh-TW": "小測驗：用哪一個？",
+  "es": "Minitest: ¿cuál va?",
+  "ko": "미니 테스트: 어떤 말을 쓸까요?",
+  "vi": "Kiểm tra nhanh: dùng từ nào?"
+ },
+ "次の語へ": {
+  "en": "Next word",
+  "zh-TW": "下一個字",
+  "es": "Siguiente palabra",
+  "ko": "다음 단어",
+  "vi": "Từ tiếp theo"
+ },
+ "空いている所に入る語を選んで、最後に答え合わせ": {
+  "en": "Pick the word for each blank, then check them all at the end",
+  "zh-TW": "每個空格選一個字，最後再一起對答案",
+  "es": "Elige la palabra de cada espacio y revisa todo al final",
+  "ko": "빈칸마다 단어를 고르고, 마지막에 한꺼번에 채점해요",
+  "vi": "Chọn từ cho từng chỗ trống, cuối cùng kiểm tra tất cả"
+ },
+ "約{1}秒": {
+  "en": "About {1}s",
+  "zh-TW": "約 {1} 秒",
+  "es": "Unos {1} s",
+  "ko": "약 {1}초",
+  "vi": "Khoảng {1} giây"
+ },
+ "結論": {
+  "en": "In short",
+  "zh-TW": "結論",
+  "es": "En resumen",
+  "ko": "결론",
+  "vi": "Tóm lại"
  }
 }

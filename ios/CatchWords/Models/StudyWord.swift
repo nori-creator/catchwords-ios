@@ -13,6 +13,8 @@ struct StudyWord: Identifiable, Equatable {
     /// The meaning in the reader's language (`ReaderLanguage.shown`).
     let meaning: String
     let kinds: [EverydayPOS]
+    /// The part of speech as the card stores it (the word page's tags read it).
+    let partOfSpeech: String?
     /// 書き言葉 / 話し言葉 (`register`), nil when it leans to neither.
     let register: String?
     /// The nuance (`core_nuance.core`), its key words between `**`.
@@ -61,7 +63,8 @@ struct StudyWord: Identifiable, Equatable {
         let nuance = x?.coreNuance?.core.trimmingCharacters(in: .whitespacesAndNewlines)
         return StudyWord(
             id: id, headword: w.headword, zhuyin: w.readingZhuyin ?? "", pinyin: w.pinyin ?? "",
-            meaning: ReaderLanguage.shown(w.meaningJa), kinds: EverydayPOS.parse(w.partOfSpeech), register: register,
+            meaning: ReaderLanguage.shown(w.meaningJa), kinds: EverydayPOS.parse(w.partOfSpeech), partOfSpeech: w.partOfSpeech,
+            register: register,
             nuance: (nuance?.isEmpty ?? true) ? nil : nuance,
             chunk: chunks.first, formulaChunks: formula, examples: examples,
             contrasts: (x?.wordContrasts ?? []).filter { !$0.word.isEmpty },

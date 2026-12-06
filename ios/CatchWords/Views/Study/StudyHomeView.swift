@@ -85,7 +85,8 @@ struct StudyHomeView: View {
         .fullScreenCover(item: $session) { s in
             switch s.mode {
             case .previewFast: PreviewFastView(title: s.title, words: s.words)
-            case .previewDeep, .reviewFast, .reviewDeep: StudyComingView(mode: s.mode)
+            case .previewDeep: PreviewDeepView(title: s.title, words: s.words, start: StudyProgress.firstUndone(s.words))
+            case .reviewFast, .reviewDeep: StudyComingView(mode: s.mode)
             }
         }
     }
