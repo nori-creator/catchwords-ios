@@ -594,6 +594,20 @@ final class SoundService {
         }
     }
 
+    /// The learning mode's drill (2026-12-06): speaks, and returns once the voice has finished — or another sound
+    /// replaced it, or nothing started within 4 s (offline: the device voice is given the same time).
+    func speakAndWait(_ text: String, rate: Double = 1) async {
+        speak(text, rate: rate)
+        let token = speakToken
+        var started = false
+        for tick in 0..<450 {
+            try? await Task.sleep(for: .milliseconds(100))
+            guard token == speakToken, !Task.isCancelled else { return }
+            let playing = (voicePlayer?.isPlaying ?? false) || (synthesizer?.isSpeaking ?? false)
+            if playing { started = true } else if started || tick > 40 { return }
+        }
+    }
+
     /// A pronunciation is always heard (it ignores 効果音オフ and the silent switch): the session is put back to
     /// playback if something left it elsewhere, and reactivated after an interruption (a call, Siri, another
     /// app) deactivated it. A recording in progress (play-and-record) is left alone.
