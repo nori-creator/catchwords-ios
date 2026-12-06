@@ -25,6 +25,8 @@ TEMPO_OK = 0.80
 # How much each domain matters to being understood (tones and the stops' breath change the word; length and loudness
 # help) — the ranking only.
 IMPORTANCE = {"pitch": 1.0, "breath": 0.9, "length": 0.45, "loudness": 0.3}
+# A consonant or vowel heard as another changes the word, as a tone does (SpeakDiagnosis.phoneImportance).
+PHONE_IMPORTANCE = 0.95
 MAX_ISSUES = 3
 
 # The aspiration line (ConsonantMeasure.aspirationLine / margin), ms.
@@ -125,7 +127,10 @@ def pitch_issue(k: int, t: E.NormSyl, r: E.BandSyl, s: E.SylScore, said: int, wr
 
 
 def diagnose(take: Sequence[E.NormSyl], band: E.Band, sc: E.Score, written: Sequence[int], said: Sequence[int],
-             kinds: Sequence[str] = (), vots: Sequence[Optional[float]] = ()) -> Diagnosis:
+             kinds: Sequence[str] = (), vots: Sequence[Optional[float]] = (),
+             phones: Sequence[Optional[Sequence[dict]]] = ()) -> Diagnosis:
+    """`phones`: per syllable the AI ear's verdicts (`PhoneEar.Verdict`: part initial|final, wanted, logP, line, heard),
+    or None when the syllable was not judged."""
     many = len(take) > 1
     issues: list[Issue] = []
     tempo_diff = E.word_duration(take) / max(band.word_duration, 0.05)
@@ -158,13 +163,24 @@ def diagnose(take: Sequence[E.NormSyl], band: E.Band, sc: E.Score, written: Sequ
         if many and s.loudness < LOUDNESS_OK and abs(diff) >= LOUDNESS_DB and said[k] != 5:
             issues.append(Issue("louder" if diff < 0 else "softer", k, t.mean_loudness, r.mean_loudness,
                                 IMPORTANCE["loudness"] * (1 - s.loudness)))
+        breath_said = False
         if k < len(kinds):
             vot = vots[k] if k < len(vots) else None
             a = aspiration(kinds[k], vot)
             if a in ("tooShort", "tooLong"):
+                breath_said = True
                 target = 70.0 if kinds[k] == "asp" else 15.0
                 issues.append(Issue("breathShort" if a == "tooShort" else "breathLong", k, vot if vot is not None else 0.0,
                                     target, IMPORTANCE["breath"] * 0.65))
+        # The AI ear: a part under the natives' line and heard as another (the breath, when it spoke, says it in ms).
+        for v in (phones[k] or []) if k < len(phones) else []:
+            if v.get("line") is None or v["logP"] >= v["line"] or v["heard"] == v["wanted"]:
+                continue
+            if v["part"] == "initial" and breath_said:
+                continue
+            p = math.exp(v["logP"])
+            issues.append(Issue("consonantSound" if v["part"] == "initial" else "vowelSound", k, p,
+                                math.exp(v["line"]), PHONE_IMPORTANCE * (1 - p)))
     issues.sort(key=lambda i: -i.cost)
     issues = issues[:MAX_ISSUES]
     return Diagnosis(issues, None if issues else polish(take, band, said))
