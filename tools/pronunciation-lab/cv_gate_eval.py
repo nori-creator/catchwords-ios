@@ -126,20 +126,51 @@ class World:
         self.ap = pw.d4c(x, self.f0, self.t, SR)
 
     def take(self, n, rng=None, a=None, b=None, contour=None):
-        f0 = self.f0
-        if contour is not None:
-            inside = (self.t >= a) & (self.t < b) & (f0 > 0)
+        return self.word(n, rng, [(a, b, contour)] if contour is not None else [])
+
+    def word(self, n, rng, spans, stretch: float = 1.0):
+        """Resynthesis with each (start, end, contour in levels) span's pitch replaced, the whole token slowed by
+        `stretch` (a word said alone is slower than a sentence's word)."""
+        f0, sp, ap, t = self.f0, self.sp, self.ap, self.t
+        if stretch != 1.0:
+            idx = np.clip(np.round(np.arange(int(len(f0) * stretch)) / stretch).astype(int), 0, len(f0) - 1)
+            f0, sp, ap = f0[idx], sp[idx], ap[idx]
+            t = np.arange(len(f0)) * 0.005
+        f0 = f0.copy()
+        for a, b, contour in spans:
+            a, b = a * stretch, b * stretch
+            inside = (t >= a) & (t < b) & (f0 > 0)
             if inside.sum() < 4:
                 return None
             lv = np.interp(np.linspace(0, len(contour) - 1, inside.sum()), np.arange(len(contour)), contour)
             target = np.log2([E.hertz(rng.semitones_at(v)) for v in lv])
-            tt = self.t[inside]
+            tt = t[inside]
             w = np.clip(np.minimum(tt - a, b - tt) / 0.015, 0, 1)   # 15 ms ramps (tone_ai_morph.bend)
             old = np.log2(f0[inside])
-            f0 = f0.copy()
             f0[inside] = 2 ** (old + w * (target - old))
-        y = self.pw.synthesize(f0, self.sp, self.ap, SR, frame_period=5.0).astype(np.float32)
+        y = self.pw.synthesize(np.ascontiguousarray(f0), np.ascontiguousarray(sp), np.ascontiguousarray(ap), SR,
+                               frame_period=5.0).astype(np.float32)
         return E.analyze_frames(I.frames(y), n)
+
+
+# A Japanese speaker's typical near miss of each tone (diagnosis_eval.NEAR, improvement.py's 0 % shapes): a 1st tone
+# too low, a 2nd that hardly rises, a 3rd not low, a 4th that falls too little. A listener may or may not take it.
+NEAR_MISS = {1: [3.3, 3.3, 3.3, 3.2], 2: [3.0, 3.0, 3.05, 3.1, 3.15], 3: [3.0, 2.7, 2.5, 2.5, 2.7],
+             4: [4.6, 4.4, 4.1, 3.8, 3.6]}
+
+
+def said_alone(said: list[int], r: np.random.Generator) -> list[list[float]]:
+    """Each syllable's contour for the word said alone and clearly, with a person's own wobble: the whole word a little
+    higher or lower, each syllable too, each movement a little bigger or smaller, a slight fall over the word."""
+    import synth as S
+    word = r.normal(0, 0.25)
+    out = []
+    for k, t in enumerate(said):
+        shape = np.array(S.neutral_shape(said[k - 1] if k else 1) if t == 5 else S.TONE_SHAPES[t], float)
+        mean = shape.mean()
+        shape = mean + (shape - mean) * r.uniform(0.75, 1.2) + word + r.normal(0, 0.2) - 0.1 * k
+        out.append(list(shape))
+    return out
 
 
 # A Taiwanese 「教科書の」 tone said alone, in levels on the 「あー」 scale (synth.TONE_SHAPES): a learner saying a tone
@@ -185,12 +216,28 @@ def token_pass(args):
                 a, b = PAD + window[k]["start"] - a0, PAD + window[k]["end"] - a0
                 w = World(seg)
                 rec.update(at=k, said=t2)
+                bounds = [(PAD + s["start"] - a0, PAD + s["end"] - a0) for s in window]
+                alone = said_alone(said, r)
+                stretch = float(r.uniform(1.0, 1.6))
+
+                def word_with(contour_k):
+                    shapes = list(alone)
+                    if contour_k is not None:
+                        shapes[k] = contour_k
+                    return w.word(n, rng, [(x, y, c) for (x, y), c in zip(bounds, shapes)], stretch)
+
+                offset = float(np.mean(alone[k]) - np.mean(citation(said[k])))
                 rec["variants"] = {
                     "vocoded": w.take(n),
                     "clear_right": w.take(n, rng, a, b, citation(said[k])),
                     "clear_wrong": w.take(n, rng, a, b, citation(t2)),
                     "native_wrong": w.take(n, rng, a, b, templates[t2]),
+                    # the whole word said alone, slower, clearly: right, one tone wrong, one tone a near miss
+                    "word_right": word_with(None),
+                    "word_wrong": word_with([v + offset for v in citation(t2)]),
+                    "word_near": word_with([v + offset for v in NEAR_MISS[said[k]]]),
                 }
+                rec["stretch"] = stretch
             out.append(rec)
     return out
 
