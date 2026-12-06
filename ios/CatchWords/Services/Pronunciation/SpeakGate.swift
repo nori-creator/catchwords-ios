@@ -11,13 +11,18 @@ import Foundation
 ///    Taiwan do not keep apart: zh/z, ch/c, sh/s (Laboratory Phonology 2022, on Taiwan Mandarin's sibilant merger),
 ///    -eng/-en and -ing/-in (Yeh 2015, National Taiwan University; never after a — Yang 2007). It fails
 ///    when it heard another word — the tone line names the syllable when only a tone differs (書 heard as 樹 shù) —
-///    unless that syllable's pitch is in the natives' range (the recognition is less sure of an isolated word's tones).
-/// 2. **Without recognition** (not allowed, not on this phone, nothing came back) the pitch is the listener: every
-///    syllable at 「あと少し」(`ProsodyScore.close`, 65) or above, except a syllable natives say in another tone than the
-///    dictionary's (3+3, 一, 不 — saying the written tone is still the word). In the lab
-///    (`tools/pronunciation-lab/review_gate_eval.py`, 2026-12-06) this passed 99.0 % of tries said right (natives 98 %,
-///    3+3 unchanged 100 %, far too slow or fast 98–100 %, a light syllable said full 100 %), 92 % of a Japanese
-///    speaker's near misses, and stopped 86 % of tries with a whole tone said as another.
+///    unless the tone judge (`ToneJudge`) hears that syllable as the right tone with a chance of `sure` (0.5) or more
+///    (the recognition is less sure of an isolated word's tones).
+/// 2. **Without recognition** (not allowed, not on this phone, nothing came back) the tone judge is the listener: every
+///    syllable's right tone at a chance of `line` (0.04) or more, except a syllable natives say in another tone than the
+///    dictionary's (3+3, 一, 不 — saying the written tone is still the word) and a neutral one.
+///
+/// The tone judge learned from 325 Taiwanese speakers' real voices (Common Voice zh-TW, speakers held out; 2026-12-06,
+/// `tools/pronunciation-lab/cv_tone_judge.py`): on words said alone it passes 98.0 % said right and 96.5 % of a Japanese
+/// speaker's near misses, stops 85.9 % with a whole tone said as another, and of the tries the recognition heard in
+/// another tone takes back 95.7 % said right and 0.8 % said wrong. The band check it replaces (every syllable ≥ 65)
+/// passed 77 % said right against one AI-voice take and stopped 34–38 % of whole-tone swaps in sentences; it stays only
+/// when `ToneJudge.json` is missing.
 ///
 /// Everything finer (a short rise, a slow word, a 3+3 left unchanged) passes here and goes into the learner's own
 /// analysis (`PronunciationHistory.Attempt.marks`, `PronunciationWeakness`). The score is shown either way.
