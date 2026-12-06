@@ -532,7 +532,7 @@ struct SpeakFeedbackView: View {
 // MARK: - The picture of one gap
 
 /// The learner's number against the natives', drawn: a 1–5 scale for a height, the two movements for a rise or a fall,
-/// two bars for a length, the breath on its scale with the natives' zone.
+/// two bars for a length, the breath on its scale with the natives' zone, a sound heard as another.
 struct IssueGauge: View {
     let issue: SpeakIssue
     var breath: ConsonantScore.Breath? = nil
@@ -550,7 +550,10 @@ struct IssueGauge: View {
         case .milliseconds:
             BreathZone(ms: issue.mine, aspirated: breath.map { $0.kind == .aspirated } ?? (issue.kind == .breathShort),
                        heard: breath?.vot != nil, tint: tint)
-        case .decibels, .chance:
+        case .chance:
+            SoundHeard(wanted: issue.wanted ?? "", heard: issue.heard ?? "", mine: issue.mine, line: issue.model,
+                       tint: tint)
+        case .decibels:
             EmptyView()
         }
     }
@@ -733,6 +736,74 @@ private struct BreathZone: View {
         .frame(height: 48)
         .padding(.horizontal, 10)
         .accessibilityHidden(true)
+    }
+}
+
+/// The sound the word wants and the one the AI ear heard, then how much the try sounded like the wanted one on
+/// 0–100 %, the natives' range shaded from their line up (95 % of natives' right syllables are in it).
+private struct SoundHeard: View {
+    let wanted: String
+    let heard: String
+    let mine: Double
+    let line: Double
+    let tint: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                pill(L("手本"), PhoneEar.display(wanted), color: Theme.primary)
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.muted)
+                pill(L("あなた"), PhoneEar.display(heard), color: tint)
+                Spacer(minLength: 0)
+            }
+            GeometryReader { geo in
+                let w = geo.size.width
+                let lo = Self.x(line, width: w)
+                ZStack(alignment: .topLeading) {
+                    Capsule().fill(Theme.secondary).frame(width: w, height: 10).position(x: w / 2, y: 22)
+                    Rectangle().fill(Theme.ok.opacity(0.35))
+                        .frame(width: max(w - lo, 2), height: 10)
+                        .position(x: (lo + w) / 2, y: 22)
+                    Text(L("ネイティブの範囲"))
+                        .scaledFont(size: 10, weight: .bold)
+                        .foregroundStyle(Theme.ok)
+                        .fixedSize()
+                        .position(x: min(max((lo + w) / 2, 40), w - 40), y: 6)
+                    Image(systemName: "arrowtriangle.down.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(tint)
+                        .position(x: Self.x(mine, width: w), y: 9)
+                    ForEach([0, 50, 100], id: \.self) { v in
+                        Text(verbatim: "\(v)%")
+                            .scaledFont(size: 10, weight: .medium, monospacedDigit: true)
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize()
+                            .position(x: Self.x(Double(v) / 100, width: w), y: 40)
+                    }
+                }
+            }
+            .frame(height: 48)
+            .padding(.horizontal, 10)
+        }
+        .accessibilityHidden(true)
+    }
+
+    static func x(_ v: Double, width: CGFloat) -> CGFloat { width * CGFloat(min(max(v, 0), 1)) }
+
+    private func pill(_ title: String, _ sound: String, color: Color) -> some View {
+        VStack(spacing: 2) {
+            Text(title)
+                .scaledFont(size: 10, weight: .semibold)
+                .foregroundStyle(Theme.muted)
+            Text(verbatim: sound)
+                .scaledFont(size: 20, weight: .heavy)
+                .foregroundStyle(color)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 3)
+                .background(color.opacity(0.12), in: Capsule())
+        }
     }
 }
 
