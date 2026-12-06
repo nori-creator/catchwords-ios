@@ -15012,5 +15012,117 @@
   "es": "Errores comunes",
   "ko": "틀리기 쉬운 곳",
   "vi": "Lỗi thường gặp"
+ },
+ "{1}語の意味を想像してみました。": {
+  "en": "You pictured the meaning of {1} words.",
+  "zh-TW": "你已經想像了 {1} 個單字的意思。",
+  "es": "Imaginaste el significado de {1} palabras.",
+  "ko": "단어 {1}개의 뜻을 떠올려 봤어요.",
+  "vi": "Bạn đã hình dung nghĩa của {1} từ."
+ },
+ "ここまでです": {
+  "en": "That's all",
+  "zh-TW": "到這裡結束",
+  "es": "Eso es todo",
+  "ko": "여기까지예요",
+  "vi": "Hết rồi"
+ },
+ "じっくり": {
+  "en": "In depth",
+  "zh-TW": "仔細學",
+  "es": "A fondo",
+  "ko": "꼼꼼히",
+  "vi": "Kỹ lưỡng"
+ },
+ "タップで意味": {
+  "en": "Tap for the meaning",
+  "zh-TW": "點一下看意思",
+  "es": "Toca para ver el significado",
+  "ko": "탭해서 뜻 보기",
+  "vi": "Chạm để xem nghĩa"
+ },
+ "チャンクをすばやく選ぶ": {
+  "en": "Pick the right pattern fast",
+  "zh-TW": "快速選出正確的搭配",
+  "es": "Elige la expresión rápido",
+  "ko": "알맞은 표현을 빠르게 골라요",
+  "vi": "Chọn nhanh cụm từ đúng"
+ },
+ "ファスト": {
+  "en": "Quick",
+  "zh-TW": "快速",
+  "es": "Rápido",
+  "ko": "빠르게",
+  "vi": "Nhanh"
+ },
+ "上へ送ると、次の語": {
+  "en": "Swipe up for the next word",
+  "zh-TW": "往上滑看下一個字",
+  "es": "Desliza hacia arriba para la siguiente",
+  "ko": "위로 넘기면 다음 단어",
+  "vi": "Vuốt lên để sang từ tiếp theo"
+ },
+ "予習": {
+  "en": "Preview",
+  "zh-TW": "預習",
+  "es": "Preparación",
+  "ko": "예습",
+  "vi": "Xem trước"
+ },
+ "予習で意味をつかみ、復習で使える形にする": {
+  "en": "Get the meaning in preview, make it usable in review",
+  "zh-TW": "預習抓住意思，複習學會怎麼用",
+  "es": "Capta el significado al prepararte y aprende a usarlo al repasar",
+  "ko": "예습으로 뜻을 잡고, 복습으로 쓸 수 있게 만들어요",
+  "vi": "Xem trước để nắm nghĩa, ôn tập để dùng được"
+ },
+ "作っている途中です": {
+  "en": "Still being built",
+  "zh-TW": "還在製作中",
+  "es": "Todavía en desarrollo",
+  "ko": "아직 만드는 중이에요",
+  "vi": "Đang được xây dựng"
+ },
+ "型をまねて、言ってみる": {
+  "en": "Copy the pattern and say it",
+  "zh-TW": "跟著句型說說看",
+  "es": "Imita la estructura y dila",
+  "ko": "문형을 따라 말해 봐요",
+  "vi": "Bắt chước mẫu câu và nói thử"
+ },
+ "声に出して使う": {
+  "en": "Use it out loud",
+  "zh-TW": "開口說出來",
+  "es": "Úsala en voz alta",
+  "ko": "소리 내어 써 봐요",
+  "vi": "Nói thành tiếng"
+ },
+ "意味を見る": {
+  "en": "Show the meaning",
+  "zh-TW": "看意思",
+  "es": "Ver el significado",
+  "ko": "뜻 보기",
+  "vi": "Xem nghĩa"
+ },
+ "文字で撮った単語帳が、ここに並びます。": {
+  "en": "Wordbooks you scan from text show up here.",
+  "zh-TW": "用文字模式拍下的單字本會出現在這裡。",
+  "es": "Aquí aparecerán los cuadernos que escanees desde texto.",
+  "ko": "글자로 찍은 단어장이 여기에 나와요.",
+  "vi": "Sổ từ vựng bạn quét từ chữ sẽ hiện ở đây."
+ },
+ "最初からもう一度": {
+  "en": "Start over",
+  "zh-TW": "從頭再來一次",
+  "es": "Empezar de nuevo",
+  "ko": "처음부터 다시",
+  "vi": "Làm lại từ đầu"
+ },
+ "絵と字で意味を想像する": {
+  "en": "Guess the meaning from the picture and the characters",
+  "zh-TW": "看圖和字想像意思",
+  "es": "Imagina el significado con la imagen y los caracteres",
+  "ko": "그림과 글자로 뜻을 떠올려요",
+  "vi": "Đoán nghĩa qua hình và chữ"
  }
 }

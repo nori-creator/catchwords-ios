@@ -548,6 +548,13 @@ final class SoundService {
         }
     }
 
+    /// Silences a pronunciation playing or on its way (a study screen closed in the middle of a word).
+    func stopSpeaking() {
+        speakToken += 1
+        voicePlayer?.stop()
+        if let synthesizer, synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
+    }
+
     /// The learning mode's drill (2026-12-06): speaks, and returns once the voice has finished — or another sound
     /// replaced it, or nothing started within 4 s (offline: the device voice is given the same time).
     func speakAndWait(_ text: String, rate: Double = 1) async {

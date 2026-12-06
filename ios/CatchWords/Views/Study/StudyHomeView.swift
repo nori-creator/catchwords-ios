@@ -26,12 +26,18 @@ struct StudyEntryButton: View {
     }
 }
 
-/// 学習: the grammar points by TOCFL level (the 設計図's road, Level 1 → 6). A row opens the point's lesson
+/// 学習 (developer only while it is built): the wordbooks first — each with its four modes, 予習 ファスト・じっくり and 復習
+/// ファスト・じっくり (owner 2026-12-06: 「まず単語帳の予習、復習機能を仕上げたい。その後文法などの学習モードに取り掛かる」) —
+/// then the grammar points by TOCFL level (the 設計図's road, Level 1 → 6). A grammar row opens the point's lesson
 /// (`GrammarPageView`), which ends in its pattern drill.
 struct StudyHomeView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(BookStore.self) private var books
+    @Environment(DexStore.self) private var dex
     @State private var points: [GrammarPoint] = []
     @State private var openPoint: GrammarPoint?
+    @State private var session: StudySession?
+    @State private var opening: String?
 
     private var levels: [Int] { Array(Set(points.map(\.level))).sorted() }
 
@@ -41,11 +47,16 @@ struct StudyHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     header
+                    bookSection
+                    Text(L("文法"))
+                        .scaledFont(size: 22, weight: .heavy)
+                        .foregroundStyle(Theme.foreground)
+                        .padding(.top, 8)
                     if points.isEmpty {
                         Text(L("この表示言語の文法の解説は、まだありません。"))
                             .scaledFont(size: 15)
                             .foregroundStyle(Theme.muted)
-                            .padding(.top, 40)
+                            .padding(.top, 20)
                             .frame(maxWidth: .infinity)
                     }
                     ForEach(levels, id: \.self) { level in
@@ -69,7 +80,14 @@ struct StudyHomeView: View {
             }
         }
         .onAppear { points = GrammarBook.points(lang: L10n.lang) }
+        .task { await books.load() }
         .fullScreenCover(item: $openPoint) { GrammarPageView(point: $0) }
+        .fullScreenCover(item: $session) { s in
+            switch s.mode {
+            case .previewFast: PreviewFastView(title: s.title, words: s.words)
+            case .previewDeep, .reviewFast, .reviewDeep: StudyComingView(mode: s.mode)
+            }
+        }
     }
 
     private var header: some View {
@@ -87,10 +105,10 @@ struct StudyHomeView: View {
                 Spacer()
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text(L("文法"))
+                Text(L("学習"))
                     .scaledFont(size: 30, weight: .heavy)
                     .foregroundStyle(Theme.foreground)
-                Text(L("型を図で理解して、声に出して身につける"))
+                Text(L("予習で意味をつかみ、復習で使える形にする"))
                     .scaledFont(size: 15)
                     .foregroundStyle(Theme.muted)
                 Label(L("作っている途中・開発者だけに表示"), systemImage: "hammer.fill")
@@ -132,5 +150,172 @@ struct StudyHomeView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(point.pattern)
+    }
+}
+
+// MARK: - The wordbooks
+
+/// What a study screen opens with: the mode and the words, read before it opens.
+struct StudySession: Identifiable {
+    let id = UUID()
+    let mode: StudyMode
+    let title: String
+    let words: [StudyWord]
+}
+
+enum StudyMode: CaseIterable {
+    case previewFast, previewDeep, reviewFast, reviewDeep
+
+    var name: String {
+        switch self {
+        case .previewFast, .reviewFast: L("ファスト")
+        case .previewDeep, .reviewDeep: L("じっくり")
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .previewFast, .reviewFast: "bolt.fill"
+        case .previewDeep: "text.book.closed.fill"
+        case .reviewDeep: "mic.fill"
+        }
+    }
+
+    /// One line under the name: what the mode does.
+    var line: String {
+        switch self {
+        case .previewFast: L("絵と字で意味を想像する")
+        case .previewDeep: L("型をまねて、言ってみる")
+        case .reviewFast: L("チャンクをすばやく選ぶ")
+        case .reviewDeep: L("声に出して使う")
+        }
+    }
+}
+
+extension StudyHomeView {
+    @ViewBuilder var bookSection: some View {
+        Text(L("単語帳"))
+            .scaledFont(size: 22, weight: .heavy)
+            .foregroundStyle(Theme.foreground)
+        if !books.hasLoaded {
+            ProgressView().frame(maxWidth: .infinity, minHeight: 120)
+        } else if books.books.isEmpty {
+            Text(L("文字で撮った単語帳が、ここに並びます。"))
+                .scaledFont(size: 15)
+                .foregroundStyle(Theme.muted)
+                .frame(maxWidth: .infinity, minHeight: 80)
+        } else {
+            VStack(spacing: 12) {
+                ForEach(books.books) { book in bookCard(book) }
+            }
+        }
+    }
+
+    private func bookCard(_ book: Book) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 14) {
+                BookCoverView(book: book, width: 40, showsDue: false)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(book.title)  // lang-ok: the learner's own title for the book
+                        .scaledFont(size: 17, weight: .bold)
+                        .foregroundStyle(Theme.foreground)
+                        .lineLimit(2)
+                    Text(L("\(book.entries.count)語"))
+                        .scaledFont(size: 13, weight: .semibold)
+                        .foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            modeRow(L("予習"), [.previewFast, .previewDeep], book: book)
+            modeRow(L("復習"), [.reviewFast, .reviewDeep], book: book)
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.card))
+        .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+    }
+
+    private func modeRow(_ label: String, _ modes: [StudyMode], book: Book) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(label)
+                .scaledFont(size: 12, weight: .bold)
+                .foregroundStyle(Theme.muted)
+            HStack(spacing: 10) {
+                ForEach(modes, id: \.self) { m in modeButton(m, book: book) }
+            }
+        }
+    }
+
+    private func modeButton(_ mode: StudyMode, book: Book) -> some View {
+        let key = book.id + "-" + mode.name + mode.icon
+        return Button {
+            Task { await open(mode, book: book, key: key) }
+        } label: {
+            HStack(spacing: 10) {
+                ZStack {
+                    if opening == key {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: mode.icon)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Theme.primaryInk)
+                    }
+                }
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(Theme.inset))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(mode.name)
+                        .scaledFont(size: 15, weight: .bold)
+                        .foregroundStyle(Theme.foreground)
+                    Text(mode.line)
+                        .scaledFont(size: 11.5, weight: .medium)
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface2))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(opening != nil)
+        .accessibilityIdentifier("study.\(mode)")
+    }
+
+    private func open(_ mode: StudyMode, book: Book, key: String) async {
+        SoundService.shared.pon(open: true)
+        Haptics.selection()
+        opening = key
+        defer { opening = nil }
+        await dex.loadBookWords(book.stickerIds)
+        let words = StudyWord.words([book], dex: dex)
+        guard !words.isEmpty else { return }
+        await WordPictures.shared.load(words.map(\.headword))
+        session = StudySession(mode: mode, title: book.title, words: words)
+    }
+}
+
+/// A mode not finished yet (shown to the developer only).
+struct StudyComingView: View {
+    let mode: StudyMode
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "hammer.fill")
+                .font(.system(size: 36, weight: .semibold))
+                .foregroundStyle(Theme.primary)
+            Text(L("作っている途中です"))
+                .scaledFont(size: 22, weight: .heavy)
+                .foregroundStyle(Theme.foreground)
+            Button(L("閉じる")) { dismiss() }
+                .font(.system(size: 17, weight: .semibold))
+                .padding(.top, 8)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.background)
     }
 }
