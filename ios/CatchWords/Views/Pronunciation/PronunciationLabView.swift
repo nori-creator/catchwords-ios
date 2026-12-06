@@ -552,8 +552,11 @@ private struct LabAccuracyTab: View {
     @State private var progress = 0
     @State private var reference: LabReference = .otherSpeakers
     @State private var breath: BreathLab.Report?
+    @State private var gate: GateLab.Report?
 
     private var headwords: [String] { Array(Set(store.takes.map(\.headword))).sorted() }
+    /// Changes when a recording is added or run through recognition.
+    private var gateKey: String { "\(store.takes.count)-\(store.takes.filter { $0.heardBy != nil }.count)" }
 
     var body: some View {
         ScrollView {
@@ -574,6 +577,8 @@ private struct LabAccuracyTab: View {
                     .disabled(measuring || headwords.isEmpty)
                 }
                 .coachCard()
+                gateCard
+                gateMissesCard
                 ForEach(LabReference.allCases) { ref in summaryCard(ref) }
                 missesCard
                 breathCard
@@ -582,6 +587,96 @@ private struct LabAccuracyTab: View {
         }
         .task(id: store.takes.count + aiBands.count) { await evaluate() }
         .task(id: store.takes.count) { await evaluateBreath() }
+        .task(id: gateKey) { await evaluateGate() }
+    }
+
+    private func evaluateGate() async {
+        let takes = store.takes
+        gate = await Task.detached(priority: .userInitiated) { GateLab.evaluate(takes) }.value
+    }
+
+    /// The review's pass line on these recordings — the decision a learner gets (`SpeakGate`), with this phone's
+    /// recognition and without it.
+    private var gateCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("復習の合格ライン（本番と同じ判定）"))
+                .scaledFont(size: 15, weight: .bold)
+            Text(L("復習で声に出して答えた時と同じ決まりで、ここの録音を判定します。言葉はこの iPhone の音声認識、声調は台湾の人 325 人の声から学んだ判定で見ます。"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if let g = gate {
+                Text(L("この iPhone の音声認識あり"))
+                    .scaledFont(size: 13, weight: .semibold)
+                    .padding(.top, 4)
+                metric(L("正しい読み → 合格"), g.withRecognition.right.hit, g.withRecognition.right.all,
+                       pass: LabEvaluation.correctPass)
+                metric(L("変えた声調 → もう一度"), g.withRecognition.tone.hit, g.withRecognition.tone.all,
+                       pass: LabEvaluation.detectPass)
+                metric(L("変えた音 → もう一度"), g.withRecognition.sound.hit, g.withRecognition.sound.all,
+                       pass: LabEvaluation.detectPass)
+                Text(L("音声認識なし（声調の判定だけ）"))
+                    .scaledFont(size: 13, weight: .semibold)
+                    .padding(.top, 4)
+                metric(L("正しい読み → 合格"), g.without.right.hit, g.without.right.all, pass: LabEvaluation.correctPass)
+                metric(L("変えた声調 → もう一度"), g.without.tone.hit, g.without.tone.all, pass: LabEvaluation.detectPass)
+                let pending = store.takes.filter { $0.heardBy == nil }.count
+                if pending > 0 {
+                    Text(L("音声認識をまだ通していない録音：\(pending)回（「認識」のタブで通すと、上の段に入ります）"))
+                        .scaledFont(size: 12)
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(L("参考：台湾の人 325 人の声で作った見本（認識なし・1語ずつ）では、正しい読み 98%・声調を1つ変えた語 86%"))
+                    .scaledFont(size: 12)
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ProgressView()
+            }
+        }
+        .coachCard()
+    }
+
+    /// The recordings the pass line got wrong, with what it decided and the tone judge's chance on each syllable.
+    @ViewBuilder
+    private var gateMissesCard: some View {
+        if let misses = gate?.misses, !misses.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L("合格ラインが外れた録音"))
+                    .scaledFont(size: 15, weight: .bold)
+                ForEach(misses) { m in
+                    NavigationLink(value: m.take.id) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            LabTakeRow(take: m.take)
+                            Text(verbatim: Self.missLine(m))
+                                .scaledFont(size: 12)
+                                .foregroundStyle(Theme.muted)
+                            if !m.chances.isEmpty {
+                                Text(verbatim: m.chances.map { String(format: "%.2f", $0) }.joined(separator: "  "))
+                                    .scaledFont(size: 12, monospacedDigit: true)
+                                    .foregroundStyle(Theme.muted)
+                            }
+                        }
+                    }
+                    Divider().overlay(Theme.border)
+                }
+            }
+            .coachCard()
+        }
+    }
+
+    static func missLine(_ m: GateLab.Miss) -> String {
+        (m.recognition ? L("認識あり") : L("認識なし")) + " · " + gateLine(m.reason)
+    }
+
+    static func gateLine(_ reason: SpeakGate.Reason) -> String {
+        switch reason {
+        case .passed: L("合格にした")
+        case .notHeard: L("声が聞き取れませんでした")
+        case .otherWord(let text, _, _): L("「\(text)」に聞こえました")
+        case .pitch(let k): L("\(k + 1)音節目の声調で止めた")
+        }
     }
 
     private func evaluateBreath() async {
@@ -810,7 +905,7 @@ private struct LabRecognitionTab: View {
             if !sounds.isEmpty {
                 row(L("変えた音 → その単語と認識しなかった"), soundCaught, sounds.count)
             }
-            Text(L("音声認識は「どの単語か」（子音・母音）を確かめるために使います。声調は、ネイティブの範囲との比較で判定します。"))
+            Text(L("音声認識は「どの言葉に聞こえるか」を確かめます。復習の合格ラインでは、認識が別の声調を聞いた時と、認識が無い時に、台湾の人の声から学んだ声調の判定を使います（「精度」のタブ）。"))
                 .scaledFont(size: 12)
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)

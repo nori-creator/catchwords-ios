@@ -958,6 +958,51 @@ final class PronunciationTests: XCTestCase {
                                       word: umbrella).passed)
     }
 
+    /// The lab measures the very decision the review makes (`SpeakGate.decide` is what `check` says before its lines).
+    @MainActor
+    func testTheDecisionIsTheCheck() throws {
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        for (said, heard) in [([2, 4], PronunciationCatch.Heard.unavailable), ([4, 4], .unavailable), ([4, 4], .word),
+                              ([2, 4], .other("學笑")), ([2, 4], .other("海"))] {
+            let v = try gateVerdict(said, band: [2, 4], word: word, heard: heard)
+            XCTAssertEqual(SpeakGate.decide(heard: heard, take: v.take, word: word, score: v.score).reason,
+                           SpeakGate.check(v, word: word).reason, "\(said) \(heard)")
+        }
+    }
+
+    /// The pass-line table on lab recordings: right readings counted as passed or not, changed ones as stopped or not;
+    /// with recognition only the recordings run through it, without it every one but a changed sound.
+    @MainActor
+    func testTheLabPassLineTableCounts() throws {
+        var takes = labTakes()
+        XCTAssertEqual(takes.count, 15)
+        let none = GateLab.evaluate(takes)
+        XCTAssertEqual(none.withRecognition.right.all + none.withRecognition.tone.all, 0, "nothing run through recognition")
+        XCTAssertEqual(none.without.right.all, 6)
+        XCTAssertEqual(none.without.tone.all, 9)
+        XCTAssertEqual(none.unread, 0)
+        // The recognition heard a right reading as the word, a changed one as the word too, and nothing in a third.
+        let right = try XCTUnwrap(takes.firstIndex { $0.isCorrect })
+        let changed = try XCTUnwrap(takes.firstIndex { !$0.isCorrect })
+        let silent = try XCTUnwrap(takes.lastIndex { $0.isCorrect })
+        takes[right].heard = "學校"
+        takes[right].heardBy = "test"
+        takes[changed].heard = "學校。"
+        takes[changed].heardBy = "test"
+        takes[silent].heard = ""
+        takes[silent].heardBy = "—"
+        XCTAssertEqual(GateLab.heard(takes[right]), .word)
+        XCTAssertEqual(GateLab.heard(takes[silent]), .unavailable)
+        XCTAssertNil(GateLab.heard(takes[1 + changed]))
+        let some = GateLab.evaluate(takes)
+        XCTAssertEqual(some.withRecognition.right.all, 2)
+        XCTAssertGreaterThanOrEqual(some.withRecognition.right.hit, 1, "heard as the word: passed")
+        XCTAssertEqual(some.withRecognition.tone.all, 1)
+        XCTAssertEqual(some.withRecognition.tone.hit, 0, "heard as the word: passed although a tone was changed")
+        XCTAssertTrue(some.misses.contains { $0.take.id == takes[changed].id && $0.recognition && $0.reason == .passed })
+        XCTAssertEqual(some.without.right.all, 6)
+    }
+
     /// Three tries, then 不正解; a try with nothing heard uses none.
     @MainActor
     func testThreeTriesThenWrong() throws {

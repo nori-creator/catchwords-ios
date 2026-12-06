@@ -19410,5 +19410,110 @@
   "es": "{1}: {2}",
   "ko": "{1}: {2}",
   "vi": "{1}: {2}"
+ },
+ "{1}音節目の声調で止めた": {
+  "en": "Stopped on the tone of syllable {1}",
+  "zh-TW": "因第 {1} 個音節的聲調而未通過",
+  "es": "Detenido por el tono de la sílaba {1}",
+  "ko": "{1}번째 음절의 성조로 멈춤",
+  "vi": "Dừng ở thanh điệu của âm tiết {1}"
+ },
+ "この iPhone の音声認識あり": {
+  "en": "With this iPhone's speech recognition",
+  "zh-TW": "使用這支 iPhone 的語音辨識",
+  "es": "Con el reconocimiento de voz de este iPhone",
+  "ko": "이 iPhone의 음성 인식 사용",
+  "vi": "Có nhận dạng giọng nói của iPhone này"
+ },
+ "参考：台湾の人 325 人の声で作った見本（認識なし・1語ずつ）では、正しい読み 98%・声調を1つ変えた語 86%": {
+  "en": "For reference: on samples made from 325 Taiwanese speakers' voices (no recognition, one word at a time), 98% of right readings pass and 86% of words with one tone changed are stopped",
+  "zh-TW": "參考：以 325 位台灣人的聲音製作的樣本（無辨識，一次一個詞），正確讀法有 98% 通過，改變一個聲調的詞有 86% 被擋下",
+  "es": "Referencia: con muestras hechas de las voces de 325 personas de Taiwán (sin reconocimiento, una palabra a la vez), pasa el 98 % de las lecturas correctas y se detiene el 86 % de las palabras con un tono cambiado",
+  "ko": "참고: 대만 사람 325명의 목소리로 만든 견본(인식 없음, 한 단어씩)에서는 바른 읽기의 98%가 통과하고, 성조를 하나 바꾼 단어의 86%를 걸러냅니다",
+  "vi": "Tham khảo: với mẫu làm từ giọng của 325 người Đài Loan (không nhận dạng, từng từ một), 98% cách đọc đúng được qua và 86% từ đổi một thanh điệu bị chặn lại"
+ },
+ "合格にした": {
+  "en": "Passed it",
+  "zh-TW": "判為通過",
+  "es": "Lo dio por bueno",
+  "ko": "합격 처리함",
+  "vi": "Đã cho qua"
+ },
+ "合格ラインが外れた録音": {
+  "en": "Recordings the pass line got wrong",
+  "zh-TW": "及格線判斷錯誤的錄音",
+  "es": "Grabaciones en las que falló la línea de aprobado",
+  "ko": "합격선이 잘못 판정한 녹음",
+  "vi": "Bản ghi mà ngưỡng đạt chấm sai"
+ },
+ "変えた声調 → もう一度": {
+  "en": "Changed tone → Try again",
+  "zh-TW": "改變的聲調 → 再試一次",
+  "es": "Tono cambiado → Reintentar",
+  "ko": "바꾼 성조 → 다시 시도",
+  "vi": "Thanh điệu đã đổi → Thử lại"
+ },
+ "変えた音 → もう一度": {
+  "en": "Changed sound → Try again",
+  "zh-TW": "改變的音 → 再試一次",
+  "es": "Sonido cambiado → Reintentar",
+  "ko": "바꾼 소리 → 다시 시도",
+  "vi": "Âm đã đổi → Thử lại"
+ },
+ "復習で声に出して答えた時と同じ決まりで、ここの録音を判定します。言葉はこの iPhone の音声認識、声調は台湾の人 325 人の声から学んだ判定で見ます。": {
+  "en": "Judges these recordings by the same rules as a spoken answer in review: the word by this iPhone's speech recognition, the tones by the judge learned from 325 Taiwanese speakers' voices.",
+  "zh-TW": "用與複習時開口回答相同的規則判斷這裡的錄音：詞語看這支 iPhone 的語音辨識，聲調看從 325 位台灣人的聲音學到的判斷。",
+  "es": "Juzga estas grabaciones con las mismas reglas que una respuesta hablada en el repaso: la palabra, con el reconocimiento de voz de este iPhone; los tonos, con el juez aprendido de las voces de 325 personas de Taiwán.",
+  "ko": "복습에서 소리 내어 답할 때와 같은 규칙으로 이 녹음들을 판정합니다. 단어는 이 iPhone의 음성 인식으로, 성조는 대만 사람 325명의 목소리로 배운 판정으로 봅니다.",
+  "vi": "Chấm các bản ghi này theo cùng quy tắc như khi trả lời bằng giọng nói trong phần ôn tập: từ thì theo nhận dạng giọng nói của iPhone này, thanh điệu thì theo bộ chấm học từ giọng của 325 người Đài Loan."
+ },
+ "復習の合格ライン（本番と同じ判定）": {
+  "en": "Review pass line (the same judgement as in the app)",
+  "zh-TW": "複習的及格線（與正式版相同的判斷）",
+  "es": "Línea de aprobado del repaso (el mismo juicio que en la app)",
+  "ko": "복습 합격선(실제와 같은 판정)",
+  "vi": "Ngưỡng đạt của phần ôn tập (chấm giống bản chính)"
+ },
+ "正しい読み → 合格": {
+  "en": "Right reading → Pass",
+  "zh-TW": "正確讀法 → 合格",
+  "es": "Lectura correcta → Aprobado",
+  "ko": "바른 읽기 → 합격",
+  "vi": "Cách đọc đúng → Đạt"
+ },
+ "認識あり": {
+  "en": "With recognition",
+  "zh-TW": "有辨識",
+  "es": "Con reconocimiento",
+  "ko": "인식 있음",
+  "vi": "Có nhận dạng"
+ },
+ "認識なし": {
+  "en": "Without recognition",
+  "zh-TW": "無辨識",
+  "es": "Sin reconocimiento",
+  "ko": "인식 없음",
+  "vi": "Không nhận dạng"
+ },
+ "音声認識なし（声調の判定だけ）": {
+  "en": "Without speech recognition (tone judge only)",
+  "zh-TW": "無語音辨識（只用聲調判斷）",
+  "es": "Sin reconocimiento de voz (solo el juez de tonos)",
+  "ko": "음성 인식 없음(성조 판정만)",
+  "vi": "Không có nhận dạng giọng nói (chỉ chấm thanh điệu)"
+ },
+ "音声認識は「どの言葉に聞こえるか」を確かめます。復習の合格ラインでは、認識が別の声調を聞いた時と、認識が無い時に、台湾の人の声から学んだ声調の判定を使います（「精度」のタブ）。": {
+  "en": "Speech recognition checks which word it sounds like. The review's pass line uses the tone judge learned from Taiwanese voices when the recognition hears another tone and when there is no recognition (the Accuracy tab).",
+  "zh-TW": "語音辨識確認聽起來像哪個詞。複習的及格線在辨識聽成別的聲調時，以及沒有辨識時，會使用從台灣人的聲音學到的聲調判斷（「準確度」分頁）。",
+  "es": "El reconocimiento de voz comprueba a qué palabra suena. La línea de aprobado del repaso usa el juez de tonos aprendido de voces de Taiwán cuando el reconocimiento oye otro tono y cuando no hay reconocimiento (pestaña Precisión).",
+  "ko": "음성 인식은 ‘어떤 단어로 들리는지’를 확인합니다. 복습 합격선은 인식이 다른 성조로 들었을 때와 인식이 없을 때, 대만 사람의 목소리로 배운 성조 판정을 씁니다(‘정확도’ 탭).",
+  "vi": "Nhận dạng giọng nói kiểm tra xem nghe giống từ nào. Ngưỡng đạt của phần ôn tập dùng bộ chấm thanh điệu học từ giọng người Đài Loan khi nhận dạng nghe ra thanh khác và khi không có nhận dạng (thẻ Độ chính xác)."
+ },
+ "音声認識をまだ通していない録音：{1}回（「認識」のタブで通すと、上の段に入ります）": {
+  "en": "Recordings not yet run through speech recognition: {1} (run them in the Recognition tab to count them above)",
+  "zh-TW": "尚未經過語音辨識的錄音：{1} 次（在「辨識」分頁執行後，會算進上方）",
+  "es": "Grabaciones aún sin pasar por el reconocimiento de voz: {1} (pásalas en la pestaña Reconocimiento para contarlas arriba)",
+  "ko": "아직 음성 인식을 거치지 않은 녹음: {1}회(‘인식’ 탭에서 실행하면 위 칸에 들어갑니다)",
+  "vi": "Bản ghi chưa qua nhận dạng giọng nói: {1} lần (chạy ở thẻ Nhận dạng để tính vào phần trên)"
  }
 }
