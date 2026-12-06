@@ -11,8 +11,8 @@ import Foundation
 ///    Taiwan do not keep apart: zh/z, ch/c, sh/s (Laboratory Phonology 2022, on Taiwan Mandarin's sibilant merger),
 ///    -eng/-en and -ing/-in (Yeh 2015, National Taiwan University; never after a — Yang 2007). It fails
 ///    when it heard another word — the tone line names the syllable when only a tone differs (書 heard as 樹 shù) —
-///    unless the tone judge (`ToneJudge`) hears that syllable as the right tone with a chance of `sure` (0.5) or more
-///    (the recognition is less sure of an isolated word's tones).
+///    unless the tone judge (`ToneJudge`) hears every syllable written in another tone as the right tone with a chance of
+///    `sure` (0.5) or more (the recognition is less sure of an isolated word's tones).
 /// 2. **Without recognition** (not allowed, not on this phone, nothing came back) the tone judge is the listener: every
 ///    syllable's right tone at a chance of `line` (0.04) or more, except a syllable natives say in another tone than the
 ///    dictionary's (3+3, 一, 不 — saying the written tone is still the word) and a neutral one.
@@ -125,22 +125,21 @@ enum SpeakGate {
         case .word:
             return (.passed, tones)
         case .other(let text):
-            switch compare(heard: text, word: word) {
-            case .same:
-                return (.passed, tones)
-            case .tone(let k, let tone):
-                // The recognition hears an isolated word's tones less surely than its sounds: a syllable the tone judge
-                // is sure of (`ToneJudge.sure`) is taken as said right — without the judge, one whose pitch is in the
-                // natives' range (`ProsodyScore.good`).
-                if let judge, tones.indices.contains(k) {
-                    if tones[k].wanted >= judge.weights.sure { return (.passed, tones) }
-                } else if let score, score.syllables.indices.contains(k), score.syllables[k].total >= ProsodyScore.good {
-                    return (.passed, tones)
-                }
-                return (.otherWord(text, syllable: k, tone: tone), tones)
-            case .other:
+            guard let diffs = toneDifferences(heard: text, word: word) else {
                 return (.otherWord(text, syllable: nil, tone: nil), tones)
             }
+            // The recognition hears an isolated word's tones less surely than its sounds: a syllable the tone judge is
+            // sure of (`ToneJudge.sure`) is taken as said right — without the judge, one whose pitch is in the natives'
+            // range (`ProsodyScore.good`). Every syllable it wrote in another tone has to be.
+            let unsure = diffs.first { d in
+                if let judge, tones.indices.contains(d.syllable) { return tones[d.syllable].wanted < judge.weights.sure }
+                if let score, score.syllables.indices.contains(d.syllable) {
+                    return score.syllables[d.syllable].total < ProsodyScore.good
+                }
+                return true
+            }
+            guard let miss = unsure else { return (.passed, tones) }
+            return (.otherWord(text, syllable: miss.syllable, tone: miss.tone), tones)
         case .unavailable:
             let surface = ToneSandhi.surface(word)
             let miss: Int? = if let judge {
@@ -206,23 +205,29 @@ enum SpeakGate {
     /// Compares what the recognition wrote with the word, by the readings of its characters
     /// (`StringTransform.mandarinToLatin`, the Unicode Han database's readings).
     nonisolated static func compare(heard text: String, word: WordTones) -> Heard {
+        guard let diffs = toneDifferences(heard: text, word: word) else { return .other }
+        return diffs.first.map { .tone($0.syllable, $0.tone) } ?? .same
+    }
+
+    /// Every syllable the recognition wrote in another tone than the word's (with the tone it wrote; nil when the
+    /// reading has none) — empty when it wrote the word; nil when it wrote another word.
+    nonisolated static func toneDifferences(heard text: String, word: WordTones) -> [(syllable: Int, tone: Int?)]? {
         let han = text.filter { WordTones.isHan(String($0)) }
-        guard !han.isEmpty else { return .other }
-        if han == word.headword { return .same }
-        guard let read = readings(of: han), read.count == word.syllables.count else { return .other }
+        guard !han.isEmpty else { return nil }
+        if han == word.headword { return [] }
+        guard let read = readings(of: han), read.count == word.syllables.count else { return nil }
         let surface = ToneSandhi.surface(word)
-        var toneAt: (Int, Int?)?
+        var out: [(syllable: Int, tone: Int?)] = []
         for (k, heard) in read.enumerated() {
             let want = word.syllables[k]
-            guard taiwanSame(PhoneEar.toneless(heard), PhoneEar.toneless(want.pinyin)) else { return .other }
+            guard taiwanSame(PhoneEar.toneless(heard), PhoneEar.toneless(want.pinyin)) else { return nil }
             let heardTone = WordTones.tone(ofPinyin: heard)
             // Either the dictionary's tone or the one natives say here (3+3, 一, 不) is the word.
             let said = surface.indices.contains(k) ? surface[k].said : want.tone
             let fits = heardTone == want.tone || heardTone == said || heardTone == 5 || want.tone == 5
-            if !fits, toneAt == nil { toneAt = (k, heardTone) }
+            if !fits { out.append((k, heardTone)) }
         }
-        if let (k, tone) = toneAt { return .tone(k, tone) }
-        return .same
+        return out
     }
 
     /// Each character's pinyin with its tone mark.

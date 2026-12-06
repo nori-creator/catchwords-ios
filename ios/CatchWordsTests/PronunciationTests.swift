@@ -970,6 +970,30 @@ final class PronunciationTests: XCTestCase {
         }
     }
 
+    /// The recognition wrote both syllables in other tones (雪小 for 學校): taking one back does not pass the word — every
+    /// syllable it wrote differently has to be one the pitch says was right.
+    @MainActor
+    func testEverySyllableHeardInAnotherToneIsChecked() throws {
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        let diffs = try XCTUnwrap(SpeakGate.toneDifferences(heard: "雪小", word: word))
+        XCTAssertEqual(diffs.map { $0.syllable }, [0, 1])
+        XCTAssertEqual(diffs.map { $0.tone }, [3, 3])
+        XCTAssertEqual(SpeakGate.toneDifferences(heard: "學校", word: word)?.count, 0)
+        XCTAssertNil(SpeakGate.toneDifferences(heard: "海", word: word))
+        let v = try gateVerdict([2, 1], band: [2, 4], word: word, heard: .other("雪小"))
+        let score = try XCTUnwrap(v.score)
+        let reason = SpeakGate.decide(heard: v.heard, take: v.take, word: word, score: score, judge: nil).reason
+        XCTAssertNotEqual(reason, .passed, "the 2nd syllable was said in the 1st tone")
+        if score.syllables[0].total >= ProsodyScore.good {
+            XCTAssertEqual(reason, .otherWord("雪小", syllable: 1, tone: 3), "the 1st is taken back, the 2nd is not")
+        }
+        let right = try gateVerdict([2, 4], band: [2, 4], word: word, heard: .other("雪小"))
+        if let s = right.score, s.syllables.allSatisfy({ $0.total >= ProsodyScore.good }) {
+            XCTAssertEqual(SpeakGate.decide(heard: right.heard, take: right.take, word: word, score: s, judge: nil).reason,
+                           .passed, "both said right: both taken back")
+        }
+    }
+
     /// The pass-line table on lab recordings: right readings counted as passed or not, changed ones as stopped or not;
     /// with recognition only the recordings run through it, without it every one but a changed sound.
     @MainActor
