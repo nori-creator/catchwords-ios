@@ -809,6 +809,17 @@
   残し（`PronunciationHistory.Attempt.marks`、声は残さない）、毎日の発音練習の「よくある間違い」（`WeaknessCard`）でまとめて、
   その苦手だけの練習を出す。復習の画面のセッションへの説明は `docs/pronunciation-review-gate.md`。
 
+  **予習・復習で使う発音の機能だけ残す**（2026-12-06「発音の機能、予習、復習の問題で使えそうな機能以外消していいわ。3Dのものか、
+  顔の認識とか」、続けて「予習、復習の問題に使える発音の機能のクオリティを上げて…ほかの試作品は捨てていい」。残す物はオーナーが選んだ）:
+  **残す** = 復習・予習で声に出して答える（`SpeakGate`・`SpeakFeedbackView`・`ReviewSpeak`）、撮った直後の発音でキャッチ、毎日の発音練習
+  （六角形・苦手の練習・聞いてから言う）、聞き分け、発音ラボ（ネイティブの録音と精度の表）、AI の耳（`PhoneEar`・`VowelJudge`）。
+  **外した**（足し直さない。前の版は git の履歴）: 口と舌の3D（`VocalTract3D`・`ArticulationLabView`、ラボの `blender/`・`viewer/`・
+  `illustration/`）、顔のカメラの物すべて（口の形・筋肉の鏡・口の動きトレース・ラボの「口と顎の動きも記録」・`NativeFace`）、声の響きからの
+  舌の推定（`FormantTracker`・`VowelGap`・`VowelLab`。母音は `VowelJudge` だけ）、**単語の頁の発音チェック**（見出しのマイク
+  `PronunciationCoachButton`・`PronunciationCoachView`。単語の頁は 11-28 より前の形）、文の区切りの試作（`SentenceTiming`）。
+  上の 11-29 の「口元」「口と舌の見える化」「口の動きトレース」「3D の口の模型」「ネイティブの顔の実測」「口の3D は…」の項と、
+  「発音チェック（発音コーチ、第1段）」の入口の部分はこの決定で取りやめ。図鑑の本の 3D（トップの `blender/`・`3d-assets.yml`）は別物で残す。
+
 ## 製品の範囲
 
 - **本物は iOS 版だけ**（2026-10-21「ios版だけが本物、WEB版はテストたから気にしなくていい」）。Web 版の画面の不具合は

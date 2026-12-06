@@ -65,8 +65,9 @@ enum AccountCleanup {
         ListeningRecords.removeRecords(userId: userId)
         CatchRecords.removeRecords(userId: userId)
         PronunciationKeeps.removeAll(userId: userId)
-        MouthCalibration.removeRecords(userId: userId)
-        MouthRangeStore.removeRecords(userId: userId)
+        // The mouth shapes test builds measured with the Face ID camera (the feature is gone; 2026-12-06).
+        UserDefaults.standard.removeObject(forKey: "pron.mouth.\(userId ?? "-")")
+        UserDefaults.standard.removeObject(forKey: "pron.mouthRange.\(userId ?? "-")")
         // Which of its selfies had no person to cut out.
         if let userId { SelfieCutouts.shared.reset(deleting: userId) }
 

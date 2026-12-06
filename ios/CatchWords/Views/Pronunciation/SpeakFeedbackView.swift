@@ -231,7 +231,7 @@ struct SpeakFeedbackView: View {
                     Text(verbatim: word.label(k))
                         .scaledFont(size: 15, weight: .heavy)
                         .foregroundStyle(Theme.foreground)
-                    Text(PronunciationCoachView.toneLabel(surface[safe: k], written: word.syllables[k].tone))
+                    Text(SpeakText.toneLabel(surface[safe: k], written: word.syllables[k].tone))
                         .scaledFont(size: 11, weight: .semibold)
                         .foregroundStyle(Theme.muted)
                 } else {
@@ -325,7 +325,7 @@ struct SpeakFeedbackView: View {
             VStack(spacing: 2) {
                 Text(verbatim: s.char).scaledFont(size: 24, weight: .heavy).foregroundStyle(Theme.foreground)
                 Text(verbatim: s.pinyin).scaledFont(size: 12).foregroundStyle(Theme.muted)
-                Text(PronunciationCoachView.toneLabel(surface[safe: i], written: s.tone))
+                Text(SpeakText.toneLabel(surface[safe: i], written: s.tone))
                     .scaledFont(size: 10, weight: .semibold)
                     .foregroundStyle(surface[safe: i]?.change == nil ? Theme.muted : Theme.primaryInk)
                     .lineLimit(2)
@@ -421,7 +421,7 @@ struct SpeakFeedbackView: View {
                     player.play([model, AudioSamples.wav(samples)])
                 }
                 compareButton(L("ゆっくり聞く"), icon: "tortoise.fill", index: nil) {
-                    if let model = await Self.modelAudio(word) { player.play(data: model, rate: PronunciationCoachView.slowRate) }
+                    if let model = await Self.modelAudio(word) { player.play(data: model, rate: SpeakText.slowRate) }
                 }
             }
             if word.syllables.count > 1 {
@@ -914,8 +914,8 @@ enum SpeakFeedbackText {
         case .neutralLong: return L("「\(s)」は軽声です。前の音節の半分ほどの長さで、短く軽く添えましょう")
         case .syllableLong: return L("「\(s)」を、もう少し短く言いましょう")
         case .syllableShort: return L("「\(s)」を、もう少し長く伸ばしましょう")
-        case .tempoSlow: return L("全体をもう少し速く、ひと息で言いましょう（手本は約 \(PronunciationCoachView.seconds(issue.model)) 秒）")
-        case .tempoFast: return L("全体をもう少しゆっくり言いましょう（手本は約 \(PronunciationCoachView.seconds(issue.model)) 秒）")
+        case .tempoSlow: return L("全体をもう少し速く、ひと息で言いましょう（手本は約 \(SpeakText.seconds(issue.model)) 秒）")
+        case .tempoFast: return L("全体をもう少しゆっくり言いましょう（手本は約 \(SpeakText.seconds(issue.model)) 秒）")
         case .louder: return L("「\(s)」を、もう少し強く言いましょう")
         case .softer: return L("「\(s)」を、軽く弱めに言いましょう")
         case .breathShort:

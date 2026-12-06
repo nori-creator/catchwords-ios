@@ -16,7 +16,7 @@ nonisolated struct SpeakVerdict: Sendable, Equatable {
     var consonant: Int? = nil
     /// The same per syllable (nil for a syllable without a stop or affricate), for the hexagon.
     var consonants: [Int?] = []
-    /// 母音: how close the vowels' tongue and lips were to the model's (0–100, an estimate; nil: not measured).
+    /// 母音: the AI ear's vowel parts on average (0–100; nil: not measured — the ear is not on for learners yet).
     var vowel: Int? = nil
     /// Each syllable's stop or affricate as measured (the breath in ms for the feedback).
     var breaths: [ConsonantScore.Breath] = []
@@ -67,12 +67,9 @@ enum SpeakJudge {
         }
         let sounds = PhoneEar.syllableScores(phones, breaths: breaths.map(\.score))
         let consonants = sounds.consonants
-        let vowel: Int?
-        if phones.isEmpty {
-            vowel = await VowelScore.score(samples, take: raw, word: word)
-        } else {
-            vowel = ConsonantScore.average(sounds.vowels)
-        }
+        // 母音 only from the AI ear: the estimate from the voice's resonances told natives to move their tongue too often
+        // (68 % on AISHELL-3) and was taken out with the 3D mouth (owner 2026-12-06).
+        let vowel: Int? = phones.isEmpty ? nil : ConsonantScore.average(sounds.vowels)
         let score = ProsodyScore.score(take, against: band)
         let diagnosis = score.map {
             SpeakDiagnosis.make(take: take, band: band, score: $0, word: word, breaths: breaths, phones: phones)

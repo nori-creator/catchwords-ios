@@ -633,124 +633,7 @@ final class PronunciationTests: XCTestCase {
         XCTAssertNil(PronunciationKeeps.pair("學校", userId: uid))
     }
 
-    // MARK: - 文の区切り (段8)
-
-    func testSentenceCharactersAreAlignedAndUnheardOnesShareTheGap() {
-        let pieces = [WordRecognizer.TimedPiece(text: "我想", start: 0.1, end: 0.5),
-                      WordRecognizer.TimedPiece(text: "和", start: 0.5, end: 0.7),
-                      WordRecognizer.TimedPiece(text: "奶茶。", start: 0.7, end: 1.1)]
-        let heard = SentenceTiming.characters(pieces)
-        XCTAssertEqual(heard.map(\.char), Array("我想和奶茶"))
-        XCTAssertEqual(heard[1].start, 0.3, accuracy: 1e-9)
-        let chars = SentenceTiming.align(expected: Array("我想喝奶茶"), heard: heard)
-        XCTAssertEqual(chars.map(\.heard), [true, true, false, true, true])
-        XCTAssertEqual(chars[2].start, 0.5, accuracy: 1e-9)
-        XCTAssertEqual(chars[2].end, 0.7, accuracy: 1e-9)
-        XCTAssertTrue(SentenceTiming.align(expected: Array("學校"), heard: heard).isEmpty, "nothing in common")
-    }
-
-    func testSentenceBoundaryMovesOntoTheLoudnessDipAndEachCharacterIsMeasured() throws {
-        // 2nd + 4th: the first syllable is voiced 0.21–0.49 s, a pause to 0.52, a consonant's noise, the second 0.58–0.80.
-        let samples = word([2, 4], low: 100, high: 200)
-        let frames = PitchTracker.frames(samples)
-        let rough = [SentenceTiming.Char(char: "學", start: 0.20, end: 0.56, heard: true),
-                     SentenceTiming.Char(char: "校", start: 0.56, end: 0.82, heard: true)]
-        let snapped = SentenceTiming.snap(rough, frames: frames)
-        XCTAssertEqual(snapped[0].end, snapped[1].start)
-        XCTAssertTrue((0.49...0.55).contains(snapped[0].end), "moved onto the pause: \(snapped[0].end)")
-        let take = try XCTUnwrap(SentenceTiming.take(snapped, frames: frames))
-        let range = SpeakerRange(low: ProsodyAnalyzer.semitones(100), high: ProsodyAnalyzer.semitones(200))
-        let s = NormalizedSyllable.make(take, range: range)
-        XCTAssertGreaterThan(s[0].slope, 1, "the 2nd tone rises")
-        XCTAssertLessThan(s[1].slope, -2, "the 4th tone falls")
-    }
-
-    // MARK: - 口元 (段7)
-
-    func testMouthShapeAndTheOneThingToChange() {
-        let a = MouthShape.from(["jawOpen": 0.7, "mouthPucker": 0.05, "mouthFunnel": 0.1, "mouthStretch_L": 0.1,
-                                 "mouthStretch_R": 0.1, "mouthSmile_L": 0.0, "mouthSmile_R": 0.0])
-        XCTAssertEqual(a.open, 0.7, accuracy: 1e-9)
-        XCTAssertEqual(a.round, 0.1, accuracy: 1e-9)
-        XCTAssertEqual(a.spread, 0.05, accuracy: 1e-9)
-        let u = MouthShape(open: 0.15, round: 0.6, spread: 0.05)
-        XCTAssertEqual(MouthCoach.hint(u, target: u), .good)
-        XCTAssertEqual(MouthCoach.hint(MouthShape(open: 0.15, round: 0.2, spread: 0.05), target: u), .roundMore)
-        XCTAssertEqual(MouthCoach.hint(MouthShape(open: 0.5, round: 0.55, spread: 0.05), target: u), .openLess)
-        XCTAssertFalse(MouthCoach.distinct(u, MouthShape(open: 0.18, round: 0.55, spread: 0.08)))
-        XCTAssertTrue(MouthCoach.distinct(u, a))
-        XCTAssertEqual(MouthShape.median([u, a, u])?.open ?? 0, 0.15, accuracy: 1e-9)
-    }
-
-    func testTheVowelEachSyllableIsShapedAround() {
-        XCTAssertEqual(MouthVowel.of(pinyin: "xué"), .ü)
-        XCTAssertEqual(MouthVowel.of(pinyin: "lǜ"), .ü)
-        XCTAssertEqual(MouthVowel.of(pinyin: "jiā"), .a)
-        XCTAssertEqual(MouthVowel.of(pinyin: "duō"), .o)
-        XCTAssertEqual(MouthVowel.of(pinyin: "hē"), .e)
-        XCTAssertEqual(MouthVowel.of(pinyin: "bù"), .u)
-        XCTAssertEqual(MouthVowel.of(pinyin: "nǐ"), .i)
-        XCTAssertNil(MouthVowel.of(pinyin: "shī"), "the apical i has no lip shape of its own")
-    }
-
     // MARK: - 舌・唇・息の推定と発音の習熟度
-
-    /// A vowel: a pulse train at `f0` through a smoothed source and four resonators (the source–filter model).
-    func vowel(f0: Double, formants: [Double], seconds: Double = 0.4) -> [Float] {
-        let sr = PitchTracker.sampleRate
-        let n = Int(seconds * sr)
-        var y = [Double](repeating: 0, count: n)
-        var t = 0.0
-        while Int(t) < n { y[Int(t)] = 1; t += sr / f0 }
-        for _ in 0..<2 {
-            var prev = 0.0
-            for i in 0..<n { prev = y[i] + 0.95 * prev; y[i] = prev }
-        }
-        for (f, bw) in zip(formants, [60.0, 90, 120, 150]) {
-            let r = exp(-Double.pi * bw / sr), th = 2 * Double.pi * f / sr
-            let a1 = -2 * r * cos(th), a2 = r * r, g = 1 - r
-            var z1 = 0.0, z2 = 0.0
-            for i in 0..<n {
-                let z = g * y[i] - a1 * z1 - a2 * z2
-                z2 = z1; z1 = z; y[i] = z
-            }
-        }
-        let peak = y.map(abs).max() ?? 1
-        return y.map { Float(0.3 * $0 / peak) }
-    }
-
-    func testFormantsOfSyntheticVowels() throws {
-        let cases: [(String, Double, [Double])] = [
-            ("i", 120, [280, 2250, 2900, 3500]), ("a", 120, [750, 1250, 2600, 3500]),
-            ("i-f", 230, [320, 2750, 3300, 4200]), ("a-f", 230, [900, 1500, 2900, 4000]),
-        ]
-        for (name, f0, f) in cases {
-            let got = try XCTUnwrap(FormantTracker.formants(vowel(f0: f0, formants: f), from: 0.05, to: 0.35), name)
-            XCTAssertEqual(got.f1, f[0], accuracy: f[0] * 0.2, "\(name) F1")
-            XCTAssertEqual(got.f2, f[1], accuracy: f[1] * 0.1, "\(name) F2")
-        }
-        // The back rounded vowel's weak F3 is still found.
-        XCTAssertNotNil(FormantTracker.formants(vowel(f0: 120, formants: [320, 800, 2400, 3300]), from: 0.05, to: 0.35))
-    }
-
-    func testVowelPlacesAreTheSameForAManAndAWomanAndSayWhichWayToMove() throws {
-        func place(_ f0: Double, _ f: [Double]) throws -> VowelPlace {
-            VowelPlace(try XCTUnwrap(FormantTracker.formants(vowel(f0: f0, formants: f), from: 0.05, to: 0.35)))
-        }
-        let iMan = try place(120, [280, 2250, 2900, 3500]), iWoman = try place(230, [320, 2750, 3300, 4200])
-        let aMan = try place(120, [750, 1250, 2600, 3500]), uWoman = try place(230, [370, 900, 2700, 3800])
-        XCTAssertEqual(iMan.closeness, iWoman.closeness, accuracy: 0.3)
-        XCTAssertEqual(iMan.backness, iWoman.backness, accuracy: 0.3)
-        XCTAssertGreaterThan(iMan.tongueHeight, aMan.tongueHeight + 0.4)
-        XCTAssertGreaterThan(uWoman.tongueBack, iMan.tongueBack + 0.5)
-        // A learner saying a where the model says i: raise the tongue; the gap is the whole way.
-        let gap = VowelGap(learner: aMan, model: iWoman)
-        XCTAssertEqual(gap.fix, .raiseTongue)
-        XCTAssertEqual(gap.shortfall(\.closeness), 100)
-        XCTAssertLessThan(gap.score, 50)
-        XCTAssertEqual(VowelGap(learner: iMan, model: iWoman).fix, .none)
-        XCTAssertEqual(VowelGap(learner: iMan, model: uWoman).fix, .tongueBack)
-    }
 
     func testPinyinIsCutIntoInitialFinalAndVowel() {
         func parts(_ p: String) -> String {
@@ -767,20 +650,6 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(parts("nǚ"), "n+ü")
         XCTAssertEqual(PinyinParts.parse("tú")?.kind, .aspirated)
         XCTAssertEqual(PinyinParts.parse("dì")?.kind, .unaspirated)
-        XCTAssertEqual(PinyinParts.parse("zhuāng")?.nucleus, .a)
-        XCTAssertNil(PinyinParts.parse("shī")?.nucleus, "the apical i has no lip shape of its own")
-        XCTAssertEqual(PinyinParts.parse("xué")?.nucleus, .e)
-        XCTAssertEqual(PinyinParts.parse("lǜ")?.nucleus, .ü)
-    }
-
-    func testMusclesFromTheFacesBlendShapes() {
-        let m = FacialMuscle.activations(["mouthPucker": 0.7, "mouthFunnel": 0.4, "jawOpen": 0.2,
-                                          "mouthStretch_L": 0.1, "mouthStretch_R": 0.3, "mouthSmile_L": 0.0])
-        XCTAssertEqual(m[.orbicularisOris] ?? 0, 0.7, accuracy: 1e-9)
-        XCTAssertEqual(m[.risorius] ?? 0, 0.2, accuracy: 1e-9)
-        XCTAssertEqual(m[.jawOpeners] ?? 0, 0.2, accuracy: 1e-9)
-        XCTAssertEqual(m[.zygomaticus] ?? 1, 0, accuracy: 1e-9)
-        XCTAssertGreaterThan(FacialMuscle.roles(.u)[.orbicularisOris] ?? 0, FacialMuscle.roles(.i)[.orbicularisOris] ?? 1)
     }
 
     func testHexagonSplitsTonesFromToneChangesAndCountsSyllables() {
@@ -817,53 +686,6 @@ final class PronunciationTests: XCTestCase {
         XCTAssertNil(few.overall, "ネイティブ度 needs 声調")
         XCTAssertFalse(PronunciationSkills.trend(history, now: now).isEmpty)
     }
-    func testNativeFaceTargetsPerVowel() {
-        func syl(_ start: Double, _ end: Double) -> SyllableProsody {
-            SyllableProsody(pitch: [], loudness: [], duration: end - start, meanLoudness: 0, start: start, end: end)
-        }
-        let range = SpeakerRange(low: ProsodyAnalyzer.semitones(100), high: ProsodyAnalyzer.semitones(200))
-        func take(_ speaker: String, said: [Int]) -> LabTake {
-            LabTake(id: UUID(), at: Date(), speaker: speaker, gender: "female", headword: "大衣", zhuyin: "ㄉㄚˋ ㄧ",
-                    correctTones: [4, 1], saidTones: said, range: range,
-                    take: ProsodyTake(syllables: [syl(0.1, 0.3), syl(0.35, 0.6)], pitchPercentiles: [0, 5, 10]),
-                    heard: nil, heardBy: nil)
-        }
-        // 大 (a): the jaw wide open; 衣 (i): the lips spread.
-        var frames: [NativeFace.Frame] = []
-        for k in 0..<60 {
-            let t = Double(k) * 0.01
-            frames.append(NativeFace.Frame(t: t, v: t <= 0.3 ? ["jawOpen": 0.6] : ["jawOpen": 0.1, "mouthStretch_L": 0.4,
-                                                                                    "mouthStretch_R": 0.4]))
-        }
-        let targets = NativeFace.targets([(take("A", said: [4, 1]), frames), (take("B", said: [4, 1]), frames),
-                                          (take("A", said: [1, 1]), frames.map { var f = $0; f.v = ["jawOpen": 0]; return f })])
-        XCTAssertEqual(targets[.a]?.muscles[.jawOpeners] ?? 0, 0.6, accuracy: 1e-9, "a wrong reading is not a model")
-        XCTAssertEqual(targets[.a]?.speakers, 2)
-        XCTAssertEqual(targets[.a]?.syllables, 2)
-        XCTAssertEqual(targets[.i]?.muscles[.risorius] ?? 0, 0.4, accuracy: 1e-9)
-        XCTAssertGreaterThan(targets[.i]?.lips.spread ?? 0, targets[.a]?.lips.spread ?? 1)
-    }
-    func testVowelLabLeavesTheSpeakerOut() {
-        let places: [MouthVowel: (Double, Double)] = [.a: (1.7, 0.9), .i: (3.6, 0.3), .u: (3.4, 1.9)]
-        var samples: [VowelLab.Sample] = []
-        for (k, speaker) in ["A", "B", "C"].enumerated() {
-            for (v, p) in places {
-                let wobble = Double(k) * 0.05
-                samples.append(VowelLab.Sample(speaker: speaker, vowel: v,
-                                               place: VowelPlace(closeness: p.0 + wobble, backness: p.1 - wobble)))
-            }
-        }
-        // C's 「u」 said like an 「i」 (fronted): no longer in range, and heard as i.
-        samples.append(VowelLab.Sample(speaker: "C", vowel: .u, place: VowelPlace(closeness: 3.6, backness: 0.35)))
-        let r = VowelLab.evaluate(samples)
-        XCTAssertEqual(r.speakers, 3)
-        XCTAssertEqual(r.judged, 10)
-        XCTAssertEqual(r.noFix, 9)
-        XCTAssertEqual(r.classified, 10)
-        XCTAssertEqual(r.classifiedRight, 9)
-        XCTAssertEqual(r.confusions.first, VowelLab.Confusion(said: .u, heard: .i, count: 1))
-        XCTAssertEqual(r.perVowel[.u], [3, 4])
-    }
     func testToneVariantsChangeOnlyTheChosenSyllable() throws {
         // 學校 (2-4): the commonest confusion first — the 2nd tone heard as a 3rd.
         let change = try XCTUnwrap(ToneVariants.pick("學校", tones: [2, 4], worstPair: nil))
@@ -894,32 +716,6 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(r.bestLine ?? 0, 0.031, accuracy: 1e-9, "just above every unaspirated one")
         XCTAssertEqual(BreathLab.Report.median(r.unaspirated) ?? 1, 0.015, accuracy: 1e-9)
     }
-    func testMouthTraceUsesTheLearnersOwnReach() throws {
-        // A small mouth: the jaw opens only to 0.4, the lips round to 0.5 and spread to 0.3.
-        let range = try XCTUnwrap(MouthRange.from([
-            .rest: MouthMeasures(open: 0.05, round: 0.05, spread: 0.05),
-            .open: MouthMeasures(open: 0.45, round: 0.05, spread: 0.1),
-            .round: MouthMeasures(open: 0.1, round: 0.55, spread: 0.0),
-            .spread: MouthMeasures(open: 0.05, round: 0.0, spread: 0.35),
-        ]))
-        let share = range.share(MouthMeasures(open: 0.35, round: 0.05, spread: 0.11))
-        XCTAssertEqual(share.open, 0.75, accuracy: 1e-9, "0.35 is three quarters of this learner's reach")
-        XCTAssertEqual(share.round, 0, accuracy: 1e-9)
-        // 「a」 needs 75 % of the reach open: this is just right; a quarter less is short.
-        let a = try XCTUnwrap(MouthModel.textbook[.a])
-        XCTAssertNil(MouthModel.worst(share, model: a, range: range))
-        let half = range.share(MouthMeasures(open: 0.2, round: 0.05, spread: 0.11))
-        let worst = try XCTUnwrap(MouthModel.worst(half, model: a, range: range))
-        XCTAssertEqual(worst.0, .open)
-        XCTAssertGreaterThan(worst.1, 0, "open more")
-        // The model drawn on this face asks for this face's own numbers.
-        XCTAssertEqual(range.blend(a)["jawOpen"] ?? 0, 0.35, accuracy: 1e-9)
-        // A movement not really made while measuring is not judged.
-        let flat = MouthRange(rest: .zero, peak: MouthMeasures(open: 0.5, round: 0.03, spread: 0.4))
-        XCTAssertFalse(flat.usable(.round))
-        XCTAssertNil(MouthModel.worst(MouthMeasures(open: 0.1, round: 0, spread: 0.65), model: MouthModel.textbook[.i]!, range: flat))
-    }
-
     // MARK: - 直す所（SpeakDiagnosis）
 
     func tones(_ headword: String, _ syllables: [(String, Int)]) -> WordTones {

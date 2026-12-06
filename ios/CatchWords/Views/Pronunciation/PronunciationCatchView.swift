@@ -343,7 +343,7 @@ private struct CatchStage: View {
             case .otherWord(let text):
                 miss(L("「\(text)」に聞こえました。手本をもう一度聞いてみましょう"))
             case .below:
-                miss(L("\(score.total)点。") + PronunciationCoachView.adviceText(score.advice, word: word))
+                miss(L("\(score.total)点。") + SpeakText.adviceText(score.advice, word: word))
             }
         }
     }
