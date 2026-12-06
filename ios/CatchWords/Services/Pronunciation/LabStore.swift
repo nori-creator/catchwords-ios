@@ -24,8 +24,12 @@ nonisolated struct LabTake: Codable, Sendable, Identifiable, Equatable {
     /// What the phone's own speech recognition heard (nil: not run yet), and which engine.
     var heard: String?
     var heardBy: String?
+    /// A consonant or vowel said on purpose as another (nil: the sounds are the word's own). Such a reading is never a
+    /// right reading, and never counted in the tone table (its tones are right).
+    var sound: SoundChange? = nil
 
-    var isCorrect: Bool { WrongTonePlan.surface(saidTones) == WrongTonePlan.surface(correctTones) }
+    var isCorrect: Bool { sound == nil && WrongTonePlan.surface(saidTones) == WrongTonePlan.surface(correctTones) }
+    var isSoundChange: Bool { sound != nil }
     /// The syllables said with another tone than the word's (empty for a right reading).
     var changed: [Int] {
         let said = WrongTonePlan.surface(saidTones), right = WrongTonePlan.surface(correctTones)
@@ -74,8 +78,7 @@ final class LabStore {
     func remove(_ id: UUID) {
         takes.removeAll { $0.id == id }
         try? FileManager.default.removeItem(at: Self.audioURL(id))
-        NativeFace.remove(id)
-        MuscleTargets.forget()
+        Self.removeFaceFile(id)
         save()
     }
 
@@ -83,11 +86,15 @@ final class LabStore {
     func removeSpeaker(_ code: String) {
         for t in takes where t.speaker == code {
             try? FileManager.default.removeItem(at: Self.audioURL(t.id))
-            NativeFace.remove(t.id)
+            Self.removeFaceFile(t.id)
         }
-        MuscleTargets.forget()
         takes.removeAll { $0.speaker == code }
         save()
+    }
+
+    /// The mouth numbers test builds before 2026-12-06 kept beside a recording (the face recording is gone).
+    nonisolated private static func removeFaceFile(_ id: UUID) {
+        try? FileManager.default.removeItem(at: folder.appendingPathComponent("\(id.uuidString).face.json"))
     }
 
     /// The natives' right readings, for the bands (a speaker's own takes may be left out).
@@ -117,13 +124,19 @@ final class LabStore {
             var take: LabTake
             /// 16 kHz mono 16-bit WAV, base64 (absent when exported without audio).
             var wavBase64: String?
-            /// The mouth and jaw numbers while the word was said (absent when the camera was off).
-            var face: [NativeFace.Frame]?
+        }
+        /// A learner's recording for the native ear (`EarStore`) — never a native's reading.
+        nonisolated struct LearnerEntry: Codable, Sendable {
+            var take: LearnerTake
+            var wavBase64: String?
         }
         var format: String
         var exportedAt: Date
         var appVersion: String
         var takes: [Entry]
+        /// The learners' recordings and the natives' marks on them (absent in files from before 2026-12-06).
+        var learnerTakes: [LearnerEntry]?
+        var ratings: [EarRating]?
     }
 
     /// One JSON file of every recording (with or without the audio), in the temporary folder, for the share sheet.
@@ -132,11 +145,16 @@ final class LabStore {
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         let entries = takes.map { t in
             ExportFile.Entry(take: t, wavBase64: includeAudio
-                ? (try? Data(contentsOf: Self.audioURL(t.id)))?.base64EncodedString() : nil,
-                face: NativeFace.load(t.id))
+                ? (try? Data(contentsOf: Self.audioURL(t.id)))?.base64EncodedString() : nil)
+        }
+        let ear = EarStore.shared
+        let learners = ear.takes.map { t in
+            ExportFile.LearnerEntry(take: t, wavBase64: includeAudio
+                ? (try? Data(contentsOf: EarStore.audioURL(t.id)))?.base64EncodedString() : nil)
         }
         let file = ExportFile(format: "catchwords-pronunciation-lab-1", exportedAt: Date(),
-                              appVersion: "\(version) (\(build))", takes: entries)
+                              appVersion: "\(version) (\(build))", takes: entries,
+                              learnerTakes: learners, ratings: ear.ratings)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]

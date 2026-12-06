@@ -30,6 +30,7 @@ export const AI_CONSENT_CHECK_FAILED = "AI_CONSENT_CHECK_FAILED";
  * 書いた物を読むだけの関数（意味・解説の読み出し）・保存・復習の採点・発音は入れない。
  */
 export const AI_CONSENT_FUNCTIONS = [
+  "makeWordPicture",
   "suggestWords",
   "detectScan",
   "rankScanCandidates",

@@ -305,6 +305,8 @@ export function scrubExtrasForReader<T>(extras: T, readerLang: string): T {
     "trivia",
     "usage_note",
     "synonym_diff",
+    // 関連語の項目の一番上の見出し語の一言（2026-12-01）。
+    "related_self_note",
     "usage_context",
     "radicals",
     "culture_note",

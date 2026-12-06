@@ -791,6 +791,7 @@ nonisolated extension DemoDatabase {
         h["score"] = score
         h["interval_days_after"] = interval
         h["ease_after"] = ease
+        h["source"] = DJ.str(data["source"]) == "book" ? "book" : "dex"
         insert("review_history", h)
         let result: [String: Any] = ["score": score, "interval_days": Double(interval), "ease": ease, "due_at": due]
         return .json(["result": result])

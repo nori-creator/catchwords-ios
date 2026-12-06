@@ -53,7 +53,7 @@ struct LabTakeDetailView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                let said = WrongTonePlan.zhuyin(take.zhuyin, tones: take.saidTones)
+                let said = take.saidZhuyin
                 ZhuyinWordView(headword: take.headword, zhuyin: said,
                                size: 32, weight: .heavy, color: take.isCorrect ? Theme.foreground : Theme.destructive,
                                pinyin: said.flatMap { PinyinZhuyin.pinyin(fromZhuyin: $0, want: take.saidTones.count) },
@@ -69,7 +69,9 @@ struct LabTakeDetailView: View {
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel(L("再生"))
             }
-            Text(take.isCorrect ? L("正しい読み") : L("声調を変えた読み（\(take.changed.map { String($0 + 1) }.joined(separator: ", "))文字目）"))
+            Text(take.isCorrect ? L("正しい読み")
+                 : take.sound.flatMap { SoundChangePlan.line(take.headword, zhuyin: take.zhuyin, count: take.correctTones.count, change: $0) }
+                 ?? L("声調を変えた読み（\(take.changed.map { String($0 + 1) }.joined(separator: ", "))文字目）"))
                 .scaledFont(size: 14, weight: .bold)
                 .foregroundStyle(take.isCorrect ? Theme.ok : Theme.destructive)
             Text(verbatim: "\(take.speaker) · \(take.gender) · \(take.at.formatted(date: .abbreviated, time: .shortened))"

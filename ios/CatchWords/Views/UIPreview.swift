@@ -195,6 +195,12 @@ struct UIPreviewRoot: View {
             case "settings": SettingsView()
             case "aisettings": AdminAiSettingsPreview()
             case "aistats": AdminAiStatsPreview()
+            case "speakfeedback": SpeakFeedbackPreview()
+            case "speakfeedback-chart": SpeakFeedbackPreview(scrollTo: "speakFeedback.chart")
+            case "speakfeedback-good": SpeakFeedbackPreview(good: true)
+            case "speaksummary": SpeakSummaryPreview()
+            case "speakgate": SpeakGatePreview()
+            case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
             case "aipicker": AdminAiPickerPreview()
@@ -263,6 +269,52 @@ struct UIPreviewRoot: View {
             case "aiconsent": AIConsentView()
             case "paywall": PaywallView()
             case "dex": DexView()
+            // しらべる (owner 2026-11-08): the first screen, a search's answer, one entry.
+            // 文字で撮る単語帳 (2026-11-29): the words of a page, read and all in; and while they are still coming.
+            case "textscan": TextScanPreview(reading: false)
+            case "textscan-reading": TextScanPreview(reading: true)
+            case "textscan-session": TextScanPreview(session: TextScanPreviewData.session())
+            // 「単語帳に追加しました」 (2026-12-06): the words flying into the book, and its last moment.
+            case "textscan-added": TextScanAddedPreview(frozen: false)
+            case "textscan-added-end": TextScanAddedPreview(frozen: true)
+            // 囲んで調べる (2026-12-05): the page full screen, characters drawn round, and the word they were.
+            case "textscan-pick": TextPickPreview(found: false)
+            case "textscan-pick-found": TextPickPreview(found: true)
+            // The wordbooks' shelf (2026-11-29: oak, covers in three columns) with its panel, the other looks, and a book.
+            case "shelf": ShelfPreview()
+            case "shelf-panel": ShelfPreview(panel: true)
+            case "shelf-spines": ShelfPreview(material: .walnut, layout: .spines)
+            case "shelf-list": ShelfPreview(material: .concrete, layout: .list)
+            case "shelf-plain": ShelfPreview(material: .none, layout: .two)
+            case "shelf-empty": ShelfPreview(empty: true)
+            case "book": BookPagePreview()
+            // ほかの単語帳にまとめる (2026-12-05): the other books to put this one into.
+            case "bookmove": BookMovePreview()
+            // 表紙を切り抜く (2026-11-30): a cover photographed on a desk, its corners found and drawn.
+            case "bookcover-crop": CoverCropPreview()
+            // 単語の絵 (Pro, 2026-11-29): on the book's rows, on the review's answer, and at the top of a word's page.
+            case "book-pictures": BookPagePicturesPreview()
+            case "bookquiz-picture": BookQuizPicturePreview()
+            case "wordpicture": WordPicturePagePreview(made: true)
+            case "wordpicture-make": WordPicturePagePreview(made: false)
+            // 単語帳の語の詳しい解説 (2026-11-30): 公式・ニュアンス・似た語との違い・由来.
+            case "book-deep": BookDeepPreview()
+            case "book-deep-lower": BookDeepPreview(lower: true)
+            // The wordbook review (③, owner 2026-11-29: B 撮った頁で): a question on the page, its answer, the tones, the
+            // microphone, the round's end, a word without its page, and the review tab's 単語帳 side.
+            case "bookquiz": BookQuizPreview(scene: .ask)
+            case "bookquiz-answered": BookQuizPreview(scene: .answered)
+            case "bookquiz-tone": BookQuizPreview(scene: .tone)
+            case "bookquiz-say": BookQuizPreview(scene: .say)
+            case "bookquiz-done": BookQuizPreview(scene: .done)
+            case "bookquiz-card": BookQuizPreview(scene: .card)
+            // ④ the writing question (なぞる on the page) and 聽寫の練習.
+            case "bookquiz-write": BookQuizPreview(scene: .write)
+            case "bookquiz-dictation": BookQuizPreview(scene: .dictation)
+            case "bookreview": BookReviewHomePreview()
+            case "lookup": LookupSearchPreview(answered: false)
+            case "lookup-results": LookupSearchPreview(answered: true)
+            case "lookup-entry": LookupEntryPreview()
             case "done": DonePreview()
             case "home": HomePreview()
             case "home-again": HomePreview(metAgain: true)
@@ -2851,6 +2903,161 @@ struct Word25Preview: View {
             }
             return ["sentence": s, "units": units]
         }
+    }
+}
+
+/// 復習で発音の結果 (`SpeakFeedbackView`) on a fixed try of 地圖 dì tú: the 2nd tone of 圖 rises too little and its t has
+/// almost no breath; or ("good") every syllable in range. Built from numbers, no audio, so the screenshot is the same
+/// every run and goes through the real diagnosis.
+struct SpeakFeedbackPreview: View {
+    var good = false
+    var scrollTo: String? = nil
+    @State private var player = LabPlayer()
+
+    static let word = WordTones(headword: "地圖", syllables: [
+        WordTones.Syllable(char: "地", pinyin: "dì", tone: 4),
+        WordTones.Syllable(char: "圖", pinyin: "tú", tone: 2),
+    ])
+
+    static func ramp(_ from: Double, _ to: Double, bend: Double = 0) -> [Double] {
+        (0..<ProsodyAnalyzer.points).map { k in
+            let t = Double(k) / Double(ProsodyAnalyzer.points - 1)
+            return from + (to - from) * t + bend * t * (1 - t)
+        }
+    }
+
+    static let loud: [Double] = [-7, -3, -1, 0, -1, -2, -3, -5, -8, -12]
+
+    static func take(_ fall: (Double, Double), _ rise: (Double, Double), times: (Double, Double, Double, Double),
+                     jitter: Double = 0) -> [NormalizedSyllable] {
+        let d0 = times.1 - times.0, d1 = times.3 - times.2
+        return [
+            NormalizedSyllable(levels: ramp(fall.0 + jitter, fall.1 - jitter, bend: 0.3), loudness: loud,
+                               share: d0 / (d0 + d1), duration: d0, meanLoudness: -3.5, start: times.0, end: times.1),
+            NormalizedSyllable(levels: ramp(rise.0 - jitter, rise.1 + jitter, bend: -0.4), loudness: loud,
+                               share: d1 / (d0 + d1), duration: d1, meanLoudness: -4, start: times.2, end: times.3),
+        ]
+    }
+
+    static var band: ProsodyBand? {
+        ProsodyBand([
+            take((4.6, 1.9), (2.3, 4.3), times: (0, 0.22, 0.30, 0.62)),
+            take((4.4, 1.7), (2.2, 4.1), times: (0, 0.24, 0.31, 0.66), jitter: 0.15),
+            take((4.8, 2.0), (2.4, 4.4), times: (0, 0.21, 0.28, 0.58), jitter: -0.1),
+        ])
+    }
+
+    static func verdict(good: Bool) -> SpeakVerdict? {
+        guard let band else { return nil }
+        let take = good ? Self.take((4.5, 1.9), (2.4, 3.9), times: (0, 0.24, 0.32, 0.66))
+                        : Self.take((4.4, 2.0), (2.7, 3.1), times: (0, 0.25, 0.33, 0.72))
+        guard let score = ProsodyScore.score(take, against: band) else { return nil }
+        let breaths = [
+            ConsonantScore.Breath(kind: .unaspirated, initial: "d", vot: 0.012, judged: .right),
+            ConsonantScore.Breath(kind: .aspirated, initial: "t", vot: good ? 0.066 : 0.018, judged: good ? .right : .tooShort),
+        ]
+        var trace: [Double?] = []
+        for (i, s) in take.enumerated() {
+            if i > 0 { trace += Array(repeating: nil, count: Int(((s.start - take[i - 1].end) / ProsodyAnalyzer.frameSeconds).rounded())) }
+            let frames = max(2, Int((s.duration / ProsodyAnalyzer.frameSeconds).rounded()))
+            for f in 0..<frames {
+                let x = Double(f) / Double(frames - 1) * Double(s.levels.count - 1)
+                let lo = Int(x), hi = min(lo + 1, s.levels.count - 1)
+                trace.append(s.levels[lo] + (s.levels[hi] - s.levels[lo]) * (x - Double(lo)))
+            }
+        }
+        let diagnosis = SpeakDiagnosis.make(take: take, band: band, score: score, word: word, breaths: breaths)
+        return SpeakVerdict(score: score, heard: .word, take: take, trace: trace,
+                            consonant: ConsonantScore.average(breaths.map(\.score)), consonants: breaths.map(\.score),
+                            breaths: breaths, diagnosis: diagnosis)
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let verdict = Self.verdict(good: good) {
+                        SpeakFeedbackView(verdict: verdict, word: Self.word, band: Self.band,
+                                          source: .natives(speakers: 3, recordings: 9, sameWord: true),
+                                          samples: [], previous: good ? 78 : nil, player: player,
+                                          openWhyAtStart: true)
+                    }
+                }
+                .padding(16)
+            }
+            .background(Theme.background.ignoresSafeArea())
+            .onAppear {
+                if let scrollTo { proxy.scrollTo(scrollTo, anchor: .top) }
+            }
+        }
+    }
+}
+
+/// 復習で声に出して答えた時の3つの結果 (SpeakGate, 2026-12-06): 合格、もう一度（声調が別に聞こえた）、不正解（別の言葉に
+/// 聞こえた）. The checks are the real `SpeakGate.check` on fixed tries of 地圖 with what the recognition wrote set by hand.
+struct SpeakGatePreview: View {
+    var body: some View {
+        let word = SpeakFeedbackPreview.word
+        let good = SpeakFeedbackPreview.verdict(good: true)
+        var toneOff = SpeakFeedbackPreview.verdict(good: false)
+        toneOff?.heard = .other("地土")
+        var otherWord = SpeakFeedbackPreview.verdict(good: false)
+        otherWord?.heard = .other("地球")
+        let rows: [(SpeakVerdict?, SpeakGate.Step)] = [(good, .next), (toneOff, .again(left: 2)), (otherWord, .wrong)]
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(rows.indices, id: \.self) { i in
+                    if let v = rows[i].0 {
+                        SpeakGateBadge(check: SpeakGate.check(v, word: word), step: rows[i].1, onDetails: {})
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// よくある間違い (PronunciationWeakness, 2026-12-06), from a fixed four weeks of marks.
+struct WeaknessPreview: View {
+    var body: some View {
+        let report = PronunciationWeakness.Report(
+            mistakes: [
+                .init(kind: SpeakIssue.Kind.riseShort.rawValue, tone: 2, sound: nil, heard: nil, count: 9, share: 0.24,
+                      trend: .fewer, words: ["地圖", "學校", "牛奶", "台灣"]),
+                .init(kind: PronunciationHistory.Mark.heardTone, tone: 2, sound: nil, heard: "3", count: 6, share: 0.16,
+                      trend: .same, words: ["學校", "牛奶"]),
+                .init(kind: SpeakIssue.Kind.breathShort.rawValue, tone: nil, sound: "t", heard: nil, count: 5, share: 0.13,
+                      trend: .more, words: ["地圖", "太陽", "蛋糕"]),
+                .init(kind: SpeakIssue.Kind.notLowEnough.rawValue, tone: 3, sound: nil, heard: nil, count: 4, share: 0.11,
+                      trend: .unknown, words: ["雨傘", "手錶"]),
+            ],
+            tries: 38, gateTries: 24, passRate: 0.83)
+        return ScrollView {
+            WeaknessCard(report: report) { _ in }
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// The summary after eight items, from fixed results.
+struct SpeakSummaryPreview: View {
+    var body: some View {
+        let word = SpeakFeedbackPreview.word
+        let rise = SpeakIssue(kind: .riseShort, syllable: 1, mine: 0.4, model: 2.0, cost: 0.4, skill: .tone)
+        let low = SpeakIssue(kind: .notLowEnough, syllable: 0, mine: 2.6, model: 1.2, cost: 0.3, skill: .tone)
+        let results: [ReviewSpeakView.ItemResult] = [
+            .init(ok: false, score: 64, elements: [.tone: 58, .consonant: 35, .stress: 88, .rhythm: 81], issue: rise, word: word),
+            .init(ok: true, score: 82, elements: [.tone: 79, .stress: 90, .rhythm: 86], issue: rise, word: word),
+            .init(ok: true, score: 88, elements: [.tone: 86, .sandhi: 72, .stress: 91, .rhythm: 84], issue: low, word: word),
+            .init(ok: true, score: 93, elements: [.tone: 94, .stress: 92, .rhythm: 90], issue: nil, word: word),
+        ]
+        return ScrollView {
+            ReviewSpeakSummary(results: results)
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 #endif

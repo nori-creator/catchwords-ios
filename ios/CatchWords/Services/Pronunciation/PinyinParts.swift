@@ -45,19 +45,6 @@ nonisolated struct PinyinParts: Sendable, Equatable {
         return PinyinParts(initial: initial, final: final)
     }
 
-    /// The vowel whose mouth shape the final is held in longest (its nucleus): 「uang」→ a, 「iu」→ o, 「ü」→ ü.
-    var nucleus: MouthVowel? {
-        switch final {
-        case "a", "ia", "ua", "ai", "uai", "ao", "iao", "an", "ian", "uan", "ang", "iang", "uang": return .a
-        case "o", "uo", "ou", "iu", "ong", "iong": return .o
-        case "e", "ie", "üe", "ei", "ui", "en", "eng", "uen", "un": return .e
-        case "i", "in", "ing": return ["zh", "ch", "sh", "r", "z", "c", "s"].contains(initial) ? nil : .i
-        case "u": return .u
-        case "ü", "ün", "üan": return .ü
-        default: return nil
-        }
-    }
-
     /// Tone marks off: ā → a, ǖ → ü.
     private static func plain(_ c: Character) -> Character {
         switch c {
