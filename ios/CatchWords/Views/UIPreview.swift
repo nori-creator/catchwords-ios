@@ -199,6 +199,8 @@ struct UIPreviewRoot: View {
             case "speakfeedback-chart": SpeakFeedbackPreview(scrollTo: "speakFeedback.chart")
             case "speakfeedback-good": SpeakFeedbackPreview(good: true)
             case "speaksummary": SpeakSummaryPreview()
+            case "speakgate": SpeakGatePreview()
+            case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
             case "aipicker": AdminAiPickerPreview()
@@ -2942,6 +2944,54 @@ struct SpeakFeedbackPreview: View {
                 if let scrollTo { proxy.scrollTo(scrollTo, anchor: .top) }
             }
         }
+    }
+}
+
+/// 復習で声に出して答えた時の3つの結果 (SpeakGate, 2026-12-06): 合格、もう一度（声調が別に聞こえた）、不正解（別の言葉に
+/// 聞こえた）. The checks are the real `SpeakGate.check` on fixed tries of 地圖 with what the recognition wrote set by hand.
+struct SpeakGatePreview: View {
+    var body: some View {
+        let word = SpeakFeedbackPreview.word
+        let good = SpeakFeedbackPreview.verdict(good: true)
+        var toneOff = SpeakFeedbackPreview.verdict(good: false)
+        toneOff?.heard = .other("地土")
+        var otherWord = SpeakFeedbackPreview.verdict(good: false)
+        otherWord?.heard = .other("地球")
+        let rows: [(SpeakVerdict?, SpeakGate.Step)] = [(good, .next), (toneOff, .again(left: 2)), (otherWord, .wrong)]
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(rows.indices, id: \.self) { i in
+                    if let v = rows[i].0 {
+                        SpeakGateBadge(check: SpeakGate.check(v, word: word), step: rows[i].1, onDetails: {})
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// よくある間違い (PronunciationWeakness, 2026-12-06), from a fixed four weeks of marks.
+struct WeaknessPreview: View {
+    var body: some View {
+        let report = PronunciationWeakness.Report(
+            mistakes: [
+                .init(kind: SpeakIssue.Kind.riseShort.rawValue, tone: 2, sound: nil, heard: nil, count: 9, share: 0.24,
+                      trend: .fewer, words: ["地圖", "學校", "牛奶", "台灣"]),
+                .init(kind: PronunciationHistory.Mark.heardTone, tone: 2, sound: nil, heard: "3", count: 6, share: 0.16,
+                      trend: .same, words: ["學校", "牛奶"]),
+                .init(kind: SpeakIssue.Kind.breathShort.rawValue, tone: nil, sound: "t", heard: nil, count: 5, share: 0.13,
+                      trend: .more, words: ["地圖", "太陽", "蛋糕"]),
+                .init(kind: SpeakIssue.Kind.notLowEnough.rawValue, tone: 3, sound: nil, heard: nil, count: 4, share: 0.11,
+                      trend: .unknown, words: ["雨傘", "手錶"]),
+            ],
+            tries: 38, gateTries: 24, passRate: 0.83)
+        return ScrollView {
+            WeaknessCard(report: report) { _ in }
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 
