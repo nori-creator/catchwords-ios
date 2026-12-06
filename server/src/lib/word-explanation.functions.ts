@@ -100,8 +100,10 @@ async function levelForReader(
     const row = await readLevelContent(supabaseAdmin, wordId, key, band);
     let extras: Record<string, unknown> = {};
     if (row) {
-      const { splitLevelExtras } = await import("./level-content");
+      const { STUDY_PACK_KEY, splitLevelExtras } = await import("./level-content");
       extras = splitLevelExtras(row.extras).level;
+      // 予習・復習の練習の材料は単語の頁に出さない（`getStudyPack` が読む。頁の返事を重くしない）。
+      delete extras[STUDY_PACK_KEY];
       try {
         const { withChunkReadingsInExtras } = await import("./chunk-readings.server");
         extras = withChunkReadingsInExtras(extras as never, language) as Record<string, unknown>;

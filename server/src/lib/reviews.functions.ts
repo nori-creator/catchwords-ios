@@ -271,6 +271,8 @@ export const getDueReviews = createServerFn({ method: "GET" })
         .from("review_history")
         .select("id", { count: "exact", head: true })
         .eq("user_id", userId)
+        // 単語帳の復習の分は図鑑の1日の数に入れない（`source`）。
+        .neq("source", "book")
         .gte("reviewed_at", since);
       remaining = Math.max(0, dailyLimit - (count ?? 0));
       // 上限に当たったときも空配列を返す。**画面側は「今日の分は終わり」と
@@ -818,6 +820,26 @@ const GradeInput = z.object({
   correct: z.boolean(),
   blur_seen: z.boolean().default(false),
   response_ms: z.number().int().nonnegative().default(0),
+  /**
+   * どの形で答えたか（単語帳の復習 ③、2026-11-29「難しい形で正解した時ほど間隔を長く」）: `recall` は思い出して
+   * 作った答え（言う・書く・並べ替え・心の中で言う）で、伸びを半分にしない（`srs.ts` の冒頭）。省けば今までどおり 4択。
+   */
+  evidence: z.enum(["choice", "recall"]).default("choice"),
+  /**
+   * 証拠の強さ（学習の復習、2026-12-06「問題の種類、問題の難易度、回答の正解不正解、正解するまでの時間…をもとに」）:
+   * 安定度の伸びに掛ける係数 0.2〜1（`srs.ts` の `gain`）。省けば `evidence` のまま（4択 0.5・思い出す形 1）。
+   */
+  gain: z.number().min(0.2).max(1).optional(),
+  /**
+   * 端末が決めた「正解だが遅かった・お手本やヒントを見た」（FSRS の Hard）。時間はその人のその形のふだんの時間と
+   * 比べる（文を言う形は 8 秒では足りない）ので、送られた時は下の 8 秒の決まりを使わない。省けば今までどおり。
+   */
+  hard: z.boolean().optional(),
+  /**
+   * どこで答えたか（`review_history.source`）: `book` = 単語帳の復習。1日の数は図鑑と単語帳それぞれに数える
+   * （CLAUDE.md「`review_daily_limit` は図鑑と単語帳それぞれに効く」）。省けば図鑑。
+   */
+  source: z.enum(["dex", "book"]).default("dex"),
 });
 
 /** 採点の入力（iOS `ReviewStore.grade` と Web の復習が同じ形で送る）。 */
@@ -827,6 +849,22 @@ export type GradeInputData = z.infer<typeof GradeInput>;
  * 採点の入力を読む。**形が違えば ZodError**（`native-fn.ts` の `statusForError` が 400 と
  * 「送った内容の形が違います。アプリを最新にしてください。」にする — 500 にしない）。
  */
+/**
+ * 採点 0〜5: 正解 5、ぼかしを見たら −1、遅ければ −1（端末が `hard` を送った時はそれで決める — その人のその形の
+ * ふだんの時間と比べた物。送らない図鑑の復習は 8 秒）、不正解 1。
+ */
+export function gradeScore(data: Pick<GradeInputData, "correct" | "blur_seen" | "response_ms" | "hard">): number {
+  let score = 1;
+  if (data.correct) {
+    score = 5;
+    if (data.blur_seen) score -= 1;
+    if (data.hard !== undefined) {
+      if (data.hard) score = Math.min(score, 4);
+    } else if (data.response_ms > 8000) score -= 1;
+  }
+  return Math.max(0, Math.min(5, score));
+}
+
 export function parseGradeInput(input: unknown): GradeInputData {
   return GradeInput.parse(input);
 }
@@ -1003,14 +1041,7 @@ export async function gradeReviewWith(
     };
   }
 
-  // Score: correct=5 base; blur penalty -1; slow (>8s) -1; wrong=1.
-  let score = 1;
-  if (data.correct) {
-    score = 5;
-    if (data.blur_seen) score -= 1;
-    if (data.response_ms > 8000) score -= 1;
-  }
-  score = Math.max(0, Math.min(5, score));
+  const score = gradeScore(data);
 
   const elapsedDays = row.last_reviewed_at
     ? (nowMs - new Date(row.last_reviewed_at).getTime()) / 86400_000
@@ -1018,8 +1049,9 @@ export async function gradeReviewWith(
   const srs = nextSrs(
     { ease: row.ease, interval_days: row.interval_days, repetitions: row.repetitions },
     score,
-    // 復習はすべて 4択（`LightModeCard`）。見分けた証拠なので伸びは控えめ（srs.ts の冒頭）。
-    { elapsedDays, evidence: "choice" },
+    // 図鑑の復習は 4択（`LightModeCard`）: 見分けた証拠なので伸びは控えめ（srs.ts の冒頭）。単語帳の復習の
+    // 思い出して作る答え（言う・書く…）は `recall` で、伸びを削らない。
+    { elapsedDays, evidence: data.evidence, gain: data.gain },
   );
 
   /**
@@ -1129,6 +1161,7 @@ export async function gradeReviewWith(
     interval_days_after: next.interval_days,
     ease_after: next.ease,
     repetitions_after: next.repetitions,
+    source: data.source,
   };
   let { error: histErr } = await supabase.from("review_history").insert(historyRow);
   if (histErr) ({ error: histErr } = await supabase.from("review_history").insert(historyRow));

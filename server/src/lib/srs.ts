@@ -146,6 +146,8 @@ const FSRS_MAX_INTERVAL_DAYS = 36500;
  * FSRS の Hard の係数 w15（0.60）と同じ形で、それより少し弱い。
  */
 export const CHOICE_GAIN = 0.5;
+/** 形ごとの係数（`nextSrs` の `gain`）の下限。2択でも当てた分は少し伸ばす。 */
+export const MIN_GAIN = 0.2;
 
 /**
  * 答えの証拠の強さ。
@@ -222,6 +224,11 @@ export function nextSrs(
     elapsedDays?: number | null;
     /** 答えの証拠の強さ。既定は `choice`（4択。いまの復習はすべてこれ）。 */
     evidence?: SrsEvidence;
+    /**
+     * 安定度の伸びに掛ける係数（0.2〜1。学習の復習 2026-12-06 — 問題の形と難しさで決める: 2択の使い分け 0.35・
+     * 4択のチャンク 0.5・公式のヒントで言う 0.8・ヒントなしで言う・文を言う 1）。送られた時は `evidence` より優先。
+     */
+    gain?: number;
   } = {},
 ): SrsState {
   const rating = ratingOf(score);
@@ -232,10 +239,16 @@ export function nextSrs(
   const elapsed = learned ? Math.max(0, opts.elapsedDays ?? stabilityOf(prev.interval_days)) : 0;
   const next = fsrs.next_state(memory, elapsed, rating);
   let stability = next.stability;
-  // 4択の正解は伸びの分を半分に（FSRS の Hard の w15 と同じ形。冒頭の注）。
+  // 4択の正解は伸びの分を半分に（FSRS の Hard の w15 と同じ形。冒頭の注）。形ごとの係数（`gain`）が来ればそれを掛ける。
   // 未復習からの初期値と、間違えたときの縮み方には掛けない。
-  if (memory && rating > 1 && (opts.evidence ?? "choice") === "choice") {
-    stability = memory.stability + (next.stability - memory.stability) * CHOICE_GAIN;
+  const gain =
+    opts.gain != null && Number.isFinite(opts.gain)
+      ? clamp(opts.gain, MIN_GAIN, 1)
+      : (opts.evidence ?? "choice") === "choice"
+        ? CHOICE_GAIN
+        : 1;
+  if (memory && rating > 1 && gain < 1) {
+    stability = memory.stability + (next.stability - memory.stability) * gain;
   }
   // 正解（Hard を含む）は間隔を必ず伸ばす（2026-11-03 点検 S17）。安定度は整数の日で持つので、伸びが 0.5 日に
   // 届かない苦手な語（難しさ D が高い・4択で伸びが半分）は四捨五入で毎回 1 日に戻り、正解し続けても抜けなかった。
