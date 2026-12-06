@@ -40,6 +40,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/swift-packages
+      # 発音の AI の耳（約 81 MB、リポジトリには入れない）を置き、HubertEarTests で iPhone の上の数を PyTorch と比べる。
+      # 置けなくても他の確認は続ける（その時 HubertEarTests は飛ばされる）。
+      - name: 発音の AI の耳を置く
+        if: hashFiles('ios/CatchWords/Resources/Pronunciation/PhoneEar.json') != ''
+        continue-on-error: true
+        uses: ./.github/actions/hubert-ear
 
       - name: 表示の言語が混ざらないか確かめる（訳のない日本語や、どれか1つの表示言語の訳が無ければ失敗）
         run: |
@@ -111,6 +117,10 @@ jobs:
             -only-testing:CatchWordsTests/HeadwordGuardTests \
             -only-testing:CatchWordsTests/SaveErrorTests \
             -only-testing:CatchWordsTests/PronunciationTests \
+            -only-testing:CatchWordsTests/PhoneEarTests \
+            -only-testing:CatchWordsTests/HubertEarTests \
+            -only-testing:CatchWordsTests/SoundChangePlanTests \
+            -only-testing:CatchWordsTests/EarAgreementTests \
             -only-testing:CatchWordsTests/ReviewSpeakSummaryTests \
             -only-testing:CatchWordsTests/SwiftF0Tests \
             -only-testing:CatchWordsTests/ConsonantMeasureTests \
@@ -525,6 +535,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/swift-packages
+      - name: 発音の AI の耳を置く（テスト版と同じ大きさを測るため）
+        if: hashFiles('ios/CatchWords/Resources/Pronunciation/PhoneEar.json') != ''
+        continue-on-error: true
+        uses: ./.github/actions/hubert-ear
       - name: Xcode の版と、App Store Connect へ送る道具（altool）があるか
         run: |
           xcodebuild -version
@@ -543,6 +557,11 @@ jobs:
             SYMROOT="$RUNNER_TEMP/build" \
             | tee "$RUNNER_TEMP/release.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/release.log" || { grep -E "error:" "$RUNNER_TEMP/release.log" | sort -u | head -20 | while IFS= read -r l; do echo "::error::${l#"$GITHUB_WORKSPACE/"}"; done; echo "::error::Release で組み立てられませんでした（Debug だけの名前を #if DEBUG の外で使っていないか）"; exit 1; }
+      # オーナー 2026-12-06「一般的な言語学習アプリとして重すぎたり、特別極端に重いわけじゃない。それを確認して」。
+      # ほかのアプリの大きさは Apple の検索の口（App Store の頁と同じ数）から読む。読めなくても失敗にしない。
+      - name: アプリの大きさを、ほかの語学アプリと比べる
+        continue-on-error: true
+        run: python3 scripts/app_sizes.py "$RUNNER_TEMP/build/Release-iphonesimulator/CatchWords.app"
 
   # iPhone Duo（オーナー 2026-10-28「iphone duo用に完全対応させて。このアプリを」）: 内側の画面を全面で使うには iOS 27.1 SDK
   # （Xcode 27.1）で組み立てる必要がある（古い SDK では内側で「見慣れた大きさの枠」の中に出るだけ — Apple の Tech Talk

@@ -7,8 +7,10 @@ import Foundation
 // 聞いたことのない話者で、子音 98.6 %・母音 97.6 % を当て、学習者のよくある取り違え（zh↔z・-n↔-ng・ü↔u など）を平均 99 % 見つける
 // （ネイティブの正しい音の 5 % だけを間違いと言う線。tools/pronunciation-lab/phone_ai.py・results/phone_ai.json）。
 // ただし本土の読み上げで「別の単語の同じ音」と比べた数 — 台湾の声で同じ単語の音を変えた試験（発音ラボの「音を変える」）で
-// 線を決め直すまで、学習者の画面には出さない。AI の本体（約 81 MB、`build_hubert_coreml.py`）は、入れ方をオーナーが決めるまで
-// アプリに入れていない（`HubertEar.shared` は nil。判定の数値 `PhoneEar.json` だけ同梱）。声は端末の外に出さない。
+// 線を決め直すまで、学習者の画面には出さない。AI の本体（約 81 MB、`build_hubert_coreml.py`）はリポジトリに入れず、テスト版だけ
+// CI が公開の元から作って入れる（オーナー 2026-12-06「テスト版に入れていい」、`.github/actions/hubert-ear`、ios-release の
+// 「発音の AI の耳を入れる」）。入っていないビルドでは `HubertEar.shared` は nil（判定の数値 `PhoneEar.json` だけ同梱）。
+// 元の AI は WenetSpeech（非商用の条件）で事前学習されている — 公開の版に入れる前にオーナーと決める。声は端末の外に出さない。
 
 /// Chinese HuBERT, cut after layer 10, on the phone: 16 kHz samples → 50 frames a second of 768 numbers. The model is
 /// `ChineseHuBERT10.mlmodelc` in the app or in Application Support/Pronunciation (nil when neither has it).
