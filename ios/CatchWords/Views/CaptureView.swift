@@ -44,10 +44,24 @@ struct CaptureView: View {
     /// When the mode was last switched (its name shows in the viewfinder for a moment); nil: not shown.
     @State private var modeBanner: Double?
     @Namespace private var modeNS
-    /// The page photographed in 文字 mode, on its way to `TextScanView`.
-    @State private var textScan: TextScanItem?
+    /// 連続スキャン's review (`TextScanView`) is open over the camera.
+    @State private var reviewOpen = false
     /// The words of the last page went into this book: a note over the viewfinder opens it (the camera stays in 文字).
     @State private var bookAdded: BookAddedNote.Item?
+    /// 連続スキャン (owner 2026-12-06, 案 X): in 文字 mode the camera watches for a page and takes it when it is held still.
+    @State private var scanner = PageScanner()
+    /// A page is being taken (no second shot meanwhile).
+    @State private var pageShooting = false
+    /// A page just taken, flying from where it was on the viewfinder to the pile beside the shutter.
+    @State private var flyingPage: FlyingPage?
+    /// Where the viewfinder and the pile are on the screen (the flight's start and end).
+    @State private var viewfinderFrame: CGRect = .zero
+    @State private var pileFrame: CGRect = .zero
+    /// The pile gives a little bounce as each page lands on it.
+    @State private var pileBump = 0
+
+    /// The pages taken and not added yet (on the router: kept while another tab is open).
+    private var scan: TextScanSession { router.textScan }
 
     private var isMachine: Bool {
         switch vm.step {
@@ -127,6 +141,7 @@ struct CaptureView: View {
         .onDisappear {
             UITestTrace.log("capture.disappear step=\(vm.step)")
             selfieCountdown.cancel()
+            scanner.stop()
             camera.stop()
             LocationService.shared.coolDown()
             router.cameraImmersive = true
@@ -204,7 +219,9 @@ struct CaptureView: View {
                    let img = await ImageTools.downsampledInBackground(data) {
                     // A photo that loads after another catch has started is dropped (never replaces it).
                     if vm.step == .camera, textMode {
-                        textScan = TextScanItem(image: img)
+                        // A page from the library joins the pages taken, and the review opens on it.
+                        scan.take(img)
+                        reviewOpen = true
                     } else if vm.step == .camera {
                         // Named after where it was taken, not where the phone is now.
                         vm.photoLocation = LocationService.photoLocation(data)
@@ -232,11 +249,25 @@ struct CaptureView: View {
             }
         }
         .onChange(of: router.openPending) { _, _ in takePendingRequest() }
-        .fullScreenCover(item: $textScan, content: textScanCover)
-        .onChange(of: textScan == nil) { _, closed in
-            // The next page is being read: the last one's note has had its time.
-            if !closed { bookAdded = nil }
+        .fullScreenCover(isPresented: $reviewOpen, content: textScanCover)
+        .onChange(of: reviewOpen) { _, open in
+            // The next pages are being chosen: the last ones' note has had its time.
+            if open { bookAdded = nil }
+            scanner.paused = open || pageShooting
         }
+        // 連続スキャン: the camera watches for pages while it is in 文字 and on screen.
+        .onChange(of: scanWanted, initial: true) { _, wanted in setScanning(wanted) }
+        .onChange(of: scan.notice) { _, n in if let n { vm.showToast(n.text) } }
+        #if DEBUG
+        // CI's 連続スキャン (`AutoScan`): the review opens a moment after the demo's last page was taken.
+        .task(id: scan.pages.count) {
+            guard AutoScan.isOn, scan.pages.count >= DemoScan.pageCount, !reviewOpen else { return }
+            try? await Task.sleep(for: .seconds(2.2))
+            guard !Task.isCancelled else { return }
+            UITestTrace.log("autoscan review")
+            reviewOpen = true
+        }
+        #endif
         .task(id: bookAdded?.id) {
             // The note goes after a while (the book is on the 図鑑 tab's shelf too).
             guard bookAdded != nil else { return }
@@ -295,7 +326,8 @@ struct CaptureView: View {
 
     private func readAsText(_ p: PagePrompt) {
         withAnimation(.easeOut(duration: 0.2)) { textMode = true }
-        textScan = TextScanItem(image: p.image)
+        scan.take(p.image)
+        reviewOpen = true
     }
 
     private func catchAsPhoto(_ p: PagePrompt) {
@@ -311,16 +343,14 @@ struct CaptureView: View {
         }
     }
 
-    /// 文字で撮る: the page read and its words added (its own function: inline, the screen's long chain of modifiers
+    /// 文字で撮る: the pages read and their words added (its own function: inline, the screen's long chain of modifiers
     /// was more than the compiler could type-check in time).
-    private func textScanCover(_ item: TextScanItem) -> some View {
+    private func textScanCover() -> some View {
         TextScanView(
-            model: TextScanModel(photo: item.image, owned: { [dex] headword in
-                dex.stickers.contains { $0.word?.headword == headword }
-            }),
-            onClose: { textScan = nil },
+            session: scan,
+            onClose: { reviewOpen = false },
             onSwitchToPhoto: {
-                textScan = nil
+                reviewOpen = false
                 textMode = false
             },
             onSaved: { bookId, title, stickerIds in textSaved(bookId: bookId, title: title, stickerIds: stickerIds) }
@@ -333,7 +363,8 @@ struct CaptureView: View {
     private func textSaved(bookId: String, title: String, stickerIds: [String]) {
         dex.fillBookWords(stickerIds)
         textMode = true
-        textScan = nil
+        reviewOpen = false
+        scan.clear()
         withAnimation(.spring(response: 0.36, dampingFraction: 0.84)) {
             bookAdded = BookAddedNote.Item(bookId: bookId, title: title, count: stickerIds.count)
         }
@@ -381,8 +412,25 @@ struct CaptureView: View {
                 topBar
                 ZStack(alignment: .bottom) {
                     previewLayer
-                    // Zoom only means something on a live camera: not over 「許可されていません」/「起動できませんでした」.
-                    if cameraLive { zoomPills.padding(.bottom, 12).transition(.opacity) }
+                        .overlay {
+                            // 連続スキャン: the page the camera sees, outlined (drawn by the scanner, frame by frame).
+                            if textMode { PageQuadOverlay(scanner: scanner).allowsHitTesting(false) }
+                        }
+                    VStack(spacing: 10) {
+                        if scanChrome, !scan.isEmpty {
+                            ScanFoundPill(session: scan) { openReview() }
+                                .transition(.scale(scale: 0.85).combined(with: .opacity))
+                        }
+                        // Zoom only means something on a live camera: not over 「許可されていません」/「起動できませんでした」.
+                        if cameraLive { zoomPills.transition(.opacity) }
+                    }
+                    .padding(.bottom, 12)
+                    .animation(.snappy(duration: 0.28), value: scan.isEmpty)
+                }
+                .overlay(alignment: .top) {
+                    if scanChrome, bookAdded == nil {
+                        ScanHintPill(scanner: scanner).padding(.top, 12)
+                    }
                 }
                 .overlay {
                     if modeBanner != nil, vm.step == .camera {
@@ -390,6 +438,7 @@ struct CaptureView: View {
                     }
                 }
                 .clipShape(.rect(cornerRadius: 24, style: .continuous))
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.screenSpace)) } action: { viewfinderFrame = $0 }
                 .padding(.horizontal, 10)
                 .padding(.top, 8)
 
@@ -405,6 +454,20 @@ struct CaptureView: View {
             // the clock's strip takes on one side left free on the other (owner 2026-10-31: 「犬が折り目の真ん中に」).
             .padding(.leading, max(0, 2 * router.foldShift))
             .padding(.trailing, max(0, -2 * router.foldShift))
+        }
+        // A page just taken flies from the viewfinder to the pile (both measured in this space).
+        .overlay { flyingLayer }
+        .coordinateSpace(.named(Self.screenSpace))
+    }
+
+    /// The camera screen's own coordinates (the viewfinder, the pile and the flying page).
+    private static let screenSpace = "capture.screen"
+
+    @ViewBuilder
+    private var flyingLayer: some View {
+        if let f = flyingPage {
+            FlyingPageView(page: f, to: pileFrame) { pageLanded(f) }
+                .id(f.id)
         }
     }
 
@@ -497,7 +560,9 @@ struct CaptureView: View {
     private var demoPreview: some View {
         Color.black
             .overlay {
-                if let img = demoPhoto {
+                if textMode, AutoScan.isOn {
+                    demoScanFeed
+                } else if let img = demoPhoto {
                     // The whole photo, on a blur of itself: in a viewfinder of another shape (iPhone Duo held sideways)
                     // filling cut the subject off (owner 2026-10-30: 「犬の画像がサイズがあってないから犬が見切れてる」).
                     // The blur is a background, so its fill never sizes the frame the photo is fitted into.
@@ -515,6 +580,14 @@ struct CaptureView: View {
             .overlay {
                 if vm.step == .selfie, let left = selfieCountdown.remaining { SelfieCountdownNumber(remaining: left) }
             }
+    }
+
+    /// CI's 連続スキャン (`AutoScan`): the pages held under the simulator's camera.
+    @ViewBuilder
+    private var demoScanFeed: some View {
+        #if DEBUG
+        DemoScanFeed(scanner: scanner)
+        #endif
     }
 
     /// The selfie step's words over the viewfinder (owner 2026-10-22: 「数秒したらスキップ以外の文字は消えて、スキップも小さく
@@ -620,21 +693,16 @@ struct CaptureView: View {
 
     private var controls: some View {
         HStack(alignment: .top) {
-            if vm.step == .selfie {
-                // Where 写真 was: the self-timer (no photo library for selfies).
-                SelfieTimerMenu(seconds: $selfieTimer, onOpen: compactSelfieChrome)
-                    .disabled(selfieCountdown.isRunning)
-            } else {
-                PhotosPicker(selection: $pickerItem, matching: .images) {
-                    sideButton(icon: "photo.badge.plus", label: L("写真"))
-                }
-                .buttonStyle(PressableStyle(scale: 0.9))
-            }
+            leftControl
+                // The pile's place (a page taken flies there; on the first page it is still 写真's).
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.screenSpace)) } action: { pileFrame = $0 }
             Spacer()
             // 文字 mode: the shutter is a magnifying glass (owner 2026-11-30: 「文字モードの時は虫眼鏡のアイコンにシャッター
             // ボタンが切り替わるように」 — a second icon laid over the camera made both unreadable).
             ShutterButton(enabled: canShoot && !tourHoldsShutter, arriving: router.shutterFlying,
                           icon: textMode && vm.step == .camera ? "magnifyingglass" : "camera") { shoot() }
+                // 連続スキャン: the ring fills while a page is held still; the page is taken when it closes.
+                .overlay { if scanChrome { ScanHoldRing(scanner: scanner) } }
                 .opacity(shooting ? 0 : 1)
                 .allowsHitTesting(!shooting)
                 // The first tour's 撮る step lights the shutter and dims the rest. With the camera denied or
@@ -644,6 +712,45 @@ struct CaptureView: View {
                 .tourAnchor(.shutter, if: !(cameraFailed && router.tour == .shoot))
                 .accessibilityIdentifier("camera.shutter")
             Spacer()
+            rightControl
+        }
+        .animation(.snappy(duration: 0.28), value: showsPile)
+        .padding(.horizontal, 44)
+        // On a wide screen (iPhone Duo open) the 写真 / 切替 buttons stay as near the shutter as on an iPhone, not out
+        // at the screen's edges (owner 2026-10-31: 「端すぎる」). An iPhone (≤ 440 pt) is unchanged.
+        .frame(maxWidth: 440)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// 写真 — or, while pages are taken in 文字, the pile of them (it opens the review).
+    @ViewBuilder
+    private var leftControl: some View {
+        if vm.step == .selfie {
+            // Where 写真 was: the self-timer (no photo library for selfies).
+            SelfieTimerMenu(seconds: $selfieTimer, onOpen: compactSelfieChrome)
+                .disabled(selfieCountdown.isRunning)
+        } else if showsPile {
+            Button { openReview() } label: {
+                PagePile(session: scan, hidden: flyingPage?.pageId, bump: pileBump)
+            }
+            .buttonStyle(PressableStyle(scale: 0.9))
+            .transition(.scale(scale: 0.8).combined(with: .opacity))
+        } else {
+            PhotosPicker(selection: $pickerItem, matching: .images) {
+                sideButton(icon: "photo.badge.plus", label: L("写真"))
+            }
+            .buttonStyle(PressableStyle(scale: 0.9))
+            .transition(.opacity)
+        }
+    }
+
+    /// 切替 — or, while pages are taken in 文字, 完了 (it opens the review).
+    @ViewBuilder
+    private var rightControl: some View {
+        if showsPile {
+            ScanDoneButton { openReview() }
+                .transition(.scale(scale: 0.8).combined(with: .opacity))
+        } else {
             Button { camera.toggle() } label: {
                 sideButton(icon: "arrow.triangle.2.circlepath.camera", label: L("切替"))
             }
@@ -651,12 +758,8 @@ struct CaptureView: View {
             // Like the shutter: switching needs a running camera.
             .disabled(!cameraLive)
             .opacity(cameraLive ? 1 : 0.4)
+            .transition(.opacity)
         }
-        .padding(.horizontal, 44)
-        // On a wide screen (iPhone Duo open) the 写真 / 切替 buttons stay as near the shutter as on an iPhone, not out
-        // at the screen's edges (owner 2026-10-31: 「端すぎる」). An iPhone (≤ 440 pt) is unchanged.
-        .frame(maxWidth: 440)
-        .frame(maxWidth: .infinity)
     }
 
     private var usagePill: some View {
@@ -755,22 +858,122 @@ struct CaptureView: View {
         .accessibilityHidden(true)
     }
 
-    /// 文字 mode's shutter: the page goes to `TextScanView` (read on this phone, its words streamed in). Its own daily
-    /// limit is counted by the server (words, not photos).
-    private func shootText() {
-        shutterSound()
-        let shotAt = CCClock.now
-        shotFlash = shotAt
-        Task {
-            try? await Task.sleep(for: .milliseconds(600))
-            if shotFlash == shotAt { shotFlash = nil }
+    // MARK: 連続スキャン
+
+    /// The scan's parts are on the camera (文字, the camera itself — not the selfie or a catch).
+    private var scanChrome: Bool { textMode && vm.step == .camera }
+
+    /// The pages on the pile (one still flying there is not on it yet).
+    private var pileCount: Int {
+        let flying = flyingPage?.pageId.map { id in scan.pages.contains { $0.id == id } } ?? false
+        return scan.pages.count - (flying ? 1 : 0)
+    }
+
+    /// The pile and 完了 take the place of 写真 and 切替 while pages are taken.
+    private var showsPile: Bool { scanChrome && pileCount > 0 }
+
+    /// The camera watches for pages: in 文字, on screen, with the back camera running (a page is read with the back
+    /// camera), and not while the review is open. On CI's 連続スキャン (`AutoScan`) the demo's pages stand in.
+    private var scanWanted: Bool {
+        guard scanChrome, router.tab == .camera, !reviewOpen else { return false }
+        if demoCamera { return AutoScan.isOn }
+        return cameraLive && camera.position == .back
+    }
+
+    private func setScanning(_ on: Bool) {
+        guard on else {
+            scanner.stop()
+            return
         }
-        Task {
-            if let img = await capturePhoto() {
-                DexStore.saveToPhotosIfEnabled(img)
-                textScan = TextScanItem(image: img)
+        scanner.onShoot = { rect in takePage(from: rect, auto: true) }
+        let store = dex
+        scan.owned = { headword in store.stickers.contains { $0.word?.headword == headword } }
+        scanner.paused = reviewOpen || pageShooting
+        #if DEBUG
+        if demoCamera {
+            scanner.startDemo()
+            return
+        }
+        #endif
+        scanner.start(camera: camera)
+    }
+
+    /// 文字 mode's shutter: the page in view is taken now (and not again by itself).
+    private func shootText() {
+        takePage(from: scanner.isOn ? scanner.pageRect : nil, auto: false)
+    }
+
+    /// A page taken — by itself (held still) or by the shutter: it joins the pages taken, flies to the pile, and is read
+    /// in its turn while the camera looks for the next. `rect`: where the page was on the viewfinder. Its own daily limit
+    /// is counted by the server (words, not photos).
+    private func takePage(from rect: CGRect?, auto: Bool) {
+        guard !pageShooting, vm.step == .camera, textMode else { return }
+        pageShooting = true
+        scanner.paused = true
+        if auto {
+            // A short bright 「チッ」 where the system's click may be turned off (in Japan the system's own plays), and a
+            // firm tap.
+            if demoCamera || !camera.systemShutterSound { SoundService.shared.scanShot() }
+            Haptics.impact(.rigid, intensity: 0.8)
+        } else {
+            shutterSound()
+            Haptics.impact(.rigid, intensity: 0.8)
+            scanner.tookByHand()
+            let shotAt = CCClock.now
+            shotFlash = shotAt
+            Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                if shotFlash == shotAt { shotFlash = nil }
             }
         }
+        Task {
+            defer {
+                pageShooting = false
+                scanner.paused = reviewOpen
+            }
+            #if DEBUG
+            if demoCamera, AutoScan.isOn {
+                guard let n = scanner.demoPage else { return }
+                UITestTrace.log("autoscan page \(n + 1) \(auto ? "auto" : "shutter")")
+                let model = DemoScan.model(n)
+                fly(DemoScan.photo(n), from: rect, whole: false, page: model.id)
+                scan.add(model)
+                return
+            }
+            #endif
+            guard let img = await capturePhoto() else { return }
+            DexStore.saveToPhotosIfEnabled(img)
+            // The flight draws a smaller copy (the 12 MP photo would be decoded and sent to the screen on the main thread).
+            let small = await Task.detached(priority: .userInitiated) { ImageTools.resized(img, maxSide: 900, opaque: true) }.value
+            let page = scan.take(img)
+            fly(small, from: rect, whole: true, page: page.id)
+        }
+    }
+
+    /// The page taken leaves the viewfinder for the pile (`FlyingPageView`); with less motion it is on the pile at once.
+    private func fly(_ img: UIImage, from rect: CGRect?, whole: Bool, page: UUID) {
+        let vf = viewfinderFrame
+        guard !reduceMotion, vf.width > 0, pileFrame.width > 0 else {
+            pileBump += 1
+            return
+        }
+        // Without a page outlined (the shutter pressed over no page), the whole picture flies.
+        let r = rect ?? CGRect(origin: .zero, size: vf.size)
+        let from = r.offsetBy(dx: vf.minX, dy: vf.minY)
+        flyingPage = FlyingPage(pageId: page, image: img, from: from, whole: whole ? vf : nil)
+    }
+
+    private func pageLanded(_ f: FlyingPage) {
+        if flyingPage?.id == f.id { flyingPage = nil }
+        pileBump += 1
+        Haptics.impact(.soft, intensity: 0.6)
+    }
+
+    /// The pile, 完了 or 「見つけた言葉」: the review of every page taken.
+    private func openReview() {
+        guard !scan.isEmpty else { return }
+        Haptics.selection()
+        reviewOpen = true
     }
 
     private func sideButton(icon: String, label: String) -> some View {
@@ -1366,12 +1569,6 @@ struct PendingListView: View {
         }
         return out
     }
-}
-
-/// A page photographed in 文字 mode (`TextScanView`).
-struct TextScanItem: Identifiable {
-    let id = UUID()
-    let image: UIImage
 }
 
 /// A photo in 写真 mode that is really a page (owner 2026-11-28: 「切り替えを忘れた人を想定する」).

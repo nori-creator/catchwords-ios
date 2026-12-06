@@ -2271,7 +2271,10 @@
   "zh-TW": "從照片選擇",
   "es": "Elegir de las fotos",
   "ko": "사진에서 선택",
-  "vi": "Chọn từ ảnh"
+  "vi": "Chọn từ ảnh",
+  "de": "Aus Fotos auswählen",
+  "fr": "Choisir dans Photos",
+  "id": "Pilih dari foto"
  },
  "写真の保存に失敗しました。": {
   "en": "Couldn't save the photo.",
@@ -14704,6 +14707,236 @@
   "de": "Nach „{1}“ verschoben",
   "fr": "Déplacé vers « {1} »",
   "id": "Dipindahkan ke “{1}”"
+ },
+ "背表紙を変える": {
+  "en": "Change Spine",
+  "zh-TW": "更換書背",
+  "es": "Cambiar lomo",
+  "ko": "책등 바꾸기",
+  "vi": "Đổi gáy sách",
+  "de": "Buchrücken ändern",
+  "fr": "Changer la tranche",
+  "id": "Ganti punggung buku"
+ },
+ "元の背表紙に戻す": {
+  "en": "Restore Original Spine",
+  "zh-TW": "恢復原本的書背",
+  "es": "Restaurar lomo original",
+  "ko": "원래 책등으로 되돌리기",
+  "vi": "Khôi phục gáy sách ban đầu",
+  "de": "Ursprünglichen Buchrücken wiederherstellen",
+  "fr": "Rétablir la tranche d’origine",
+  "id": "Kembalikan punggung buku semula"
+ },
+ "背表紙を切り抜く": {
+  "en": "Crop Spine",
+  "zh-TW": "裁切書背",
+  "es": "Recortar lomo",
+  "ko": "책등 자르기",
+  "vi": "Cắt ảnh gáy sách",
+  "de": "Buchrücken zuschneiden",
+  "fr": "Recadrer la tranche",
+  "id": "Potong punggung buku"
+ },
+ "背表紙の左上の角": {
+  "en": "Spine's top-left corner",
+  "zh-TW": "書背左上角",
+  "es": "Esquina superior izquierda del lomo",
+  "ko": "책등 왼쪽 위 모서리",
+  "vi": "Góc trên bên trái của gáy sách",
+  "de": "Obere linke Ecke des Buchrückens",
+  "fr": "Coin supérieur gauche de la tranche",
+  "id": "Sudut kiri atas punggung buku"
+ },
+ "背表紙の右上の角": {
+  "en": "Spine's top-right corner",
+  "zh-TW": "書背右上角",
+  "es": "Esquina superior derecha del lomo",
+  "ko": "책등 오른쪽 위 모서리",
+  "vi": "Góc trên bên phải của gáy sách",
+  "de": "Obere rechte Ecke des Buchrückens",
+  "fr": "Coin supérieur droit de la tranche",
+  "id": "Sudut kanan atas punggung buku"
+ },
+ "背表紙の右下の角": {
+  "en": "Spine's bottom-right corner",
+  "zh-TW": "書背右下角",
+  "es": "Esquina inferior derecha del lomo",
+  "ko": "책등 오른쪽 아래 모서리",
+  "vi": "Góc dưới bên phải của gáy sách",
+  "de": "Untere rechte Ecke des Buchrückens",
+  "fr": "Coin inférieur droit de la tranche",
+  "id": "Sudut kanan bawah punggung buku"
+ },
+ "背表紙の左下の角": {
+  "en": "Spine's bottom-left corner",
+  "zh-TW": "書背左下角",
+  "es": "Esquina inferior izquierda del lomo",
+  "ko": "책등 왼쪽 아래 모서리",
+  "vi": "Góc dưới bên trái của gáy sách",
+  "de": "Untere linke Ecke des Buchrückens",
+  "fr": "Coin inférieur gauche de la tranche",
+  "id": "Sudut kiri bawah punggung buku"
+ },
+ "背表紙の左の辺の真ん中": {
+  "en": "Middle of the spine's left edge",
+  "zh-TW": "書背左邊的中間",
+  "es": "Centro del borde izquierdo del lomo",
+  "ko": "책등 왼쪽 가장자리의 가운데",
+  "vi": "Giữa cạnh trái của gáy sách",
+  "de": "Mitte der linken Kante des Buchrückens",
+  "fr": "Milieu du bord gauche de la tranche",
+  "id": "Tengah sisi kiri punggung buku"
+ },
+ "背表紙の右の辺の真ん中": {
+  "en": "Middle of the spine's right edge",
+  "zh-TW": "書背右邊的中間",
+  "es": "Centro del borde derecho del lomo",
+  "ko": "책등 오른쪽 가장자리의 가운데",
+  "vi": "Giữa cạnh phải của gáy sách",
+  "de": "Mitte der rechten Kante des Buchrückens",
+  "fr": "Milieu du bord droit de la tranche",
+  "id": "Tengah sisi kanan punggung buku"
+ },
+ "上下を入れ替える": {
+  "en": "Flip Upside Down",
+  "zh-TW": "上下顛倒",
+  "es": "Dar la vuelta",
+  "ko": "위아래 바꾸기",
+  "vi": "Đảo ngược trên dưới",
+  "de": "Umdrehen",
+  "fr": "Retourner",
+  "id": "Balik atas-bawah"
+ },
+ "この背表紙にする": {
+  "en": "Use This Spine",
+  "zh-TW": "使用這個書背",
+  "es": "Usar este lomo",
+  "ko": "이 책등으로 하기",
+  "vi": "Dùng gáy sách này",
+  "de": "Diesen Buchrücken verwenden",
+  "fr": "Utiliser cette tranche",
+  "id": "Pakai punggung buku ini"
+ },
+ "点が交差しています。四隅を背表紙の角に合わせてください。": {
+  "en": "The points cross each other. Drag the corners onto the spine's corners.",
+  "zh-TW": "點互相交叉了。請把四個角對齊書背的角。",
+  "es": "Los puntos se cruzan. Ajusta las esquinas a las del lomo.",
+  "ko": "점이 서로 엇갈려 있어요. 네 모서리를 책등의 모서리에 맞춰 주세요.",
+  "vi": "Các điểm đang bắt chéo nhau. Hãy kéo bốn góc khớp với các góc của gáy sách.",
+  "de": "Die Punkte überkreuzen sich. Ziehe die Ecken auf die Ecken des Buchrückens.",
+  "fr": "Les points se croisent. Alignez les coins sur ceux de la tranche.",
+  "id": "Titik-titiknya bersilangan. Sesuaikan keempat sudut dengan sudut punggung buku."
+ },
+ "背表紙が曲がっている時は、辺の真ん中の点を背表紙の縁に合わせると、まっすぐに直ります。矢印が背表紙の上です。": {
+  "en": "If the spine is bent, drag the middle points onto its edges and it will be straightened. The arrow marks the top of the spine.",
+  "zh-TW": "書背彎曲時，把邊中間的點對齊書背的邊緣，就會拉直。箭頭指向書背的上方。",
+  "es": "Si el lomo está curvado, ajusta los puntos centrales a sus bordes y quedará recto. La flecha indica la parte de arriba del lomo.",
+  "ko": "책등이 휘어 있으면 가장자리 가운데 점을 책등의 테두리에 맞추면 곧게 펴져요. 화살표가 책등의 위쪽이에요.",
+  "vi": "Nếu gáy sách bị cong, hãy kéo điểm giữa mỗi cạnh khớp với mép gáy sách để làm thẳng. Mũi tên chỉ phía trên của gáy sách.",
+  "de": "Ist der Buchrücken gebogen, ziehe die mittleren Punkte auf seine Kanten – dann wird er begradigt. Der Pfeil zeigt nach oben.",
+  "fr": "Si la tranche est courbée, alignez les points du milieu sur ses bords pour la redresser. La flèche indique le haut de la tranche.",
+  "id": "Jika punggung buku melengkung, geser titik tengah ke tepinya agar menjadi lurus. Tanda panah menunjukkan bagian atas punggung buku."
+ },
+ "背表紙が見つかりませんでした。四隅を背表紙の角に、辺の真ん中の点を縁に合わせてください。矢印が背表紙の上です。": {
+  "en": "Couldn't find the spine. Drag the corners onto its corners and the middle points onto its edges. The arrow marks the top of the spine.",
+  "zh-TW": "找不到書背。請把四個角對齊書背的角，把邊中間的點對齊邊緣。箭頭指向書背的上方。",
+  "es": "No se encontró el lomo. Ajusta las esquinas a las del lomo y los puntos centrales a sus bordes. La flecha indica la parte de arriba del lomo.",
+  "ko": "책등을 찾지 못했어요. 네 모서리를 책등의 모서리에, 가장자리 가운데 점을 테두리에 맞춰 주세요. 화살표가 책등의 위쪽이에요.",
+  "vi": "Không tìm thấy gáy sách. Hãy kéo bốn góc khớp với các góc và điểm giữa mỗi cạnh khớp với mép gáy sách. Mũi tên chỉ phía trên của gáy sách.",
+  "de": "Der Buchrücken wurde nicht gefunden. Ziehe die Ecken auf seine Ecken und die mittleren Punkte auf seine Kanten. Der Pfeil zeigt nach oben.",
+  "fr": "Tranche introuvable. Alignez les coins sur ses coins et les points du milieu sur ses bords. La flèche indique le haut de la tranche.",
+  "id": "Punggung buku tidak ditemukan. Sesuaikan keempat sudut dengan sudutnya dan titik tengah dengan tepinya. Tanda panah menunjukkan bagian atas punggung buku."
+ },
+ "そのまま": {
+  "en": "Hold still",
+  "zh-TW": "保持不動",
+  "es": "No la muevas",
+  "ko": "그대로 들고 있어요",
+  "vi": "Giữ yên",
+  "de": "Ruhig halten",
+  "fr": "Ne bougez plus",
+  "id": "Tahan sebentar"
+ },
+ "撮った頁": {
+  "en": "Pages",
+  "zh-TW": "已拍的頁",
+  "es": "Páginas",
+  "ko": "찍은 페이지",
+  "vi": "Trang đã chụp",
+  "de": "Seiten",
+  "fr": "Pages",
+  "id": "Halaman"
+ },
+ "撮りました。次の頁へ": {
+  "en": "Got it. Next page",
+  "zh-TW": "拍好了，換下一頁",
+  "es": "Lista. Siguiente página",
+  "ko": "찍었어요. 다음 페이지로",
+  "vi": "Đã chụp. Sang trang tiếp",
+  "de": "Erfasst. Nächste Seite",
+  "fr": "C’est pris. Page suivante",
+  "id": "Sudah. Halaman berikutnya"
+ },
+ "頁をかざすと自動で撮ります": {
+  "en": "Hold a page in view to scan it",
+  "zh-TW": "把頁面對著鏡頭就會自動拍",
+  "es": "Enfoca una página y se escaneará sola",
+  "ko": "페이지를 비추면 자동으로 찍어요",
+  "vi": "Đưa trang vào khung để tự động chụp",
+  "de": "Halte eine Seite ins Bild – sie wird automatisch erfasst",
+  "fr": "Cadrez une page : elle est prise automatiquement",
+  "id": "Arahkan ke halaman, nanti terfoto otomatis"
+ },
+ "この頁はもう読み込みました": {
+  "en": "You already scanned this page",
+  "zh-TW": "這一頁已經讀過了",
+  "es": "Ya escaneaste esta página",
+  "ko": "이미 읽은 페이지예요",
+  "vi": "Trang này đã được đọc rồi",
+  "de": "Diese Seite ist schon gelesen",
+  "fr": "Cette page a déjà été lue",
+  "id": "Halaman ini sudah dibaca"
+ },
+ "{1}頁目": {
+  "en": "Page {1}",
+  "zh-TW": "第 {1} 頁",
+  "es": "Página {1}",
+  "ko": "{1}페이지",
+  "vi": "Trang {1}",
+  "de": "Seite {1}",
+  "fr": "Page {1}",
+  "id": "Halaman {1}"
+ },
+ "この頁を外す": {
+  "en": "Remove This Page",
+  "zh-TW": "移除這一頁",
+  "es": "Quitar esta página",
+  "ko": "이 페이지 빼기",
+  "vi": "Bỏ trang này",
+  "de": "Diese Seite entfernen",
+  "fr": "Retirer cette page",
+  "id": "Hapus halaman ini"
+ },
+ "頁がありません": {
+  "en": "No pages",
+  "zh-TW": "沒有頁面",
+  "es": "No hay páginas",
+  "ko": "페이지가 없어요",
+  "vi": "Chưa có trang nào",
+  "de": "Keine Seiten",
+  "fr": "Aucune page",
+  "id": "Belum ada halaman"
+ },
+ "順番を待っています": {
+  "en": "Waiting its turn",
+  "zh-TW": "等待讀取",
+  "es": "Esperando su turno",
+  "ko": "차례를 기다리는 중",
+  "vi": "Đang chờ đến lượt",
+  "de": "Wartet, bis sie dran ist",
+  "fr": "En attente",
+  "id": "Menunggu giliran"
  },
  "{1}回のうち{2}回 言えました": {
   "en": "You said {2} of {1}",

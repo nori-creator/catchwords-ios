@@ -232,6 +232,8 @@ nonisolated struct PageText: Sendable {
     /// Where a numbered headword of a textbook's vocabulary list is printed: right after its number at the start of a
     /// line or a column (「07 轉播 zhuǎnbò V」). The server places a word where it is first written after the word before,
     /// which can be in that word's example sentence (a mark on the wrong line); nil when the page shows no such place.
+    /// The headwords are printed bold and the phone often misreads them (渴望 as 渦望, 惡夢 as 悪夢, owner 2026-12-06): the
+    /// run of characters after the number need only be as long as the word — the one with most characters in common wins.
     func numberedPlace(of headword: String, number: Int) -> Int? {
         let units = Array(text.utf16), word = Array(headword.utf16)
         guard !word.isEmpty, units.count >= word.count else { return nil }
@@ -242,24 +244,34 @@ nonisolated struct PageText: Sendable {
             default: nil
             }
         }
+        var best: (at: Int, score: Int)?
         var i = 0
-        while i + word.count <= units.count {
-            defer { i += 1 }
-            guard units[i] == word[0], Array(units[i..<(i + word.count)]) == word else { continue }
-            var j = i - 1
-            var spaces = 0
-            while j >= 0, units[j] == 32, spaces < 2 { j -= 1; spaces += 1 }
-            var value = 0, place = 1, count = 0
-            while j >= 0, count < 3, let d = digit(units[j]) {
-                value += d * place
-                place *= 10
+        while i < units.count {
+            // A number starting a line, or after a space (a spread's two pages on one row: 「13 渴望 … 23 夫妻」).
+            guard digit(units[i]) != nil, i == 0 || units[i - 1] == 10 || units[i - 1] == 32 else { i += 1; continue }
+            var j = i, value = 0, count = 0
+            while j < units.count, count < 4, let d = digit(units[j]) {
+                value = value * 10 + d
+                j += 1
                 count += 1
-                j -= 1
             }
-            guard count > 0, value == number, j < 0 || units[j] == 10 || units[j] == 32 else { continue }
-            return i
+            guard count <= 3, value == number else { i = max(j, i + 1); continue }
+            if j < units.count, [0x2E, 0x3001, 0xFF0E].contains(units[j]) { j += 1 }
+            var spaces = 0
+            while j < units.count, units[j] == 32, spaces < 2 { j += 1; spaces += 1 }
+            var end = j
+            while end < units.count, Self.isHanUnit(units[end]) { end += 1 }
+            let run = Array(units[j..<end])
+            // The word's length, or longer when the run begins with the word itself (read on into the next characters).
+            if run.count == word.count || (run.count > word.count && Array(run.prefix(word.count)) == word) {
+                // At least one character in common (a word of two or more): another headword under the same number
+                // (the next lesson's 01) is not this one.
+                let score = zip(run, word).filter { $0 == $1 }.count
+                if score >= 1 || word.count == 1, best == nil || score > best!.score { best = (j, score) }
+            }
+            i = max(j, i + 1)
         }
-        return nil
+        return best?.at
     }
 }
 
@@ -281,7 +293,8 @@ nonisolated enum PageReader {
         let handler = VNImageRequestHandler(cgImage: cg, options: [:])
         do { try handler.perform([request]) } catch { return .empty }
         let found = request.results ?? []
-        let lines = readingOrder(found.map(\.boundingBox), aspect: aspect).map { found[$0] }
+        let han = found.map { o in o.topCandidates(1).first?.string.unicodeScalars.contains { $0.properties.isIdeographic } ?? false }
+        let lines = readingOrder(found.map(\.boundingBox), aspect: aspect, han: han).map { found[$0] }
         let vertical = isVertical(found.map(\.boundingBox), aspect: aspect)
         var text = ""
         var boxes: [CGRect] = []
@@ -350,7 +363,7 @@ nonisolated enum PageReader {
 
     /// The lines' reading order (indices into `boxes`, Vision's boxes: y grows upward). Rows from the top, each row's
     /// lines from the left; on a vertical page, columns from the right, each column's lines from the top.
-    static func readingOrder(_ boxes: [CGRect], aspect: CGFloat) -> [Int] {
+    static func readingOrder(_ boxes: [CGRect], aspect: CGFloat, han: [Bool]? = nil) -> [Int] {
         if isVertical(boxes, aspect: aspect) {
             let byX = boxes.indices.sorted { boxes[$0].midX > boxes[$1].midX }
             var columns: [[Int]] = []
@@ -367,7 +380,44 @@ nonisolated enum PageReader {
             }
             return columns.flatMap { col in col.sorted { boxes[$0].maxY > boxes[$1].maxY } }
         }
-        let byY = boxes.indices.sorted { boxes[$0].midY > boxes[$1].midY }
+        // A spread (two pages photographed together, owner 2026-12-06): the left page top to bottom, then the right —
+        // read row by row across both, each row mixed one page's entry with the other's and the AI skipped some.
+        if let gutter = spreadGutter(boxes, han: han) {
+            let left = boxes.indices.filter { boxes[$0].midX < gutter }
+            let right = boxes.indices.filter { boxes[$0].midX >= gutter }
+            return rowsInOrder(left, boxes) + rowsInOrder(right, boxes)
+        }
+        return rowsInOrder(Array(boxes.indices), boxes)
+    }
+
+    /// Where two pages photographed side by side meet: an upright line that few lines cross, with lines holding Chinese
+    /// on both sides (a single page's vocabulary list has its pinyin and English in columns too, but its example lines
+    /// cross them all, and its English column has no Chinese). nil for a single page.
+    static func spreadGutter(_ boxes: [CGRect], han: [Bool]?) -> CGFloat? {
+        guard boxes.count >= 8 else { return nil }
+        let isHan = han ?? Array(repeating: true, count: boxes.count)
+        let hanTotal = isHan.filter { $0 }.count
+        guard hanTotal >= 6 else { return nil }
+        var best: (x: CGFloat, crossing: Int)?
+        for step in 30...70 {
+            let x = CGFloat(step) / 100
+            var crossing = 0, leftHan = 0, rightHan = 0
+            for (i, b) in boxes.enumerated() {
+                if b.minX < x - 0.004, b.maxX > x + 0.004 {
+                    crossing += 1
+                } else if isHan[i] {
+                    if b.midX < x { leftHan += 1 } else { rightHan += 1 }
+                }
+            }
+            guard crossing * 12 <= boxes.count, leftHan * 4 >= hanTotal, rightHan * 4 >= hanTotal else { continue }
+            if best == nil || crossing < best!.crossing { best = (x, crossing) }
+        }
+        return best?.x
+    }
+
+    /// Lines in rows from the top, each row's lines from the left (Vision's boxes: y grows upward).
+    private static func rowsInOrder(_ indices: [Int], _ boxes: [CGRect]) -> [Int] {
+        let byY = indices.sorted { boxes[$0].midY > boxes[$1].midY }
         var rows: [[Int]] = []
         for i in byY {
             if let first = rows.last?.first {

@@ -22,6 +22,21 @@ final class StrokeMatchTests: XCTestCase {
         XCTAssertFalse(StrokeMatch.fits(far, bar))
     }
 
+    func testRoughlyRightIsRight() {
+        // Owner 2026-12-06: 「大体合ってるのに場所が違ったり長さが足りないことに×されることが多い」.
+        let short = [CGPoint(x: 190, y: 520), CGPoint(x: 420, y: 528), CGPoint(x: 560, y: 522)]  // half as long
+        XCTAssertTrue(StrokeMatch.fits(short, bar))
+        let aside = bar.map { CGPoint(x: $0.x + 170, y: $0.y + 150) }  // a good way off, the same stroke
+        XCTAssertTrue(StrokeMatch.fits(aside, bar))
+        // The learner's whole character to the right: found where the learner writes.
+        let right = down.map { CGPoint(x: $0.x + 300, y: $0.y) }
+        XCTAssertEqual(StrokeMatch.judge(right, expected: 1, medians: [bar, down], shift: CGPoint(x: 280, y: 0)), .right)
+        // Still not: another stroke's place (三's next bar is 300 away), the other way, a different shape.
+        XCTAssertFalse(StrokeMatch.fits(bar.map { CGPoint(x: $0.x, y: $0.y + 300) }, bar))
+        let hook = [CGPoint(x: 150, y: 500), CGPoint(x: 500, y: 500), CGPoint(x: 500, y: 900)]
+        XCTAssertFalse(StrokeMatch.fits(hook, bar))
+    }
+
     func testALaterStrokeIsTheWrongOrder() {
         XCTAssertEqual(StrokeMatch.judge(down, expected: 0, medians: [bar, down]), .wrongOrder)
         XCTAssertEqual(StrokeMatch.judge(bar, expected: 0, medians: [bar, down]), .right)

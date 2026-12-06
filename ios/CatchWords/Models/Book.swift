@@ -24,6 +24,8 @@ nonisolated struct Book: Identifiable, Equatable, Sendable, Decodable {
     /// The learner's own photo for the cover (only they see it), or nil: the cloth cover in `coverColor`.
     var coverPath: String?
     var coverColor: String?
+    /// The learner's own photo of the book's spine, straightened (`SpineCrop`), or nil: the cloth spine. Only they see it.
+    var spinePath: String?
     /// 聽寫の日 (`YYYY-MM-DD`), when the class has its dictation of this book's words.
     var examDay: String?
     var createdAt: Date?
@@ -32,16 +34,17 @@ nonisolated struct Book: Identifiable, Equatable, Sendable, Decodable {
 
     enum CodingKeys: String, CodingKey {
         case id, title, entries = "book_entries"
-        case coverPath = "cover_path", coverColor = "cover_color", examDay = "exam_date"
+        case coverPath = "cover_path", coverColor = "cover_color", spinePath = "spine_path", examDay = "exam_date"
         case createdAt = "created_at", updatedAt = "updated_at"
     }
 
-    init(id: String, title: String, coverPath: String? = nil, coverColor: String? = nil, examDay: String? = nil,
-         createdAt: Date? = nil, updatedAt: Date? = nil, entries: [Entry] = []) {
+    init(id: String, title: String, coverPath: String? = nil, coverColor: String? = nil, spinePath: String? = nil,
+         examDay: String? = nil, createdAt: Date? = nil, updatedAt: Date? = nil, entries: [Entry] = []) {
         self.id = id
         self.title = title
         self.coverPath = coverPath
         self.coverColor = coverColor
+        self.spinePath = spinePath
         self.examDay = examDay
         self.createdAt = createdAt
         self.updatedAt = updatedAt
@@ -54,6 +57,7 @@ nonisolated struct Book: Identifiable, Equatable, Sendable, Decodable {
         title = try c.decode(String.self, forKey: .title)
         coverPath = try c.decodeIfPresent(String.self, forKey: .coverPath)
         coverColor = try c.decodeIfPresent(String.self, forKey: .coverColor)
+        spinePath = try? c.decodeIfPresent(String.self, forKey: .spinePath)
         examDay = try c.decodeIfPresent(String.self, forKey: .examDay)
         createdAt = try? c.decodeIfPresent(Date.self, forKey: .createdAt)
         updatedAt = try? c.decodeIfPresent(Date.self, forKey: .updatedAt)

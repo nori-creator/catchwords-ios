@@ -158,6 +158,17 @@ final class PageTextPickTests: XCTestCase {
         XCTAssertNil(page(text).numberedPlace(of: "許多", number: 1))
     }
 
+    func testAMisreadHeadwordIsStillAfterItsNumber() {
+        // The owner's spread (2026-12-06): bold headwords misread, both pages' rows on one line, 渴望 again in an example.
+        let text = "13 渦望 kěwàng N/Vst longing 23 夫妻 fūqī N\n美真渴望有一個輕鬆的週末\n22 悪夢 èmèng N nightmare"
+        let at = { (s: String) in text.utf16Range(of: s)!.lowerBound }
+        XCTAssertEqual(page(text).numberedPlace(of: "渴望", number: 13), at("渦望"))
+        XCTAssertEqual(page(text).numberedPlace(of: "夫妻", number: 23), at("夫妻"))
+        XCTAssertEqual(page(text).numberedPlace(of: "惡夢", number: 22), at("悪夢"))
+        // Another length after the number: not this word.
+        XCTAssertNil(page(text).numberedPlace(of: "渴望已久", number: 13))
+    }
+
     private func page(_ text: String) -> PageText {
         PageText(text: text, boxes: Array(repeating: .zero, count: text.utf16.count), heading: "")
     }

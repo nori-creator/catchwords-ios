@@ -133,6 +133,73 @@ export function locatePageWord(
   return first >= 0 && fits(first) ? first : -1;
 }
 
+const HAN_CHAR = /\p{Script=Han}/u;
+
+/**
+ * **番号の付いた見出し語の場所**（オーナー 2026-12-06「単語の数字が書いてあるのに毎回正しく読み込めない。また例文に線が
+ * 引いてあることがよくあります」）: 生詞の表の見出し語は、行の頭（か、見開きで同じ高さの行の続き）に印刷された番号の
+ * すぐ後ろにある（「13 渴望 kěwàng」）。見出し語は太い字体で、端末の文字認識がよく読み違える（渴望 → 渦望、惡夢 → 悪夢）
+ * ので、字が全部は合わなくても、番号の後ろの漢字の並びが見出し語と同じ長さなら、そこが見出し語の場所。字の合う数が
+ * 多い方を選ぶ。窓（`start`〜`end`）の中だけ。無ければ `-1`。
+ */
+export function locateNumberedWord(text: string, w: string, no: string, start = 0, end = text.length): number {
+  const want = Number.parseInt(no, 10);
+  if (!Number.isFinite(want) || !w) return -1;
+  const lo = Math.max(0, start);
+  const hi = Math.min(text.length, end);
+  const chars = Array.from(w);
+  let best = -1;
+  let bestScore = -1;
+  const re = /(?<=^|[\n ])(\d{1,3})[.、．]?[ ]{0,2}(?=\p{Script=Han})/gu;
+  re.lastIndex = lo;
+  for (let m = re.exec(text); m && m.index < hi; m = re.exec(text)) {
+    const at = m.index + m[0].length;
+    if (Number.parseInt(m[1], 10) !== want) continue;
+    // 番号の後ろの漢字の並び（字形の違う字も漢字なので数える）。
+    let runEnd = at;
+    while (runEnd < hi && HAN_CHAR.test(text[runEnd])) runEnd++;
+    const run = Array.from(text.slice(at, runEnd));
+    if (run.length !== chars.length) {
+      // 文字認識が見出し語の後ろに字を続けて読んだ（「惡夢e」は漢字でないので切れる）時だけ、頭から同じ長さを見る。
+      if (run.length < chars.length) continue;
+      if (run.slice(0, chars.length).join("") !== w) continue;
+    }
+    if (at + w.length > hi) continue;
+    const score = chars.reduce((n, c, i) => n + (run[i] === c ? 1 : 0), 0);
+    // 2字以上の語は1字は合うこと（同じ番号の別の見出し語 — 次の欄の 01 — に付けない）。
+    if (score < 1 && chars.length > 1) continue;
+    if (score > bestScore) {
+      best = at;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+/**
+ * 字の多くが合う所（文字認識が1字を読み違えた語）。3字以上の語で、違うのは1字まで。読む順を守るため今の位置
+ * （`cursor`）から先を先に。無ければ `-1`。
+ */
+export function locateNearWord(text: string, w: string, cursor: number, start = 0, end = text.length): number {
+  const chars = Array.from(w);
+  if (chars.length < 3 || chars.length !== w.length) return -1;
+  const lo = Math.max(0, start);
+  const hi = Math.min(text.length, end);
+  const near = (at: number) => {
+    let miss = 0;
+    for (let i = 0; i < chars.length; i++) {
+      const c = text[at + i];
+      if (!HAN_CHAR.test(c)) return false;
+      if (c !== chars[i] && ++miss > 1) return false;
+    }
+    return true;
+  };
+  const from = Math.max(lo, Math.min(cursor, hi));
+  for (let at = from; at + w.length <= hi; at++) if (near(at)) return at;
+  for (let at = lo; at < from && at + w.length <= hi; at++) if (near(at)) return at;
+  return -1;
+}
+
 /**
  * AI に見せる窓: `from` から `PAGE_WINDOW` 字。頁の途中で切る時は、行の途中で語を割らないよう、窓の後ろの方に
  * ある最後の改行で切る（`cut` = 行の切れ目で切れた）。
@@ -171,6 +238,8 @@ export function buildPageWordsPrompt(opts: {
       : `この文字から、学習者が覚える語を、1行に1語ずつ書いてください。
 **まず、この頁が教科書の生詞の表かどうかを見る**（行の頭に番号が付いた見出し語が並び、それぞれに読み・品詞・英語の訳・例文が続く形。例: 「01 刪減 shānjiǎn V to cut…」の次の行に例文）。
 - 生詞の表なら: **番号の付いた見出し語だけ**を、番号の順に書く。5列目にその番号（頁に書いてある通り、例: 01）。例文・説明の文の中の語は書かない（後で別に読む）。
+  - **番号の付いた見出し語は1つも飛ばさない**（番号が続いていれば、間の番号も必ず書く）。見開きの頁では、左の頁の行と右の頁の行が1行につながっていることがある（「13 渴望 kěwàng … 23 夫妻 fūqī …」）— どちらの見出し語も書く。
+  - 見出し語は太い字体で、文字認識がよく読み違える（渴望 → 渦望、惡夢 → 悪夢・恶梦）。**読み違えた見出し語は、番号の後ろの読み・英語の訳から正しい繁体字に直して書く**（字数は変えない）。
 - 生詞の表でなければ: 学習者が覚える語を出てくる順に書く。番号の列は空にする。
 - 頁の課の名前・題（柱や見出し。例: 「第四課 傳統與現代」）が読み取れれば、**最初の1行に** \`#<TAB>題\` を1行だけ書く（文字認識の読み違い・欠けは、正しい字に直す。番号の「第○課」と題をつなげる）。読み取れなければ書かない。`;
   return `あなたは台湾華語を学ぶ人のための単語帳を作る係です。学習者が教科書などの頁を撮り、端末の文字認識で読んだ文字が下にあります（頁の上から下・左から右の順、1行ずつ）。
@@ -181,7 +250,7 @@ ${what}
 - ピンイン: 台湾の読み、声調記号つき、音節の間に空白（例: jiǎn shǎo）。
 - 意味: ${opts.readerName}で、短く（1〜4語）。
 - 種類: 一般の語は「語」、人名・地名・店名・団体名・作品名などの固有名詞は「名」。
-- 書かない物: 的・了・嗎・呢・吧・著 などの文法の語、我・你・他 などの代名詞、数（一・三十・2025 など）、ピンイン・注音・英字、記号、文字認識の読み違いで意味の通らない字。
+- 書かない物: 的・了・嗎・呢・吧・著 などの文法の語、我・你・他 などの代名詞、数（一・三十・2025 など）、ピンイン・注音・英字、記号、文字認識の読み違いで意味の通らない字（番号の付いた見出し語は除く — 上のとおり直して書く）。
 - 同じ語は1回だけ。
 - 最大 ${opts.max} 行。それより多くは書かない。${skipLine}
 - 前置き・説明・後書きは書かない。
@@ -274,7 +343,10 @@ export async function* pageWordEvents(opts: {
     }
     const parsed = parsePageWordLine(line);
     if (!parsed || !isPageWord(parsed.w) || seen.has(parsed.w)) return null;
-    const at = locatePageWord(opts.text, parsed.w, cursor, win.start, win.end, opts.tap?.at);
+    // 番号の付いた見出し語は、印刷された番号の後ろ（字を読み違えていても）。例文の中の同じ語には付けない。
+    let at = parsed.no && !opts.tap ? locateNumberedWord(opts.text, parsed.w, parsed.no, win.start, win.end) : -1;
+    if (at < 0) at = locatePageWord(opts.text, parsed.w, cursor, win.start, win.end, opts.tap?.at);
+    if (at < 0 && !opts.tap) at = locateNearWord(opts.text, parsed.w, cursor, win.start, win.end);
     if (at < 0) return null;
     seen.add(parsed.w);
     if (at >= cursor) cursor = at + parsed.w.length;

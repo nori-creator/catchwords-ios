@@ -30,7 +30,7 @@ enum TextScanPreviewData {
     ]
 
     /// The page drawn on paper, with one box per character (the page's unit square, origin at the top left).
-    static func page() -> (UIImage, PageText) {
+    static func page(_ lines: [String] = lines) -> (UIImage, PageText) {
         let size = CGSize(width: 1080, height: 1440)
         let font = UIFont(name: "PingFangTC-Regular", size: 52) ?? .systemFont(ofSize: 52)
         let heading = UIFont(name: "PingFangTC-Semibold", size: 66) ?? .boldSystemFont(ofSize: 66)
@@ -62,27 +62,57 @@ enum TextScanPreviewData {
         return (image, PageText(text: text, boxes: boxes, heading: PageReader.tidyHeading(lines[0])))
     }
 
-    static func model(reading: Bool) -> TextScanModel {
-        let (photo, page) = page()
+    /// The words placed where they are on the page, in order (each after the one before).
+    static func located(_ words: [(String, String, String, String, Bool)], in page: PageText) -> [PageWord] {
         var list: [PageWord] = []
         var from = 0
-        for (w, p, z, m, name) in words.prefix(reading ? 6 : words.count) {
-            let start = page.text.index(page.text.startIndex, offsetBy: from)
+        for (w, p, z, m, name) in words {
+            let start = page.text.index(page.text.startIndex, offsetBy: min(from, page.text.count))
             let at = page.text.range(of: w, range: start..<page.text.endIndex)
                 .map { page.text.utf16.distance(from: page.text.startIndex, to: $0.lowerBound) } ?? 0
             list.append(PageWord(headword: w, pinyin: p, zhuyin: z, meaning: m, isName: name, at: at))
             from = min(page.text.count, at + w.count)
         }
+        return list
+    }
+
+    static func model(reading: Bool) -> TextScanModel {
+        let (photo, page) = page()
+        let list = located(Array(words.prefix(reading ? 6 : words.count)), in: page)
         let last = list.last.map { $0.at + $0.length }
         return TextScanModel.preview(photo: photo, page: page, words: list, reading: reading,
                                      next: reading ? nil : last, owned: ["生活"])
     }
+
+    /// 連続スキャン's review with three pages (`textscan-session`): two read, the third's words coming in.
+    static func session() -> TextScanSession {
+        var pages: [TextScanModel] = []
+        for n in 0..<DemoScan.pageCount {
+            let (photo, page) = DemoScan.drawn(n)
+            let all = DemoScan.model(n).script ?? []
+            let last = n == DemoScan.pageCount - 1
+            let list = last ? Array(all.prefix(5)) : all
+            pages.append(TextScanModel.preview(photo: photo, page: page, words: list, reading: last, next: nil,
+                                               owned: n == 0 ? ["生活"] : []))
+        }
+        return TextScanSession.preview(pages)
+    }
 }
 
 struct TextScanPreview: View {
-    let reading: Bool
+    @State private var session: TextScanSession
+
+    init(reading: Bool) {
+        _session = State(initialValue: TextScanSession.preview([TextScanPreviewData.model(reading: reading)]))
+    }
+
+    /// 連続スキャン's review over several pages.
+    init(session: TextScanSession) {
+        _session = State(initialValue: session)
+    }
+
     var body: some View {
-        TextScanView(model: TextScanPreviewData.model(reading: reading), onClose: {}, onSwitchToPhoto: {})
+        TextScanView(session: session, onClose: {}, onSwitchToPhoto: {})
     }
 }
 

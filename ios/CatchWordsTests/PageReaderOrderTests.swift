@@ -25,6 +25,31 @@ final class PageReaderOrderTests: XCTestCase {
         XCTAssertEqual(PageReader.readingOrder(boxes, aspect: 0.75), [1, 3, 2, 0])
     }
 
+    func testASpreadIsReadPageByPage() {
+        // Two pages side by side (owner 2026-12-06): rows of the same height on both pages. The left page first.
+        var boxes: [CGRect] = []
+        for row in 0..<5 {
+            let y = 0.8 - CGFloat(row) * 0.15
+            boxes.append(CGRect(x: 0.05, y: y, width: 0.40, height: 0.04))  // left page
+            boxes.append(CGRect(x: 0.55, y: y - 0.01, width: 0.40, height: 0.04))  // right page
+        }
+        let order = PageReader.readingOrder(boxes, aspect: 1.4)
+        XCTAssertEqual(order, [0, 2, 4, 6, 8, 1, 3, 5, 7, 9])
+    }
+
+    func testAVocabularyListIsNotASpread() {
+        // One page: each entry's headword, pinyin and English in columns, its example line across them all.
+        var boxes: [CGRect] = []
+        var han: [Bool] = []
+        for row in 0..<5 {
+            let y = 0.8 - CGFloat(row) * 0.15
+            boxes += [CGRect(x: 0.05, y: y, width: 0.15, height: 0.04), CGRect(x: 0.25, y: y, width: 0.15, height: 0.04),
+                      CGRect(x: 0.6, y: y, width: 0.35, height: 0.04), CGRect(x: 0.05, y: y - 0.06, width: 0.9, height: 0.04)]
+            han += [true, false, false, true]
+        }
+        XCTAssertNil(PageReader.spreadGutter(boxes, han: han))
+    }
+
     func testOneTallBoxDoesNotMakeAPageVertical() {
         let boxes = [
             CGRect(x: 0.1, y: 0.8, width: 0.8, height: 0.05),
