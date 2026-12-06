@@ -48,36 +48,33 @@ struct SpeakFeedbackView: View {
     private func header(_ score: ProsodyScore) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             // The tier sits under the verdict, not beside it: beside a 3-digit score it was squeezed into two lines
-            // (「エクセレン／ト！」, CI preview 2026-12-05).
+            // (「エクセレン／ト！」, CI preview 2026-12-05). One column, no fixedSize: a version with three fixedSize
+            // never finished its first layout when the tier and 前回 shared a row (CI preview 2026-12-06, blank screen).
             HStack(alignment: .center, spacing: 12) {
                 Text(verbatim: "\(score.total)")
                     .scaledFont(size: 46, weight: .heavy, monospacedDigit: true)
                     .foregroundStyle(ProsodyChartView.color(score.total))
-                    .fixedSize()
+                    .lineLimit(1)
+                    .layoutPriority(1)
                     .accessibilityLabel(L("\(score.total)点"))
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(Self.verdictLine(score.total))
                         .scaledFont(size: 16, weight: .bold)
                         .foregroundStyle(Theme.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if caughtTier != nil || previous != nil {
-                        HStack(spacing: 8) {
-                            if let tier = caughtTier {
-                                Text(SpeakFeedbackText.tierName(tier))
-                                    .scaledFont(size: 12, weight: .heavy)
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-                                    .fixedSize()
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 4)
-                                    .background(Theme.ok, in: Capsule())
-                            }
-                            if let previous {
-                                Text(L("前回 \(previous) 点"))
-                                    .scaledFont(size: 12)
-                                    .foregroundStyle(Theme.muted)
-                            }
-                        }
+                    if let tier = caughtTier {
+                        Text(SpeakFeedbackText.tierName(tier))
+                            .scaledFont(size: 12, weight: .heavy)
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(Theme.ok, in: Capsule())
+                    }
+                    if let previous {
+                        Text(L("前回 \(previous) 点"))
+                            .scaledFont(size: 12)
+                            .foregroundStyle(Theme.muted)
                     }
                 }
                 Spacer(minLength: 0)
