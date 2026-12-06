@@ -553,6 +553,9 @@ struct MainTabView: View {
             for _ in 0..<120 where !AIConsent.shared.isLoaded { try? await Task.sleep(for: .milliseconds(250)) }
             if !AIConsent.shared.isGranted { AIConsent.shared.grant() }
             for _ in 0..<60 where !dex.hasLoaded { try? await Task.sleep(for: .milliseconds(250)) }
+            // The demo's pages ready and the scan's sounds read before the camera opens (`DemoScan.prepare`).
+            DemoScan.prepare()
+            SoundService.shared.warmScanSounds()
             try? await Task.sleep(for: .seconds(2))
             UITestTrace.log("autoscan camera")
             router.cameraTextMode = true

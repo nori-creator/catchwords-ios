@@ -569,12 +569,19 @@ final class TextScanModel: Identifiable {
 
     /// A page of the UI previews: its characters known (drawn, not read by Vision — on the simulator Vision takes a
     /// minute), its words sent by `script` as the server sends them, one by one.
-    static func scripted(photo: UIImage, page: PageText, words: [PageWord], owned: Set<String> = []) -> TextScanModel {
+    /// `thumb` given: `page` is already fitted to the photo's ink and `thumb` is its small copy (`DemoScan.prepare`).
+    static func scripted(photo: UIImage, page: PageText, words: [PageWord], owned: Set<String> = [],
+                         thumb: UIImage? = nil) -> TextScanModel {
         let m = TextScanModel(photo: photo, owned: { owned.contains($0) })
         m.isPreview = true
         m.prepared = true
-        m.thumb = ImageTools.resized(m.photo, maxSide: 240, opaque: true)
-        m.page = page.fitted(to: PageInk.makeNow(m.photo))
+        if let thumb {
+            m.thumb = thumb
+            m.page = page
+        } else {
+            m.thumb = ImageTools.resized(m.photo, maxSide: 240, opaque: true)
+            m.page = page.fitted(to: PageInk.makeNow(m.photo))
+        }
         m.script = words
         if !page.heading.isEmpty { m.bookTitle = page.heading }
         return m

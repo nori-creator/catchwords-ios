@@ -113,13 +113,37 @@ enum DemoScan {
 
     /// The page as the camera hands it over: its characters known, its words sent one by one as the server sends them.
     static func model(_ page: Int) -> TextScanModel {
-        let (photo, text) = drawn(page)
+        let r = ready(page)
         let spec = pages[page % pages.count]
-        return TextScanModel.scripted(photo: photo, page: text, words: TextScanPreviewData.located(spec.words, in: text),
-                                      owned: spec.owned)
+        return TextScanModel.scripted(photo: r.photo, page: r.text, words: TextScanPreviewData.located(spec.words, in: r.text),
+                                      owned: spec.owned, thumb: r.thumb)
+    }
+
+    /// Every page drawn, its characters fitted to its ink and its small copy made — before the camera opens. On a phone
+    /// these are done off the main thread (`PageReader.read`); done for the demo at the shot, on the main thread, they
+    /// held the camera up to 1.6 s at each page (CI, 2026-12-06) and the recording showed a hitch no phone has.
+    static func prepare() {
+        for n in 0..<pageCount { _ = ready(n) }
+    }
+
+    private struct Ready {
+        let photo: UIImage
+        let text: PageText
+        let thumb: UIImage
+    }
+
+    private static func ready(_ page: Int) -> Ready {
+        if let r = prepared[page] { return r }
+        let (photo, text) = drawn(page)
+        let upright = PageReader.upright(photo)
+        let r = Ready(photo: photo, text: text.fitted(to: PageInk.makeNow(upright)),
+                      thumb: ImageTools.resized(upright, maxSide: 240, opaque: true))
+        prepared[page] = r
+        return r
     }
 
     private static var cache: [Int: (UIImage, PageText)] = [:]
+    private static var prepared: [Int: Ready] = [:]
 
     private struct Spec {
         let lines: [String]

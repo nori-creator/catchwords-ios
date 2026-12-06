@@ -383,18 +383,18 @@ final class SoundService {
     func scanWord(_ index: Int) {
         let steps = Self.grainSteps
         let i = index < steps.count ? max(0, index) : 5 + (index - steps.count) % 5
-        grains.play(steps[i], volume: steps[i].gain * levelMultiplier)
+        grains.play(steps[i], volume: steps[i].gain * levelMultiplier, readNow: false)
     }
 
     /// Every page taken has been read: the bells as a rising chord.
     func scanDone() {
-        grains.play(.grainDone, volume: SFX.grainDone.gain * levelMultiplier)
+        grains.play(.grainDone, volume: SFX.grainDone.gain * levelMultiplier, readNow: false)
     }
 
     /// A page was taken by itself (held still under the camera): a short bright "chi" — only where the system's own
     /// shutter sound may be turned off (`CameraService.systemShutterSound`), as the shutter.
     func scanShot() {
-        grains.play(.grainShot, volume: SFX.grainShot.gain * levelMultiplier)
+        grains.play(.grainShot, volume: SFX.grainShot.gain * levelMultiplier, readNow: false)
     }
 
     /// Reads the scan's sounds ahead (文字 mode opened), so its first word is not lost.
@@ -698,29 +698,45 @@ final class TickEngine {
 
     private func attach(_ decoded: Decoded) {
         guard !built else { return }
+        for i in sounds.indices { attachOne(i, decoded) }
         built = true
-        for (i, sfx) in sounds.enumerated() {
-            guard let buffer = decoded.buffers[i] else { continue }
-            buffers[sfx] = buffer
-            voices[sfx] = (0..<3).map { _ in
-                let node = AVAudioPlayerNode()
-                engine.attach(node)
-                engine.connect(node, to: engine.mainMixerNode, format: buffer.format)
-                return node
-            }
-        }
         engine.prepare()
+    }
+
+    /// One sound's voices on the engine (once).
+    private func attachOne(_ i: Int, _ decoded: Decoded) {
+        let sfx = sounds[i]
+        guard voices[sfx] == nil, let buffer = decoded.buffers[i] else { return }
+        buffers[sfx] = buffer
+        voices[sfx] = (0..<3).map { _ in
+            let node = AVAudioPlayerNode()
+            engine.attach(node)
+            engine.connect(node, to: engine.mainMixerNode, format: buffer.format)
+            return node
+        }
     }
 
     /// Reads the sounds off the main thread, ahead of time (after launch): opening the slide dex or 設定 then only
     /// starts the engine. Decoding them there, on the main thread, added to the first 図鑑's opening (DexOpenTests,
-    /// 2026-10-20).
+    /// 2026-10-20). The voices are put on the engine one sound at a time with a breath between: all of the scan's
+    /// twelve at once held the main thread 0.44 s as the camera's first page came up (CI, 2026-12-06).
     func prepare() async {
+        // A second call waits for the first (the engine is started after it).
+        while preparing, !built { try? await Task.sleep(for: .milliseconds(20)) }
         guard !built else { return }
+        preparing = true
+        defer { preparing = false }
         let files = self.files
         let decoded = await Task.detached(priority: .utility) { Self.decode(files) }.value
+        for i in sounds.indices {
+            guard !built else { return }
+            attachOne(i, decoded)
+            try? await Task.sleep(for: .milliseconds(6))
+        }
         attach(decoded)
     }
+
+    private var preparing = false
 
     /// Starts the engine (again after an interruption or a quiet spell stopped it). Sounds not read yet are read off the
     /// main thread first — a screen readying its ticks as it appears must not decode them there (owner 2026-10-20: the
@@ -747,9 +763,15 @@ final class TickEngine {
         try? engine.start()
     }
 
-    /// `volume` already carries the sound level; 0 plays nothing.
-    func play(_ sfx: SFX, volume: Float) {
+    /// `volume` already carries the sound level; 0 plays nothing. With `readNow` false a sound not read yet is not
+    /// played (the reading goes on off the main thread) — for sounds that come with a motion on screen, where reading
+    /// them all there would hold the motion up.
+    func play(_ sfx: SFX, volume: Float, readNow: Bool = true) {
         guard volume > 0 else { return }
+        guard readNow || built else {
+            warm()
+            return
+        }
         warm(decodeNow: true)
         guard engine.isRunning, let buffer = buffers[sfx], let nodes = voices[sfx], !nodes.isEmpty else { return }
         let i = (next[sfx] ?? 0) % nodes.count
