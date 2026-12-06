@@ -16224,5 +16224,54 @@
   "es": "Una sílaba incorrecta → acertó dónde",
   "ko": "틀린 음절이 하나 → 위치도 맞힘",
   "vi": "Một âm tiết sai → xác định đúng vị trí"
+ },
+ "声調を変える": {
+  "en": "Change tone",
+  "zh-TW": "改聲調",
+  "es": "Cambiar tono",
+  "ko": "성조 바꾸기",
+  "vi": "Đổi thanh"
+ },
+ "音を変える": {
+  "en": "Change a sound",
+  "zh-TW": "改發音",
+  "es": "Cambiar sonido",
+  "ko": "소리 바꾸기",
+  "vi": "Đổi âm"
+ },
+ "声調はそのまま、この音だけを変えて読んでください": {
+  "en": "Keep the tones and change only this sound.",
+  "zh-TW": "聲調不變，只改這個音來念。",
+  "es": "Mantén los tonos y cambia solo este sonido.",
+  "ko": "성조는 그대로 두고 이 소리만 바꿔서 읽어 주세요.",
+  "vi": "Giữ nguyên thanh điệu, chỉ đổi âm này khi đọc."
+ },
+ "この単語は、音を変える読み方がありません": {
+  "en": "This word has no changed-sound reading",
+  "zh-TW": "這個詞沒有可改變發音的念法",
+  "es": "Esta palabra no tiene una lectura con un sonido cambiado",
+  "ko": "이 단어는 소리를 바꿔 읽는 방법이 없어요",
+  "vi": "Từ này không có cách đọc đổi âm"
+ },
+ "「音を変える」は、子音か母音を1つだけわざと変えて読みます（声調はそのまま）。学習者のよくある間違いを、子音・母音の判定が見つけられるかを台湾の声で測ります。": {
+  "en": "“Change a sound” reads the word with one consonant or vowel changed on purpose (the tones stay). It measures, on Taiwanese voices, whether the consonant and vowel judges catch learners' common mistakes.",
+  "zh-TW": "「改發音」是故意只改一個聲母或韻母來念（聲調不變）。用台灣人的聲音，測量聲母和韻母的判斷能不能抓到學習者常見的錯誤。",
+  "es": "«Cambiar sonido» lee la palabra cambiando a propósito una consonante o una vocal (los tonos se mantienen). Sirve para medir, con voces taiwanesas, si los jueces de consonantes y vocales detectan los errores comunes de los estudiantes.",
+  "ko": "‘소리 바꾸기’는 자음이나 모음 하나만 일부러 바꿔서 읽어요(성조는 그대로). 학습자가 자주 하는 실수를 자음과 모음 판정이 찾아내는지 대만 사람의 목소리로 측정해요.",
+  "vi": "“Đổi âm” là cố ý đổi một phụ âm hoặc nguyên âm khi đọc (giữ nguyên thanh điệu). Dùng giọng người Đài Loan để đo xem bộ chấm phụ âm và nguyên âm có bắt được lỗi thường gặp của người học không."
+ },
+ "「{1}」を {2} で（正しくは {3}）": {
+  "en": "Say “{1}” as {2} (correct: {3})",
+  "zh-TW": "「{1}」念成 {2}（正確是 {3}）",
+  "es": "Di «{1}» como {2} (lo correcto: {3})",
+  "ko": "‘{1}’을(를) {2}(으)로 (바른 발음: {3})",
+  "vi": "Đọc “{1}” thành {2} (đúng là {3})"
+ },
+ "変えた音 → その単語と認識しなかった": {
+  "en": "Changed sound → not taken for the word",
+  "zh-TW": "改變的發音 → 沒有被認成這個詞",
+  "es": "Sonido cambiado → no se reconoció como la palabra",
+  "ko": "바꾼 소리 → 그 단어로 인식하지 않음",
+  "vi": "Âm đã đổi → không bị nhận là từ đó"
  }
 }

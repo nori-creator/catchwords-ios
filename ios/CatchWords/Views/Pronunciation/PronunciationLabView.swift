@@ -58,6 +58,9 @@ struct PronunciationLabView: View {
 // MARK: - Record
 
 private struct LabRecordTab: View {
+    /// Read the word as it is, with a tone changed, or with one consonant or vowel changed (the tones kept).
+    private enum ReadMode: Hashable { case right, tone, sound }
+
     let store: LabStore
     @Environment(DexStore.self) private var dex
     @AppStorage("pron.native.speaker") private var speaker = "A"
@@ -67,8 +70,10 @@ private struct LabRecordTab: View {
     @State private var ranges: [String: SpeakerRange] = NativeSpeakerRanges.all()
     @State private var remeasure = false
     @State private var current: NativePrompt?
-    @State private var wrongMode = false
+    @State private var mode: ReadMode = .right
     @State private var variant: [Int]?
+    /// In 「音を変えて読む」: the consonant or vowel to say as another this time.
+    @State private var soundChange: SoundChange?
     @State private var take: ProsodyTake?
     /// The take's pitch every 10 ms from its first voice (semitones), for the chart.
     @State private var takePitch: [Double?] = []
@@ -178,35 +183,64 @@ private struct LabRecordTab: View {
     /// The tones to say now: the word's own, or the changed reading.
     private func said(_ prompt: NativePrompt) -> [Int] {
         let right = prompt.tones.syllables.map(\.tone)
-        return wrongMode ? (variant ?? right) : right
+        return mode == .tone ? (variant ?? right) : right
     }
 
     private func recordCard(_ prompt: NativePrompt) -> some View {
         let right = prompt.tones.syllables.map(\.tone)
         let tones = said(prompt)
         let changed = tones.indices.filter { tones[$0] != right[$0] }
-        let shown = WrongTonePlan.zhuyin(prompt.zhuyin, tones: tones) ?? prompt.zhuyin
+        let count = prompt.tones.syllables.count
+        let sound = mode == .sound ? soundChange : nil
+        let soundZhuyin = sound.flatMap { SoundChangePlan.zhuyin(prompt.zhuyin, count: count, change: $0) }
+        let shown = soundZhuyin ?? WrongTonePlan.zhuyin(prompt.zhuyin, tones: tones) ?? prompt.zhuyin
+        let isChanged = !changed.isEmpty || soundZhuyin != nil
         let normalized = take.flatMap { t in range.map { NormalizedSyllable.make(t, range: $0) } }
         let score = normalized.flatMap { n in reference.flatMap { ProsodyScore.score(n, against: $0.band) } }
         return VStack(alignment: .leading, spacing: 12) {
-            Picker("", selection: $wrongMode) {
-                Text(L("正しく読む")).tag(false)
-                Text(L("声調を変えて読む")).tag(true)
+            Picker("", selection: $mode) {
+                Text(L("正しく読む")).tag(ReadMode.right)
+                Text(L("声調を変える")).tag(ReadMode.tone)
+                Text(L("音を変える")).tag(ReadMode.sound)
             }
             .pickerStyle(.segmented)
-            .onChange(of: wrongMode) { _, on in
-                if on { pickVariant(prompt) }
+            .onChange(of: mode) { _, now in
+                switch now {
+                case .right: break
+                case .tone: pickVariant(prompt)
+                case .sound: pickSound(prompt)
+                }
                 clearTake()
             }
             HStack(alignment: .center) {
                 ZhuyinWordView(headword: prompt.tones.headword, zhuyin: shown, size: 34, weight: .heavy,
-                               color: changed.isEmpty ? Theme.foreground : Theme.destructive,
+                               color: isChanged ? Theme.destructive : Theme.foreground,
                                pinyin: shown.flatMap { PinyinZhuyin.pinyin(fromZhuyin: $0, want: tones.count) },
                                language: "zh-TW")
                 Spacer()
-                if changed.isEmpty { DetailSpeakButton(text: prompt.tones.headword) }
+                if !isChanged { DetailSpeakButton(text: prompt.tones.headword) }
             }
-            if !changed.isEmpty {
+            if let sound, soundZhuyin != nil {
+                HStack {
+                    Text(verbatim: SoundChangePlan.line(prompt.tones.headword, zhuyin: prompt.zhuyin, count: count, change: sound) ?? "")
+                        .scaledFont(size: 14, weight: .bold)
+                        .foregroundStyle(Theme.destructive)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button(L("別の変え方")) {
+                        pickSound(prompt, skipping: soundChange)
+                        clearTake()
+                    }
+                    .scaledFont(size: 13, weight: .semibold)
+                }
+                Text(L("声調はそのまま、この音だけを変えて読んでください"))
+                    .scaledFont(size: 12)
+                    .foregroundStyle(Theme.muted)
+            } else if mode == .sound {
+                Text(L("この単語は、音を変える読み方がありません"))
+                    .scaledFont(size: 13)
+                    .foregroundStyle(Theme.muted)
+            } else if !changed.isEmpty {
                 HStack {
                     Text(changed.map { i in
                         L("「\(prompt.tones.syllables[i].char)」を\(Self.toneName(tones[i]))で")
@@ -220,7 +254,7 @@ private struct LabRecordTab: View {
                     }
                     .scaledFont(size: 13, weight: .semibold)
                 }
-            } else if wrongMode {
+            } else if mode == .tone {
                 Text(L("この単語は、声調を変える読み方がありません"))
                     .scaledFont(size: 13)
                     .foregroundStyle(Theme.muted)
@@ -278,7 +312,7 @@ private struct LabRecordTab: View {
                         .background(recorder.phase == .recording ? Theme.destructive : Theme.primary, in: Capsule())
                 }
                 .buttonStyle(PressableStyle())
-                .disabled(wrongMode && changed.isEmpty)
+                .disabled((mode == .tone && changed.isEmpty) || (mode == .sound && soundZhuyin == nil))
                 if !samples.isEmpty {
                     Button { player.play(samples: samples) } label: {
                         Image(systemName: "play.fill")
@@ -337,12 +371,17 @@ private struct LabRecordTab: View {
                 .scaledFont(size: 12)
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
+            Text(L("「音を変える」は、子音か母音を1つだけわざと変えて読みます（声調はそのまま）。学習者のよくある間違いを、子音・母音の判定が見つけられるかを台湾の声で測ります。"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
             ForEach(prompts) { p in
                 let mine = store.takes.filter { $0.speaker == code && $0.headword == p.tones.headword }
                 Button {
                     current = p
-                    wrongMode = false
+                    mode = .right
                     variant = nil
+                    soundChange = nil
                     clearTake()
                     Task { await loadReference(p) }
                 } label: {
@@ -357,7 +396,8 @@ private struct LabRecordTab: View {
                         Text(verbatim: p.tones.pattern ?? "")
                             .scaledFont(size: 12, weight: .semibold, monospacedDigit: true)
                             .foregroundStyle(Theme.muted)
-                        Text(verbatim: "✓\(mine.filter(\.isCorrect).count) ✗\(mine.filter { !$0.isCorrect }.count)")
+                        Text(verbatim: "✓\(mine.filter(\.isCorrect).count) ✗\(mine.filter { !$0.isCorrect && !$0.isSoundChange }.count)"
+                             + (mine.contains(where: \.isSoundChange) ? " ⇄\(mine.filter(\.isSoundChange).count)" : ""))
                             .scaledFont(size: 13, weight: .bold, monospacedDigit: true)
                             .foregroundStyle(mine.isEmpty ? Theme.muted : Theme.ok)
                             .frame(minWidth: 56, alignment: .trailing)
@@ -397,10 +437,18 @@ private struct LabRecordTab: View {
     private func pickVariant(_ prompt: NativePrompt, skipping: [Int]? = nil) {
         let right = prompt.tones.syllables.map(\.tone)
         var recorded = store.takes
-            .filter { $0.speaker == code && $0.headword == prompt.tones.headword && !$0.isCorrect }
+            .filter { $0.speaker == code && $0.headword == prompt.tones.headword && !$0.isCorrect && !$0.isSoundChange }
             .map(\.saidTones)
         if let skipping { recorded.append(skipping) }
         variant = WrongTonePlan.next(for: right, recorded: recorded)
+    }
+
+    private func pickSound(_ prompt: NativePrompt, skipping: SoundChange? = nil) {
+        let recorded = store.takes
+            .filter { $0.speaker == code && $0.headword == prompt.tones.headword }
+            .compactMap(\.sound)
+        soundChange = SoundChangePlan.next(zhuyin: prompt.zhuyin, count: prompt.tones.syllables.count,
+                                           recorded: recorded, skipping: skipping)
     }
 
     /// Compared with while recording: the other natives' right readings (never this speaker's own), else the AI voice.
@@ -456,7 +504,8 @@ private struct LabRecordTab: View {
         guard let take, let range, consent, !samples.isEmpty else { return }
         let entry = LabTake(id: UUID(), at: Date(), speaker: code, gender: gender, headword: prompt.tones.headword,
                             zhuyin: prompt.zhuyin, correctTones: prompt.tones.syllables.map(\.tone),
-                            saidTones: said(prompt), range: range, take: take, heard: nil, heardBy: nil)
+                            saidTones: said(prompt), range: range, take: take, heard: nil, heardBy: nil,
+                            sound: mode == .sound ? soundChange : nil)
         store.add(entry, samples: samples)
         if faceOn, faceFrames.count >= 5 {
             NativeFace.save(faceFrames, id: entry.id)
@@ -469,7 +518,11 @@ private struct LabRecordTab: View {
         self.take = nil
         takePitch = []
         samples = []
-        if wrongMode { pickVariant(prompt) }
+        switch mode {
+        case .right: break
+        case .tone: pickVariant(prompt)
+        case .sound: pickSound(prompt)
+        }
         Task { await LabRecognition.run(entry.id, store: store) }
     }
 
@@ -500,13 +553,15 @@ private struct LabTakeRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: take.isCorrect ? "checkmark.circle.fill" : "arrow.triangle.swap")
+            Image(systemName: take.isCorrect ? "checkmark.circle.fill"
+                  : take.isSoundChange ? "waveform.badge.exclamationmark" : "arrow.triangle.swap")
                 .foregroundStyle(take.isCorrect ? Theme.ok : Theme.destructive)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "\(take.headword)  \(WrongTonePlan.zhuyin(take.zhuyin, tones: take.saidTones) ?? "")")
+                Text(verbatim: "\(take.headword)  \(take.saidZhuyin ?? "")")
                     .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.foreground)
                 Text(verbatim: "\(take.speaker) · \(take.saidTones.map(String.init).joined(separator: "-"))"
+                    + (take.sound.map { " · \($0.from) → \($0.to)" } ?? "")
                     + (take.heard.map { " · 🎙 \($0.isEmpty ? "—" : $0)" } ?? ""))
                     .scaledFont(size: 12)
                     .foregroundStyle(Theme.muted)
@@ -826,12 +881,18 @@ private struct LabRecognitionTab: View {
 
     private var summaryCard: some View {
         let heard = store.takes.filter { ($0.heardBy ?? "—") != "—" }
-        let rights = heard.filter(\.isCorrect), changed = heard.filter { !$0.isCorrect }
+        let rights = heard.filter(\.isCorrect), changed = heard.filter { !$0.isCorrect && !$0.isSoundChange }
+        let sounds = heard.filter(\.isSoundChange)
         let rightHit = rights.filter { WordRecognizer.matches($0.heard ?? "", headword: $0.headword) }.count
         let changedHit = changed.filter { WordRecognizer.matches($0.heard ?? "", headword: $0.headword) }.count
+        // A changed consonant or vowel should not pass as the word: the share the recognizer did not take for it.
+        let soundCaught = sounds.filter { !WordRecognizer.matches($0.heard ?? "", headword: $0.headword) }.count
         return VStack(alignment: .leading, spacing: 8) {
             row(L("正しい読み → その単語と認識"), rightHit, rights.count)
             row(L("変えた声調 → それでもその単語と認識"), changedHit, changed.count)
+            if !sounds.isEmpty {
+                row(L("変えた音 → その単語と認識しなかった"), soundCaught, sounds.count)
+            }
             Text(L("音声認識は「どの単語か」（子音・母音）を確かめるために使います。声調は、ネイティブの範囲との比較で判定します。"))
                 .scaledFont(size: 12)
                 .foregroundStyle(Theme.muted)

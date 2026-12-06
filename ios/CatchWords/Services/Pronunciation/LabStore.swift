@@ -24,8 +24,12 @@ nonisolated struct LabTake: Codable, Sendable, Identifiable, Equatable {
     /// What the phone's own speech recognition heard (nil: not run yet), and which engine.
     var heard: String?
     var heardBy: String?
+    /// A consonant or vowel said on purpose as another (nil: the sounds are the word's own). Such a reading is never a
+    /// right reading, and never counted in the tone table (its tones are right).
+    var sound: SoundChange? = nil
 
-    var isCorrect: Bool { WrongTonePlan.surface(saidTones) == WrongTonePlan.surface(correctTones) }
+    var isCorrect: Bool { sound == nil && WrongTonePlan.surface(saidTones) == WrongTonePlan.surface(correctTones) }
+    var isSoundChange: Bool { sound != nil }
     /// The syllables said with another tone than the word's (empty for a right reading).
     var changed: [Int] {
         let said = WrongTonePlan.surface(saidTones), right = WrongTonePlan.surface(correctTones)
