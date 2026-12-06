@@ -627,7 +627,7 @@ private struct LabAccuracyTab: View {
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(L("参考：台湾の人 325 人の声で作った見本（認識なし・1語ずつ）では、正しい読み 98%・声調を1つ変えた語 86%"))
+                Text(L("参考：台湾の人 325 人の声で作った見本（認識なし・1語ずつ）では、正しい読み 98%・声調を1つ変えた語 88%"))
                     .scaledFont(size: 12)
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)

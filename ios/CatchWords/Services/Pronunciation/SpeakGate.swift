@@ -14,13 +14,13 @@ import Foundation
 ///    unless the tone judge (`ToneJudge`) hears every syllable written in another tone as the right tone with a chance of
 ///    `sure` (0.5) or more (the recognition is less sure of an isolated word's tones).
 /// 2. **Without recognition** (not allowed, not on this phone, nothing came back) the tone judge is the listener: every
-///    syllable's right tone at a chance of `line` (0.04) or more, except a syllable natives say in another tone than the
+///    syllable's right tone at a chance of `line` (0.05) or more, except a syllable natives say in another tone than the
 ///    dictionary's (3+3, 一, 不 — saying the written tone is still the word) and a neutral one.
 ///
 /// The tone judge learned from 325 Taiwanese speakers' real voices (Common Voice zh-TW, speakers held out; 2026-12-06,
-/// `tools/pronunciation-lab/cv_tone_judge.py`): on words said alone it passes 98.0 % said right and 96.5 % of a Japanese
-/// speaker's near misses, stops 85.9 % with a whole tone said as another, and of the tries the recognition heard in
-/// another tone takes back 95.7 % said right and 0.8 % said wrong. The band check it replaces (every syllable ≥ 65)
+/// `tools/pronunciation-lab/cv_tone_judge.py`; five small networks averaged): on words said alone it passes 98.2 % said
+/// right and 96.4 % of a Japanese speaker's near misses, stops 87.8 % with a whole tone said as another, and of the tries
+/// the recognition heard in another tone takes back 96.1 % said right and 0.6 % said wrong. The band check it replaces (every syllable ≥ 65)
 /// passed 77 % said right against one AI-voice take and stopped 34–38 % of whole-tone swaps in sentences; it stays only
 /// when `ToneJudge.json` is missing.
 ///

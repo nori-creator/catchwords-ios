@@ -19425,13 +19425,6 @@
   "ko": "이 iPhone의 음성 인식 사용",
   "vi": "Có nhận dạng giọng nói của iPhone này"
  },
- "参考：台湾の人 325 人の声で作った見本（認識なし・1語ずつ）では、正しい読み 98%・声調を1つ変えた語 86%": {
-  "en": "For reference: on samples made from 325 Taiwanese speakers' voices (no recognition, one word at a time), 98% of right readings pass and 86% of words with one tone changed are stopped",
-  "zh-TW": "參考：以 325 位台灣人的聲音製作的樣本（無辨識，一次一個詞），正確讀法有 98% 通過，改變一個聲調的詞有 86% 被擋下",
-  "es": "Referencia: con muestras hechas de las voces de 325 personas de Taiwán (sin reconocimiento, una palabra a la vez), pasa el 98 % de las lecturas correctas y se detiene el 86 % de las palabras con un tono cambiado",
-  "ko": "참고: 대만 사람 325명의 목소리로 만든 견본(인식 없음, 한 단어씩)에서는 바른 읽기의 98%가 통과하고, 성조를 하나 바꾼 단어의 86%를 걸러냅니다",
-  "vi": "Tham khảo: với mẫu làm từ giọng của 325 người Đài Loan (không nhận dạng, từng từ một), 98% cách đọc đúng được qua và 86% từ đổi một thanh điệu bị chặn lại"
- },
  "合格にした": {
   "en": "Passed it",
   "zh-TW": "判為通過",
@@ -19515,5 +19508,12 @@
   "es": "Grabaciones aún sin pasar por el reconocimiento de voz: {1} (pásalas en la pestaña Reconocimiento para contarlas arriba)",
   "ko": "아직 음성 인식을 거치지 않은 녹음: {1}회(‘인식’ 탭에서 실행하면 위 칸에 들어갑니다)",
   "vi": "Bản ghi chưa qua nhận dạng giọng nói: {1} lần (chạy ở thẻ Nhận dạng để tính vào phần trên)"
+ },
+ "参考：台湾の人 325 人の声で作った見本（認識なし・1語ずつ）では、正しい読み 98%・声調を1つ変えた語 88%": {
+  "en": "For reference: on samples made from 325 Taiwanese speakers' voices (no recognition, one word at a time), 98% of right readings pass and 88% of words with one tone changed are stopped",
+  "zh-TW": "參考：以 325 位台灣人的聲音製作的樣本（無辨識，一次一個詞），正確讀法有 98% 通過，改變一個聲調的詞有 88% 被擋下",
+  "es": "Referencia: con muestras hechas de las voces de 325 personas de Taiwán (sin reconocimiento, una palabra a la vez), pasa el 98 % de las lecturas correctas y se detiene el 88 % de las palabras con un tono cambiado",
+  "ko": "참고: 대만 사람 325명의 목소리로 만든 견본(인식 없음, 한 단어씩)에서는 바른 읽기의 98%가 통과하고, 성조를 하나 바꾼 단어의 88%를 걸러냅니다",
+  "vi": "Tham khảo: với mẫu làm từ giọng của 325 người Đài Loan (không nhận dạng, từng từ một), 98% cách đọc đúng được qua và 88% từ đổi một thanh điệu bị chặn lại"
  }
 }
