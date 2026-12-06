@@ -80,6 +80,7 @@ def thirds(frames: np.ndarray) -> np.ndarray:
 
 
 def pitch_track(x: np.ndarray):
+    """(times, pitch in semitones above 65 Hz as the app's `track` gives it — nan where unvoiced, loudness dB)."""
     frames = F.frames(x, X.swiftf0_detect)
     pitch = E.track(frames)
     return np.array([f.time for f in frames]), np.array([np.nan if p is None else p for p in pitch]), \
@@ -106,15 +107,14 @@ def extract(root: Path, aligned: Path, model_dir: Path, out: Path):
             for j, L in enumerate(layers):
                 hub[j].append(thirds(L[sel]).astype(np.float16))
             inside = (times >= s["start"]) & (times < s["end"])
-            raw.append(dict(t=times[inside] - s["start"], hz=hz[inside], db=db[inside] - loud))
+            raw.append(dict(t=times[inside] - s["start"], st=hz[inside], db=db[inside] - loud))
             meta.append((u["spk"], int(s["pinyin"][-1]), s["pinyin"], s["char"], n, k, s["end"] - s["start"]))
         if n % 200 == 0:
             print(f"{n}/{len(utts)} utterances, {len(meta)} syllables, {time.time() - t0:.0f} s", flush=True)
     # The speaker's own range: median and spread of every voiced frame they said (semitones).
     spk_st = defaultdict(list)
     for m, r in zip(meta, raw):
-        v = r["hz"][~np.isnan(r["hz"])]
-        spk_st[m[0]].extend(12 * np.log2(v / 100.0))
+        spk_st[m[0]].extend(r["st"][~np.isnan(r["st"])])
     ref = {s: (np.median(v), max(1.0, np.std(v))) for s, v in spk_st.items()}
     pitch = np.array([pitch_features(r, *ref[m[0]]) for m, r in zip(meta, raw)])
     np.savez_compressed(out, spk=np.array([m[0] for m in meta]), tone=np.array([m[1] for m in meta]),
@@ -127,11 +127,11 @@ def extract(root: Path, aligned: Path, model_dir: Path, out: Path):
 def pitch_features(r, median: float, spread: float) -> np.ndarray:
     """10 points of the speaker-normalized contour, slope, span, voiced share, length, loudness (nan when the
     syllable has fewer than 3 voiced frames)."""
-    voiced = ~np.isnan(r["hz"])
+    voiced = ~np.isnan(r["st"])
     length = r["t"][-1] - r["t"][0] + 0.01 if len(r["t"]) else 0.0
     if voiced.sum() < 3:
         return np.full(PITCH_POINTS + 5, np.nan)
-    t, z = r["t"][voiced], (12 * np.log2(r["hz"][voiced] / 100.0) - median) / spread
+    t, z = r["t"][voiced], (r["st"][voiced] - median) / spread
     grid = np.linspace(t[0], t[-1], PITCH_POINTS)
     contour = np.interp(grid, t, z)
     slope = np.polyfit(t - t[0], z, 1)[0] if t[-1] > t[0] else 0.0

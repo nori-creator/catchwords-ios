@@ -101,8 +101,7 @@ def main():
         times, hz, _ = T.pitch_track(x.astype(np.float64) / 32768)
         for k in u["keep"]:
             s = u["syllables"][k]
-            v = hz[(times >= s["start"]) & (times < s["end"]) & ~np.isnan(hz)]
-            spk_st[u["spk"]].extend(12 * np.log2(v / 100.0))
+            spk_st[u["spk"]].extend(hz[(times >= s["start"]) & (times < s["end"]) & ~np.isnan(hz)])
     ref = {s: (np.median(v), max(1.0, np.std(v))) for s, v in spk_st.items()}
 
     rng = np.random.default_rng(11)
@@ -140,7 +139,7 @@ def main():
                 hub = T.thirds(L[sel])[None]
                 times, hz, db = T.pitch_track(y_)
                 inside = (times >= start) & (times < end)
-                pf = T.pitch_features(dict(t=times[inside] - start, hz=hz[inside], db=db[inside] - np.nanmax(db)),
+                pf = T.pitch_features(dict(t=times[inside] - start, st=hz[inside], db=db[inside] - np.nanmax(db)),
                                       *ref[u["spk"]])[None]
                 for name, (m, kind) in judges.items():
                     feat = pf if kind == "pitch" else hub
