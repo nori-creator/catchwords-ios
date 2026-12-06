@@ -13,6 +13,8 @@ struct DailyPracticeView: View {
     /// The words being practised now (today's five, or one pair's words), and where in them.
     @State private var practice: [ReviewSpeak.Item] = []
     @State private var step = 0
+    /// The mistake being practised (「この苦手を練習」), shown over the practice.
+    @State private var focus: String?
     /// 「聞いてから言う」: the words whose listening step is done (each word is heard as A/B before it is said).
     @State private var listened: Set<String> = []
     @AppStorage("pron.daily.listenFirst") private var listenFirst = true
@@ -100,6 +102,7 @@ struct DailyPracticeView: View {
         let todays = DailyPractice.todaysWords(all, tones: tonesByWord, history: history, hard: hard)
         return VStack(alignment: .leading, spacing: 16) {
             SkillRadarCard(report: PronunciationSkills.report(history), history: history)
+            WeaknessCard(report: PronunciationWeakness.report(history)) { mistake in practise(mistake, from: all) }
             understoodCard
             todayCard(todays, hard: hard)
             pairTable(pairs, words: byPair)
@@ -395,6 +398,12 @@ struct DailyPracticeView: View {
         }
         ProgressView(value: Double(step), total: Double(max(1, practice.count)))
             .tint(Theme.primary)
+        if let focus {
+            Label(L("練習中: \(focus)"), systemImage: "target")
+                .scaledFont(size: 13, weight: .bold)
+                .foregroundStyle(Theme.primaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+        }
         if listenFirst, !listened.contains(item.id), let source = item.source {
             OwnWordListenView(source: source) {
                 withAnimation(.easeOut(duration: 0.25)) { _ = listened.insert(item.id) }
@@ -409,8 +418,19 @@ struct DailyPracticeView: View {
         }
     }
 
+    /// 「この苦手を練習」: the learner's own words with that mistake first, then others with the same tone or sound.
+    private func practise(_ mistake: PronunciationWeakness.Mistake, from all: [ReviewSpeak.Source]) {
+        let tones = all.compactMap { WordTones.make(headword: $0.headword, zhuyin: $0.zhuyin, pinyin: $0.pinyin) }
+        let heads = PronunciationWeakness.practiceWords(for: mistake, words: tones)
+        let list = heads.compactMap { h in all.first { $0.headword == h } }
+        guard !list.isEmpty else { return }
+        start(list)
+        focus = WeaknessCard.name(mistake)
+    }
+
     private func start(_ list: [ReviewSpeak.Source]) {
         guard !list.isEmpty else { return }
+        focus = nil
         practice = list.map { ReviewSpeak.Item(id: "daily-\($0.stickerId)", kind: .sayWord, source: $0, phrase: nil, listening: nil) }
         step = 0
         listened = []
@@ -422,6 +442,7 @@ struct DailyPracticeView: View {
         practice = []
         step = 0
         listened = []
+        focus = nil
     }
 
     // MARK: Names and colours

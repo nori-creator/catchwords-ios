@@ -1072,4 +1072,128 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(d.issues.map(\.cost), d.issues.map(\.cost).sorted(by: >))
         XCTAssertNil(d.polish)
     }
+
+    // MARK: - The review's pass line (SpeakGate) and the weak points (PronunciationWeakness)
+
+    func gateVerdict(_ said: [Int], band natives: [Int], word: WordTones,
+                     heard: PronunciationCatch.Heard) throws -> SpeakVerdict {
+        let band = try XCTUnwrap(band(natives))
+        let take = try XCTUnwrap(learner(said))
+        let score = try XCTUnwrap(ProsodyScore.score(take, against: band))
+        let d = SpeakDiagnosis.make(take: take, band: band, score: score, word: word, breaths: [], phones: [])
+        return SpeakVerdict(score: score, heard: heard, take: take, trace: [], diagnosis: d)
+    }
+
+    /// The phone took it for the word: a Taiwanese listener would, so it passes, whatever the pitch (the review is for
+    /// remembering the word). Only the score is shown; no lines.
+    @MainActor
+    func testTheGatePassesWhatTheRecognitionHeard() throws {
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        let v = try gateVerdict([4, 4], band: [2, 4], word: word, heard: .word)
+        let c = SpeakGate.check(v, word: word)
+        XCTAssertTrue(c.passed)
+        XCTAssertNil(c.problem)
+        XCTAssertNil(c.advice)
+        XCTAssertEqual(c.score, v.score?.total)
+    }
+
+    /// What the recognition wrote is read by its characters' readings: the same sounds (舒 for 書), or a sound most
+    /// Taiwanese speakers do not keep apart (資 zī for 知 zhī), is the word; one tone apart names the syllable and the tone.
+    @MainActor
+    func testTheGateReadsWhatTheRecognitionWrote() {
+        let zhidao = tones("知道", [("zhī", 1), ("dào", 4)])
+        XCTAssertEqual(SpeakGate.compare(heard: "知道。", word: zhidao), .same)
+        XCTAssertEqual(SpeakGate.compare(heard: "資道", word: zhidao), .same, "zh/z")
+        let shu = tones("書", [("shū", 1)])
+        XCTAssertEqual(SpeakGate.compare(heard: "舒", word: shu), .same, "both shū")
+        XCTAssertEqual(SpeakGate.compare(heard: "樹", word: shu), .tone(0, 4))
+        XCTAssertEqual(SpeakGate.compare(heard: "水", word: shu), .other)
+        XCTAssertEqual(SpeakGate.compare(heard: "hello", word: shu), .other)
+        XCTAssertTrue(SpeakGate.taiwanSame("leng", "len"))
+        XCTAssertTrue(SpeakGate.taiwanSame("xing", "xin"))
+        XCTAssertFalse(SpeakGate.taiwanSame("lang", "lan"), "never after a")
+        XCTAssertFalse(SpeakGate.taiwanSame("shu", "xu"))
+    }
+
+    /// 書 said in the 4th and heard as 樹: not passed, one line on what (the syllable and the tone it was heard as) and
+    /// one on how to say it.
+    @MainActor
+    func testAToneHeardAsAnotherSaysWhatAndHow() throws {
+        let word = tones("書", [("shū", 1)])
+        let v = try gateVerdict([4], band: [1], word: word, heard: .other("樹"))
+        let c = SpeakGate.check(v, word: word)
+        XCTAssertFalse(c.passed)
+        XCTAssertEqual(c.reason, .otherWord("樹", syllable: 0, tone: 4))
+        XCTAssertFalse((c.problem ?? "").isEmpty)
+        XCTAssertFalse((c.advice ?? "").isEmpty)
+        XCTAssertEqual(c.issue?.syllable, 0)
+    }
+
+    /// Without recognition the pitch decides: a whole tone said as another stops it, on that syllable; a 3+3 said as
+    /// written still passes (natives change it, a listener still hears the word); the right tones pass.
+    @MainActor
+    func testWithoutRecognitionThePitchDecides() throws {
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        XCTAssertTrue(SpeakGate.check(try gateVerdict([2, 4], band: [2, 4], word: word, heard: .unavailable), word: word).passed)
+        let swapped = SpeakGate.check(try gateVerdict([4, 4], band: [2, 4], word: word, heard: .unavailable), word: word)
+        XCTAssertEqual(swapped.reason, .pitch(syllable: 0))
+        XCTAssertNotNil(swapped.problem)
+        XCTAssertNotNil(swapped.advice)
+        let umbrella = tones("雨傘", [("yǔ", 3), ("sǎn", 3)])
+        XCTAssertTrue(SpeakGate.check(try gateVerdict([3, 3], band: [2, 3], word: umbrella, heard: .unavailable),
+                                      word: umbrella).passed)
+    }
+
+    /// Three tries, then 不正解; a try with nothing heard uses none.
+    @MainActor
+    func testThreeTriesThenWrong() throws {
+        let miss = SpeakGate.Check(reason: .pitch(syllable: 0), score: 50)
+        XCTAssertEqual(SpeakGate.step(miss, used: 1), .again(left: 2))
+        XCTAssertEqual(SpeakGate.step(miss, used: 2), .again(left: 1))
+        XCTAssertEqual(SpeakGate.step(miss, used: 3), .wrong)
+        XCTAssertEqual(SpeakGate.step(SpeakGate.Check(reason: .notHeard, score: nil), used: 1), .again(left: 2))
+        XCTAssertFalse(SpeakGate.Check(reason: .notHeard, score: nil).countsAsTry)
+        XCTAssertEqual(SpeakGate.step(SpeakGate.Check(reason: .passed, score: 90), used: 3), .next)
+        let silent = SpeakGate.check(SpeakVerdict(score: nil, heard: .unavailable, take: [], trace: []),
+                                     word: tones("書", [("shū", 1)]))
+        XCTAssertEqual(silent.reason, .notHeard)
+        XCTAssertNotNil(silent.problem)
+    }
+
+    /// Every try keeps where it was said, the pass line and what was off (numbers and sound names, never the voice);
+    /// the weak points add the marks up over four weeks and pick the learner's own words to practise.
+    @MainActor
+    func testTriesKeepTheirMarksAndTheWeakPointsAddThemUp() throws {
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        let day: TimeInterval = 86_400
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        let v = try gateVerdict([3, 4], band: [2, 4], word: word, heard: .other("雪校"))
+        let gate = SpeakGate.check(v, word: word)
+        XCTAssertEqual(gate.reason, .otherWord("雪校", syllable: 0, tone: 3))
+        let a = try XCTUnwrap(PronunciationHistory.attempt(word, verdict: v, source: .review, gate: gate, at: now - day))
+        XCTAssertEqual(a.source, .review)
+        XCTAssertEqual(a.passed, false)
+        let marks = try XCTUnwrap(a.marks)
+        XCTAssertTrue(marks.contains { $0.kind == PronunciationHistory.Mark.heardTone && $0.tone == 2 && $0.heard == "3" })
+        XCTAssertTrue(marks.contains { $0.syllable == 0 && $0.tone == 2 && $0.kind != PronunciationHistory.Mark.heardTone })
+
+        let heardTone = PronunciationHistory.Mark(kind: PronunciationHistory.Mark.heardTone, syllable: 0, tone: 2, heard: "3")
+        let tea = PronunciationHistory.Attempt(at: now - 3 * day, score: 55, source: .review, passed: false, marks: [heardTone])
+        let older = PronunciationHistory.Attempt(at: now - 5 * day, score: 58, source: .review, passed: false, marks: marks)
+        let r = PronunciationWeakness.report(["學校": [older, a], "茶": [tea]], now: now)
+        let top = try XCTUnwrap(r.mistakes.first { $0.kind == PronunciationHistory.Mark.heardTone })
+        XCTAssertEqual(top.count, 3)
+        XCTAssertEqual(top.tone, 2)
+        XCTAssertEqual(top.heard, "3")
+        XCTAssertEqual(top.words, ["學校", "茶"], "most recent first")
+        XCTAssertEqual(r.passRate, 0)
+        XCTAssertEqual(r.gateTries, 3)
+
+        let words = [word, tones("茶", [("chá", 2)]), tones("書", [("shū", 1)]), tones("時間", [("shí", 2), ("jiān", 1)])]
+        let practice = PronunciationWeakness.practiceWords(for: top, words: words)
+        XCTAssertEqual(Array(practice.prefix(2)), ["學校", "茶"])
+        XCTAssertTrue(practice.contains("時間"), "another word with a 2nd tone")
+        XCTAssertFalse(practice.contains("書"))
+        XCTAssertTrue(PronunciationWeakness.report([:], now: now).mistakes.isEmpty)
+    }
 }

@@ -1,0 +1,209 @@
+import Foundation
+
+/// The pass line for one spoken answer in 復習・予習 (owner 2026-12-06: 「毎回のアウトプットは、台湾人がそれを認識できるか、
+/// 最低限のその合格だったら次に問題に進んで、もし間違っているようだったらもう一回言わせる、また不合格にする」「あくまでもその
+/// アウトプットは、語彙やそのチャンクを覚えることが目的だから、発音にこだわりすぎると次に進まない」「不正解の場合はどこが間違ったか
+/// って一言解説入れて…アドバイスも書いて」).
+///
+/// The review is for remembering the word, so the line stops only a try a Taiwanese listener would not take for it:
+/// 1. **The phone's recognition** (`SpeakJudge.recognize`, on the phone, never sent) is the listener. It passes when it
+///    heard the word, a word that sounds the same (書 heard as 舒, both shū), or the word with a sound many people in
+///    Taiwan do not keep apart: zh/z, ch/c, sh/s (Laboratory Phonology 2022, on Taiwan Mandarin's sibilant merger),
+///    -eng/-en and -ing/-in (Yeh 2015, National Taiwan University; never after a — Yang 2007). It fails
+///    when it heard another word — the tone line names the syllable when only a tone differs (書 heard as 樹 shù) —
+///    unless that syllable's pitch is in the natives' range (the recognition is less sure of an isolated word's tones).
+/// 2. **Without recognition** (not allowed, not on this phone, nothing came back) the pitch is the listener: every
+///    syllable at 「あと少し」(`ProsodyScore.close`, 65) or above, except a syllable natives say in another tone than the
+///    dictionary's (3+3, 一, 不 — saying the written tone is still the word). In the lab
+///    (`tools/pronunciation-lab/review_gate_eval.py`, 2026-12-06) this passed 99.0 % of tries said right (natives 98 %,
+///    3+3 unchanged 100 %, far too slow or fast 98–100 %, a light syllable said full 100 %), 92 % of a Japanese
+///    speaker's near misses, and stopped 86 % of tries with a whole tone said as another.
+///
+/// Everything finer (a short rise, a slow word, a 3+3 left unchanged) passes here and goes into the learner's own
+/// analysis (`PronunciationHistory.Attempt.marks`, `PronunciationWeakness`). The score is shown either way.
+enum SpeakGate {
+    /// Tries before 不正解. A try with nothing heard does not count.
+    static let tries = 3
+    /// The pitch line without recognition: each syllable's score.
+    static let syllableLine = ProsodyScore.close
+
+    nonisolated enum Reason: Sendable, Equatable {
+        case passed
+        /// Nothing to score (too quiet, cut off): try again; it uses no try.
+        case notHeard
+        /// The phone heard another word. `syllable`/`tone`: only that syllable's tone differed (the tone it heard).
+        case otherWord(String, syllable: Int?, tone: Int?)
+        /// No recognition here, and this syllable's pitch is another tone.
+        case pitch(syllable: Int)
+    }
+
+    nonisolated struct Check: Sendable, Equatable {
+        var reason: Reason
+        /// The try's score (0–100; nil when nothing was heard).
+        var score: Int?
+        /// One line: what was wrong (nil when passed).
+        var problem: String?
+        /// One line: how to say it (nil when passed).
+        var advice: String?
+        /// The thing to fix behind the two lines, when the diagnosis had one.
+        var issue: SpeakIssue?
+
+        var passed: Bool { reason == .passed }
+        var countsAsTry: Bool { reason != .notHeard }
+    }
+
+    nonisolated enum Step: Sendable, Equatable {
+        /// 合格: on to the next question.
+        case next
+        /// もう一度: tries left.
+        case again(left: Int)
+        /// 不正解: no tries left.
+        case wrong
+    }
+
+    /// What comes after a check, `used` = the tries used including this one.
+    nonisolated static func step(_ check: Check, used: Int) -> Step {
+        if check.passed { return .next }
+        let left = tries - used
+        return left > 0 || !check.countsAsTry ? .again(left: max(left, 1)) : .wrong
+    }
+
+    // MARK: - The check
+
+    static func check(_ verdict: SpeakVerdict, word: WordTones) -> Check {
+        guard let score = verdict.score else {
+            return Check(reason: .notHeard, score: nil, problem: L("声が聞き取れませんでした"),
+                         advice: L("マイクに近づいて、少し大きな声ではっきり言いましょう"))
+        }
+        let issues = verdict.diagnosis?.issues ?? []
+        let surface = ToneSandhi.surface(word)
+        switch verdict.heard {
+        case .word:
+            return Check(reason: .passed, score: score.total)
+        case .other(let text):
+            switch compare(heard: text, word: word) {
+            case .same:
+                return Check(reason: .passed, score: score.total)
+            case .tone(let k, let tone):
+                // The recognition hears an isolated word's tones less surely than its sounds: a syllable whose pitch is
+                // in the natives' range (`ProsodyScore.good`) is taken as said right.
+                if score.syllables.indices.contains(k), score.syllables[k].total >= ProsodyScore.good {
+                    return Check(reason: .passed, score: score.total)
+                }
+                let label = word.label(k)
+                let issue = issues.first { $0.syllable == k && pitchKinds.contains($0.kind) }
+                    ?? toneIssue(k, said: surface[safe: k]?.said ?? word.syllables[k].tone)
+                let problem = tone.map { L("「\(label)」が\(ToneLabel.name($0))に聞こえました") }
+                    ?? L("「\(label)」の声調が違って聞こえました")
+                return Check(reason: .otherWord(text, syllable: k, tone: tone), score: score.total, problem: problem,
+                             advice: advice(issue, verdict: verdict, word: word), issue: issue)
+            case .other:
+                let shown = text.filter { WordTones.isHan(String($0)) }
+                let issue = issues.first { soundKinds.contains($0.kind) } ?? issues.first
+                let heardText = shown.isEmpty ? text : shown
+                let problem = L("「\(heardText)」に聞こえました")
+                let line = issue.map { advice($0, verdict: verdict, word: word) }
+                    ?? L("手本をよく聞いて、一音ずつはっきり言いましょう")
+                return Check(reason: .otherWord(text, syllable: nil, tone: nil), score: score.total, problem: problem,
+                             advice: line, issue: issue)
+            }
+        case .unavailable:
+            guard let k = pitchMiss(score, surface: surface) else { return Check(reason: .passed, score: score.total) }
+            let label = word.label(k)
+            let issue = issues.first { $0.syllable == k && pitchKinds.contains($0.kind) }
+                ?? toneIssue(k, said: surface[safe: k]?.said ?? word.syllables[k].tone)
+            let problem = L("「\(label)」: \(SpeakFeedbackText.topic(issue.kind))")
+            return Check(reason: .pitch(syllable: k), score: score.total, problem: problem,
+                         advice: advice(issue, verdict: verdict, word: word), issue: issue)
+        }
+    }
+
+    /// The first syllable under the pitch line, leaving out the syllables natives change (3+3, 一, 不).
+    nonisolated static func pitchMiss(_ score: ProsodyScore, surface: [ToneSandhi.Syllable]) -> Int? {
+        score.syllables.indices.first { k in
+            let changed = surface.indices.contains(k) && surface[k].change != nil
+            return !changed && score.syllables[k].total < syllableLine
+        }
+    }
+
+    static let pitchKinds: Set<SpeakIssue.Kind> = [.pitchLow, .pitchHigh, .riseShort, .riseWrongWay, .fallShort, .startLow,
+                                                   .notLowEnough, .tailRise, .notLevel, .sandhi33, .followShape, .neutralLong]
+    static let soundKinds: Set<SpeakIssue.Kind> = [.consonantSound, .vowelSound, .breathShort, .breathLong]
+
+    /// The issue to give the advice for a tone, when the diagnosis had none on that syllable.
+    nonisolated static func toneIssue(_ k: Int, said: Int) -> SpeakIssue {
+        let kind: SpeakIssue.Kind = switch said {
+        case 1: .notLevel
+        case 2: .riseWrongWay
+        case 3: .notLowEnough
+        case 4: .fallShort
+        default: .neutralLong
+        }
+        return SpeakIssue(kind: kind, syllable: k, mine: 0, model: 0, cost: 1, skill: said == 5 ? .sandhi : .tone)
+    }
+
+    private static func advice(_ issue: SpeakIssue?, verdict: SpeakVerdict, word: WordTones) -> String {
+        guard let issue else { return L("手本をよく聞いて、一音ずつはっきり言いましょう") }
+        let breath = issue.syllable.flatMap { verdict.breaths[safe: $0] }
+        return SpeakFeedbackText.fix(issue, word: word, breath: breath)
+    }
+
+    // MARK: - What the recognition heard
+
+    nonisolated enum Heard: Sendable, Equatable {
+        /// The word, a word that sounds the same, or one with a sound Taiwan does not keep apart.
+        case same
+        /// The same sounds with this syllable's tone different (the tone it heard; nil when the reading has none).
+        case tone(Int, Int?)
+        /// Another word.
+        case other
+    }
+
+    /// Compares what the recognition wrote with the word, by the readings of its characters
+    /// (`StringTransform.mandarinToLatin`, the Unicode Han database's readings).
+    nonisolated static func compare(heard text: String, word: WordTones) -> Heard {
+        let han = text.filter { WordTones.isHan(String($0)) }
+        guard !han.isEmpty else { return .other }
+        if han == word.headword { return .same }
+        guard let read = readings(of: han), read.count == word.syllables.count else { return .other }
+        let surface = ToneSandhi.surface(word)
+        var toneAt: (Int, Int?)?
+        for (k, heard) in read.enumerated() {
+            let want = word.syllables[k]
+            guard taiwanSame(PhoneEar.toneless(heard), PhoneEar.toneless(want.pinyin)) else { return .other }
+            let heardTone = WordTones.tone(ofPinyin: heard)
+            // Either the dictionary's tone or the one natives say here (3+3, 一, 不) is the word.
+            let said = surface.indices.contains(k) ? surface[k].said : want.tone
+            let fits = heardTone == want.tone || heardTone == said || heardTone == 5 || want.tone == 5
+            if !fits, toneAt == nil { toneAt = (k, heardTone) }
+        }
+        if let (k, tone) = toneAt { return .tone(k, tone) }
+        return .same
+    }
+
+    /// Each character's pinyin with its tone mark.
+    nonisolated static func readings(of han: String) -> [String]? {
+        var out: [String] = []
+        for c in han {
+            guard let r = String(c).applyingTransform(.mandarinToLatin, reverse: false)?.lowercased(),
+                  !r.isEmpty, !r.contains(" "), !WordTones.isHan(String(r.prefix(1))) else { return nil }
+            out.append(r)
+        }
+        return out
+    }
+
+    /// Two toneless syllables a Taiwanese listener takes for the same: equal, or apart only by zh/z, ch/c, sh/s or a
+    /// final -ng/-n after e or i.
+    nonisolated static func taiwanSame(_ a: String, _ b: String) -> Bool {
+        a == b || plain(a) == plain(b)
+    }
+
+    nonisolated static func plain(_ s: String) -> String {
+        var s = s
+        for (from, to) in [("zh", "z"), ("ch", "c"), ("sh", "s")] where s.hasPrefix(from) {
+            s = to + s.dropFirst(from.count)
+        }
+        if s.hasSuffix("eng") || s.hasSuffix("ing") { s.removeLast() }
+        return s
+    }
+}

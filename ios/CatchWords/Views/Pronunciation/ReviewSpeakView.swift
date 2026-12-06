@@ -243,6 +243,15 @@ struct ReviewSpeakItem: View {
     @State private var lastTake: [Float] = []
     /// ゴールデンボイス for the last try (only in memory).
     @State private var golden: [Float]?
+    /// 復習 (not the daily practice): the pass line's check of the last try, the tries it counted, and the details sheet
+    /// (owner 2026-12-06: 合格 / もう一度 / 不正解 and the score; the full feedback only on a tap).
+    @State private var gate: SpeakGate.Check?
+    @State private var used = 0
+    @State private var details = false
+
+    private var gated: Bool { !showsWordFirst }
+    private var gateStep: SpeakGate.Step? { gate.map { SpeakGate.step($0, used: used) } }
+    private var settled: Bool { gateStep == .next || gateStep == .wrong }
 
     private var tones: WordTones? {
         guard let s = item.spoken else { return nil }
@@ -255,12 +264,25 @@ struct ReviewSpeakItem: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             prompt
-            if let verdict, let tones {
-                SpeakFeedbackView(verdict: verdict, word: tones, band: reference?.band, source: reference?.source,
-                                  samples: lastTake, golden: Self.passed(verdict) ? nil : golden, previous: previous,
-                                  player: player)
+            if gated, let gate, let gateStep {
+                SpeakGateBadge(check: gate, step: gateStep, onDetails: gate.score == nil ? nil : { details = true })
+            } else if let verdict, let tones {
+                feedback(verdict, tones)
             }
             controls
+        }
+        .sheet(isPresented: $details) {
+            NavigationStack {
+                ScrollView {
+                    if let verdict, let tones { feedback(verdict, tones).padding(16) }
+                }
+                .background(Theme.background.ignoresSafeArea())
+                .navigationTitle(L("発音の詳しい結果"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) { Button(L("閉じる")) { details = false } }
+                }
+            }
         }
         .task {
             if let tones { reference = await NativeReferenceLoader.load(tones) }
@@ -330,6 +352,12 @@ struct ReviewSpeakItem: View {
         if let data = await SoundService.shared.pronunciationAudio(for: text) { player.play(data: data) }
     }
 
+    private func feedback(_ verdict: SpeakVerdict, _ tones: WordTones) -> some View {
+        SpeakFeedbackView(verdict: verdict, word: tones, band: reference?.band, source: reference?.source,
+                          samples: lastTake, golden: Self.passed(verdict) ? nil : golden, previous: previous,
+                          player: player)
+    }
+
     // MARK: Result
 
     static func passed(_ v: SpeakVerdict) -> Bool {
@@ -342,13 +370,14 @@ struct ReviewSpeakItem: View {
     @ViewBuilder
     private var controls: some View {
         VStack(spacing: 12) {
-            if let problem {
+            if let problem, !(gated && gate != nil) {
                 Text(problem)
                     .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.destructive)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if !settled {
             Button(action: toggle) {
                 ZStack {
                     Circle().fill(recorder.phase == .recording ? Theme.destructive : Theme.primary)
@@ -367,10 +396,21 @@ struct ReviewSpeakItem: View {
             .disabled(judging || reference == nil)
             .accessibilityLabel(recorder.phase == .recording ? L("止める") : L("話す"))
             .accessibilityIdentifier("reviewSpeak.mic")
-            Text(verdict == nil ? L("マイクを押して言ってみましょう") : L("もう一度言うこともできます"))
+            Text(verdict == nil ? L("マイクを押して言ってみましょう") : gated ? L("もう一度言ってみましょう") : L("もう一度言うこともできます"))
                 .scaledFont(size: 13)
                 .foregroundStyle(Theme.muted)
-            if verdict != nil || problem != nil {
+            }
+            if gated, settled {
+                Button { done() } label: {
+                    Text(L("次へ"))
+                        .scaledFont(size: 16, weight: .bold)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Theme.primary, in: Capsule())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("reviewSpeak.next")
+            } else if !gated, verdict != nil || problem != nil {
                 Button(L("次へ")) { done() }
                     .scaledFont(size: 16, weight: .bold)
                     .accessibilityIdentifier("reviewSpeak.next")
@@ -386,7 +426,7 @@ struct ReviewSpeakItem: View {
     private func done() {
         recorder.cancel()
         player.stop()
-        let ok = best.map(Self.passed) ?? false
+        let ok = gated ? (gate?.passed ?? false) : (best.map(Self.passed) ?? false)
         let issue = best?.diagnosis?.issues.first
         let breath = issue?.syllable.flatMap { best?.breaths[safe: $0] }
         onDone(ReviewSpeakView.ItemResult(ok: ok, score: best?.score?.total, elements: best?.diagnosis?.elements ?? [:],
@@ -422,16 +462,28 @@ struct ReviewSpeakItem: View {
         Task {
             let v = await SpeakJudge.judge(samples, word: tones, range: range, band: band)
             judging = false
+            let check = gated ? SpeakGate.check(v, word: tones) : nil
+            if let check { withAnimation(.easeOut(duration: 0.25)) { gate = check } }
             guard let score = v.score else {
                 problem = L("うまく聞き取れませんでした。静かな所で、少し大きな声ではっきり言ってみてください。")
                 Haptics.warning()
                 return
             }
-            PronunciationHistory.add(tones, verdict: v)
+            if let check, check.countsAsTry { used += 1 }
+            PronunciationHistory.add(tones, verdict: v, source: gated ? .review : .daily, gate: check)
             previous = verdict?.score?.total
             withAnimation(.easeOut(duration: 0.3)) { verdict = v }
-            if (best?.score?.total ?? -1) < score.total || (Self.passed(v) && !(best.map(Self.passed) ?? false)) { best = v }
-            if Self.passed(v) { Haptics.success() } else { Haptics.selection() }
+            if let check {
+                if (best?.score?.total ?? -1) < score.total || check.passed { best = v }
+                switch SpeakGate.step(check, used: used) {
+                case .next: Haptics.success()
+                case .again: Haptics.selection()
+                case .wrong: Haptics.warning()
+                }
+            } else {
+                if (best?.score?.total ?? -1) < score.total || (Self.passed(v) && !(best.map(Self.passed) ?? false)) { best = v }
+                if Self.passed(v) { Haptics.success() } else { Haptics.selection() }
+            }
             if !Self.passed(v), let raw = v.raw {
                 let made = await Task.detached(priority: .userInitiated) {
                     GoldenVoice.make(samples, take: raw, band: band, range: range)

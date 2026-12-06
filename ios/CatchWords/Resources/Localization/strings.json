@@ -16406,5 +16406,201 @@
   "es": "Apoya la punta de la lengua detrás de los dientes de abajo, acerca el centro de la lengua al paladar y estira los labios.",
   "ko": "혀끝을 아랫앞니 뒤에 대고 혀 가운데를 입천장 쪽으로 올리며 입술을 옆으로 당겨 보세요.",
   "vi": "Đặt đầu lưỡi sau răng cửa dưới, nâng giữa lưỡi lên gần vòm miệng và kéo môi sang hai bên."
+ },
+ "声が聞き取れませんでした": {
+  "en": "Couldn't hear your voice",
+  "zh-TW": "沒有聽到聲音",
+  "es": "No se oyó tu voz",
+  "ko": "목소리가 들리지 않았어요",
+  "vi": "Không nghe thấy giọng của bạn"
+ },
+ "マイクに近づいて、少し大きな声ではっきり言いましょう": {
+  "en": "Move closer to the mic and say it a little louder and more clearly",
+  "zh-TW": "靠近麥克風，稍微大聲、清楚地說",
+  "es": "Acércate al micrófono y dilo un poco más alto y con claridad",
+  "ko": "마이크에 가까이 대고 조금 더 크고 또렷하게 말해 보세요",
+  "vi": "Hãy lại gần micro và nói to, rõ hơn một chút"
+ },
+ "「{1}」が{2}に聞こえました": {
+  "en": "“{1}” sounded like the {2}",
+  "zh-TW": "「{1}」聽起來像{2}",
+  "es": "“{1}” sonó como {2}",
+  "ko": "‘{1}’ 부분이 {2}처럼 들렸어요",
+  "vi": "“{1}” nghe như {2}"
+ },
+ "「{1}」の声調が違って聞こえました": {
+  "en": "The tone of “{1}” sounded different",
+  "zh-TW": "「{1}」的聲調聽起來不一樣",
+  "es": "El tono de “{1}” sonó distinto",
+  "ko": "‘{1}’의 성조가 다르게 들렸어요",
+  "vi": "Thanh điệu của “{1}” nghe khác"
+ },
+ "「{1}」に聞こえました": {
+  "en": "It sounded like “{1}”",
+  "zh-TW": "聽起來像「{1}」",
+  "es": "Sonó como “{1}”",
+  "ko": "‘{1}’처럼 들렸어요",
+  "vi": "Nghe như “{1}”"
+ },
+ "手本をよく聞いて、一音ずつはっきり言いましょう": {
+  "en": "Listen closely to the model and say each syllable clearly",
+  "zh-TW": "仔細聽示範，一個音一個音清楚地說",
+  "es": "Escucha bien el modelo y di cada sílaba con claridad",
+  "ko": "본보기를 잘 듣고 한 음절씩 또렷하게 말해 보세요",
+  "vi": "Hãy nghe kỹ mẫu và nói rõ từng âm"
+ },
+ "点": {
+  "en": "pts",
+  "zh-TW": "分",
+  "es": "pts",
+  "ko": "점",
+  "vi": "điểm"
+ },
+ "詳しく見る": {
+  "en": "See details",
+  "zh-TW": "查看詳情",
+  "es": "Ver detalles",
+  "ko": "자세히 보기",
+  "vi": "Xem chi tiết"
+ },
+ "もう一度言ってください": {
+  "en": "Please say it again",
+  "zh-TW": "請再說一次",
+  "es": "Dilo otra vez, por favor",
+  "ko": "다시 한번 말해 주세요",
+  "vi": "Hãy nói lại lần nữa"
+ },
+ "不正解": {
+  "en": "Incorrect",
+  "zh-TW": "答錯了",
+  "es": "Incorrecto",
+  "ko": "오답",
+  "vi": "Sai rồi"
+ },
+ "よくある間違い": {
+  "en": "Common mistakes",
+  "zh-TW": "常犯的錯誤",
+  "es": "Errores frecuentes",
+  "ko": "자주 하는 실수",
+  "vi": "Lỗi thường gặp"
+ },
+ "復習や練習で言った時の記録から（直近 4 週間）。声は残していません。": {
+  "en": "From what you said in reviews and practice (last 4 weeks). Your voice is not kept.",
+  "zh-TW": "根據你在複習和練習時說的紀錄（最近 4 週）。不會保留你的聲音。",
+  "es": "Según lo que dijiste en repasos y prácticas (últimas 4 semanas). Tu voz no se guarda.",
+  "ko": "복습과 연습에서 말한 기록으로 정리했어요(최근 4주). 목소리는 저장하지 않아요.",
+  "vi": "Từ những lần bạn nói khi ôn tập và luyện tập (4 tuần gần đây). Giọng nói của bạn không được lưu."
+ },
+ "復習の合格率 {1}%（直近 2 週間・{2} 回）": {
+  "en": "Review pass rate {1}% (last 2 weeks, {2} tries)",
+  "zh-TW": "複習通過率 {1}%（最近 2 週，{2} 次）",
+  "es": "Aprobado en repasos: {1}% (últimas 2 semanas, {2} intentos)",
+  "ko": "복습 합격률 {1}%(최근 2주, {2}회)",
+  "vi": "Tỉ lệ đạt khi ôn tập {1}% (2 tuần gần đây, {2} lần)"
+ },
+ "まだ記録がありません。復習で声に出して答えると、ここに苦手がまとまります。": {
+  "en": "No records yet. Answer out loud in reviews, and your weak points will be summed up here.",
+  "zh-TW": "還沒有紀錄。在複習時開口回答，這裡就會整理出你的弱點。",
+  "es": "Aún no hay registros. Responde en voz alta en los repasos y aquí verás tus puntos débiles.",
+  "ko": "아직 기록이 없어요. 복습에서 소리 내어 답하면 여기에 약한 부분이 정리돼요.",
+  "vi": "Chưa có dữ liệu. Hãy trả lời thành tiếng khi ôn tập, điểm yếu của bạn sẽ được tổng hợp ở đây."
+ },
+ "同じ間違いが3回以上の所はまだありません。": {
+  "en": "No mistake has come up 3 times or more yet.",
+  "zh-TW": "還沒有出現 3 次以上的相同錯誤。",
+  "es": "Todavía ningún error se ha repetido 3 veces o más.",
+  "ko": "아직 3번 이상 반복된 실수는 없어요.",
+  "vi": "Chưa có lỗi nào lặp lại từ 3 lần trở lên."
+ },
+ "この苦手を練習": {
+  "en": "Practice this",
+  "zh-TW": "練習這個弱點",
+  "es": "Practicar esto",
+  "ko": "이 부분 연습하기",
+  "vi": "Luyện điểm yếu này"
+ },
+ "前の2週間より減っています": {
+  "en": "Fewer than in the 2 weeks before",
+  "zh-TW": "比前 2 週少了",
+  "es": "Menos que en las 2 semanas anteriores",
+  "ko": "이전 2주보다 줄었어요",
+  "vi": "Ít hơn 2 tuần trước"
+ },
+ "前の2週間より増えています": {
+  "en": "More than in the 2 weeks before",
+  "zh-TW": "比前 2 週多了",
+  "es": "Más que en las 2 semanas anteriores",
+  "ko": "이전 2주보다 늘었어요",
+  "vi": "Nhiều hơn 2 tuần trước"
+ },
+ "前の2週間と同じくらいです": {
+  "en": "About the same as the 2 weeks before",
+  "zh-TW": "和前 2 週差不多",
+  "es": "Más o menos igual que en las 2 semanas anteriores",
+  "ko": "이전 2주와 비슷해요",
+  "vi": "Gần bằng 2 tuần trước"
+ },
+ "別の声調に聞こえた": {
+  "en": "Heard as another tone",
+  "zh-TW": "聽起來像別的聲調",
+  "es": "Se oyó como otro tono",
+  "ko": "다른 성조처럼 들림",
+  "vi": "Nghe thành thanh điệu khác"
+ },
+ "{1}が{2}に聞こえた": {
+  "en": "{1} heard as {2}",
+  "zh-TW": "{1}聽起來像{2}",
+  "es": "{1} se oyó como {2}",
+  "ko": "{1}이 {2}처럼 들림",
+  "vi": "{1} nghe thành {2}"
+ },
+ "{1}が別の声調に聞こえた": {
+  "en": "{1} heard as another tone",
+  "zh-TW": "{1}聽起來像別的聲調",
+  "es": "{1} se oyó como otro tono",
+  "ko": "{1}이 다른 성조처럼 들림",
+  "vi": "{1} nghe thành thanh điệu khác"
+ },
+ "別の言葉に聞こえた": {
+  "en": "Heard as another word",
+  "zh-TW": "聽起來像別的詞",
+  "es": "Se oyó como otra palabra",
+  "ko": "다른 말처럼 들림",
+  "vi": "Nghe thành từ khác"
+ },
+ "発音の詳しい結果": {
+  "en": "Pronunciation details",
+  "zh-TW": "發音的詳細結果",
+  "es": "Detalles de la pronunciación",
+  "ko": "발음 상세 결과",
+  "vi": "Chi tiết phát âm"
+ },
+ "もう一度言ってみましょう": {
+  "en": "Try saying it again",
+  "zh-TW": "再說一次看看",
+  "es": "Intenta decirlo otra vez",
+  "ko": "다시 한번 말해 보세요",
+  "vi": "Hãy thử nói lại"
+ },
+ "練習中: {1}": {
+  "en": "Practicing: {1}",
+  "zh-TW": "練習中：{1}",
+  "es": "Practicando: {1}",
+  "ko": "연습 중: {1}",
+  "vi": "Đang luyện: {1}"
+ },
+ "「{1}」: {2}": {
+  "en": "“{1}”: {2}",
+  "zh-TW": "「{1}」：{2}",
+  "es": "“{1}”: {2}",
+  "ko": "‘{1}’: {2}",
+  "vi": "“{1}”: {2}"
+ },
+ "{1}: {2}": {
+  "en": "{1}: {2}",
+  "zh-TW": "{1}：{2}",
+  "es": "{1}: {2}",
+  "ko": "{1}: {2}",
+  "vi": "{1}: {2}"
  }
 }

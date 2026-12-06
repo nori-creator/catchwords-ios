@@ -23,6 +23,34 @@ enum PronunciationHistory {
         var vowel: Int? = nil
         /// Each syllable's parts (0–100), for the hexagon's split into 声調 and 変調・軽声 (案 A): nil on older tries.
         var parts: [Part]? = nil
+        /// Where the try was said (nil before 2026-12-06).
+        var source: Source? = nil
+        /// The review's pass line (`SpeakGate`): nil where there is none (発音チェック, 毎日の練習).
+        var passed: Bool? = nil
+        /// What was off, for the learner's own analysis (`PronunciationWeakness`): the diagnosis's things to fix and, when
+        /// the phone heard another word, that. nil before 2026-12-06; empty when nothing was off.
+        var marks: [Mark]? = nil
+    }
+
+    /// Where a try was said (owner 2026-12-06: the review's tries are kept in the background for the analysis).
+    nonisolated enum Source: String, Codable, Sendable, Equatable, CaseIterable {
+        case review, preview, check, capture = "catch", daily
+    }
+
+    /// One thing that was off in a try: numbers and sound names only (never the voice).
+    nonisolated struct Mark: Codable, Sendable, Equatable {
+        /// A `SpeakIssue.Kind` raw value, or `heardTone` / `heardOther` (the phone heard another tone / another word).
+        var kind: String
+        var syllable: Int?
+        /// The tone natives say on that syllable (1–4, 5 light), when the mark is on one.
+        var tone: Int?
+        /// The sound it is about (an initial or a final, `PhoneEar` names), for the consonant, vowel and breath marks.
+        var sound: String?
+        /// What it was heard as: a sound name, or the tone the phone heard (「4」).
+        var heard: String?
+
+        static let heardTone = "heardTone"
+        static let heardOther = "heardOther"
     }
 
     nonisolated struct Part: Codable, Sendable, Equatable {
@@ -59,14 +87,55 @@ enum PronunciationHistory {
                                             syllables: score.syllables.map(\.total), understood: understood))
     }
 
-    /// A judged try with every part the skill chart uses.
-    static func add(_ word: WordTones, verdict: SpeakVerdict) {
-        guard let score = verdict.score else { return }
-        add(word.headword, attempt: Attempt(at: Date(), score: score.total, tones: word.syllables.map(\.tone),
-                                            syllables: score.syllables.map(\.total), understood: verdict.understood,
-                                            pitch: score.pitch, length: score.length, loudness: score.loudness,
-                                            consonant: verdict.consonant, vowel: verdict.vowel,
-                                            parts: parts(score, consonants: verdict.consonants, vowels: verdict.vowels)))
+    /// A judged try with every part the skill chart uses, where it was said, the review's pass line, and what was off.
+    static func add(_ word: WordTones, verdict: SpeakVerdict, source: Source? = nil, gate: SpeakGate.Check? = nil) {
+        guard let attempt = attempt(word, verdict: verdict, source: source, gate: gate) else { return }
+        add(word.headword, attempt: attempt)
+    }
+
+    nonisolated static func attempt(_ word: WordTones, verdict: SpeakVerdict, source: Source? = nil,
+                                    gate: SpeakGate.Check? = nil, at: Date = Date()) -> Attempt? {
+        guard let score = verdict.score else { return nil }
+        return Attempt(at: at, score: score.total, tones: word.syllables.map(\.tone),
+                       syllables: score.syllables.map(\.total), understood: verdict.understood,
+                       pitch: score.pitch, length: score.length, loudness: score.loudness,
+                       consonant: verdict.consonant, vowel: verdict.vowel,
+                       parts: parts(score, consonants: verdict.consonants, vowels: verdict.vowels),
+                       source: source, passed: gate?.passed, marks: marks(word, verdict: verdict, gate: gate))
+    }
+
+    /// The marks of a try: the diagnosis's things to fix (up to three), and what the phone heard when it was another
+    /// word.
+    nonisolated static func marks(_ word: WordTones, verdict: SpeakVerdict, gate: SpeakGate.Check?) -> [Mark] {
+        let surface = ToneSandhi.surface(word)
+        func tone(_ k: Int?) -> Int? {
+            guard let k, surface.indices.contains(k) else { return nil }
+            return surface[k].said
+        }
+        func initial(_ k: Int?) -> String? {
+            guard let k, word.syllables.indices.contains(k) else { return nil }
+            return PhoneEar.parts(PhoneEar.toneless(word.syllables[k].pinyin)).initial
+        }
+        var out: [Mark] = (verdict.diagnosis?.issues ?? []).map { issue in
+            switch issue.kind {
+            case .consonantSound, .vowelSound:
+                Mark(kind: issue.kind.rawValue, syllable: issue.syllable, tone: tone(issue.syllable), sound: issue.wanted,
+                     heard: issue.heard)
+            case .breathShort, .breathLong:
+                Mark(kind: issue.kind.rawValue, syllable: issue.syllable, tone: tone(issue.syllable),
+                     sound: initial(issue.syllable))
+            default:
+                Mark(kind: issue.kind.rawValue, syllable: issue.syllable, tone: tone(issue.syllable))
+            }
+        }
+        if case .otherWord(_, let k, let heardTone)? = gate?.reason {
+            if let k {
+                out.append(Mark(kind: Mark.heardTone, syllable: k, tone: tone(k), heard: heardTone.map(String.init)))
+            } else {
+                out.append(Mark(kind: Mark.heardOther))
+            }
+        }
+        return out
     }
 
     /// Each syllable's parts, weighed inside the pitch as the score weighs them.
