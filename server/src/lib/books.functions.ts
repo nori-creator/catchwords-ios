@@ -44,6 +44,8 @@ const UpdateInput = z.object({
   /** 本人のフォルダに上げた表紙の写真。null で写真をやめる（色か、決まった表紙に戻る）。 */
   cover_path: z.string().max(512).nullable().optional(),
   cover_color: z.string().regex(BOOK_COLOR_RE).nullable().optional(),
+  /** 本人のフォルダに上げた背表紙の写真（端末で傾き・曲がりを直した物）。null で布の背表紙に戻る。 */
+  spine_path: z.string().max(512).nullable().optional(),
   /** 聽寫の日。null で無し。 */
   exam_date: z.string().regex(BOOK_DATE_RE).nullable().optional(),
 });
@@ -53,6 +55,7 @@ export type BookRow = {
   title: string;
   cover_path: string | null;
   cover_color: string | null;
+  spine_path: string | null;
   exam_date: string | null;
   updated_at: string;
 };
@@ -74,29 +77,36 @@ export const updateBook = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<BookRow> => {
     const { userId } = context;
     const db = context.supabase as Loose;
-    const before = await (db.from("books").select("id, cover_path").eq("id", data.id).maybeSingle() as PromiseLike<{
-      data: { id: string; cover_path: string | null } | null;
+    const before = await (db.from("books").select("id, cover_path, spine_path").eq("id", data.id).maybeSingle() as PromiseLike<{
+      data: { id: string; cover_path: string | null; spine_path: string | null } | null;
       error: Err;
     }>);
     if (before.error) throw new Error(`単語帳を読めませんでした: ${before.error.message}`);
     if (!before.data) throw new Error("この単語帳は変えられません");
     if (data.cover_path && !data.cover_path.startsWith(`${userId}/`)) throw new Error("この表紙は使えません");
+    if (data.spine_path && !data.spine_path.startsWith(`${userId}/`)) throw new Error("この背表紙は使えません");
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (data.title !== undefined) patch.title = data.title;
     if (data.cover_path !== undefined) patch.cover_path = data.cover_path;
     if (data.cover_color !== undefined) patch.cover_color = data.cover_color;
+    if (data.spine_path !== undefined) patch.spine_path = data.spine_path;
     if (data.exam_date !== undefined) patch.exam_date = data.exam_date;
     const saved = await (db
       .from("books")
       .update(patch)
       .eq("id", data.id)
-      .select("id, title, cover_path, cover_color, exam_date, updated_at")
+      .select("id, title, cover_path, cover_color, spine_path, exam_date, updated_at")
       .single() as PromiseLike<{ data: BookRow | null; error: Err }>);
     if (saved.error || !saved.data) throw new Error(`単語帳を変えられませんでした: ${saved.error?.message ?? "no row"}`);
     // 前の表紙の写真は、新しい写真か色に替えた後に消す（本人のフォルダの物だけ）。
     const old = before.data.cover_path;
     if (data.cover_path !== undefined && old && old !== data.cover_path && old.startsWith(`${userId}/`)) {
       await removeFiles([old, `${old}.thumb.webp`]);
+    }
+    // 背表紙も同じ（新しい写真か、布の背表紙に戻した後）。
+    const oldSpine = before.data.spine_path;
+    if (data.spine_path !== undefined && oldSpine && oldSpine !== data.spine_path && oldSpine.startsWith(`${userId}/`)) {
+      await removeFiles([oldSpine, `${oldSpine}.thumb.webp`]);
     }
     return saved.data;
   });
@@ -146,8 +156,8 @@ export const deleteBook = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { userId } = context;
     const db = context.supabase as Loose;
-    const book = await (db.from("books").select("id, cover_path").eq("id", data.id).maybeSingle() as PromiseLike<{
-      data: { id: string; cover_path: string | null } | null;
+    const book = await (db.from("books").select("id, cover_path, spine_path").eq("id", data.id).maybeSingle() as PromiseLike<{
+      data: { id: string; cover_path: string | null; spine_path: string | null } | null;
       error: Err;
     }>);
     if (book.error) throw new Error(`単語帳を読めませんでした: ${book.error.message}`);
@@ -165,6 +175,8 @@ export const deleteBook = createServerFn({ method: "POST" })
     const removedWords = await cleanUp(db, userId, entries);
     const cover = book.data.cover_path;
     if (cover && cover.startsWith(`${userId}/`)) await removeFiles([cover, `${cover}.thumb.webp`]);
+    const spine = book.data.spine_path;
+    if (spine && spine.startsWith(`${userId}/`)) await removeFiles([spine, `${spine}.thumb.webp`]);
     return { ok: true, removed_words: removedWords };
   });
 

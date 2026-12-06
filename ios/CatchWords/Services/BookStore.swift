@@ -30,7 +30,7 @@ final class BookStore {
         defer { isLoading = false }
         do {
             let rows = try await client.restAll(
-                "books?select=id,title,cover_path,cover_color,exam_date,created_at,updated_at,book_entries(sticker_id,crop_path,position,number,section)&order=updated_at.desc,id.desc",
+                "books?select=id,title,cover_path,cover_color,spine_path,exam_date,created_at,updated_at,book_entries(sticker_id,crop_path,position,number,section)&order=updated_at.desc,id.desc",
                 as: Book.self, decoder: SupabaseDate.decoder, pageSize: 200, maxPages: 5
             )
             guard client.userId == uid, !isPreview else { return }
@@ -66,9 +66,10 @@ final class BookStore {
         let title: String
         let coverPath: String?
         let coverColor: String?
+        let spinePath: String?
         let examDay: String?
         enum CodingKeys: String, CodingKey {
-            case id, title, coverPath = "cover_path", coverColor = "cover_color", examDay = "exam_date"
+            case id, title, coverPath = "cover_path", coverColor = "cover_color", spinePath = "spine_path", examDay = "exam_date"
         }
     }
 
@@ -76,13 +77,14 @@ final class BookStore {
     /// Every change answers nil when it went through, else what to tell the learner.
     @discardableResult
     func update(_ id: String, title: String? = nil, coverPath: String?? = nil, coverColor: String?? = nil,
-                examDay: String?? = nil) async -> String? {
+                spinePath: String?? = nil, examDay: String?? = nil) async -> String? {
         guard let i = books.firstIndex(where: { $0.id == id }) else { return nil }
         let before = books[i]
         var data: [String: Any] = ["id": id]
         if let title { data["title"] = title; books[i].title = title }
         if let coverPath { data["cover_path"] = coverPath ?? NSNull(); books[i].coverPath = coverPath }
         if let coverColor { data["cover_color"] = coverColor ?? NSNull(); books[i].coverColor = coverColor }
+        if let spinePath { data["spine_path"] = spinePath ?? NSNull(); books[i].spinePath = spinePath }
         if let examDay { data["exam_date"] = examDay ?? NSNull(); books[i].examDay = examDay }
         do {
             let saved = try await NativeAPI.call("updateBook", data, as: Updated.self, timeout: 20)
@@ -90,6 +92,8 @@ final class BookStore {
                 books[j].title = saved.title
                 books[j].coverPath = saved.coverPath
                 books[j].coverColor = saved.coverColor
+                // A server that does not know spines yet answers without one: the spine just set stays.
+                if spinePath != nil || saved.spinePath != nil { books[j].spinePath = saved.spinePath }
                 books[j].examDay = saved.examDay
                 books[j].updatedAt = Date()
             }
@@ -113,6 +117,24 @@ final class BookStore {
         }
         ImageCache.shared.store(image, for: path)
         return await update(id, coverPath: .some(path))
+    }
+
+    /// The learner's photo of the spine, straightened, as the book's spine on the shelf: uploaded to their own folder, then
+    /// set (the old one is removed by the server). Its width over its length goes in the file's name (`SpineCrop`).
+    func setSpine(_ id: String, photo: UIImage) async -> String? {
+        guard let uid = client.userId else { return SaveFailure.message(for: APIError.unauthorized) }
+        let image = ImageTools.resized(photo, maxSide: 1200, opaque: true)
+        guard image.size.height > 0, let jpeg = image.jpegData(compressionQuality: 0.85) else {
+            return SaveFailure.message(for: APIError.decoding)
+        }
+        let path = "\(uid)/" + SpineCrop.fileName(bookId: id, aspect: image.size.width / image.size.height)
+        do {
+            try await client.upload(jpeg, path: path)
+        } catch {
+            return SaveFailure.message(for: error)
+        }
+        ImageCache.shared.store(image, for: path)
+        return await update(id, spinePath: .some(path))
     }
 
     /// Deletes the book. Words only it had (read from a page, never photographed) go with it; dex words stay.
@@ -231,6 +253,20 @@ final class BookStore {
         }
     }
 
+    /// The book's numbered words as the server keeps them (the parts a new page goes on with, the lessons they hold).
+    static func numberedEntries(_ id: String) async -> [Book.Entry] {
+        struct Row: Decodable {
+            let sticker_id: String
+            let position: Int
+            let number: Int?
+            let section: String?
+        }
+        guard let data = try? await SupabaseClient.shared.rest(
+            "GET", "book_entries?book_id=eq.\(id)&number=not.is.null&select=sticker_id,position,number,section"
+        ), let rows = try? JSONDecoder().decode([Row].self, from: data) else { return [] }
+        return rows.map { Book.Entry(stickerId: $0.sticker_id, cropPath: nil, position: $0.position, number: $0.number, section: $0.section) }
+    }
+
     /// The part the book's numbered words have reached (the last one added): a page with no heading goes on with it.
     static func lastSection(_ id: String) async -> String? {
         struct Row: Decodable { let section: String? }
@@ -263,7 +299,13 @@ final class BookStore {
             }.sorted { ($0.1.minX > 0.5 ? 1 : 0, $0.1.minY) < ($1.1.minX > 0.5 ? 1 : 0, $1.1.minY) }
             for (sticker, _) in order {
                 guard var n = got[sticker] else { continue }
-                if n.section == nil { n.section = current } else { current = n.section }
+                if n.section == nil {
+                    n.section = current
+                } else {
+                    // The page's part under the lesson the book had reached (a heading names the part, not the lesson).
+                    n.section = BookOrder.joined(lesson: BookOrder.split(current).lesson, part: n.section)
+                    current = n.section
+                }
                 found[sticker] = n
             }
         }
@@ -280,6 +322,35 @@ final class BookStore {
     }
     @ObservationIgnored private var backfilled: Set<String> = []
 
+    /// A book whose lessons were mixed (owner 2026-12-06: 5-1's 第四課 and 第五課 under one 引言 and one 課文一): each
+    /// numbered word gets its lesson (`BookOrder.lessons`) — told by the running heads of the pages photographed on this
+    /// phone, and by where a part's numbers start again. Once per book per launch.
+    func backfillLessons(_ id: String) async {
+        guard !isPreview, !lessonsChecked.contains(id), let book = book(id) else { return }
+        lessonsChecked.insert(id)
+        let numbered = book.entries.filter { $0.number != nil }
+        guard numbered.contains(where: { BookOrder.split($0.section).lesson == nil }) else { return }
+        // Only a book that holds more than one lesson, or names some: the pages' running heads are read only then.
+        let keys = numbered.map { "\(BookOrder.split($0.section).part ?? "")#\($0.number ?? 0)" }
+        let repeats = Set(keys).count < keys.count
+        let named = numbered.contains { BookOrder.split($0.section).lesson != nil }
+        guard repeats || named else { return }
+        var known: [String: String] = [:]
+        for stored in PageStore.shared.pages(in: id) {
+            guard stored.words.contains(where: { s in numbered.contains { $0.stickerId == s.stickerId } }),
+                  let image = await PageStore.shared.image(stored) else { continue }
+            let page = await PageReader.read(image)
+            guard let lesson = BookOrder.runningHeadLesson(page) else { continue }
+            for w in stored.words { known[w.stickerId] = lesson }
+        }
+        let changed = BookOrder.lessons(of: book.entries, known: known)
+        guard !changed.isEmpty else { return }
+        var items: [String: (number: Int, section: String?)] = [:]
+        for e in numbered { if let s = changed[e.stickerId], let n = e.number { items[e.stickerId] = (n, s) } }
+        await setNumbers(id, items)
+    }
+    @ObservationIgnored private var lessonsChecked: Set<String> = []
+
     /// A word deleted from its own page: out of every book on this phone (the server's rows went with the sticker).
     func forget(stickerId: String) {
         for i in books.indices { books[i].entries.removeAll { $0.stickerId == stickerId } }
@@ -287,6 +358,7 @@ final class BookStore {
 
     func reset() {
         backfilled = []
+        lessonsChecked = []
         books = []
         hasLoaded = false
         loadedFor = nil

@@ -73,6 +73,8 @@ struct BookShelfView: View {
     @State private var deleting: Book?
     /// 「ほかの単語帳にまとめる」 from a book's menu on the shelf (owner 2026-12-05).
     @State private var merging: Book?
+    /// 背表紙を変える from a book's long press (owner 2026-12-06, `SpinePhotoFlow`).
+    @State private var spineRequest: SpinePhotoFlow.Request?
 
     init(startsWithPanel: Bool = false) {
         _panelOpen = State(initialValue: startsWithPanel)
@@ -125,6 +127,7 @@ struct BookShelfView: View {
                 if let target { path = [target] }
             }
         }
+        .spinePhotoFlow($spineRequest)
         .confirmationDialog(L("この単語帳を削除しますか？"),
                             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible, presenting: deleting) { book in
@@ -289,13 +292,19 @@ struct BookShelfView: View {
         .padding(.top, 6)
     }
 
+    /// A spine's height on the board: cloth books differ a little (by their place in the row); a photographed spine is
+    /// the real book's, all of a height (a textbook series stands even).
+    static func spineHeight(_ b: Book, _ i: Int) -> CGFloat {
+        b.spinePath != nil ? 200 : 168 + CGFloat((b.entries.count * 7 + i * 13) % 40)
+    }
+
     /// Books seen from their spines, as many to a board as fit.
     private func spineRows(width: CGFloat) -> some View {
         let maxW = width - 36
         var rows: [[(Book, CGFloat)]] = [[]]
         var sum: CGFloat = 0
         for b in store.books {
-            let w = max(28, min(46, 22 + CGFloat(b.entries.count) / 12))
+            let w = BookSpineView.width(for: b, height: Self.spineHeight(b, 0), cloth: max(28, min(46, 22 + CGFloat(b.entries.count) / 12)))
             if sum + w + 3 > maxW, !(rows.last?.isEmpty ?? true) {
                 rows.append([])
                 sum = 0
@@ -308,7 +317,7 @@ struct BookShelfView: View {
                 VStack(spacing: 0) {
                     HStack(alignment: .bottom, spacing: 3) {
                         ForEach(Array(row.enumerated()), id: \.offset) { i, item in
-                            let h = 168 + CGFloat((item.0.entries.count * 7 + i * 13) % 40)
+                            let h = Self.spineHeight(item.0, i)
                             Button { open(item.0) } label: {
                                 BookSpineView(book: item.0, width: item.1, height: h, showsCount: details.count)
                             }
@@ -344,6 +353,19 @@ struct BookShelfView: View {
             renaming = b
         } label: { Label(L("名前を変える"), systemImage: "pencil") }
         Button { merging = b } label: { Label(L("ほかの単語帳にまとめる"), systemImage: "arrow.triangle.merge") }
+        Menu {
+            if SystemCameraPicker.isAvailable {
+                Button { spineRequest = .init(bookId: b.id, source: .camera) } label: { Label(L("写真を撮る"), systemImage: "camera") }
+            }
+            Button { spineRequest = .init(bookId: b.id, source: .library) } label: {
+                Label(L("写真から選ぶ"), systemImage: "photo.on.rectangle")
+            }
+            if b.spinePath != nil {
+                Button {
+                    Task { if let m = await store.update(b.id, spinePath: .some(nil)) { router.showNotice(m) } }
+                } label: { Label(L("元の背表紙に戻す"), systemImage: "arrow.uturn.backward") }
+            }
+        } label: { Label(L("背表紙を変える"), systemImage: "books.vertical") }
         Button(role: .destructive) { deleting = b } label: { Label(L("削除"), systemImage: "trash") }
     }
 

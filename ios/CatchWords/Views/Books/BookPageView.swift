@@ -27,6 +27,8 @@ struct BookPageView: View {
     @State private var shownPicture: WordPictures.Picture?
     /// 「ほかの単語帳にまとめる」 (the whole book) or 「ほかの単語帳に移す」 (one word), owner 2026-12-05.
     @State private var moving: MoveRequest?
+    /// 背表紙を変える › 写真を撮る / 写真から選ぶ (owner 2026-12-06, `SpinePhotoFlow`).
+    @State private var spineRequest: SpinePhotoFlow.Request?
 
     struct MoveRequest: Identifiable {
         /// nil: the whole book.
@@ -53,6 +55,8 @@ struct BookPageView: View {
                 Menu {
                     Button { startRename() } label: { Label(L("名前を変える"), systemImage: "pencil") }
                     Menu { coverItems } label: { Label(L("表紙を変える"), systemImage: "book.closed") }
+                    Menu { spineItems } label: { Label(L("背表紙を変える"), systemImage: "books.vertical") }
+                        .accessibilityIdentifier("book.spine")
                     Button { moving = MoveRequest(stickerIds: nil) } label: {
                         Label(L("ほかの単語帳にまとめる"), systemImage: "arrow.triangle.merge")
                     }
@@ -71,7 +75,11 @@ struct BookPageView: View {
         .task(id: "\(bookId)-\(book?.entries.count ?? -1)") {
             guard let book else { return }
             // Words added before the numbers were kept: read again from the pages on this phone (once per launch).
-            Task { await store.backfillNumbers(book.id) }
+            Task {
+                await store.backfillNumbers(book.id)
+                // Lessons of one volume told apart (owner 2026-12-06: 第四課 and 第五課 were mixed).
+                await store.backfillLessons(book.id)
+            }
             await dex.loadBookWords(book.stickerIds)
             dex.fillBookWords(book.stickerIds)
             await pictures.load(book.stickerIds.compactMap { dex.current($0)?.word?.headword })
@@ -119,6 +127,7 @@ struct BookPageView: View {
             }
         }
         .photosPicker(isPresented: $picking, selection: $pickedItem, matching: .images)
+        .spinePhotoFlow($spineRequest)
         .onChange(of: pickedItem) { _, item in
             guard let item else { return }
             pickedItem = nil
@@ -209,13 +218,25 @@ struct BookPageView: View {
                 let shown = book.ordered.filter { !dex.bookWordsDeleted.contains($0.stickerId) }
                 let parts = Set(shown.filter { $0.number != nil }.map { $0.section ?? "" })
                 ForEach(Array(shown.enumerated()), id: \.element.stickerId) { i, e in
-                    if parts.count > 1 || !(parts.first ?? "").isEmpty,
-                       let head = Self.partHeading(e, before: i > 0 ? shown[i - 1] : nil) {
-                        Text(head)
-                            .scaledFont(size: 13, weight: .semibold)
-                            .foregroundStyle(Theme.primary)
-                            .listRowBackground(Theme.card)
-                            .accessibilityAddTraits(.isHeader)
+                    if parts.count > 1 || !(parts.first ?? "").isEmpty {
+                        let head = Self.headings(e, before: i > 0 ? shown[i - 1] : nil)
+                        // A lesson of its own above its parts (owner 2026-12-06: 「5課は5課として下に作って」).
+                        if let lesson = head.lesson {
+                            Text(verbatim: lesson)
+                                .scaledFont(size: 19, weight: .bold)
+                                .foregroundStyle(Theme.foreground)
+                                .padding(.top, i == 0 ? 0 : 10)
+                                .listRowBackground(Theme.card)
+                                .accessibilityAddTraits(.isHeader)
+                                .accessibilityIdentifier("book.lesson")
+                        }
+                        if let part = head.part {
+                            Text(part)
+                                .scaledFont(size: 13, weight: .semibold)
+                                .foregroundStyle(Theme.primary)
+                                .listRowBackground(Theme.card)
+                                .accessibilityAddTraits(.isHeader)
+                        }
                     }
                     wordRow(e)
                         .swipeActions(edge: .trailing) {
@@ -274,18 +295,21 @@ struct BookPageView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// A part's heading above its first word: the part's name (引言, 課文一), or 「そのほか」 above the words without a
-    /// number after the numbered ones.
-    static func partHeading(_ e: Book.Entry, before: Book.Entry?) -> String? {
+    /// The headings above a word: its lesson's name above the lesson's first word (第五課), its part's name (引言,
+    /// 課文一) above the part's first word, or 「そのほか」 above the words without a number after the numbered ones.
+    static func headings(_ e: Book.Entry, before: Book.Entry?) -> (lesson: String?, part: String?) {
         if e.number != nil {
+            let (lesson, part) = BookOrder.split(e.section)
+            let previous = before?.number == nil ? nil : before
+            let lessonHead = lesson.flatMap { l in previous == nil || BookOrder.split(previous?.section).lesson != l ? l : nil }
             // A numbered word whose part is not known goes on under the heading above it (no 「番号」 heading between
             // the parts: owner 2026-12-01 saw 課文一 and 番号 take turns).
-            guard let part = e.section, !part.isEmpty else { return nil }
-            guard before == nil || before?.number == nil || before?.section != part else { return nil }
-            return part
+            guard let part, !part.isEmpty else { return (lessonHead, nil) }
+            let partHead = previous == nil || previous?.section != e.section || lessonHead != nil ? part : nil
+            return (lessonHead, partHead)
         }
-        guard let before, before.number != nil else { return nil }
-        return L("そのほか")
+        guard let before, before.number != nil else { return (nil, nil) }
+        return (nil, L("そのほか"))
     }
 
     @ViewBuilder private func wordRow(_ e: Book.Entry) -> some View {
@@ -300,7 +324,7 @@ struct BookPageView: View {
                             .frame(minWidth: 22, alignment: .leading)
                             .accessibilityHidden(true)
                     }
-                    if pictures.enabled, pictures.picture(w.headword) != nil || pictures.making.contains(w.headword) {
+                    if pictures.shows, pictures.picture(w.headword) != nil || pictures.making.contains(w.headword) {
                         WordPictureThumb(picture: pictures.picture(w.headword), making: pictures.making.contains(w.headword))
                     }
                     // Bigger (owner 2026-12-02: 「単語の見出しの文字を大きくして」); the reading keeps the app's proportions
@@ -335,7 +359,7 @@ struct BookPageView: View {
                     Label(L("ほかの単語帳に移す"), systemImage: "arrow.turn.up.right")
                 }
                 // A (owner 2026-11-29): a word's picture, made or made again (Pro).
-                if pictures.enabled {
+                if pictures.shows {
                     if let p = pictures.picture(w.headword) {
                         Button { shownPicture = p } label: { Label(L("絵を見る"), systemImage: "photo") }
                     }
@@ -387,6 +411,20 @@ struct BookPageView: View {
         }
         Button { picking = true } label: { Label(L("写真から選ぶ"), systemImage: "photo.on.rectangle") }
         Button { choosingColor = true } label: { Label(L("色を選ぶ"), systemImage: "paintpalette") }
+    }
+
+    @ViewBuilder private var spineItems: some View {
+        if SystemCameraPicker.isAvailable {
+            Button { spineRequest = .init(bookId: bookId, source: .camera) } label: { Label(L("写真を撮る"), systemImage: "camera") }
+        }
+        Button { spineRequest = .init(bookId: bookId, source: .library) } label: {
+            Label(L("写真から選ぶ"), systemImage: "photo.on.rectangle")
+        }
+        if book?.spinePath != nil {
+            Button {
+                Task { if let m = await store.update(bookId, spinePath: .some(nil)) { router.showNotice(m) } }
+            } label: { Label(L("元の背表紙に戻す"), systemImage: "arrow.uturn.backward") }
+        }
     }
 
     private func setCover(_ image: UIImage) {

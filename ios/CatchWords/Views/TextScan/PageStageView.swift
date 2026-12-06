@@ -17,11 +17,16 @@ struct PageStage: UIViewRepresentable {
     let looking: Range<Int>?
     /// Where this read stopped (「ここまで」 under that line), nil while reading or when the page is done.
     let stop: Int?
-    /// The blue-white line runs over the page while the words come.
+    /// The words are coming in: the band (帯) runs down the page with them.
     let reading: Bool
     /// After a read: the part of the page (its unit square) to zoom to, once per id (the words read, when they are small).
     let focus: FocusRequest?
     let handle: PageStageHandle
+    /// Where the band is: the bottom of the line of the last word that came (the left edge of its column on a page
+    /// written top to bottom), in the page's unit square; nil before the first word.
+    var band: CGFloat? = nil
+    /// The page is written top to bottom, right to left (the band runs from the right).
+    var vertical: Bool = false
     /// A tap on the page: its unit square, and a finger's reach in its height.
     let onPress: (CGPoint, CGFloat) -> Void
 
@@ -43,7 +48,9 @@ struct PageStage: UIViewRepresentable {
         v.page = page
         v.marks = marks
         v.looking = looking
+        v.vertical = vertical
         v.stop = stop
+        v.band = band
         v.reading = reading
         v.focus = focus
     }
@@ -64,7 +71,17 @@ final class PageStageView: UIScrollView, UIScrollViewDelegate {
     private let lookingBox = CAShapeLayer()
     private let stopLine = CAShapeLayer()
     private let stopLabel = UILabel()
-    private let sweep = CALayer()
+    /// 帯 (owner 2026-12-06: 「アニメーションは帯で」): what has not been read yet lies under a light veil; a soft blue band
+    /// with a bright line at its edge moves down the page as the words come (from the right, for a page written top to
+    /// bottom), each new word's underline drawing out from its left with a flash over its characters.
+    private let veil = CALayer()
+    private let bandGlow = CAGradientLayer()
+    private let bandLine = CALayer()
+    /// Where the band is (the page's unit square, across for a vertical page), only ever forward during a read.
+    private var bandAt: CGFloat = 0
+    private var bandOn = false
+    /// Underlines drawing out now (left out of the drawn lines until their pop has played).
+    private var popping: Set<String> = []
 
     /// The page as read so far (empty until the phone has read it).
     var page: PageText {
@@ -78,7 +95,20 @@ final class PageStageView: UIScrollView, UIScrollViewDelegate {
 
     var onPress: (CGPoint, CGFloat) -> Void = { _, _ in }
     var marks: [UnderlineMarks.Mark] = [] {
-        didSet { if marks.map(\.id) != oldValue.map(\.id) || marks.map(\.on) != oldValue.map(\.on) { drawMarks() } }
+        didSet {
+            guard marks.map(\.id) != oldValue.map(\.id) || marks.map(\.on) != oldValue.map(\.on) else { return }
+            let old = Set(oldValue.map(\.id))
+            let fresh = marks.filter { !old.contains($0.id) }
+            // Only words that came while reading pop (not the whole list when the photo first shows).
+            if reading, !oldValue.isEmpty || bandOn, fresh.count <= 3, !UIAccessibility.isReduceMotionEnabled {
+                for m in fresh { pop(m) }
+            }
+            drawMarks()
+        }
+    }
+    var vertical = false
+    var band: CGFloat? {
+        didSet { if band != oldValue { moveBand(animated: true) } }
     }
     var looking: Range<Int>? {
         didSet { if looking != oldValue { drawLooking() } }
@@ -87,7 +117,7 @@ final class PageStageView: UIScrollView, UIScrollViewDelegate {
         didSet { if stop != oldValue { drawStop() } }
     }
     var reading = false {
-        didSet { if reading != oldValue { runSweep() } }
+        didSet { if reading != oldValue { readingChanged() } }
     }
     var focus: PageStage.FocusRequest? {
         didSet { if focus != oldValue { zoomToFocus(animated: true) } }
@@ -118,13 +148,16 @@ final class PageStageView: UIScrollView, UIScrollViewDelegate {
         lookingBox.strokeColor = blue.cgColor
         stopLine.fillColor = nil
         stopLine.strokeColor = UIColor(Theme.gold).cgColor
-        sweep.backgroundColor = UIColor.white.cgColor
-        sweep.shadowColor = UIColor(Theme.primary).cgColor
-        sweep.shadowOpacity = 0.9
-        sweep.shadowRadius = 7
-        sweep.shadowOffset = .zero
-        sweep.isHidden = true
-        for layer in [wordsOff, wordsOn, lookingBox, stopLine, sweep] { pageView.layer.addSublayer(layer) }
+        veil.backgroundColor = UIColor(red: 0.02, green: 0.05, blue: 0.11, alpha: 0.34).cgColor
+        veil.opacity = 0
+        bandGlow.opacity = 0
+        bandLine.backgroundColor = UIColor.white.cgColor
+        bandLine.shadowColor = blue.cgColor
+        bandLine.shadowOpacity = 1
+        bandLine.shadowRadius = 6
+        bandLine.shadowOffset = .zero
+        bandLine.opacity = 0
+        for layer in [veil, bandGlow, wordsOff, wordsOn, lookingBox, stopLine, bandLine] { pageView.layer.addSublayer(layer) }
 
         stopLabel.text = L("ここまで")
         stopLabel.font = .systemFont(ofSize: 10, weight: .bold)
@@ -152,9 +185,8 @@ final class PageStageView: UIScrollView, UIScrollViewDelegate {
         pageView.frame = CGRect(origin: .zero, size: base)
         imageView.frame = pageView.bounds
         contentSize = base
-        sweep.frame = CGRect(x: 0, y: 0, width: 3, height: base.height)
         redraw()
-        runSweep()
+        readingChanged()
         if zoomedFor != nil { zoomedFor = nil }
         zoomToFocus(animated: false)
     }
@@ -197,7 +229,7 @@ final class PageStageView: UIScrollView, UIScrollViewDelegate {
         drawMarks()
         drawLooking()
         drawStop()
-        sweep.bounds.size.width = 3 / max(zoomScale, 0.01)
+        moveBand(animated: false)
     }
 
     /// The words read, underlined just under their characters: the same thickness on screen at any zoom
@@ -206,7 +238,7 @@ final class PageStageView: UIScrollView, UIScrollViewDelegate {
         guard base.width > 0 else { return }
         let z = max(zoomScale, 0.01)
         let on = CGMutablePath(), off = CGMutablePath()
-        for m in marks {
+        for m in marks where !popping.contains(m.id) {
             let (thick, gap) = UnderlineMarks.metrics(characterHeight: m.rect.height * base.height * z)
             let r = CGRect(x: m.rect.minX * base.width, y: min(base.height - thick / z, m.rect.maxY * base.height + gap / z),
                            width: max(2, m.rect.width * base.width), height: thick / z)
@@ -267,20 +299,126 @@ final class PageStageView: UIScrollView, UIScrollViewDelegate {
         stopLabel.center = CGPoint(x: base.width - (w / 2 + 6) / z, y: y)
     }
 
-    /// The blue-white line, left to right over and over until the last word of this read has come (the Cibby video).
-    private func runSweep() {
-        sweep.removeAnimation(forKey: "sweep")
-        let on = reading && !UIAccessibility.isReduceMotionEnabled && base.width > 0
-        sweep.isHidden = !on
-        guard on else { return }
-        let a = CABasicAnimation(keyPath: "position.x")
-        a.fromValue = 0
-        a.toValue = base.width
-        a.duration = 1.4
-        a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        a.repeatCount = .infinity
-        sweep.position = CGPoint(x: 0, y: base.height / 2)
-        sweep.add(a, forKey: "sweep")
+    // MARK: The band (帯)
+
+    /// A read starts: the band at the page's top (its right edge, written top to bottom) and all of it under the veil. A
+    /// read ends: the band runs on to the end and fades — unless the read stopped part way (「ここまで」), when the veil
+    /// stays over what is left.
+    private func readingChanged() {
+        guard base.width > 0 else { return }
+        if reading {
+            // From the last word that came (the photo shown again part way through a read), else the page's start.
+            bandAt = band.map { min(1, max(0, $0)) } ?? (vertical ? 1 : 0)
+            bandOn = true
+            popping.removeAll()
+            moveBand(animated: false)
+            fade([veil, bandGlow, bandLine], to: 1, duration: 0.22)
+            return
+        }
+        guard bandOn else { return }
+        bandOn = false
+        if UIAccessibility.isReduceMotionEnabled {
+            fade([veil, bandGlow, bandLine], to: 0, duration: 0.2)
+            return
+        }
+        if stop != nil {
+            // Stopped part way: the band fades where it is, the rest of the page stays under a lighter veil.
+            fade([bandGlow, bandLine], to: 0, duration: 0.38)
+            fade([veil], to: 0.6, duration: 0.38)
+        } else {
+            bandAt = vertical ? 0 : 1
+            moveBand(animated: true, duration: 0.38)
+            fade([veil, bandGlow, bandLine], to: 0, duration: 0.42)
+        }
+    }
+
+    /// The band to the last word's line (only forward), eased there so it glides from word to word.
+    private func moveBand(animated: Bool, duration: Double = 0.32) {
+        guard base.width > 0, base.height > 0 else { return }
+        if animated, bandOn, let b = band {
+            bandAt = vertical ? min(bandAt, max(0, b)) : max(bandAt, min(1, b))
+        }
+        let z = max(zoomScale, 0.01)
+        let glow = 28 / z
+        let blue = UIColor(Theme.primaryBright)
+        CATransaction.begin()
+        if animated, !UIAccessibility.isReduceMotionEnabled {
+            CATransaction.setAnimationDuration(duration)
+            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(controlPoints: 0.22, 0.9, 0.32, 1))
+        } else {
+            CATransaction.setDisableActions(true)
+        }
+        if vertical {
+            let x = bandAt * base.width
+            bandLine.frame = CGRect(x: x - 1 / z, y: 0, width: 2 / z, height: base.height)
+            bandGlow.frame = CGRect(x: x, y: 0, width: glow, height: base.height)
+            bandGlow.startPoint = CGPoint(x: 0, y: 0.5)
+            bandGlow.endPoint = CGPoint(x: 1, y: 0.5)
+            bandGlow.colors = [blue.withAlphaComponent(0.32).cgColor, blue.withAlphaComponent(0).cgColor]
+            veil.frame = CGRect(x: 0, y: 0, width: max(0, x), height: base.height)
+        } else {
+            let y = bandAt * base.height
+            bandLine.frame = CGRect(x: 0, y: y - 1 / z, width: base.width, height: 2 / z)
+            bandGlow.frame = CGRect(x: 0, y: y - glow, width: base.width, height: glow)
+            bandGlow.startPoint = CGPoint(x: 0.5, y: 0)
+            bandGlow.endPoint = CGPoint(x: 0.5, y: 1)
+            bandGlow.colors = [blue.withAlphaComponent(0).cgColor, blue.withAlphaComponent(0.32).cgColor]
+            veil.frame = CGRect(x: 0, y: y, width: base.width, height: max(0, base.height - y))
+        }
+        bandLine.shadowRadius = 6 / z
+        CATransaction.commit()
+    }
+
+    private func fade(_ layers: [CALayer], to value: Float, duration: Double) {
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(duration)
+        for l in layers { l.opacity = value }
+        CATransaction.commit()
+    }
+
+    /// A new word's underline draws out from its left (0.2 → 1.08 → 1, 0.26 s) while a light flash passes over its
+    /// characters (0 → 0.55 → 0, 0.62 s); then it joins the other lines.
+    private func pop(_ m: UnderlineMarks.Mark) {
+        guard base.width > 0 else { return }
+        let z = max(zoomScale, 0.01)
+        let (thick, gap) = UnderlineMarks.metrics(characterHeight: m.rect.height * base.height * z)
+        let r = CGRect(x: m.rect.minX * base.width, y: min(base.height - thick / z, m.rect.maxY * base.height + gap / z),
+                       width: max(2, m.rect.width * base.width), height: thick / z)
+        let line = CAShapeLayer()
+        line.anchorPoint = CGPoint(x: 0, y: 0.5)
+        line.frame = r
+        line.path = CGPath(roundedRect: CGRect(origin: .zero, size: r.size), cornerWidth: r.height / 2,
+                           cornerHeight: r.height / 2, transform: nil)
+        line.fillColor = (m.on ? wordsOn.fillColor : wordsOff.fillColor)
+        let grow = CAKeyframeAnimation(keyPath: "transform.scale.x")
+        grow.values = [0.2, 1.08, 1]
+        grow.keyTimes = [0, 0.7, 1]
+        grow.duration = 0.26
+        grow.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .easeInEaseOut)]
+        line.add(grow, forKey: "grow")
+        pageView.layer.insertSublayer(line, above: wordsOn)
+
+        let pad = 3 / z
+        let box = CGRect(x: m.rect.minX * base.width - pad, y: m.rect.minY * base.height - pad,
+                         width: m.rect.width * base.width + pad * 2, height: m.rect.height * base.height + pad * 2)
+        let glow = CAShapeLayer()
+        glow.path = CGPath(roundedRect: box, cornerWidth: 4 / z, cornerHeight: 4 / z, transform: nil)
+        glow.fillColor = UIColor(Theme.primaryBright).withAlphaComponent(0.55).cgColor
+        glow.opacity = 0
+        let flash = CAKeyframeAnimation(keyPath: "opacity")
+        flash.values = [0, 1, 0]
+        flash.keyTimes = [0, 0.25, 1]
+        flash.duration = 0.62
+        glow.add(flash, forKey: "flash")
+        pageView.layer.insertSublayer(glow, below: wordsOff)
+
+        popping.insert(m.id)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) { [weak self] in
+            self?.popping.remove(m.id)
+            self?.drawMarks()
+            line.removeFromSuperlayer()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.64) { glow.removeFromSuperlayer() }
     }
 
     // MARK: The finger

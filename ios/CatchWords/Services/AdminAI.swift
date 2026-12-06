@@ -45,16 +45,18 @@ final class AdminAccess {
             Self.remembered = answer.isAdmin ? uid : nil
         } catch {
             guard SupabaseClient.shared.userId == uid else { return }
-            // A dropped connection may succeed next time (the app's next opening, a visit to 設定): meanwhile the last
-            // answer kept on the phone stands. Any other failure (no such function on this server, a refusal, an
-            // answer that does not read) is "no" for this account.
+            // Only the server's clear refusal (403: not the developer) is "no" for this account. Anything else — a
+            // dropped connection, a time-out, a session not refreshed yet, the server's own failure — may succeed next
+            // time (the app's next opening, a visit to 設定): meanwhile the last answer kept on the phone stands (owner
+            // 2026-12-06, 1.0.8 (1131): 「過去に取ったはずの単語帳の画像が全部消えて」 — a failed check at launch had
+            // taken the developer's pictures away).
             switch error as? APIError {
-            case .offline?, .timeout?:
-                isAdmin = Self.remembered == uid
-            default:
+            case .server(403, _)?:
                 isAdmin = false
                 checkedUser = uid
                 Self.remembered = nil
+            default:
+                isAdmin = Self.remembered == uid
             }
         }
     }

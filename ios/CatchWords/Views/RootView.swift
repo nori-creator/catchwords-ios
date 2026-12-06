@@ -177,7 +177,9 @@ struct RootView: View {
         // The developer's role is asked the moment the account is in (it was asked only by 設定 and the word page: a
         // wordbook opened first after launch showed no pictures, owner 2026-12-06).
         .task(id: auth.phase == .signedIn) {
-            if auth.phase == .signedIn { await AdminAccess.shared.refresh() }
+            guard auth.phase == .signedIn else { return }
+            await WordPictures.shared.accountReady()
+            await AdminAccess.shared.refresh()
         }
         .onChange(of: auth.phase) { _, phase in
             // A cold launch is active before the account is known: its visit starts once signed in.
