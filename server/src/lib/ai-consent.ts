@@ -49,6 +49,8 @@ export const AI_CONSENT_FUNCTIONS = [
   "firstCatchMemberAI",
   "generateProWordImage",
   "reclassifyOtherWords",
+  // 単語帳の予習・復習の練習の材料（iOS の native-fn。置いてある材料を返す回は AI を呼ばないので確かめない）
+  "getStudyPack",
 ] as const;
 
 /**
