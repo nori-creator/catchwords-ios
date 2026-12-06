@@ -14,7 +14,7 @@ import UIKit
 final class WordPictures {
     static let shared = WordPictures()
 
-    struct Picture: Decodable, Equatable {
+    struct Picture: Codable, Equatable {
         let headword: String
         let kind: String
         let captions: [String]
@@ -33,8 +33,23 @@ final class WordPictures {
     }
 
     /// Pro the server grants, or the developer (while in-app purchase is not offered: `PlanStore.serverGrantsPro`).
-    var enabled = false
-    private(set) var byWord: [String: Picture] = [:]
+    /// Turned on, the pictures kept on this phone show at once and the words asked for while it was off are read.
+    var enabled = false {
+        didSet {
+            guard enabled, !oldValue else { return }
+            restore()
+            let waiting = Array(askedWhileOff)
+            askedWhileOff = []
+            if !waiting.isEmpty { Task { await load(waiting) } }
+        }
+    }
+    private(set) var byWord: [String: Picture] = [:] {
+        didSet { if byWord != oldValue { keepSoon() } }
+    }
+    /// Words asked for before the account's Pro (or developer) answer came: read once it does (owner 2026-12-06:
+    /// 「過去にそれぞれの単語の画像を作ったはずなのに、アプリを開くと消えたりする」 — a wordbook opened right after launch
+    /// asked while the answer was still on its way, and its pictures never came).
+    private var askedWhileOff: Set<String> = []
     /// Words whose picture is being made now (their rows show the wait light).
     private(set) var making: Set<String> = []
     /// The day's pictures are used up (server `pro_image`, 30 a day).
@@ -53,9 +68,15 @@ final class WordPictures {
 
     func picture(_ headword: String) -> Picture? { enabled ? byWord[headword] : nil }
 
-    /// Reads the pictures these words already have (nothing for those without Pro).
+    /// Reads the pictures these words already have (nothing for those without Pro). Words whose read failed (the
+    /// network, a launch before the session was ready) are asked again next time — never left without their picture.
     func load(_ headwords: [String]) async {
-        guard enabled, !frozen else { return }
+        guard !frozen else { return }
+        guard enabled else {
+            askedWhileOff.formUnion(headwords)
+            return
+        }
+        if !restored { restore() }
         if Date().timeIntervalSince(askedAt) > 5 * 3600 {
             asked = []
             askedAt = Date()
@@ -66,8 +87,57 @@ final class WordPictures {
         for start in stride(from: 0, to: want.count, by: 200) {
             let part = Array(want[start..<min(start + 200, want.count)])
             guard let got = try? await NativeAPI.call("getWordPictures", ["headwords": part, "targetLanguage": NativeAPI.targetLanguage],
-                                                      as: [Picture].self, timeout: 30) else { continue }
+                                                      as: [Picture].self, timeout: 30) else {
+                asked.subtract(part)
+                continue
+            }
+            // A word the server has no picture for keeps the one kept on this phone (made on it): never taken away.
             for p in got { byWord[p.headword] = p }
+        }
+    }
+
+    // MARK: Kept on this phone
+
+    /// The pictures known for the account signed in (`Application Support/word-pictures.json`): they show the moment
+    /// the app opens, before (and without) the network — each picture's file is kept under its path (`ImageCache`).
+    private struct Kept: Codable {
+        let user: String
+        let pictures: [Picture]
+    }
+
+    nonisolated private static var keptFile: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("word-pictures.json")
+    }
+
+    private var restored = false
+    private var keepPending = false
+
+    /// The pictures kept for this account, under any read since (a newer link for the same word wins).
+    private func restore() {
+        guard !restored, !frozen, let uid = SupabaseClient.shared.userId else { return }
+        restored = true
+        guard let data = try? Data(contentsOf: Self.keptFile),
+              let kept = try? JSONDecoder().decode(Kept.self, from: data), kept.user == uid else { return }
+        var merged = Dictionary(kept.pictures.map { ($0.headword, $0) }, uniquingKeysWith: { _, b in b })
+        for (k, v) in byWord { merged[k] = v }
+        byWord = merged
+    }
+
+    /// Written a moment after the last change (a book's pictures arrive together).
+    private func keepSoon() {
+        guard !frozen, !keepPending, let uid = SupabaseClient.shared.userId else { return }
+        keepPending = true
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            keepPending = false
+            guard SupabaseClient.shared.userId == uid else { return }
+            guard let data = try? JSONEncoder().encode(Kept(user: uid, pictures: Array(byWord.values))) else { return }
+            let url = Self.keptFile
+            Task.detached(priority: .utility) {
+                try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            }
         }
     }
 
@@ -121,23 +191,26 @@ final class WordPictures {
     #if DEBUG
     /// `-uiPreview`: these pictures (drawn on the phone, kept in memory under their paths) and these words being made.
     func preview(_ list: [Picture], images: [String: UIImage], making: Set<String> = []) {
-        enabled = true
         frozen = true
+        enabled = true
         for (path, image) in images { ImageCache.shared.set(image, for: path) }
         for p in list { byWord[p.headword] = p }
         self.making = making
     }
     #endif
 
-    /// The account changed: nothing of the last one stays.
+    /// The account changed: nothing of the last one stays (its list of pictures on this phone neither).
     func reset() {
+        enabled = false
+        restored = false
         byWord = [:]
         making = []
         queue = []
         asked = []
+        askedWhileOff = []
         askedAt = .distantPast
         limitDay = nil
         frozen = false
-        enabled = false
+        try? FileManager.default.removeItem(at: Self.keptFile)
     }
 }

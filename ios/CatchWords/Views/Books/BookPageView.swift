@@ -1,8 +1,8 @@
 import PhotosUI
 import SwiftUI
 
-/// One wordbook opened from the shelf: its cover, title and how its words stand, its 聽寫の日, its cover to change, and
-/// its words (each opens the word page, whose explanation fills in after the words were added — owner 2026-11-28).
+/// One wordbook opened from the shelf: its cover, title and how its words stand, its review and 聽寫の練習, and its words
+/// (each opens the word page, whose explanation fills in after the words were added — owner 2026-11-28).
 struct BookPageView: View {
     let bookId: String
     /// The book was deleted: back to the shelf.
@@ -23,7 +23,6 @@ struct BookPageView: View {
     @State private var cropping: CoverPhotoBox?
     @State private var choosingColor = false
     @State private var coverBusy = false
-    @State private var examDraft = Date()
     /// The word picture opened from a row's menu (「絵を見る」).
     @State private var shownPicture: WordPictures.Picture?
     /// 「ほかの単語帳にまとめる」 (the whole book) or 「ほかの単語帳に移す」 (one word), owner 2026-12-05.
@@ -185,17 +184,8 @@ struct BookPageView: View {
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             }
-            Section {
-                examRows(book)
-                Menu { coverItems } label: {
-                    HStack {
-                        Label(L("表紙を変える"), systemImage: "book.closed").foregroundStyle(Theme.primary)
-                        Spacer()
-                        if coverBusy { ProgressView() }
-                    }
-                }
-                .accessibilityIdentifier("book.cover")
-            }
+            // No 聽寫の日 row and no 表紙を変える row (owner 2026-12-06: 「表紙を変えるボタン消して。同じものが右上にある」
+            // 「聽寫の日ボタンもいらない」): the cover is changed from ⋯, the 聽寫's day inside 聽寫の練習 (`DictationDaySheet`).
             Section {
                 let filling = dex.fillingCount(book.stickerIds)
                 if filling > 0 {
@@ -282,28 +272,6 @@ struct BookPageView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
-    }
-
-    /// 聽寫の日: on or off, and the day (the day before shows 「聽寫の練習」 in ③; new words are brought forward for it).
-    @ViewBuilder private func examRows(_ book: Book) -> some View {
-        Toggle(isOn: Binding(get: { book.examDay != nil }, set: { on in
-            let day = on ? Book.dayString(Self.defaultExamDay()) : nil
-            Task { if let m = await store.update(book.id, examDay: .some(day)) { router.showNotice(m) } }
-        })) {
-            Label(L("聽寫の日"), systemImage: "calendar")
-        }
-        .accessibilityIdentifier("book.exam")
-        if let day = book.examDate {
-            DatePicker(L("日付"), selection: Binding(get: { day }, set: { d in
-                Task { if let m = await store.update(book.id, examDay: .some(Book.dayString(d))) { router.showNotice(m) } }
-            }), in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date)
-            .environment(\.timeZone, TimeZone(identifier: "Asia/Taipei") ?? .current)
-        }
-    }
-
-    /// A week from today (a lesson takes about a week in a regular class: owner 2026-11-29).
-    static func defaultExamDay() -> Date {
-        Calendar.current.date(byAdding: .day, value: 7, to: Date()) ?? Date()
     }
 
     /// A part's heading above its first word: the part's name (引言, 課文一), or 「そのほか」 above the words without a

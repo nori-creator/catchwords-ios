@@ -46,6 +46,8 @@ struct CaptureView: View {
     @Namespace private var modeNS
     /// The page photographed in 文字 mode, on its way to `TextScanView`.
     @State private var textScan: TextScanItem?
+    /// The words of the last page went into this book: a note over the viewfinder opens it (the camera stays in 文字).
+    @State private var bookAdded: BookAddedNote.Item?
 
     private var isMachine: Bool {
         switch vm.step {
@@ -95,6 +97,11 @@ struct CaptureView: View {
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .allowsHitTesting(false)
                 .zIndex(20)
+            }
+            if let item = bookAdded, vm.step == .camera {
+                BookAddedNote(item: item) { openAddedBook(item) }
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .zIndex(19)
             }
             if shutterFlash {
                 Color.white.ignoresSafeArea().allowsHitTesting(false)
@@ -226,6 +233,17 @@ struct CaptureView: View {
         }
         .onChange(of: router.openPending) { _, _ in takePendingRequest() }
         .fullScreenCover(item: $textScan, content: textScanCover)
+        .onChange(of: textScan == nil) { _, closed in
+            // The next page is being read: the last one's note has had its time.
+            if !closed { bookAdded = nil }
+        }
+        .task(id: bookAdded?.id) {
+            // The note goes after a while (the book is on the 図鑑 tab's shelf too).
+            guard bookAdded != nil else { return }
+            try? await Task.sleep(for: .seconds(7))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.25)) { bookAdded = nil }
+        }
         .sheet(isPresented: $showPending) {
             PendingListView { item in
                 showPending = false
@@ -305,18 +323,29 @@ struct CaptureView: View {
                 textScan = nil
                 textMode = false
             },
-            onSaved: { bookId, stickerIds in textSaved(bookId: bookId, stickerIds: stickerIds) }
+            onSaved: { bookId, title, stickerIds in textSaved(bookId: bookId, title: title, stickerIds: stickerIds) }
         )
     }
 
-    /// The book opens on the 図鑑 tab's shelf; the words' explanations are written one after another (owner 2026-11-28:
-    /// 「図鑑に追加された後に詳しい意味がどんどん追加されるように」).
-    private func textSaved(bookId: String, stickerIds: [String]) {
+    /// Back to the camera, still in 文字, for the next page (owner 2026-12-06: 「単語帳に毎回移動してるけど、続けて取れるように、
+    /// 単語帳のスキャンモードでとどまるようにして」); a note over the viewfinder opens the book. The words' explanations are
+    /// written one after another meanwhile (owner 2026-11-28: 「図鑑に追加された後に詳しい意味がどんどん追加されるように」).
+    private func textSaved(bookId: String, title: String, stickerIds: [String]) {
         dex.fillBookWords(stickerIds)
+        textMode = true
         textScan = nil
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.84)) {
+            bookAdded = BookAddedNote.Item(bookId: bookId, title: title, count: stickerIds.count)
+        }
+        Task { await books.load(force: true) }
+    }
+
+    /// The note's 「開く」: the book on the 図鑑 tab's shelf.
+    private func openAddedBook(_ item: BookAddedNote.Item) {
+        withAnimation(.easeOut(duration: 0.2)) { bookAdded = nil }
         Task {
-            await books.load(force: true)
-            router.openBookId = bookId
+            if books.book(item.bookId) == nil { await books.load(force: true) }
+            router.openBookId = item.bookId
             router.dexBooks = true
             router.tab = .dex
         }

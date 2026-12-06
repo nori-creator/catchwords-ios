@@ -3,7 +3,7 @@ import SwiftUI
 /// B 撮った頁で (owner 2026-11-29): the learner's own page, close up on the word asked. The words still to come in the
 /// round are under paper; once answered, a blue-white line runs over the paper, the word shows again, and a right
 /// answer draws a blue underline under it. Words learned before carry a fainter line. A word whose page is not on this
-/// phone (another phone, a sign-out) is shown as the characters cut from it, under the same paper (`CropCard`).
+/// phone (another phone, a sign-out) is shown as its characters, set large, under the same paper (`CropCard`).
 struct BookQuizStage: View {
     let model: BookQuizModel
     let height: CGFloat
@@ -227,28 +227,25 @@ private struct UnderlineGrow: View {
     }
 }
 
-/// A word whose page is not on this phone: the characters cut from it, under the same paper until answered.
+/// A word whose page is not on this phone: its characters set large, under the same paper until answered.
 struct CropCard: View {
     let item: BookQuizItem
     let answered: Bool
     let correct: Bool
 
-    @Environment(DexStore.self) private var dex
-
     var body: some View {
-        let sticker = dex.current(item.word.stickerId)
         ZStack {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(Color(hex: 0xF4EFE3))
                 .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
-            if let path = sticker?.cutoutImageUrl {
-                StickerImage(path: path, url: dex.url(for: path), contentMode: .fit, maxPoints: 260)
-                    .padding(18)
-            } else {
-                Text(item.word.headword)
-                    .font(.system(size: 40, weight: .medium))
-                    .foregroundStyle(Color(hex: 0x1F1A14))
-            }
+            // The characters themselves, set large — not the characters cut from the photo (owner 2026-12-06).
+            Text(verbatim: item.word.headword)
+                .font(.system(size: 44, weight: .medium))
+                .foregroundStyle(Color(hex: 0x1F1A14))
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .taiwanGlyphs()
+                .padding(.horizontal, 18)
             if !answered && item.kind != .tone {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(Color(hex: 0xE6DECB))

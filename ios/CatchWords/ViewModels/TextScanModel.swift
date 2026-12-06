@@ -2,7 +2,7 @@ import UIKit
 
 /// 文字で撮る単語帳: one photographed page, read (`PageReader`, on this phone) and its words streamed in one by one
 /// (`PageWordsAPI.read`). Owner 2026-11-28〜29: 30 words per read, 「続きを読む」 from where it stopped, all ticked at first
-/// except names and words already in the dex, added in one go to a wordbook named after the page's heading.
+/// except words already in the dex (names too since 2026-12-06), added in one go to the wordbook the page belongs to.
 @Observable
 final class TextScanModel {
     enum Phase: Equatable {
@@ -52,6 +52,10 @@ final class TextScanModel {
     private var readingExamples = false
     /// The learner renamed the book (the page's title from the AI no longer replaces it).
     var titleChosen = false
+    /// The learner chose where the words go (the page's titles no longer move it, `BookMatch`).
+    private(set) var destinationChosen = false
+    /// The lesson's title as the AI read it (a second reading of the running head).
+    private var aiTitle: String?
     /// The characters pressed or drawn round on the photo while they are read as a word (UTF-16 units of the text).
     private(set) var looking: Range<Int>?
     /// The free words are used up, or the press found nothing (shown for a moment under the photo).
@@ -84,9 +88,45 @@ final class TextScanModel {
                 return
             }
             if !page.heading.isEmpty { bookTitle = page.heading }
+            decideDestination()
             await read(from: 0)
         }
-        Task { books = await PageWordsAPI.books() }
+        Task {
+            books = await PageWordsAPI.books()
+            decideDestination()
+        }
+    }
+
+    /// The book this page goes into, unless the learner chose one (owner 2026-12-06): the book its title names, a new
+    /// book for another number of the same series, else the book used last time (`BookMatch`).
+    func decideDestination() {
+        guard !destinationChosen, !isPreview else { return }
+        let titles = [aiTitle, page.heading].compactMap { $0 }.filter { !$0.isEmpty }
+        let shelf = books.map { BookMatch.Shelf(id: $0.id, title: $0.title) }
+        switch BookMatch.choose(titles: titles, books: shelf, last: Self.lastBookId) {
+        case .matched(let id)?, .last(let id)?:
+            bookId = id
+        case .series(let t)?, .new(let t)?:
+            bookId = nil
+            if !titleChosen { bookTitle = String(t.prefix(40)) }
+        case nil:
+            break
+        }
+    }
+
+    /// The learner's own choice in 保存先: a book on the shelf, or a new one (nil).
+    func choose(bookId: String?) {
+        destinationChosen = true
+        self.bookId = bookId
+    }
+
+    /// The book the last words went into, for this account (the next page goes there unless its title says otherwise).
+    static var lastBookId: String? {
+        get { SupabaseClient.shared.userId.flatMap { UserDefaults.standard.string(forKey: "textscan.lastBook.\($0)") } }
+        set {
+            guard let uid = SupabaseClient.shared.userId else { return }
+            UserDefaults.standard.set(newValue, forKey: "textscan.lastBook.\(uid)")
+        }
     }
 
     func readMore() {
@@ -225,11 +265,14 @@ final class TextScanModel {
                     }
                     words.append(w)
                     readCount += 1
-                    if !w.isName, !owned(w.headword) { picked.insert(w.headword) }
+                    // Names are ticked too (owner 2026-12-06: 「固有名詞も、必ず選択して」 — 巴塞隆納 is a word of the lesson).
+                    if !owned(w.headword) { picked.insert(w.headword) }
                 case .title(let t):
                     // The lesson's title as the AI read it (the running head is small: OCR read 傳統與現代 第四課 as
-                    // 得統典現代 第均理, owner 2026-11-30) — unless the learner named the book.
+                    // 得統典現代 第均理, owner 2026-11-30) — unless the learner named the book or chose where it goes.
+                    aiTitle = t
                     if !titleChosen, bookId == nil { bookTitle = String(t.prefix(40)) }
+                    decideDestination()
                 case .done(let n, _, let l, let list):
                     next = n
                     left = l
@@ -263,13 +306,13 @@ final class TextScanModel {
         Haptics.selection()
     }
 
-    /// 「すべて選択」 / 「選択を解除」 (names and dex words are left out of 「すべて選択」, as at first).
+    /// 「すべて選択」 / 「選択を解除」 (dex words are left out of 「すべて選択」, as at first).
     func toggleAll() {
         guard phase != .reading else { return }
         if pickedCount > 0 {
             picked.removeAll()
         } else {
-            picked = Set(words.filter { !$0.isName && !owned($0.headword) }.map(\.headword))
+            picked = Set(words.filter { !owned($0.headword) }.map(\.headword))
             if picked.isEmpty { picked = Set(words.map(\.headword)) }
         }
         Haptics.selection()
@@ -292,6 +335,7 @@ final class TextScanModel {
             // shelf reads the book again.
             await saveNumbers(chosen, added: added)
             saved = (added.book.id, added.entries.map(\.stickerId))
+            Self.lastBookId = added.book.id
             // The page stays on this phone for the review on the page (never uploaded).
             let (photo, page) = (self.photo, self.page)
             let pairs = added.entries.map { (stickerId: $0.stickerId, headword: $0.headword) }
@@ -302,7 +346,7 @@ final class TextScanModel {
             WordPictures.shared.makeAll(chosen.map {
                 WordPictures.Job(headword: $0.headword, pinyin: $0.pinyin, meaning: $0.meaning.isEmpty ? $0.headword : $0.meaning, sentence: nil)
             })
-            Haptics.success()
+            // The feel and the sound are the burst's (`BookAddedBurst`).
             return true
         } catch {
             phase = .ready
@@ -352,7 +396,7 @@ final class TextScanModel {
         m.page = page.fitted(to: PageInk.makeNow(m.photo))
         m.words = words
         m.readCount = words.count
-        m.picked = Set(words.filter { !$0.isName && !owned.contains($0.headword) }.map(\.headword))
+        m.picked = Set(words.filter { !owned.contains($0.headword) }.map(\.headword))
         m.phase = reading ? .reading : .ready
         m.next = next
         if !page.heading.isEmpty { m.bookTitle = page.heading }
