@@ -223,7 +223,10 @@ nonisolated final class PhoneEar: @unchecked Sendable {
     /// closer to another 70, under the natives' line 35; nil when not judged.
     static func score(_ v: Verdict) -> Int? {
         guard let wrong = v.wrong else { return nil }
-        if wrong, !taiwanSame(v.wanted, v.heard) { return 35 }
+        let merged = v.heard != v.wanted && taiwanSame(v.wanted, v.heard)
+        // Under the line counts 35 — heard as itself too (a weak sound) — unless it was heard as the sound Taiwan does
+        // not keep apart from it (close, 70). `taiwanSame` is true for a sound and itself, so that is checked apart.
+        if wrong { return merged ? 70 : 35 }
         return v.heard == v.wanted ? 100 : 70
     }
 
