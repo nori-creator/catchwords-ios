@@ -18,7 +18,8 @@ dips) gets only 56 % of a sentence's syllables mostly right. The lab's times com
 Writes totals only (`hubert_align.json`); the frames and times stay in the lab.
 
     python -I hubert_align.py <cv dir> <aligned.jsonl> <sentence_score cache dir> <hubert dir> <work dir>
-    python -I hubert_align.py report <work dir> <sentence_score cache dir>
+    AUG=1 python -I hubert_align.py …   (also trains on slower / more even readings: ears and times with "_aug")
+    python -I hubert_align.py report <work dir> <sentence_score cache dir> [times file name]
 """
 from __future__ import annotations
 
@@ -171,6 +172,35 @@ def frames_of(cv: Path, pool: list[dict], run, proj, work: Path):
     return out
 
 
+AUG_VERSIONS = [("slow", 1.3), ("slow", 1.6), ("even", 0.67)]
+
+
+def aug_frames(cv: Path, pool: list[dict], run, proj, work: Path):
+    """The same training speakers read slower and more evenly (WORLD, as `sentence_score` makes its learner-like
+    versions; labels from the moved syllable times): the first run's ear placed the syllables of a 1.5 times slower
+    reading badly (p90 161 ms), and learners read slowly. Every third training sentence; resumable."""
+    path = work / "aug_frames.pkl"
+    done = pickle.loads(path.read_bytes()) if path.exists() else dict(n=0, data=[])
+    some = pool[::3]
+    for n, u in enumerate(some, 1):
+        if n <= done["n"]:
+            continue
+        try:
+            x = load(cv / "test" / "wav" / u["spk"] / u["utt"])
+            w = SS.Sentence(x, u["syllables"])
+            for kind, size in AUG_VERSIONS:
+                y, syl = w.render(kind, size)
+                h = run(y)
+                done["data"].append((u["spk"], proj(h).astype(np.float16), labels(len(h), syl)))
+        except (OSError, ValueError, AssertionError, IndexError, FloatingPointError):
+            pass
+        done["n"] = n
+        if n % 50 == 0 or n == len(some):
+            path.write_bytes(pickle.dumps(done))
+            print(f"  augmented {n}/{len(some)}", flush=True)
+    return done["data"]
+
+
 def train_ear(data, leave_out: set[str], name: str, work: Path):
     from sklearn.neural_network import MLPClassifier
     path = work / f"ear_{name}.pkl"
@@ -232,15 +262,19 @@ def main():
         return (h - pca["mean"]) @ pca["comp"].T
 
     data = frames_of(cv, pool, run, proj, work)
-    ears = {"all": train_ear(data, held_set, "all", work)}
+    aug = os.environ.get("AUG") == "1"
+    tag = "_aug" if aug else ""
+    if aug:
+        data = data + aug_frames(cv, pool, run, proj, work)
+    ears = {"all": train_ear(data, held_set, "all" + tag, work)}
     for k in (0, 1):
-        ears[k] = train_ear(data, held_set | {s for s in range_spk if fold[s] == k}, f"fold{k}", work)
+        ears[k] = train_ear(data, held_set | {s for s in range_spk if fold[s] == k}, f"fold{k}{tag}", work)
 
     def timed(ear, y: np.ndarray, n: int):
         k = place(logp_of(ear, proj(run(y))), n)
         return None if k is None else times_of(k)
 
-    times_path = work / "times.pkl"
+    times_path = work / f"times{tag}.pkl"
     T = pickle.loads(times_path.read_bytes()) if times_path.exists() else {}
     by_key = {key_of(u["spk"], u["syllables"]): u for us in groups.values() for u in us}
     for n, spk in enumerate(range_spk, 1):
@@ -394,7 +428,7 @@ def report(T, ranged, held, held_spk, range_spk):
 if __name__ == "__main__":
     if sys.argv[1] == "report":
         work, cache = Path(sys.argv[2]), Path(sys.argv[3])
-        T = pickle.loads((work / "times.pkl").read_bytes())
+        T = pickle.loads((work / (sys.argv[4] if len(sys.argv) > 4 else "times.pkl")).read_bytes())
         ranged = pickle.loads((cache / "range.pkl").read_bytes())
         held = pickle.loads((cache / "held.pkl").read_bytes())
         report(T, ranged, held, [k[1] for k in T if k[0] == "held"], [k[1] for k in T if k[0] == "range"])
