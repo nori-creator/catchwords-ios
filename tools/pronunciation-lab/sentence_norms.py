@@ -54,11 +54,15 @@ def semitones(st: float, ref: float) -> float:
     return st - ref
 
 
-def sentence(x: np.ndarray, syl: list[dict]):
-    fr = I.frames(x)
+def sentence(x: np.ndarray, syl: list[dict], fr=None):
+    fr = I.frames(x) if fr is None else fr
     track = E.track(fr)
-    times = np.array([f.time for f in fr])
-    db = np.array([f.db for f in fr])
+    return sentence_arrays(np.array([f.time for f in fr]), np.array([f.db for f in fr]), track, syl)
+
+
+def sentence_arrays(times: np.ndarray, db: np.ndarray, track: list, syl: list[dict]):
+    """`sentence` on a measured recording (frame times, loudness, the pitch track with None where unvoiced), so a lab
+    step can measure the same recording again with other syllable times."""
     step = float(np.median(np.diff(times))) if len(times) > 1 else 0.01
     loud = db.max() if len(db) else 0
     quiet = (db < loud - QUIET_DB) & np.array([p is None for p in track])
