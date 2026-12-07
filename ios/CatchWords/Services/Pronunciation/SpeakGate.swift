@@ -73,6 +73,9 @@ enum SpeakGate {
         var advice: String?
         /// The thing to fix behind the two lines, when the diagnosis had one.
         var issue: SpeakIssue?
+        /// The syllable said in another tone and the tone it sounded like, when that is what stopped the try: what the
+        /// cause check (`ToneTriage`) works on.
+        var slip: ToneSlip? = nil
 
         var passed: Bool { reason == .passed }
         var countsAsTry: Bool { reason != .notHeard }
@@ -115,7 +118,8 @@ enum SpeakGate {
             let problem = tone.map { L("「\(label)」が\(ToneLabel.name($0))に聞こえました") }
                 ?? L("「\(label)」の声調が違って聞こえました")
             return Check(reason: reason, score: score.total, problem: problem,
-                         advice: advice(issue, verdict: verdict, word: word), issue: issue)
+                         advice: advice(issue, verdict: verdict, word: word), issue: issue,
+                         slip: tone.flatMap { ToneSlip.make(word: word, syllable: k, heard: $0) })
         case .otherWord(let text, syllable: nil, tone: _):
             let shown = text.filter { WordTones.isHan(String($0)) }
             let issue = issues.first { soundKinds.contains($0.kind) } ?? issues.first
@@ -132,7 +136,8 @@ enum SpeakGate {
             let problem = heardTone.map { L("「\(label)」が\(ToneLabel.name($0))に聞こえました") }
                 ?? L("「\(label)」: \(SpeakFeedbackText.topic(issue.kind))")
             return Check(reason: reason, score: score.total, problem: problem,
-                         advice: advice(issue, verdict: verdict, word: word), issue: issue)
+                         advice: advice(issue, verdict: verdict, word: word), issue: issue,
+                         slip: heardTone.flatMap { ToneSlip.make(word: word, syllable: k, heard: $0) })
         }
     }
 

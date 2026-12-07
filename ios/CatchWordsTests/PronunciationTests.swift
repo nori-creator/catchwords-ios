@@ -1190,4 +1190,151 @@ final class PronunciationTests: XCTestCase {
         XCTAssertFalse(practice.contains("書"))
         XCTAssertTrue(PronunciationWeakness.report([:], now: now).mistakes.isEmpty)
     }
+
+    // MARK: - Why a tone came out wrong (ToneTriage)
+
+    /// A slip is one syllable said in another tone than natives say there: the dictionary's tone (what is remembered),
+    /// the tone after the changes (what is said), and what the try sounded like. Neutral syllables and a try that had
+    /// the natives' tone give none.
+    func testASlipIsOneSyllableSaidInAnotherTone() throws {
+        let school = tones("學校", [("xué", 2), ("xiào", 4)])
+        let slip = try XCTUnwrap(ToneSlip.make(word: school, syllable: 0, heard: 3))
+        XCTAssertEqual(slip, ToneSlip(headword: "學校", syllable: 0, written: 2, wanted: 2, heard: 3))
+        XCTAssertFalse(slip.isChanged)
+        XCTAssertFalse(slip.saidAsWritten)
+        XCTAssertNil(ToneSlip.make(word: school, syllable: 0, heard: 2), "the natives' tone: no slip")
+        XCTAssertNil(ToneSlip.make(word: school, syllable: 2, heard: 3), "no such syllable")
+
+        let hello = tones("你好", [("nǐ", 3), ("hǎo", 3)])
+        let asWritten = try XCTUnwrap(ToneSlip.make(word: hello, syllable: 0, heard: 3))
+        XCTAssertEqual(asWritten.written, 3)
+        XCTAssertEqual(asWritten.wanted, 2, "3 + 3: natives say the first as a 2nd")
+        XCTAssertTrue(asWritten.saidAsWritten)
+        XCTAssertNil(ToneSlip.make(word: hello, syllable: 0, heard: 2), "said as natives say it")
+        XCTAssertEqual(ToneSlip.make(word: hello, syllable: 0, heard: 4)?.saidAsWritten, false)
+
+        let table = tones("桌子", [("zhuō", 1), ("zi", 5)])
+        XCTAssertNil(ToneSlip.make(word: table, syllable: 1, heard: 4), "neutral syllables are left out")
+    }
+
+    /// The two quick checks give the cause, in the order practice has to go: the rule (said as written, the tone
+    /// known), then a pair not heard, then a tone not known, and only then the saying.
+    func testTheCauseFollowsTheTwoChecks() throws {
+        let school = try XCTUnwrap(ToneSlip.make(word: tones("學校", [("xué", 2), ("xiào", 4)]), syllable: 0, heard: 3))
+        XCTAssertTrue(ToneTriage.decide(school, knewTone: true, heard: [true, true]) == (.saying, nil))
+        XCTAssertTrue(ToneTriage.decide(school, knewTone: true, heard: [false, true]) == (.hearing, nil),
+                      "one of the two missed: the pair is not heard")
+        XCTAssertTrue(ToneTriage.decide(school, knewTone: false, heard: [true, false]) == (.hearing, .memory))
+        XCTAssertTrue(ToneTriage.decide(school, knewTone: false, heard: [true, true]) == (.memory, nil))
+        XCTAssertTrue(ToneTriage.decide(school, knewTone: true, heard: []) == (.saying, nil),
+                      "the two versions could not be made: hearing is not judged")
+        XCTAssertEqual(ToneTriage.hearingTrials, 2)
+
+        let hello = try XCTUnwrap(ToneSlip.make(word: tones("你好", [("nǐ", 3), ("hǎo", 3)]), syllable: 0, heard: 3))
+        XCTAssertTrue(ToneTriage.decide(hello, knewTone: true, heard: [true, true]) == (.rule, nil))
+        XCTAssertTrue(ToneTriage.decide(hello, knewTone: true, heard: [true, false]) == (.rule, .hearing))
+        XCTAssertTrue(ToneTriage.decide(hello, knewTone: false, heard: [true, true]) == (.memory, nil),
+                      "the written tone not known: not the rule")
+    }
+
+    /// The listening counts say whether a pair is heard only once there are enough questions on it.
+    func testTheListeningCountsSayWhetherAPairIsHeard() {
+        var stats = ListeningStats()
+        XCTAssertNil(ToneTriage.hearsPair(stats, 2, 3))
+        for _ in 0..<2 { stats.record(heard: [2], chose: [3]) }
+        for _ in 0..<2 { stats.record(heard: [2], chose: [2]) }
+        XCTAssertTrue(stats.pair(2, 3) == (4, 2))
+        XCTAssertTrue(stats.pair(3, 2) == (4, 2), "both directions together")
+        XCTAssertEqual(ToneTriage.hearsPair(stats, 2, 3), false, "half missed")
+        XCTAssertNil(ToneTriage.hearsPair(stats, 1, 4), "no questions on that pair")
+        for _ in 0..<12 { stats.record(heard: [3], chose: [3]) }
+        XCTAssertTrue(stats.pair(2, 3) == (16, 2))
+        XCTAssertEqual(ToneTriage.hearsPair(stats, 2, 3), true, "an eighth missed")
+        stats.record(heard: [2, 4], chose: [3, 4])
+        XCTAssertTrue(stats.pair(2, 3) == (16, 2), "whole-word questions are not counted for a single pair")
+    }
+
+    /// Without asking, the records give a cause only when they say one: the same syllable's finding of the last two
+    /// weeks, a tone said as written at a change, a pair the listening counts show as not heard.
+    func testTheRecordsGiveACauseOnlyWhenTheySayOne() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let school = tones("學校", [("xué", 2), ("xiào", 4)])
+        let slip = try XCTUnwrap(ToneSlip.make(word: school, syllable: 0, heard: 3))
+        XCTAssertNil(ToneTriage.guess(slip, last: nil, listening: ListeningStats(), now: now))
+
+        var deaf = ListeningStats()
+        for _ in 0..<3 { deaf.record(heard: [3], chose: [2]) }
+        deaf.record(heard: [2], chose: [2])
+        let heard = try XCTUnwrap(ToneTriage.guess(slip, last: nil, listening: deaf, now: now))
+        XCTAssertEqual(heard.cause, .hearing)
+        XCTAssertFalse(heard.asked)
+
+        let found = ToneTriage.Finding(slip: slip, cause: .memory, also: nil, asked: true, at: now.addingTimeInterval(-3 * 86_400))
+        let again = try XCTUnwrap(ToneTriage.guess(slip, last: found, listening: ListeningStats(), now: now))
+        XCTAssertEqual(again.cause, .memory)
+        XCTAssertFalse(again.asked)
+        XCTAssertEqual(again.at, now)
+        var old = found
+        old.at = now.addingTimeInterval(-20 * 86_400)
+        XCTAssertNil(ToneTriage.guess(slip, last: old, listening: ListeningStats(), now: now), "older than two weeks")
+        let other = try XCTUnwrap(ToneSlip.make(word: school, syllable: 1, heard: 1))
+        XCTAssertNil(ToneTriage.guess(other, last: found, listening: ListeningStats(), now: now), "another syllable")
+
+        let hello = tones("你好", [("nǐ", 3), ("hǎo", 3)])
+        let asWritten = try XCTUnwrap(ToneSlip.make(word: hello, syllable: 0, heard: 3))
+        XCTAssertEqual(ToneTriage.guess(asWritten, last: nil, listening: ListeningStats(), now: now)?.cause, .rule)
+        let rule = ToneTriage.Finding(slip: asWritten, cause: .rule, also: nil, asked: true, at: now.addingTimeInterval(-86_400))
+        let fourth = try XCTUnwrap(ToneSlip.make(word: hello, syllable: 0, heard: 4))
+        XCTAssertNil(ToneTriage.guess(fourth, last: rule, listening: ListeningStats(), now: now),
+                     "a rule finding is not used again for a try that was not said as written")
+    }
+
+    /// The causes of the last four weeks count each word's syllable once, by its latest finding.
+    func testTheCausesCountEachSyllableOnce() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let school = tones("學校", [("xué", 2), ("xiào", 4)])
+        let a = try XCTUnwrap(ToneSlip.make(word: school, syllable: 0, heard: 3))
+        let b = try XCTUnwrap(ToneSlip.make(word: school, syllable: 1, heard: 1))
+        func finding(_ slip: ToneSlip, _ cause: ToneCause, days: Double) -> ToneTriage.Finding {
+            ToneTriage.Finding(slip: slip, cause: cause, also: nil, asked: true, at: now.addingTimeInterval(-days * 86_400))
+        }
+        let counts = ToneTriage.causes([finding(a, .memory, days: 9), finding(a, .saying, days: 2), finding(b, .hearing, days: 5),
+                                        finding(b, .memory, days: 40)], now: now)
+        XCTAssertEqual(counts, [.saying: 1, .hearing: 1])
+        XCTAssertTrue(ToneTriage.causes([], now: now).isEmpty)
+    }
+
+    /// 「こう聞こえました」 writes the syllable in the tone it sounded like: the mark goes on a or e, the o of ou, else the
+    /// last vowel; the neutral tone has none.
+    func testPinyinInAnotherTone() {
+        XCTAssertEqual(PinyinTone.retone("xué", to: 3), "xuě")
+        XCTAssertEqual(PinyinTone.retone("hǎo", to: 4), "hào")
+        XCTAssertEqual(PinyinTone.retone("liú", to: 4), "liù")
+        XCTAssertEqual(PinyinTone.retone("guì", to: 1), "guī")
+        XCTAssertEqual(PinyinTone.retone("lǜ", to: 2), "lǘ")
+        XCTAssertEqual(PinyinTone.retone("ōu", to: 3), "ǒu")
+        XCTAssertEqual(PinyinTone.retone("xióng", to: 1), "xiōng")
+        XCTAssertEqual(PinyinTone.retone("zi", to: 5), "zi")
+        XCTAssertEqual(PinyinTone.retone("tú", to: 2), "tú")
+    }
+
+    /// A try the pass line stops on one syllable's tone carries the slip the cause check works on.
+    @MainActor
+    func testAStoppedToneCarriesItsSlip() throws {
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        let stopped = SpeakGate.check(try gateVerdict([4, 4], band: [2, 4], word: word, heard: .unavailable), word: word)
+        XCTAssertEqual(stopped.reason, .pitch(syllable: 0))
+        if let slip = stopped.slip {
+            XCTAssertEqual(slip.headword, "學校")
+            XCTAssertEqual(slip.syllable, 0)
+            XCTAssertEqual(slip.wanted, 2)
+            XCTAssertNotEqual(slip.heard, 2)
+            XCTAssertEqual(ToneTriage.slip(stopped), slip)
+        }
+        XCTAssertNil(SpeakGate.check(try gateVerdict([2, 4], band: [2, 4], word: word, heard: .unavailable), word: word).slip)
+        let heardTone = SpeakGate.check(try gateVerdict([2, 4], band: [2, 4], word: word, heard: .other("學笑")), word: word)
+        if case .otherWord(_, syllable: let k?, tone: let tone?) = heardTone.reason {
+            XCTAssertEqual(heardTone.slip, ToneSlip.make(word: word, syllable: k, heard: tone))
+        }
+    }
 }

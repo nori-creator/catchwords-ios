@@ -63,6 +63,7 @@ enum AccountCleanup {
         LearnerVoiceRange.removeRecords(userId: userId)
         PronunciationHistory.removeRecords(userId: userId)
         ListeningRecords.removeRecords(userId: userId)
+        ToneTriageRecords.removeRecords(userId: userId)
         CatchRecords.removeRecords(userId: userId)
         PronunciationKeeps.removeAll(userId: userId)
         // The mouth shapes test builds measured with the Face ID camera (the feature is gone; 2026-12-06).

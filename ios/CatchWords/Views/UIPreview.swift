@@ -200,6 +200,7 @@ struct UIPreviewRoot: View {
             case "speakfeedback-good": SpeakFeedbackPreview(good: true)
             case "speaksummary": SpeakSummaryPreview()
             case "speakgate": SpeakGatePreview()
+            case "tonecause": ToneCausePreview()
             case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
@@ -3010,6 +3011,35 @@ struct SpeakGatePreview: View {
                     if let v = rows[i].0 {
                         SpeakGateBadge(check: SpeakGate.check(v, word: word), step: rows[i].1, onDetails: {})
                     }
+                }
+            }
+            .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// 「台湾の人には、こう聞こえました」と原因 (ToneTriage, 2026-12-07): before the check, a tone remembered wrong, and a
+/// pair not heard (with the tone not known either), on fixed slips of 地圖 and 你好.
+struct ToneCausePreview: View {
+    @State private var player = LabPlayer()
+
+    var body: some View {
+        let map = SpeakFeedbackPreview.word
+        let hello = WordTones(headword: "你好", syllables: [
+            WordTones.Syllable(char: "你", pinyin: "nǐ", tone: 3), WordTones.Syllable(char: "好", pinyin: "hǎo", tone: 3),
+        ])
+        let now = Date()
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if let slip = ToneSlip.make(word: map, syllable: 1, heard: 3) {
+                    ToneHeardCard(slip: slip, word: map, player: player)
+                    ToneHeardCard(slip: slip, word: map, player: player,
+                                  preset: ToneTriage.Finding(slip: slip, cause: .hearing, also: .memory, asked: true, at: now))
+                }
+                if let slip = ToneSlip.make(word: hello, syllable: 0, heard: 3) {
+                    ToneHeardCard(slip: slip, word: hello, player: player,
+                                  preset: ToneTriage.Finding(slip: slip, cause: .rule, also: nil, asked: false, at: now))
                 }
             }
             .padding(16)

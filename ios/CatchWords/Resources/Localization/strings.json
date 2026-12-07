@@ -19935,5 +19935,257 @@
   "es": "El reconocimiento de voz oyó primero «{1}», pero «{2}» estaba entre sus opciones.",
   "ko": "음성 인식은 처음에 ‘{1}’(으)로 들었지만, 후보에 ‘{2}’도 있었어요.",
   "vi": "Ban đầu nhận dạng giọng nói nghe thành “{1}”, nhưng trong các phương án có “{2}”."
+ },
+ "2つの声調の聞き分け": {
+  "en": "Telling the two tones apart",
+  "zh-TW": "兩個聲調的辨聽",
+  "es": "Distinguir los dos tonos",
+  "ko": "두 성조 듣고 구별하기",
+  "vi": "Nghe phân biệt hai thanh"
+ },
+ "A を選ぶ": {
+  "en": "Choose A",
+  "zh-TW": "選 A",
+  "es": "Elegir A",
+  "ko": "A 선택",
+  "vi": "Chọn A"
+ },
+ "B を選ぶ": {
+  "en": "Choose B",
+  "zh-TW": "選 B",
+  "es": "Elegir B",
+  "ko": "B 선택",
+  "vi": "Chọn B"
+ },
+ "{1}で言っているのは、どっち？": {
+  "en": "Which one is said in the {1}?",
+  "zh-TW": "哪一個是用{1}說的？",
+  "es": "¿Cuál está dicha en {1}?",
+  "ko": "{1}으로 말한 것은 어느 쪽일까요?",
+  "vi": "Cách nào được nói bằng {1}?"
+ },
+ "{1}と{2}の違いが、まだ耳で区別しにくいようです。聞き分けられるようになると、言い方も良くなります。": {
+  "en": "The difference between the {1} and the {2} still seems hard to hear. Once you can tell them apart, saying them gets better too.",
+  "zh-TW": "{1}和{2}的差別，耳朵似乎還不太分得出來。聽得出差別之後，說得也會更好。",
+  "es": "Parece que todavía cuesta oír la diferencia entre {1} y {2}. Cuando los distingas al oído, también los dirás mejor.",
+  "ko": "{1}과 {2}의 차이가 아직 귀로 구별하기 어려운 것 같아요. 들어서 구별할 수 있게 되면 발음도 좋아져요.",
+  "vi": "Có vẻ bạn vẫn khó nghe ra sự khác nhau giữa {1} và {2}. Khi nghe phân biệt được, bạn cũng sẽ nói tốt hơn."
+ },
+ "{1}を聞く": {
+  "en": "Listen: {1}",
+  "zh-TW": "聽{1}",
+  "es": "Escuchar: {1}",
+  "ko": "{1} 듣기",
+  "vi": "Nghe: {1}"
+ },
+ "「{1}」は{2}です。言い方より先に、この語の声調を覚え直すのが近道です。": {
+  "en": "“{1}” is the {2}. The shortcut is to relearn this word's tone first, before working on how you say it.",
+  "zh-TW": "「{1}」是{2}。比起練發音，先把這個詞的聲調重新記好才是捷徑。",
+  "es": "«{1}» es {2}. El atajo es volver a aprender el tono de esta palabra antes de practicar cómo decirla.",
+  "ko": "‘{1}’은(는) {2}이에요. 발음 연습보다 먼저 이 단어의 성조를 다시 외우는 것이 지름길이에요.",
+  "vi": "“{1}” là {2}. Cách nhanh nhất là nhớ lại thanh của từ này trước khi luyện cách nói."
+ },
+ "「{1}」は、辞書では何声？": {
+  "en": "Which tone is “{1}” in the dictionary?",
+  "zh-TW": "「{1}」在字典裡是第幾聲？",
+  "es": "¿Qué tono tiene «{1}» en el diccionario?",
+  "ko": "‘{1}’은(는) 사전에서 몇 성일까요?",
+  "vi": "Trong từ điển, “{1}” là thanh mấy?"
+ },
+ "「{1}」は後ろの音節で声調が変わります。この語では{2}で言います。": {
+  "en": "“{1}” changes its tone with the syllable after it. In this word it is said in the {2}.",
+  "zh-TW": "「{1}」的聲調會隨後面的音節改變。在這個詞裡要念{2}。",
+  "es": "«{1}» cambia de tono según la sílaba siguiente. En esta palabra se dice en {2}.",
+  "ko": "‘{1}’은(는) 뒤 음절에 따라 성조가 바뀌어요. 이 단어에서는 {2}으로 말해요.",
+  "vi": "“{1}” đổi thanh theo âm tiết đứng sau. Trong từ này, nó được nói bằng {2}."
+ },
+ "「{1}」は第4声の前で第2声に変わります。辞書の声調のままだと、別の声調に聞こえます。": {
+  "en": "“{1}” becomes a 2nd tone before a 4th tone. Said as the dictionary writes it, it sounds like another tone.",
+  "zh-TW": "「{1}」在第四聲前面會變成第二聲。照字典的聲調念，聽起來會像別的聲調。",
+  "es": "«{1}» pasa a 2.º tono delante de un 4.º tono. Si se dice como en el diccionario, suena a otro tono.",
+  "ko": "‘{1}’은(는) 4성 앞에서 2성으로 바뀌어요. 사전의 성조 그대로 말하면 다른 성조로 들려요.",
+  "vi": "“{1}” chuyển thành thanh 2 khi đứng trước thanh 4. Nếu nói theo thanh trong từ điển, nghe sẽ thành thanh khác."
+ },
+ "いちばん低い声まで下げて、低いまま終わりましょう": {
+  "en": "Go down to your lowest voice and end low",
+  "zh-TW": "降到最低的聲音，維持低低地結束",
+  "es": "Baja hasta tu voz más grave y termina abajo",
+  "ko": "가장 낮은 소리까지 내리고 낮은 채로 끝내 보세요",
+  "vi": "Hạ xuống giọng thấp nhất và kết thúc ở mức thấp"
+ },
+ "もう1つ: {1}": {
+  "en": "Also: {1}",
+  "zh-TW": "另外：{1}",
+  "es": "También: {1}",
+  "ko": "하나 더: {1}",
+  "vi": "Ngoài ra: {1}"
+ },
+ "上の2つを何度か聞き比べてから、もう一度言いましょう": {
+  "en": "Listen to the two above a few times, then say it again",
+  "zh-TW": "把上面兩個多聽幾次比較，再說一次",
+  "es": "Escucha varias veces las dos de arriba y vuelve a decirlo",
+  "ko": "위의 두 가지를 몇 번 비교해 들은 뒤 다시 말해 보세요",
+  "vi": "Nghe so sánh hai cách ở trên vài lần rồi nói lại"
+ },
+ "低めから始めて、最後を一気に上げましょう": {
+  "en": "Start a little low and rise sharply at the end",
+  "zh-TW": "從偏低的地方開始，最後一口氣往上揚",
+  "es": "Empieza un poco abajo y sube de golpe al final",
+  "ko": "조금 낮게 시작해서 끝을 단숨에 올려 보세요",
+  "vi": "Bắt đầu hơi thấp rồi lên cao thật nhanh ở cuối"
+ },
+ "原因": {
+  "en": "Cause",
+  "zh-TW": "原因",
+  "es": "Causa",
+  "ko": "원인",
+  "vi": "Nguyên nhân"
+ },
+ "原因を調べる（約15秒）": {
+  "en": "Find the cause (about 15 seconds)",
+  "zh-TW": "找出原因（約 15 秒）",
+  "es": "Buscar la causa (unos 15 segundos)",
+  "ko": "원인 알아보기(약 15초)",
+  "vi": "Tìm nguyên nhân (khoảng 15 giây)"
+ },
+ "原因（これまでの記録から）": {
+  "en": "Cause (from your records so far)",
+  "zh-TW": "原因（根據目前的紀錄）",
+  "es": "Causa (según tus registros hasta ahora)",
+  "ko": "원인(지금까지의 기록으로 보면)",
+  "vi": "Nguyên nhân (theo ghi nhận đến nay)"
+ },
+ "台湾の人には、こう聞こえました": {
+  "en": "This is how it sounded to a Taiwanese listener",
+  "zh-TW": "台灣人聽起來是這樣",
+  "es": "Así le sonó a un oyente taiwanés",
+  "ko": "대만 사람에게는 이렇게 들렸어요",
+  "vi": "Người Đài Loan nghe thành thế này"
+ },
+ "同じ間違いでも、原因は人によって違います。原因が分かると、練習が近道になります。": {
+  "en": "The same mistake has different causes for different people. Knowing the cause makes practice a shortcut.",
+  "zh-TW": "同樣的錯誤，每個人的原因不一樣。知道原因，練習就能少走冤枉路。",
+  "es": "Un mismo error tiene causas distintas en cada persona. Saber la causa acorta el camino de la práctica.",
+  "ko": "같은 실수라도 원인은 사람마다 달라요. 원인을 알면 연습이 지름길이 돼요.",
+  "vi": "Cùng một lỗi nhưng nguyên nhân ở mỗi người lại khác nhau. Biết nguyên nhân thì việc luyện tập sẽ nhanh hơn."
+ },
+ "声に出す前に、心の中で「{1}」と言ってから言いましょう": {
+  "en": "Before you say it aloud, say “{1}” in your head, then say it",
+  "zh-TW": "出聲之前，先在心裡默念「{1}」再說",
+  "es": "Antes de decirlo en voz alta, di «{1}» mentalmente y luego dilo",
+  "ko": "소리 내기 전에 마음속으로 ‘{1}’이라고 말한 뒤 말해 보세요",
+  "vi": "Trước khi nói thành tiếng, hãy nhẩm “{1}” trong đầu rồi mới nói"
+ },
+ "声の動かし方": {
+  "en": "How the voice moves",
+  "zh-TW": "聲音的走向",
+  "es": "Cómo se mueve la voz",
+  "ko": "목소리를 움직이는 방법",
+  "vi": "Cách đưa giọng"
+ },
+ "声調が変わるルール": {
+  "en": "The rule that changes the tone",
+  "zh-TW": "變調的規則",
+  "es": "La regla del cambio de tono",
+  "ko": "성조가 바뀌는 규칙",
+  "vi": "Quy tắc biến thanh"
+ },
+ "声調の覚え違い": {
+  "en": "The tone remembered wrong",
+  "zh-TW": "聲調記錯了",
+  "es": "El tono mal recordado",
+  "ko": "성조를 잘못 기억함",
+  "vi": "Nhớ sai thanh"
+ },
+ "声調は覚えていて、聞き分けもできています。あとは声の動かし方です。手本のすぐ後にまねて言うのが、いちばん効きます。": {
+  "en": "You know the tone and you can hear it. What is left is how your voice moves. Copying the model right after you hear it works best.",
+  "zh-TW": "聲調記得，也聽得出來，剩下的就是聲音的走向。聽完示範馬上跟著說，效果最好。",
+  "es": "Sabes el tono y lo distingues al oído. Solo falta cómo mueves la voz. Lo que mejor funciona es imitar el modelo justo después de oírlo.",
+  "ko": "성조도 기억하고 있고, 들어서 구별도 돼요. 남은 것은 목소리를 움직이는 방법이에요. 본보기를 들은 직후에 따라 말하는 것이 가장 효과적이에요.",
+  "vi": "Bạn nhớ đúng thanh và cũng nghe phân biệt được. Việc còn lại là cách đưa giọng. Hiệu quả nhất là nhại theo mẫu ngay sau khi nghe."
+ },
+ "声調を知っている": {
+  "en": "Knows the tone",
+  "zh-TW": "知道聲調",
+  "es": "Sabe el tono",
+  "ko": "성조를 알고 있음",
+  "vi": "Biết thanh"
+ },
+ "手本を聞いて、「{1}」を{2}で言いましょう": {
+  "en": "Listen to the model, then say “{1}” in the {2}",
+  "zh-TW": "聽示範，把「{1}」念成{2}",
+  "es": "Escucha el modelo y di «{1}» en {2}",
+  "ko": "본보기를 듣고 ‘{1}’을(를) {2}으로 말해 보세요",
+  "vi": "Nghe mẫu rồi nói “{1}” bằng {2}"
+ },
+ "次にやること": {
+  "en": "What to do next",
+  "zh-TW": "接下來要做的事",
+  "es": "Qué hacer ahora",
+  "ko": "다음에 할 일",
+  "vi": "Việc cần làm tiếp theo"
+ },
+ "正解。{1}です": {
+  "en": "Correct. It is the {1}",
+  "zh-TW": "答對了，是{1}",
+  "es": "Correcto. Es {1}",
+  "ko": "정답이에요. {1}이에요",
+  "vi": "Đúng rồi. Đó là {1}"
+ },
+ "第3声が続く時、前の第3声は第2声で言います。辞書は第3声のままなので、気づきにくい所です。": {
+  "en": "When two 3rd tones come together, the first is said as a 2nd tone. The dictionary still writes a 3rd tone, so it is easy to miss.",
+  "zh-TW": "兩個第三聲連在一起時，前面的第三聲要念成第二聲。字典仍然標第三聲，所以不容易發現。",
+  "es": "Cuando van dos 3.os tonos seguidos, el primero se dice como 2.º tono. El diccionario sigue escribiendo 3.er tono, así que es fácil pasarlo por alto.",
+  "ko": "3성이 이어질 때 앞의 3성은 2성으로 말해요. 사전에는 3성 그대로 적혀 있어서 알아차리기 어려운 부분이에요.",
+  "vi": "Khi hai thanh 3 đi liền nhau, thanh 3 đứng trước được nói thành thanh 2. Từ điển vẫn ghi thanh 3 nên rất dễ bỏ sót."
+ },
+ "聞き分け {1} / {2}": {
+  "en": "Hearing {1} / {2}",
+  "zh-TW": "辨聽 {1} / {2}",
+  "es": "Oído {1} / {2}",
+  "ko": "듣고 구별 {1} / {2}",
+  "vi": "Nghe phân biệt {1} / {2}"
+ },
+ "聞こえた言い方": {
+  "en": "How it sounded",
+  "zh-TW": "聽起來的說法",
+  "es": "Cómo sonó",
+  "ko": "들린 발음",
+  "vi": "Cách nghe thành"
+ },
+ "調べ直す": {
+  "en": "Check again",
+  "zh-TW": "重新檢查",
+  "es": "Volver a comprobar",
+  "ko": "다시 알아보기",
+  "vi": "Kiểm tra lại"
+ },
+ "辞書の声調は{1}です": {
+  "en": "The dictionary's tone is the {1}",
+  "zh-TW": "字典的聲調是{1}",
+  "es": "En el diccionario es {1}",
+  "ko": "사전의 성조는 {1}이에요",
+  "vi": "Thanh trong từ điển là {1}"
+ },
+ "辞書は{1}ですが、この語では{2}で言います。": {
+  "en": "The dictionary writes the {1}, but in this word it is said in the {2}.",
+  "zh-TW": "字典標的是{1}，但在這個詞裡要念{2}。",
+  "es": "El diccionario indica {1}, pero en esta palabra se dice en {2}.",
+  "ko": "사전에는 {1}이지만, 이 단어에서는 {2}으로 말해요.",
+  "vi": "Từ điển ghi {1}, nhưng trong từ này nó được nói bằng {2}."
+ },
+ "高い声のまま、まっすぐ伸ばしましょう": {
+  "en": "Stay high and hold it level",
+  "zh-TW": "維持高音，平平地拉長",
+  "es": "Mantén la voz alta y sostenla recta",
+  "ko": "높은 소리 그대로 곧게 늘여 보세요",
+  "vi": "Giữ giọng cao và kéo dài thật đều"
+ },
+ "高い所から、短く一気に落としましょう": {
+  "en": "Drop from high, short and sharp",
+  "zh-TW": "從高處短促地一口氣降下來",
+  "es": "Cae desde arriba, corto y de golpe",
+  "ko": "높은 곳에서 짧게 단숨에 떨어뜨려 보세요",
+  "vi": "Từ cao hạ xuống thật ngắn và dứt khoát"
  }
 }

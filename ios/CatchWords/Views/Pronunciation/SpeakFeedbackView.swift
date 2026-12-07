@@ -22,6 +22,8 @@ struct SpeakFeedbackView: View {
 
     @State private var openWhy: Set<String> = []
     @State private var openElement: PronunciationSkill?
+    /// The syllable the pass line heard in another tone (`SpeakGate.check`), read once when the result opens.
+    @State private var slip: ToneSlip?
 
     private var score: ProsodyScore? { verdict.score }
     private var diagnosis: SpeakDiagnosis? { verdict.diagnosis }
@@ -31,6 +33,7 @@ struct SpeakFeedbackView: View {
         VStack(alignment: .leading, spacing: 14) {
             if let score {
                 header(score)
+                if let slip { ToneHeardCard(slip: slip, word: word, player: player) }
                 elementsCard
                 issuesCard
                 syllableStrip(score)
@@ -40,6 +43,7 @@ struct SpeakFeedbackView: View {
         }
         .onAppear {
             if openWhyAtStart, let first = diagnosis?.issues.first ?? diagnosis?.polish { openWhy.insert(first.id) }
+            if slip == nil { slip = SpeakGate.check(verdict, word: word).slip }
         }
     }
 
