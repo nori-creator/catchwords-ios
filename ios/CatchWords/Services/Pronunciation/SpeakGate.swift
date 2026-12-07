@@ -17,6 +17,15 @@ import Foundation
 ///    public one (Whisper) wrote about half the words it heard right as the same word with one whole tone said as
 ///    another (2026-12-06, owner: もう一度言わせる). At 0.02 the judge stops 74–91 % of those and 1–2 % said right
 ///    (`tools/pronunciation-lab/cv_asr_leniency.py`).
+///    When the first text does not pass, the recognition's other candidates are read, most likely first (`rescued`,
+///    2026-12-07, owner: 「使えるものはすべて使って」): a word said alone is often written as a near word first (明天 as
+///    英雄, 錄影 as 錄音) with the right one among the next four. The first candidate that is the word, or the word with
+///    only tones differing, decides with the tone judge at `rescueLine` (0.2) on every syllable (and `sure` on the ones
+///    written in another tone). On Whisper's top five for 65 Taiwanese speakers (`cv_asr_leniency.py nbest`) this took
+///    right readings from 32.3 % to 45.3 % and near misses from 29.2 % to 40.0 %, and a whole tone said as another from
+///    5.9 % to 6.2 %: the lowest chance of a right reading taken back was 0.84 (5th percentile), a changed tone's 0.004
+///    (median). The tone judge cannot hear a changed consonant or vowel, so the lab counts what this lets through on this
+///    phone (`GateLab.Rescue`).
 /// 2. **Without recognition** (not allowed, not on this phone, nothing came back) the tone judge is the listener: every
 ///    syllable's right tone at a chance of `line` (0.05) or more, except a syllable natives say in another tone than the
 ///    dictionary's (3+3, 一, 不 — saying the written tone is still the word) and a neutral one.
@@ -38,6 +47,10 @@ enum SpeakGate {
     /// The tone judge's line on a word the recognition heard: a syllable under it is clearly another tone. Strict, so the
     /// recognition still decides everything else (a near miss passes).
     nonisolated static let heardWordLine = 0.02
+    /// The tone judge's line on a word only another of the recognition's candidates had: every syllable's right tone at
+    /// this chance or more. Stricter than without recognition (`ToneJudge.weights.line`, 0.05) — the first text was not
+    /// the word — and far under the right readings it takes back.
+    nonisolated static let rescueLine = 0.2
 
     nonisolated enum Reason: Sendable, Equatable {
         case passed
@@ -90,7 +103,8 @@ enum SpeakGate {
         }
         let issues = verdict.diagnosis?.issues ?? []
         let surface = ToneSandhi.surface(word)
-        let (reason, tones) = decide(heard: verdict.heard, take: verdict.take, word: word, score: score)
+        let (reason, tones) = decide(heard: verdict.heard, alternatives: verdict.alternatives, take: verdict.take,
+                                     word: word, score: score)
         switch reason {
         case .passed, .notHeard:
             return Check(reason: .passed, score: score.total)
@@ -123,22 +137,59 @@ enum SpeakGate {
     }
 
     /// The decision alone — what `check` says before its lines, and what the lab measures on its recordings
-    /// (`GateLab`). `tones`: the tone judge on each syllable (empty without it). `score` is only the fallback when
-    /// `ToneJudge.json` is missing; without either, a try the recognition did not stop passes.
-    nonisolated static func decide(heard: PronunciationCatch.Heard, take: [NormalizedSyllable], word: WordTones,
+    /// (`GateLab`). `alternatives`: the recognition's other candidates, most likely first. `tones`: the tone judge on
+    /// each syllable (empty without it). `score` is only the fallback when `ToneJudge.json` is missing; without either, a
+    /// try the recognition did not stop passes.
+    nonisolated static func decide(heard: PronunciationCatch.Heard, alternatives: [String] = [],
+                                   take: [NormalizedSyllable], word: WordTones,
                                    score: ProsodyScore?, judge: ToneJudge? = ToneJudge.shared)
         -> (reason: Reason, tones: [ToneJudge.Syllable]) {
         let tones = judge?.judge(take, word: word) ?? []
+        let first = firstText(heard: heard, word: word, score: score, judge: judge, tones: tones)
+        guard first != .passed, case .other(let text) = heard,
+              rescued(alternatives, besides: text, word: word, tones: tones, judge: judge) else {
+            return (first, tones)
+        }
+        return (.passed, tones)
+    }
+
+    /// Whether another of the recognition's candidates takes the word back (most likely first): the first one that is
+    /// the word, or the word with only tones differing, decides — the word when the tone judge hears every syllable's
+    /// right tone at `rescueLine` or more (leaving out the syllables natives change and neutral ones); in other tones
+    /// when, besides, every syllable written differently is at `sure`. Never without the tone judge.
+    nonisolated static func rescued(_ alternatives: [String], besides text: String, word: WordTones,
+                                    tones: [ToneJudge.Syllable], judge: ToneJudge?) -> Bool {
+        guard let judge, tones.count == word.syllables.count else { return false }
+        let han = { (s: String) in s.filter { WordTones.isHan(String($0)) } }
+        let first = han(text)
+        for alt in alternatives.prefix(WordRecognizer.alternativesKept) where han(alt) != first {
+            let diffs: [(syllable: Int, tone: Int?)]
+            if WordRecognizer.matches(alt, headword: word.headword) {
+                diffs = []
+            } else if let d = toneDifferences(heard: alt, word: word) {
+                diffs = d
+            } else {
+                continue
+            }
+            guard toneMiss(tones, surface: ToneSandhi.surface(word), line: rescueLine) == nil else { return false }
+            return diffs.allSatisfy { tones.indices.contains($0.syllable) && tones[$0.syllable].wanted >= judge.weights.sure }
+        }
+        return false
+    }
+
+    /// The decision on the recognition's first text alone.
+    nonisolated private static func firstText(heard: PronunciationCatch.Heard, word: WordTones, score: ProsodyScore?,
+                                              judge: ToneJudge?, tones: [ToneJudge.Syllable]) -> Reason {
         switch heard {
         case .word:
             // The recognition leans toward the word: a tone the judge clearly hears as another still asks again.
             guard judge != nil, let miss = toneMiss(tones, surface: ToneSandhi.surface(word), line: heardWordLine) else {
-                return (.passed, tones)
+                return .passed
             }
-            return (.pitch(syllable: miss), tones)
+            return .pitch(syllable: miss)
         case .other(let text):
             guard let diffs = toneDifferences(heard: text, word: word) else {
-                return (.otherWord(text, syllable: nil, tone: nil), tones)
+                return .otherWord(text, syllable: nil, tone: nil)
             }
             // The recognition hears an isolated word's tones less surely than its sounds: a syllable the tone judge is
             // sure of (`ToneJudge.sure`) is taken as said right — without the judge, one whose pitch is in the natives'
@@ -150,8 +201,8 @@ enum SpeakGate {
                 }
                 return true
             }
-            guard let miss = unsure else { return (.passed, tones) }
-            return (.otherWord(text, syllable: miss.syllable, tone: miss.tone), tones)
+            guard let miss = unsure else { return .passed }
+            return .otherWord(text, syllable: miss.syllable, tone: miss.tone)
         case .unavailable:
             let surface = ToneSandhi.surface(word)
             let miss: Int? = if let judge {
@@ -159,7 +210,7 @@ enum SpeakGate {
             } else {
                 score.flatMap { pitchMiss($0, surface: surface) }
             }
-            return (miss.map { .pitch(syllable: $0) } ?? .passed, tones)
+            return miss.map { .pitch(syllable: $0) } ?? .passed
         }
     }
 

@@ -1056,6 +1056,88 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(some.leniency.rightKept.all, 1, "the right reading heard as the word (not the silent one)")
     }
 
+    /// The recognition first wrote another word (海), and the word is among its next candidates: the tone judge takes
+    /// it back when every syllable's right tone is at `rescueLine` — never without the judge, never for a candidate that
+    /// is another word, and the first candidate that is the word decides.
+    @MainActor
+    func testTheRecognitionsOtherCandidatesTakeTheWordBack() throws {
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        let judge = try XCTUnwrap(ToneJudge.shared)
+        XCTAssertGreaterThan(SpeakGate.rescueLine, judge.weights.line, "stricter than without recognition")
+        XCTAssertLessThan(SpeakGate.rescueLine, judge.weights.sure)
+        let right = try gateVerdict([2, 4], band: [2, 4], word: word, heard: .other("海"))
+        let clear = judge.judge(right.take, word: word).allSatisfy { $0.wanted >= SpeakGate.rescueLine }
+        func decide(_ v: SpeakVerdict, _ alternatives: [String], judge: ToneJudge? = ToneJudge.shared) -> SpeakGate.Reason {
+            SpeakGate.decide(heard: v.heard, alternatives: alternatives, take: v.take, word: word, score: v.score,
+                             judge: judge).reason
+        }
+        XCTAssertEqual(decide(right, []), .otherWord("海", syllable: nil, tone: nil), "the first text alone")
+        XCTAssertEqual(decide(right, ["海嘯", "學校。"]) == .passed, clear, "the word second among the candidates")
+        XCTAssertEqual(decide(right, ["海嘯", "孩子"]), .otherWord("海", syllable: nil, tone: nil), "no candidate is the word")
+        XCTAssertNotEqual(decide(right, ["學校"], judge: nil), .passed, "never without the tone judge")
+        // The word in other tones (雪小): besides, every syllable written differently has to be one the judge is sure of.
+        let sure = judge.judge(right.take, word: word).allSatisfy { $0.wanted >= judge.weights.sure }
+        XCTAssertEqual(decide(right, ["雪小"]) == .passed, clear && sure)
+        // A whole tone said as another: not taken back when the judge clearly hears it.
+        let swapped = try gateVerdict([4, 4], band: [2, 4], word: word, heard: .other("海"))
+        if judge.judge(swapped.take, word: word).contains(where: { $0.wanted < SpeakGate.rescueLine }) {
+            XCTAssertNotEqual(decide(swapped, ["學校"]), .passed)
+        }
+        // The check says what the decision says, and a word heard first is not looked at again.
+        var withCandidates = right
+        withCandidates.alternatives = ["學校"]
+        XCTAssertEqual(SpeakGate.check(withCandidates, word: word).passed, clear)
+        let heardWord = try gateVerdict([2, 4], band: [2, 4], word: word, heard: .word)
+        XCTAssertEqual(SpeakGate.decide(heard: .word, alternatives: ["海"], take: heardWord.take, word: word,
+                                        score: heardWord.score).reason,
+                       SpeakGate.decide(heard: .word, take: heardWord.take, word: word, score: heardWord.score).reason)
+    }
+
+    /// The candidates for the whole text: each piece's alternatives with the other pieces as heard, without the text
+    /// itself, without repeats (「科技。」 is 「科技」), at most `alternativesKept`.
+    func testTheRecognitionsCandidatesForTheWholeText() {
+        XCTAssertEqual(WordRecognizer.candidates(pieces: ["可記"], alternatives: [["可記", "科技", "科技。", "客機"]]),
+                       ["科技", "客機"])
+        XCTAssertEqual(WordRecognizer.candidates(pieces: ["我", "可記"], alternatives: [[], ["科技"]]), ["我科技"])
+        XCTAssertEqual(WordRecognizer.candidates(pieces: ["一"], alternatives: [["二", "三", "四", "五", "六", "七"]]).count,
+                       WordRecognizer.alternativesKept)
+        XCTAssertEqual(WordRecognizer.candidates(pieces: [], alternatives: []), [])
+    }
+
+    /// The lab counts what the candidates change: right readings taken back, changed tones let through; recordings
+    /// recognized before the candidates were kept are run again.
+    @MainActor
+    func testTheLabCountsWhatTheCandidatesChange() throws {
+        var takes = labTakes()
+        let right = try XCTUnwrap(takes.firstIndex { $0.isCorrect })
+        let changed = try XCTUnwrap(takes.firstIndex { !$0.isCorrect })
+        XCTAssertTrue(takes[right].needsRecognition)
+        takes[right].heard = "海"
+        takes[right].heardBy = "test"
+        XCTAssertTrue(takes[right].needsRecognition, "recognized before the candidates were kept")
+        takes[right].heardAlternatives = ["學校"]
+        XCTAssertFalse(takes[right].needsRecognition)
+        takes[changed].heard = "海"
+        takes[changed].heardBy = "test"
+        takes[changed].heardAlternatives = ["學校"]
+        var silent = takes[right]
+        silent.heardBy = "—"
+        silent.heardAlternatives = nil
+        XCTAssertFalse(silent.needsRecognition, "no engine on this phone: nothing to run again")
+        let report = GateLab.evaluate(takes)
+        func clear(_ t: LabTake) throws -> Bool {
+            let w = try XCTUnwrap(WordTones.make(headword: t.headword, zhuyin: t.zhuyin, pinyin: nil))
+            let judged = ToneJudge.shared?.judge(NormalizedSyllable.make(t.take, range: t.range), word: w) ?? []
+            return !judged.isEmpty && judged.allSatisfy { $0.wanted >= SpeakGate.rescueLine }
+        }
+        let rightClear = try clear(takes[right]), changedClear = try clear(takes[changed])
+        XCTAssertEqual(report.rescue.right, GateLab.Count(hit: rightClear ? 1 : 0, all: 1))
+        XCTAssertEqual(report.rescue.tone.all, 1)
+        XCTAssertEqual(report.rescue.tone.hit, changedClear ? 1 : 0)
+        XCTAssertEqual(report.rescue.sound.all, 0)
+        XCTAssertEqual(report.withRecognition.right.hit, report.rescue.right.hit, "the only right reading run through it")
+    }
+
     /// Three tries, then 不正解; a try with nothing heard uses none.
     @MainActor
     func testThreeTriesThenWrong() throws {

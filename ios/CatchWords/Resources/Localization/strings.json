@@ -19893,5 +19893,47 @@
   "es": "El reconocimiento de voz se inclina hacia las palabras comunes, así que puede dejar pasar una diferencia solo de tono. En el repaso, aunque el reconocimiento oiga la palabra, el juez de tonos la revisa con una línea estricta y, si un tono es claramente otro, se pide repetirla.",
   "ko": "음성 인식은 자주 쓰는 단어 쪽으로 듣기 때문에 성조만 다른 오류를 놓칠 수 있습니다. 복습에서는 인식이 그 단어로 들어도 성조 판정(엄격한 기준)으로 확인하고, 성조가 확실히 다르면 다시 말하게 합니다.",
   "vi": "Nhận dạng giọng nói nghiêng về các từ thông dụng nên có thể bỏ sót lỗi chỉ khác thanh điệu. Khi ôn tập, kể cả khi nhận dạng nghe ra đúng từ, bộ chấm thanh điệu vẫn kiểm tra với ngưỡng chặt, và nếu thanh điệu rõ ràng sai thì người học sẽ nói lại."
+ },
+ "音声認識のほかの候補": {
+  "en": "The recognition's other candidates",
+  "zh-TW": "語音辨識的其他候選",
+  "es": "Las otras opciones del reconocimiento",
+  "ko": "음성 인식의 다른 후보",
+  "vi": "Các phương án khác của nhận dạng giọng nói"
+ },
+ "1番目が別の語だった正しい読み → 候補で合格": {
+  "en": "Right readings first heard as another word → passed by a candidate",
+  "zh-TW": "第一個結果是別的詞的正確讀法 → 靠候選通過",
+  "es": "Lecturas correctas oídas primero como otra palabra → aprobadas por una opción",
+  "ko": "첫 결과가 다른 단어였던 바른 읽기 → 후보로 합격",
+  "vi": "Cách đọc đúng mà kết quả đầu là từ khác → đạt nhờ phương án khác"
+ },
+ "変えた声調 → 候補で合格（見逃し）": {
+  "en": "Changed tones → passed by a candidate (missed)",
+  "zh-TW": "改過的聲調 → 靠候選通過（漏掉）",
+  "es": "Tonos cambiados → aprobados por una opción (no detectados)",
+  "ko": "바꾼 성조 → 후보로 합격 (놓침)",
+  "vi": "Thanh điệu đã đổi → đạt nhờ phương án khác (bỏ sót)"
+ },
+ "変えた音 → 候補で合格（見逃し）": {
+  "en": "Changed sounds → passed by a candidate (missed)",
+  "zh-TW": "改過的音 → 靠候選通過（漏掉）",
+  "es": "Sonidos cambiados → aprobados por una opción (no detectados)",
+  "ko": "바꾼 소리 → 후보로 합격 (놓침)",
+  "vi": "Âm đã đổi → đạt nhờ phương án khác (bỏ sót)"
+ },
+ "音声認識は1番目の答えのほかに、確からしい順の候補を持っています。1番目が別の語でも、上位5つの候補にその語があれば、声調の判定（厳しめの線）で決めます。声調の判定は子音・母音の違いを聞けないので、変えた音の見逃しをここで数えます。": {
+  "en": "Besides its first answer, speech recognition keeps other candidates in order of likelihood. Even when the first is another word, if the word is among the top five, the tone judge decides with a strict line. The tone judge cannot hear a different consonant or vowel, so changed sounds that get through are counted here.",
+  "zh-TW": "語音辨識除了第一個結果，還有依可能性排序的其他候選。即使第一個是別的詞，只要前五個候選裡有這個詞，就用聲調判斷（較嚴的標準）決定。聲調判斷聽不出子音和母音的差別，所以這裡計算改過的音被漏掉的次數。",
+  "es": "Además de su primera respuesta, el reconocimiento de voz guarda otras opciones ordenadas por probabilidad. Aunque la primera sea otra palabra, si la palabra está entre las cinco primeras, decide el juez de tonos con una línea estricta. El juez de tonos no oye una consonante o vocal distinta, así que aquí se cuentan los sonidos cambiados que pasan.",
+  "ko": "음성 인식은 첫 결과 외에도 가능성 순으로 다른 후보를 가지고 있습니다. 첫 결과가 다른 단어여도 상위 5개 후보에 그 단어가 있으면 성조 판정(엄격한 기준)으로 결정합니다. 성조 판정은 자음과 모음의 차이를 듣지 못하므로, 바꾼 소리를 놓친 횟수를 여기서 셉니다.",
+  "vi": "Ngoài kết quả đầu tiên, nhận dạng giọng nói còn có các phương án khác theo thứ tự khả năng. Dù kết quả đầu là từ khác, nếu từ đó nằm trong 5 phương án đầu thì bộ chấm thanh điệu quyết định với ngưỡng chặt. Bộ chấm thanh điệu không nghe được khác biệt về phụ âm hay nguyên âm, nên số âm đã đổi bị bỏ sót được đếm ở đây."
+ },
+ "音声認識は最初「{1}」と聞きましたが、候補に「{2}」がありました": {
+  "en": "Speech recognition first heard “{1}”, but “{2}” was among its candidates.",
+  "zh-TW": "語音辨識一開始聽成「{1}」，但候選裡有「{2}」。",
+  "es": "El reconocimiento de voz oyó primero «{1}», pero «{2}» estaba entre sus opciones.",
+  "ko": "음성 인식은 처음에 ‘{1}’(으)로 들었지만, 후보에 ‘{2}’도 있었어요.",
+  "vi": "Ban đầu nhận dạng giọng nói nghe thành “{1}”, nhưng trong các phương án có “{2}”."
  }
 }

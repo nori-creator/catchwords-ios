@@ -8,6 +8,9 @@ nonisolated struct SpeakVerdict: Sendable, Equatable {
     var score: ProsodyScore?
     var heard: PronunciationCatch.Heard
     var take: [NormalizedSyllable]
+    /// The recognition's other candidates, most likely first (`WordRecognizer.Heard.alternatives`). The pass line reads
+    /// them when the first text is another word (`SpeakGate.rescued`).
+    var alternatives: [String] = []
     /// The pitch every 10 ms from the first voice, as levels (the chart's line).
     var trace: [Double?]
     /// The try as measured, seconds from the start of the recording (to cut it into syllables for 聞き比べ).
@@ -48,10 +51,12 @@ enum SpeakJudge {
         async let measuredTry = Task.detached(priority: .userInitiated) {
             ProsodyAnalyzer.analyzeWithTrace(samples, syllables: n)
         }.value
-        async let heardTry = recognize(samples, headword: word.headword)
+        async let heardTry = listen(samples, headword: word.headword)
         let measured = await measuredTry
-        let heard = await heardTry
-        guard let measured else { return SpeakVerdict(score: nil, heard: heard, take: [], trace: []) }
+        let (heard, alternatives) = await heardTry
+        guard let measured else {
+            return SpeakVerdict(score: nil, heard: heard, take: [], alternatives: alternatives, trace: [])
+        }
         let take = NormalizedSyllable.make(measured.take, range: range)
         let raw = measured.take
         let breaths = await Task.detached(priority: .userInitiated) {
@@ -74,7 +79,7 @@ enum SpeakJudge {
         let diagnosis = score.map {
             SpeakDiagnosis.make(take: take, band: band, score: $0, word: word, breaths: breaths, phones: phones)
         }
-        return SpeakVerdict(score: score, heard: heard, take: take,
+        return SpeakVerdict(score: score, heard: heard, take: take, alternatives: alternatives,
                             trace: ProsodyChartView.trace(measured.pitch, range: range, from: 0), raw: raw,
                             consonant: ConsonantScore.average(consonants), consonants: consonants, vowel: vowel,
                             breaths: breaths, vowels: sounds.vowels, diagnosis: diagnosis)
@@ -82,11 +87,18 @@ enum SpeakJudge {
 
     /// The phone's own recognition of the try: the word, another word, or not available on this phone.
     static func recognize(_ samples: [Float], headword: String) async -> PronunciationCatch.Heard {
-        guard await WordRecognizer.authorize() else { return .unavailable }
+        await listen(samples, headword: headword).heard
+    }
+
+    /// The same with the recognition's other candidates, most likely first.
+    static func listen(_ samples: [Float], headword: String) async
+        -> (heard: PronunciationCatch.Heard, alternatives: [String]) {
+        guard await WordRecognizer.authorize() else { return (.unavailable, []) }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("speak-\(UUID().uuidString).wav")
         defer { try? FileManager.default.removeItem(at: url) }
-        guard (try? AudioSamples.wav(samples).write(to: url)) != nil else { return .unavailable }
-        guard let heard = await WordRecognizer.recognize(url) else { return .unavailable }
-        return WordRecognizer.matches(heard.text, headword: headword) ? .word : .other(heard.text)
+        guard (try? AudioSamples.wav(samples).write(to: url)) != nil else { return (.unavailable, []) }
+        guard let heard = await WordRecognizer.recognize(url) else { return (.unavailable, []) }
+        let first: PronunciationCatch.Heard = WordRecognizer.matches(heard.text, headword: headword) ? .word : .other(heard.text)
+        return (first, heard.alternatives)
     }
 }

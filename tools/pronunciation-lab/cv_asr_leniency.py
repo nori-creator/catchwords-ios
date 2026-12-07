@@ -15,6 +15,12 @@ another, with a near miss; and the sentence cut itself. Each goes through Whispe
     NBEST=5 python -I cv_asr_leniency.py run …; python -I cv_asr_leniency.py nbest <out.pkl>   # the top candidates
 
 (`VARIANTS=word_right,word_wrong` keeps only those; the audio and the sample stay the same.)
+
+`word_sound` (2026-12-07): the word said alone with one syllable's consonant or vowel changed — that syllable cut from
+another sentence of the same speaker whose syllable differs from it only in its initial or only in its final (never by
+a sound most Taiwanese speakers do not keep apart: zh/z, ch/c, sh/s, -eng/-en, -ing/-in), then every syllable given the
+word's own tones. The tone judge cannot hear such a change; this counts what the recognizer's other candidates let
+through (`SpeakGate.rescued`).
 """
 
 import json
@@ -66,6 +72,80 @@ def wave(w: G.World, rng, spans, stretch):
                            frame_period=5.0).astype(np.float32)
 
 
+INITIALS = ("zh", "ch", "sh", "b", "p", "m", "f", "d", "t", "n", "l", "g", "k", "h", "j", "q", "x", "r", "z", "c", "s")
+
+
+def toneless(pinyin):
+    return pinyin[:-1] if pinyin[-1:].isdigit() else pinyin
+
+
+def split(syllable):
+    """(initial, final) of a toneless pinyin syllable (y and w belong to the final)."""
+    for i in INITIALS:
+        if syllable.startswith(i) and len(syllable) > len(i):
+            return i, syllable[len(i):]
+    return "", syllable
+
+
+def plain(syllable):
+    """`SpeakGate.plain`: the sounds most Taiwanese speakers do not keep apart, merged."""
+    for a, b in (("zh", "z"), ("ch", "c"), ("sh", "s")):
+        if syllable.startswith(a):
+            syllable = b + syllable[len(a):]
+    if syllable.endswith("eng") or syllable.endswith("ing"):
+        syllable = syllable[:-1]
+    return syllable
+
+
+def sound_neighbours(target, have):
+    """The syllables among `have` that differ from `target` only in the initial or only in the final, and not by a
+    Taiwanese merger."""
+    ti, tf = split(target)
+    out = []
+    for q in have:
+        if q == target or plain(q) == plain(target):
+            continue
+        qi, qf = split(q)
+        if (qi == ti) != (qf == tf):
+            out.append(q)
+    return sorted(out)
+
+
+def splice(x, win, k, donor):
+    """The word's audio with syllable `k` replaced by `donor`, padded as `G.cut`, and the syllables' bounds in it."""
+    a0, b0 = win[0]["start"], win[-1]["end"]
+    sk, ek = win[k]["start"], win[k]["end"]
+    f = int(0.005 * G.SR)
+
+    def faded(y):
+        y = y.copy()
+        if len(y) > 2 * f:
+            ramp = np.linspace(0, 1, f, dtype=np.float32)
+            y[:f] *= ramp
+            y[-f:] *= ramp[::-1]
+        return y
+
+    before = x[int(a0 * G.SR):int(sk * G.SR)]
+    after = x[int(ek * G.SR):int(b0 * G.SR)]
+    body = np.concatenate([faded(before) if len(before) else before, faded(donor), faded(after) if len(after) else after])
+    fade = int(G.FADE * G.SR)
+    if len(body) > 2 * fade:
+        ramp = np.linspace(0, 1, fade, dtype=np.float32)
+        body[:fade] *= ramp
+        body[-fade:] *= ramp[::-1]
+    pad = np.zeros(int(G.PAD * G.SR), np.float32)
+    shift = len(donor) / G.SR - (ek - sk)
+    bounds = []
+    for j, syl in enumerate(win):
+        a, b = syl["start"] - a0, syl["end"] - a0
+        if j == k:
+            b = a + len(donor) / G.SR
+        elif j > k:
+            a, b = a + shift, b + shift
+        bounds.append((G.PAD + a, G.PAD + b))
+    return np.concatenate([pad, body, pad]), bounds
+
+
 def run(argv):
     cache, cvdir, aligned, whisper, out = map(Path, argv[:5])
     n_spk = int(argv[5]) if len(argv) > 5 else 40
@@ -95,8 +175,15 @@ def run(argv):
     speakers = [test[i] for i in sorted(r.choice(len(test), min(n_spk, len(test)), replace=False))]
 
     clips, rows = [], []
+    rs = np.random.default_rng(29)   # the sound swaps' own draws: the words and the other variants stay the same
     for spk in speakers:
         rng = ranges[spk]
+        inventory = defaultdict(list)
+        if "word_sound" in VARIANTS:
+            for u2 in utts[spk]:
+                for s2 in u2["syllables"]:
+                    if s2["end"] - s2["start"] >= 0.08:
+                        inventory[toneless(s2["pinyin"])].append((u2["utt"], s2))
         cands = []
         for u in utts[spk]:
             syl = u["syllables"]
@@ -134,8 +221,25 @@ def run(argv):
                     shapes[k] = c
                 return wave(w, rng, [(p, q, cc) for (p, q), cc in zip(bounds, shapes)], stretch)
 
-            audio = {"native": seg, "word_right": word_with(None), "word_wrong": word_with(shaped(k, G.citation(t2))),
-                     "word_near": word_with(shaped(k, G.NEAR_MISS[said[k]]))}
+            # The contours are drawn either way (the sample stays the same); only the wanted variants are synthesized.
+            wrong, near = shaped(k, G.citation(t2)), shaped(k, G.NEAR_MISS[said[k]])
+            audio = {"native": seg}
+            for name, c in (("word_right", None), ("word_wrong", wrong), ("word_near", near)):
+                audio[name] = word_with(c) if name in VARIANTS else None
+            swap = None
+            if "word_sound" in VARIANTS:
+                audio["word_sound"] = None
+                sounds = [(j, q) for j in range(n)
+                          for q in sound_neighbours(toneless(win[j]["pinyin"]), inventory)]
+                if sounds:
+                    j, q = sounds[int(rs.integers(len(sounds)))]
+                    utt2, s2 = inventory[q][int(rs.integers(len(inventory[q])))]
+                    x2 = x if utt2 == u["utt"] else G.load(cvdir / "test" / "wav" / spk / utt2)
+                    donor = x2[int(s2["start"] * G.SR):int(s2["end"] * G.SR)]
+                    seg2, bounds2 = splice(x, win, j, donor)
+                    w2 = G.World(seg2)
+                    audio["word_sound"] = wave(w2, rng, [(p, q2, cc) for (p, q2), cc in zip(bounds2, alone)], stretch)
+                    swap = (j, toneless(win[j]["pinyin"]), q)
             for name, y in audio.items():
                 if y is None or name not in VARIANTS:
                     continue
@@ -146,7 +250,8 @@ def run(argv):
                     pr = model.predict_proba(np.array([J.features(nz, tones, j) for j in range(n)], np.float32))
                     p = [float(pr[j][col[said[j]]]) if said[j] in col else 0.0 for j in range(n)]
                 rows.append(dict(spk=spk, chars="".join(s["char"] for s in win), pinyin=[s["pinyin"] for s in win],
-                                 tones=tones, said=said, at=k, t2=t2, variant=name, p=p))
+                                 tones=tones, said=said, at=k, t2=t2, variant=name, p=p,
+                                 swap=swap if name == "word_sound" else None))
                 clips.append(y)
         print(spk, len(rows), flush=True)
 
@@ -202,6 +307,8 @@ def run(argv):
 
 HAN = re.compile("[\\u3400-\\u9fff]")
 LINE, SURE = 0.05, 0.5
+# The tone judge's line on a word only one of the recognizer's other candidates had (`SpeakGate.rescueLine`).
+RESCUE = 0.2
 
 
 def py(s):
@@ -288,15 +395,16 @@ def kind_of(text, chars):
     return heard(dict(text=text, chars=chars))
 
 
-def nbest_decide(row, k, line=LINE, strict=0.02):
-    """Today's decision, except a best text of another word is looked at again when one of the recognizer's top `k`
-    candidates is the word (or the word with only tones differing): then the tone judge decides as it does without
-    recognition (`line`), or, for a candidate with other tones, as for a tone the recognizer heard (`SURE`)."""
+def nbest_decide(row, k, line=RESCUE, strict=0.02):
+    """The review's decision (`SpeakGate.decide`) with the recognizer's top `k` candidates: when the best text does not
+    pass (another word, or the word in other tones the judge is not sure of), the first of the other candidates that is
+    the word, or the word with only tones differing, decides — the word when every judged syllable's right tone has a
+    chance of `line` or more; the word in other tones when, besides, every syllable written differently is at `SURE`."""
+    if decide(row, strict):
+        return True
     kind, _ = heard(row)
-    if kind != "other" or k <= 1:
-        return decide(row, strict)
     p = row["p"]
-    if p is None:
+    if kind not in ("other", "tone") or k <= 1 or p is None:
         return False
     ks = J.judged_syllables(row["tones"], row["said"])
     for t in row.get("nbest", [])[1:k]:
@@ -313,7 +421,7 @@ def nbest_report(argv):
     by = defaultdict(list)
     for r in rows:
         by[r["variant"]].append(r)
-    names = [v for v in ("word_right", "word_near", "word_wrong") if by[v]]
+    names = [v for v in ("word_right", "word_near", "word_wrong", "word_sound") if by[v]]
     print("rows", len(rows), "speakers", len({r["spk"] for r in rows}))
     print("\nthe best text (%):")
     for v in names:
@@ -332,6 +440,19 @@ def nbest_report(argv):
     for k in (1, 2, 3, 5):
         cells = [f"{v} {100 * sum(nbest_decide(r, k) for r in by[v]) / len(by[v]):5.1f}" for v in names]
         print(f"  {'today' if k == 1 else f'top {k}':6s}: " + "  ".join(cells))
+    print("\nthe judge's line on a rescued word, top 5 (% passed):")
+    for line in (0.05, 0.1, 0.2, 0.3):
+        cells = [f"{v} {100 * sum(nbest_decide(r, 5, line) for r in by[v]) / len(by[v]):5.1f}" for v in names]
+        print(f"  {line:4.2f}  : " + "  ".join(cells))
+    print("\nlowest chance among the judged syllables, best text another word and the word among the top 5:")
+    for v in names:
+        lows = sorted(min([r["p"][j] for j in J.judged_syllables(r["tones"], r["said"])] or [1.0])
+                      for r in by[v] if heard(r)[0] == "other" and r["p"] is not None
+                      and any(kind_of(t, r["chars"])[0] in ("word", "tone") for t in r.get("nbest", [])[1:5]))
+        if lows:
+            q = [lows[int(f * (len(lows) - 1))] for f in (0.05, 0.25, 0.5)]
+            under = sum(x < RESCUE for x in lows)
+            print(f"  {v:11s} n={len(lows):3d}  5% {q[0]:.3f}  25% {q[1]:.3f}  50% {q[2]:.3f}  under {RESCUE}: {under}")
     out = {}
     for k in (1, 2, 3, 5):
         out[k] = {v: round(100 * sum(nbest_decide(r, k) for r in by[v]) / len(by[v]), 1) for v in names}

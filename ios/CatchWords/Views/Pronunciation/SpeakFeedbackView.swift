@@ -104,6 +104,12 @@ struct SpeakFeedbackView: View {
             Label(L("音声認識に「\(word.headword)」と伝わりました"), systemImage: "checkmark.bubble.fill")
                 .scaledFont(size: 13, weight: .bold)
                 .foregroundStyle(Theme.ok)
+        case .other(let text) where takenBack:
+            // The first text was another word, and one of the next candidates was the word (`SpeakGate.rescued`).
+            Label(L("音声認識は最初「\(text)」と聞きましたが、候補に「\(word.headword)」がありました"),
+                  systemImage: "checkmark.bubble.fill")
+                .scaledFont(size: 13, weight: .bold)
+                .foregroundStyle(Theme.ok)
         case .other(let text):
             Label(L("音声認識には「\(text)」と聞こえました"), systemImage: "questionmark.bubble.fill")
                 .scaledFont(size: 13, weight: .bold)
@@ -111,6 +117,16 @@ struct SpeakFeedbackView: View {
         case .unavailable:
             EmptyView()
         }
+    }
+
+    /// Whether the pass line took the word back from the recognition's other candidates (the first text alone did not
+    /// pass, and with them the try does).
+    private var takenBack: Bool {
+        guard !verdict.alternatives.isEmpty else { return false }
+        let alone = SpeakGate.decide(heard: verdict.heard, take: verdict.take, word: word, score: verdict.score).reason
+        guard alone != .passed else { return false }
+        return SpeakGate.decide(heard: verdict.heard, alternatives: verdict.alternatives, take: verdict.take, word: word,
+                                score: verdict.score).reason == .passed
     }
 
     // MARK: - Elements

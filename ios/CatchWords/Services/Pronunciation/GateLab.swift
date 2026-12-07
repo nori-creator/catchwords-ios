@@ -51,10 +51,20 @@ nonisolated enum GateLab {
         var rightKept = Count()
     }
 
+    /// What the recognition's other candidates change (2026-12-07, `SpeakGate.rescued`): among the recordings whose
+    /// first text alone did not pass, the right readings they take back, and the changed tones and sounds they let
+    /// through (the tone judge cannot hear a changed consonant or vowel).
+    nonisolated struct Rescue: Sendable, Equatable {
+        var right = Count()
+        var tone = Count()
+        var sound = Count()
+    }
+
     nonisolated struct Report: Sendable, Equatable {
         var withRecognition = Column()
         var without = Column()
         var leniency = Leniency()
+        var rescue = Rescue()
         var misses: [Miss] = []
         /// Recordings whose word could not be read (no reading in the dictionary) — left out.
         var unread = 0
@@ -85,8 +95,24 @@ nonisolated enum GateLab {
                     if take.isSoundChange { continue }
                     heard = .unavailable
                 }
-                let (reason, tones) = SpeakGate.decide(heard: heard, take: measured, word: word, score: nil, judge: judge)
+                let alternatives = recognition ? (take.heardAlternatives ?? []) : []
+                let (reason, tones) = SpeakGate.decide(heard: heard, alternatives: alternatives, take: measured,
+                                                       word: word, score: nil, judge: judge)
                 let passed = reason == .passed
+                if recognition, case .other = heard,
+                   SpeakGate.decide(heard: heard, take: measured, word: word, score: nil, judge: judge).reason != .passed {
+                    // The first text alone did not pass: what the other candidates did.
+                    if take.isCorrect {
+                        report.rescue.right.all += 1
+                        if passed { report.rescue.right.hit += 1 }
+                    } else if take.isSoundChange {
+                        report.rescue.sound.all += 1
+                        if passed { report.rescue.sound.hit += 1 }
+                    } else {
+                        report.rescue.tone.all += 1
+                        if passed { report.rescue.tone.hit += 1 }
+                    }
+                }
                 var column = recognition ? report.withRecognition : report.without
                 let right: Bool
                 if take.isCorrect {

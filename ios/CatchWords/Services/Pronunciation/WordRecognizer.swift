@@ -14,7 +14,15 @@ nonisolated enum WordRecognizer {
     nonisolated struct Heard: Sendable, Equatable {
         var text: String
         var engine: String
+        /// The recognizer's other candidates for the whole text, most likely first (without `text`; at most
+        /// `alternativesKept`). A word said alone is often written as a near word first and the right one second
+        /// (`SpeakGate.rescued`).
+        var alternatives: [String] = []
     }
+
+    /// How many other candidates are kept: the review looks at the five most likely texts (2026-12-07, Whisper on 65
+    /// Taiwanese speakers: the word was among the top 5 for 19 % of right readings first written as another word).
+    static let alternativesKept = 4
 
     /// A stretch of what was heard and when (seconds from the start of the file): a word or a character, as the engine
     /// cuts it.
@@ -43,11 +51,8 @@ nonisolated enum WordRecognizer {
     /// The text heard in a WAV file, by the best on-device engine this phone has. nil: no on-device engine for zh-TW, or
     /// nothing heard.
     static func recognize(_ url: URL) async -> Heard? {
-        if #available(iOS 26.0, *), let text = try? await transcribe(url) {
-            return Heard(text: text, engine: "SpeechTranscriber")
-        }
-        if let text = await legacy(url) { return Heard(text: text, engine: "SFSpeechRecognizer") }
-        return nil
+        if #available(iOS 26.0, *), let heard = try? await transcribe(url) { return heard }
+        return await legacy(url)
     }
 
     /// The text heard and when each piece of it was said (段8: cutting a sentence into its characters). nil: no
@@ -87,31 +92,63 @@ nonisolated enum WordRecognizer {
 
     private static func isChinese(_ id: String) -> Bool { id.hasPrefix("zh") || id.hasPrefix("yue") || id.hasPrefix("cmn") }
 
+    /// The other candidates for the whole text when it came in pieces: each piece's alternatives with the other pieces
+    /// as heard, in order, without the text itself and without repeats (compared by their characters).
+    static func candidates(pieces: [String], alternatives: [[String]], limit: Int = alternativesKept) -> [String] {
+        let text = pieces.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        var out: [String] = []
+        var seen: Set<String> = [bare(text)]
+        for (i, alts) in alternatives.enumerated() where i < pieces.count {
+            for alt in alts {
+                let whole = (pieces[..<i].joined() + alt + pieces[(i + 1)...].joined())
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let key = bare(whole)
+                guard !whole.isEmpty, !seen.contains(key) else { continue }
+                seen.insert(key)
+                out.append(whole)
+                if out.count >= limit { return out }
+            }
+        }
+        return out
+    }
+
+    /// A text without punctuation and spaces (「學校。」 and 「學校」 are one candidate).
+    private static func bare(_ text: String) -> String {
+        String(text.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
+    }
+
     @available(iOS 26.0, *)
-    private static func transcribe(_ url: URL) async throws -> String? {
+    private static func transcribe(_ url: URL) async throws -> Heard? {
         guard SpeechTranscriber.isAvailable,
               let chosen = await SpeechTranscriber.supportedLocale(equivalentTo: locale),
               chosen.identifier.hasPrefix("zh"), chosen.region?.identifier == "TW" else { return nil }
-        // Final results only (no volatile guesses while it listens).
-        let transcriber = SpeechTranscriber(locale: chosen, transcriptionOptions: [], reportingOptions: [],
-                                            attributeOptions: [])
+        // Final results only (no volatile guesses while it listens), each with its other candidates.
+        let transcriber = SpeechTranscriber(locale: chosen, transcriptionOptions: [],
+                                            reportingOptions: [.alternativeTranscriptions], attributeOptions: [])
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
             try await request.downloadAndInstall()
         }
         let file = try AVAudioFile(forReading: url)
         let analyzer = SpeechAnalyzer(modules: [transcriber])
-        let collect = Task<String, Error> {
-            var out = ""
-            for try await result in transcriber.results { out += String(result.text.characters) }
-            return out
+        let collect = Task<([String], [[String]]), Error> {
+            var pieces: [String] = []
+            var alternatives: [[String]] = []
+            for try await result in transcriber.results {
+                pieces.append(String(result.text.characters))
+                alternatives.append(result.alternatives.map { String($0.characters) })
+            }
+            return (pieces, alternatives)
         }
         if let last = try await analyzer.analyzeSequence(from: file) {
             try await analyzer.finalizeAndFinish(through: last)
         } else {
             await analyzer.cancelAndFinishNow()
         }
-        let text = try await collect.value.trimmingCharacters(in: .whitespacesAndNewlines)
-        return text.isEmpty ? nil : text
+        let (pieces, alternatives) = try await collect.value
+        let text = pieces.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        return Heard(text: text, engine: "SpeechTranscriber",
+                     alternatives: candidates(pieces: pieces, alternatives: alternatives))
     }
 
     @available(iOS 26.0, *)
@@ -177,7 +214,7 @@ nonisolated enum WordRecognizer {
         }
     }
 
-    private static func legacy(_ url: URL) async -> String? {
+    private static func legacy(_ url: URL) async -> Heard? {
         guard SFSpeechRecognizer.authorizationStatus() == .authorized,
               let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable,
               recognizer.supportsOnDeviceRecognition else { return nil }
@@ -189,7 +226,12 @@ nonisolated enum WordRecognizer {
         return await withCheckedContinuation { cont in
             let task = recognizer.recognitionTask(with: request) { result, error in
                 if let result, result.isFinal {
-                    once.run { cont.resume(returning: result.bestTranscription.formattedString) }
+                    // `transcriptions` is sorted by confidence, the best first.
+                    let best = result.bestTranscription.formattedString
+                    let others = result.transcriptions.map(\.formattedString)
+                    let heard = Heard(text: best, engine: "SFSpeechRecognizer",
+                                      alternatives: candidates(pieces: [best], alternatives: [others]))
+                    once.run { cont.resume(returning: heard) }
                 } else if error != nil {
                     once.run { cont.resume(returning: nil) }
                 }

@@ -556,7 +556,7 @@ private struct LabAccuracyTab: View {
 
     private var headwords: [String] { Array(Set(store.takes.map(\.headword))).sorted() }
     /// Changes when a recording is added or run through recognition.
-    private var gateKey: String { "\(store.takes.count)-\(store.takes.filter { $0.heardBy != nil }.count)" }
+    private var gateKey: String { "\(store.takes.count)-\(store.takes.filter { !$0.needsRecognition }.count)" }
 
     var body: some View {
         ScrollView {
@@ -629,12 +629,23 @@ private struct LabAccuracyTab: View {
                     .scaledFont(size: 12)
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
+                // What the recognition's other candidates take back, and what they let through.
+                Text(L("音声認識のほかの候補"))
+                    .scaledFont(size: 13, weight: .semibold)
+                    .padding(.top, 4)
+                metric(L("1番目が別の語だった正しい読み → 候補で合格"), g.rescue.right.hit, g.rescue.right.all, pass: nil)
+                metric(L("変えた声調 → 候補で合格（見逃し）"), g.rescue.tone.hit, g.rescue.tone.all, pass: nil)
+                metric(L("変えた音 → 候補で合格（見逃し）"), g.rescue.sound.hit, g.rescue.sound.all, pass: nil)
+                Text(L("音声認識は1番目の答えのほかに、確からしい順の候補を持っています。1番目が別の語でも、上位5つの候補にその語があれば、声調の判定（厳しめの線）で決めます。声調の判定は子音・母音の違いを聞けないので、変えた音の見逃しをここで数えます。"))
+                    .scaledFont(size: 12)
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(L("音声認識なし（声調の判定だけ）"))
                     .scaledFont(size: 13, weight: .semibold)
                     .padding(.top, 4)
                 metric(L("正しい読み → 合格"), g.without.right.hit, g.without.right.all, pass: LabEvaluation.correctPass)
                 metric(L("変えた声調 → もう一度"), g.without.tone.hit, g.without.tone.all, pass: LabEvaluation.detectPass)
-                let pending = store.takes.filter { $0.heardBy == nil }.count
+                let pending = store.takes.filter(\.needsRecognition).count
                 if pending > 0 {
                     Text(L("音声認識をまだ通していない録音：\(pending)回（「認識」のタブで通すと、上の段に入ります）"))
                         .scaledFont(size: 12)
@@ -868,7 +879,7 @@ private struct LabRecognitionTab: View {
     @State private var support: [String] = []
     @State private var running = false
 
-    private var pending: [LabTake] { store.takes.filter { $0.heardBy == nil } }
+    private var pending: [LabTake] { store.takes.filter(\.needsRecognition) }
 
     var body: some View {
         ScrollView {
@@ -957,6 +968,7 @@ enum LabRecognition {
         guard var take = store.takes.first(where: { $0.id == id }) else { return }
         take.heard = heard?.text ?? ""
         take.heardBy = heard?.engine ?? "—"
+        take.heardAlternatives = heard?.alternatives ?? []
         store.update(take)
     }
 }
