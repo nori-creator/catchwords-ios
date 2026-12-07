@@ -201,6 +201,7 @@ struct UIPreviewRoot: View {
             case "speaksummary": SpeakSummaryPreview()
             case "speakgate": SpeakGatePreview()
             case "tonecause": ToneCausePreview()
+            case "tonerecall": ToneRecallPreview()
             case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
@@ -3043,6 +3044,21 @@ struct ToneCausePreview: View {
                 }
             }
             .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// 「声調を覚えているか」 (ToneMemory, 2026-12-07): the first of two fixed words, before the answer.
+struct ToneRecallPreview: View {
+    var body: some View {
+        let words = [
+            ReviewSpeak.Source(stickerId: "p1", headword: "地圖", zhuyin: nil, pinyin: "dìtú", meaning: "", chunks: []),
+            ReviewSpeak.Source(stickerId: "p2", headword: "學校", zhuyin: nil, pinyin: "xuéxiào", meaning: "", chunks: []),
+        ]
+        return ScrollView {
+            ToneRecallCard(words: words)
+                .padding(16)
         }
         .background(Theme.background.ignoresSafeArea())
     }

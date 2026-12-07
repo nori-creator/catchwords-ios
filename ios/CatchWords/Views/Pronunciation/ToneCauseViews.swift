@@ -291,6 +291,7 @@ struct ToneHeardCard: View {
         let (cause, also) = ToneTriage.decide(slip, knewTone: knew, heard: answers)
         let found = ToneTriage.Finding(slip: slip, cause: cause, also: also, asked: true, at: Date())
         ToneTriageRecords.add(found)
+        if !knew { ToneMemoryRecords.answer(slip.headword, right: false) }
         finding = found
         stage = .found
         Haptics.success()

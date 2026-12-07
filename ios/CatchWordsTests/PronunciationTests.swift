@@ -1337,4 +1337,75 @@ final class PronunciationTests: XCTestCase {
             XCTAssertEqual(heardTone.slip, ToneSlip.make(word: word, syllable: k, heard: tone))
         }
     }
+
+    // MARK: - The tones remembered with each word (ToneMemory)
+
+    /// Right answers push the next question further away (1, 3, 7, 14, 30 days); a miss brings it back the next day
+    /// and starts the gaps again.
+    func testToneMemoryGapsGrowAndAMissStartsAgain() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        let day = 86_400.0
+        var r = ToneMemory.answered(nil, right: true, now: t0)
+        XCTAssertEqual(r.asked, 1)
+        XCTAssertEqual(r.right, 1)
+        XCTAssertEqual(r.streak, 1)
+        XCTAssertEqual(r.due, t0.addingTimeInterval(day))
+        r = ToneMemory.answered(r, right: true, now: t0)
+        XCTAssertEqual(r.due, t0.addingTimeInterval(3 * day))
+        r = ToneMemory.answered(r, right: false, now: t0)
+        XCTAssertEqual(r.streak, 0)
+        XCTAssertEqual(r.right, 2)
+        XCTAssertEqual(r.asked, 3)
+        XCTAssertEqual(r.due, t0.addingTimeInterval(day), "a miss: tomorrow")
+        r = ToneMemory.answered(r, right: true, now: t0)
+        XCTAssertEqual(r.due, t0.addingTimeInterval(day), "the gaps start again")
+        for _ in 0..<8 { r = ToneMemory.answered(r, right: true, now: t0) }
+        XCTAssertEqual(r.due, t0.addingTimeInterval(30 * day), "never further than the last step")
+        XCTAssertEqual(ToneMemory.answered(nil, right: false, now: t0).due, t0.addingTimeInterval(day))
+    }
+
+    /// The dictionary's tones are what is remembered: every syllable, the changes natives make not asked.
+    func testToneMemoryAsksTheDictionarysTones() {
+        let hello = tones("你好", [("nǐ", 3), ("hǎo", 3)])
+        XCTAssertTrue(ToneMemory.isRight([3, 3], word: hello))
+        XCTAssertFalse(ToneMemory.isRight([2, 3], word: hello), "the tone natives say is not the answer")
+        XCTAssertFalse(ToneMemory.isRight([3], word: hello))
+        XCTAssertTrue(ToneMemory.isRight([1, 5], word: tones("桌子", [("zhuō", 1), ("zi", 5)])))
+    }
+
+    /// Today's words: the ones whose time has come (longest overdue first), then words never asked whose tone went
+    /// wrong lately — a tone not known before a tone heard as another, the newest first — up to the limit.
+    func testToneMemoryPicksTodaysWords() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let day = 86_400.0
+        let school = tones("學校", [("xué", 2), ("xiào", 4)])
+        let hello = tones("你好", [("nǐ", 3), ("hǎo", 3)])
+        let map = tones("地圖", [("dì", 4), ("tú", 2)])
+        let milk = tones("牛奶", [("niú", 2), ("nǎi", 3)])
+        let table = tones("桌子", [("zhuō", 1), ("zi", 5)])
+        let words = [school, hello, map, milk, table]
+        func record(dueIn days: Double) -> ToneMemory.Record {
+            ToneMemory.Record(asked: 1, right: 1, streak: 1, last: now.addingTimeInterval(-day), due: now.addingTimeInterval(days * day))
+        }
+        let records = ["學校": record(dueIn: -1), "你好": record(dueIn: -3), "桌子": record(dueIn: 2), "珍珠": record(dueIn: -9)]
+        let slip = try XCTUnwrap(ToneSlip.make(word: map, syllable: 1, heard: 3))
+        let findings = [
+            ToneTriage.Finding(slip: slip, cause: .hearing, also: .memory, asked: true, at: now.addingTimeInterval(-2 * day)),
+            ToneTriage.Finding(slip: try XCTUnwrap(ToneSlip.make(word: school, syllable: 0, heard: 3)), cause: .memory, also: nil,
+                               asked: true, at: now.addingTimeInterval(-day)),
+        ]
+        let heardTone = PronunciationHistory.Mark(kind: PronunciationHistory.Mark.heardTone, syllable: 0, tone: 2, heard: "3")
+        let history = [
+            "牛奶": [PronunciationHistory.Attempt(at: now.addingTimeInterval(-day), score: 60, marks: [heardTone])],
+            "桌子": [PronunciationHistory.Attempt(at: now.addingTimeInterval(-day), score: 60, marks: [heardTone])],
+        ]
+        let today = ToneMemory.today(words: words, records: records, findings: findings, history: history, now: now)
+        XCTAssertEqual(today.map(\.headword), ["你好", "學校", "地圖", "牛奶"],
+                       "overdue first; then the tone not known; then the tone heard as another; 桌子 is not due; 珍珠 is not a word here")
+        XCTAssertEqual(ToneMemory.today(words: words, records: records, findings: findings, history: history, now: now, limit: 2)
+            .map(\.headword), ["你好", "學校"])
+        let stale = [ToneTriage.Finding(slip: slip, cause: .memory, also: nil, asked: true, at: now.addingTimeInterval(-40 * day))]
+        XCTAssertTrue(ToneMemory.today(words: [map], records: [:], findings: stale, history: [:], now: now).isEmpty,
+                      "a slip from more than four weeks ago brings nothing in")
+    }
 }

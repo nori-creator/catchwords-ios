@@ -28,6 +28,9 @@ struct DailyPracticeView: View {
         var gain: Int { (pair.best?.score ?? 0) - (pair.first?.score ?? 0) }
     }
     @State private var player = LabPlayer()
+    /// Today's words for 「声調を覚えているか」 (`ToneMemory`), picked once when the page opens: answering changes the
+    /// records the pick is made from, and the list must not move under the card.
+    @State private var recall: [ReviewSpeak.Source] = []
 
     var body: some View {
         NavigationStack {
@@ -60,11 +63,22 @@ struct DailyPracticeView: View {
                 }
             }
         }
-        .task { loadGrown() }
+        .task {
+            loadGrown()
+            loadRecall()
+        }
         .onDisappear {
             recorder.cancel()
             player.stop()
         }
+    }
+
+    private func loadRecall() {
+        let all = words
+        let tones = all.compactMap { WordTones.make(headword: $0.headword, zhuyin: $0.zhuyin, pinyin: $0.pinyin) }
+        let today = ToneMemory.today(words: tones, records: ToneMemoryRecords.all, findings: ToneTriageRecords.all,
+                                     history: history)
+        recall = today.compactMap { w in all.first { $0.headword == w.headword } }
     }
 
     private func loadGrown() {
@@ -103,6 +117,7 @@ struct DailyPracticeView: View {
         return VStack(alignment: .leading, spacing: 16) {
             SkillRadarCard(report: PronunciationSkills.report(history), history: history)
             WeaknessCard(report: PronunciationWeakness.report(history)) { mistake in practise(mistake, from: all) }
+            if !recall.isEmpty { ToneRecallCard(words: recall) }
             understoodCard
             todayCard(todays, hard: hard)
             pairTable(pairs, words: byPair)

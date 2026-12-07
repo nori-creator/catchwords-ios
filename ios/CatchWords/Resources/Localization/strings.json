@@ -20187,5 +20187,54 @@
   "es": "Cae desde arriba, corto y de golpe",
   "ko": "높은 곳에서 짧게 단숨에 떨어뜨려 보세요",
   "vi": "Từ cao hạ xuống thật ngắn và dứt khoát"
+ },
+ "{1} 語のうち {2} 語を覚えていました": {
+  "en": "You remembered {2} of {1} words",
+  "zh-TW": "{1} 個詞裡，你記得 {2} 個",
+  "es": "Recordabas {2} de {1} palabras",
+  "ko": "{1}개 단어 중 {2}개를 기억하고 있었어요",
+  "vi": "Bạn nhớ được {2} trong {1} từ"
+ },
+ "声調を覚えているか": {
+  "en": "Do you remember the tones?",
+  "zh-TW": "聲調記得嗎？",
+  "es": "¿Recuerdas los tonos?",
+  "ko": "성조를 기억하고 있나요?",
+  "vi": "Bạn có nhớ thanh điệu không?"
+ },
+ "明日もう一度、この語の声調を聞きます": {
+  "en": "We'll ask this word's tones again tomorrow",
+  "zh-TW": "明天會再問一次這個詞的聲調",
+  "es": "Mañana te preguntaremos otra vez los tonos de esta palabra",
+  "ko": "내일 이 단어의 성조를 다시 물어볼게요",
+  "vi": "Ngày mai sẽ hỏi lại thanh của từ này"
+ },
+ "正解。次は少し間を空けて聞きます": {
+  "en": "Correct. We'll ask again after a longer gap",
+  "zh-TW": "答對了。下次會隔久一點再問",
+  "es": "Correcto. La próxima vez preguntaremos más adelante",
+  "ko": "정답이에요. 다음에는 조금 간격을 두고 물어볼게요",
+  "vi": "Đúng rồi. Lần sau sẽ hỏi lại sau một khoảng lâu hơn"
+ },
+ "終わる": {
+  "en": "Finish",
+  "zh-TW": "結束",
+  "es": "Terminar",
+  "ko": "끝내기",
+  "vi": "Kết thúc"
+ },
+ "聞く": {
+  "en": "Listen",
+  "zh-TW": "聽",
+  "es": "Escuchar",
+  "ko": "듣기",
+  "vi": "Nghe"
+ },
+ "覚えていた語は間を空けて、間違えた語は明日もう一度聞きます。": {
+  "en": "Words you remembered come back after a gap; words you missed come back tomorrow.",
+  "zh-TW": "記得的詞會隔一段時間再問，答錯的詞明天再問一次。",
+  "es": "Las palabras que recordabas volverán más adelante; las que fallaste, mañana.",
+  "ko": "기억한 단어는 간격을 두고, 틀린 단어는 내일 다시 물어볼게요.",
+  "vi": "Từ đã nhớ sẽ được hỏi lại sau một thời gian; từ trả lời sai sẽ được hỏi lại vào ngày mai."
  }
 }
