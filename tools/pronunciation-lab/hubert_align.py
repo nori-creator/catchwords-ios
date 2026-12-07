@@ -291,8 +291,36 @@ def boundary_errors(ref: list[dict], got: list[float]) -> np.ndarray:
     return np.abs(np.array(got) - want)
 
 
+def offsets(T, ranged, range_spk) -> tuple[float, float]:
+    """The frame convention: the aligner gives a boundary on its 20 ms grid as the start of a frame, the ear's labels
+    took the frame whose centre is nearest — a constant lag. Measured on the range speakers only (each timed by the
+    ear that never heard them), never on the held-out speakers: the median signed error of the syllable starts and of
+    the last syllable's end."""
+    starts, ends = [], []
+    for spk in range_spk:
+        for s, got in zip(ranged.get(spk, []), T.get(("range", spk), [])):
+            if got is None:
+                continue
+            want = [x["start"] for x in s["syl"]] + [s["syl"][-1]["end"]]
+            d = np.array(got) - np.array(want)
+            starts += list(d[:-1])
+            ends.append(d[-1])
+    return float(np.median(starts)), float(np.median(ends))
+
+
+def shifted(got: list[float] | None, off: tuple[float, float]) -> list[float] | None:
+    if got is None:
+        return None
+    return [g - off[0] for g in got[:-1]] + [got[-1] - off[1]]
+
+
 def report(T, ranged, held, held_spk, range_spk):
     out = {}
+    off = offsets(T, ranged, range_spk)
+    out["frame_offset_ms"] = dict(starts=1000 * off[0], last_end=1000 * off[1])
+    print(f"frame convention: starts {1000 * off[0]:+.1f} ms, last end {1000 * off[1]:+.1f} ms (taken off)")
+    T = {k: [shifted(v, off) if k[0] == "range" else {ver: shifted(g, off) for ver, g in v.items()} for v in rows]
+         for k, rows in T.items()}
     errs = defaultdict(list)
     for spk in range_spk:
         for s, got in zip(ranged.get(spk, []), T.get(("range", spk), [])):
