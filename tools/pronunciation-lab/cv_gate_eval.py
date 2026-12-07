@@ -299,6 +299,66 @@ def extract_dip(cv: Path, aligned: Path, base: Path, cache: Path, workers: int, 
                 print(f"  {len(done['speakers'])} speakers, {len(done['records'])} records", flush=True)
 
 
+def written_pass(args):
+    """The word said alone with the syllable natives change (3 + 3's first) said as the dictionary writes it — a clear
+    3rd, the learner who does not make the change: (utt, place, length) → (syllable, take). The review's pass line
+    leaves these syllables out; a drill on the rule has to tell the change made from the change not made."""
+    spk, utts, cv, rng, seed = args
+    r = np.random.default_rng(seed)
+    out = {}
+    for u in utts:
+        x = None
+        for pos, window in windows(u["syllables"]):
+            if any(s["char"] in SKIP for s in window):
+                continue
+            tones = [tone_of(s["pinyin"]) for s in window]
+            said = E.surface(tones)
+            changed = [k for k in range(len(tones)) if said[k] != tones[k]]
+            if not changed:
+                continue
+            if x is None:
+                x = load(cv / "test" / "wav" / spk / u["utt"])
+            n, k = len(window), changed[0]
+            a0, b0 = window[0]["start"], window[-1]["end"]
+            bounds = [(PAD + s["start"] - a0, PAD + s["end"] - a0) for s in window]
+            alone, shaped = said_alone(said, r)
+            shapes = list(alone)
+            shapes[k] = shaped(k, citation(tones[k]))
+            take = World(cut(x, a0, b0)).word(n, rng, [(p, q, c) for (p, q), c in zip(bounds, shapes)],
+                                              float(r.uniform(1.0, 1.6)))
+            if take is not None:
+                out[(u["utt"], pos, n)] = (k, take)
+    return out
+
+
+def extract_written(cv: Path, aligned: Path, base: Path, cache: Path, workers: int):
+    """`base` with one more variant on the tokens that have a change: `word_written` (and `written_at`, its syllable).
+    Not a training variant (`cv_tone_judge.labelled` does not read it): the folds judge it like the others."""
+    data = pickle.loads(base.read_bytes())
+    ranges = data["ranges"]
+    used = {r["utt"] for r in data["records"]}
+    by = defaultdict(list)
+    for line in aligned.open():
+        u = json.loads(line)
+        if u["utt"] in used and u["spk"] in ranges:
+            by[u["spk"]].append(u)
+    jobs = [(s, by[s], cv, ranges[s], 9000 + i) for i, s in enumerate(sorted(by))]
+    made = {}
+    with ProcessPoolExecutor(workers) as ex:
+        for i, ((s, *_), got) in enumerate(zip(jobs, ex.map(written_pass, jobs, chunksize=1))):
+            made.update({(s, *key): v for key, v in got.items()})
+            if i % 50 == 49:
+                print(f"  {i + 1} speakers, {len(made)} tokens", flush=True)
+    n = 0
+    for rec in data["records"]:
+        got = made.get((rec["spk"], rec["utt"], rec["pos"], rec["n"]))
+        if got is not None and rec.get("variants") is not None:
+            rec["written_at"], rec["variants"]["word_written"] = got
+            n += 1
+    cache.write_bytes(pickle.dumps(data))
+    print(f"{n} tokens with the change said as written, of {len(data['records'])} records")
+
+
 def windows(syl):
     """(place, syllables): the first and last 1–3 syllables, and a short sentence whole."""
     out = []
@@ -492,6 +552,9 @@ def main():
     if sys.argv[1] == "extract-dip":   # extract-dip <cv dir> <aligned.jsonl> <base cache.pkl> <dip.pkl> [workers] [dip|deep]
         extract_dip(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]),
                     int(sys.argv[6]) if len(sys.argv) > 6 else 4, sys.argv[7] if len(sys.argv) > 7 else "dip")
+    elif sys.argv[1] == "extract-written":   # extract-written <cv dir> <aligned.jsonl> <base cache.pkl> <out.pkl> [workers]
+        extract_written(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]),
+                        int(sys.argv[6]) if len(sys.argv) > 6 else 4)
     elif sys.argv[1] == "extract-more":
         extract_more(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]),
                      int(sys.argv[6]) if len(sys.argv) > 6 else 4, len(sys.argv) > 7 and sys.argv[7] == "variants")

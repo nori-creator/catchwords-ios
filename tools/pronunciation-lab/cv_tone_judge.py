@@ -50,6 +50,9 @@ SYNTHETIC = Path(os.environ.get("DIAG_CACHE", "/tmp/diagnosis_eval.pkl"))
 # Caches (`cv_gate_eval.py extract-more`) whose natives are judged by the fold that never heard their speaker, and never
 # trained on: the same held-out tokens for a judge without them and (as `--more`) with them.
 JUDGE_ONLY = [Path(p) for p in os.environ.get("JUDGE_ONLY", "").split(",") if p]
+# Experiment (TONE_PLACE=1): two more inputs — the word starts / ends what was said. The natives' tokens are the first
+# or last words of a sentence, or a short sentence whole; a word in the review is always said alone (both true).
+PLACE = os.environ.get("TONE_PLACE", "") == "1"
 
 
 def jittered(rng: E.SpeakerRange, r: np.random.Generator) -> E.SpeakerRange:
@@ -62,7 +65,7 @@ def one_hot(v, values):
     return [1.0 if v == x else 0.0 for x in values]
 
 
-def features(take: list[E.NormSyl], tones: list[int], k: int) -> list[float]:
+def features(take: list[E.NormSyl], tones: list[int], k: int, place: str = "alone") -> list[float]:
     """Syllable k of a word: its pitch, its place in the word, its neighbours' pitch and written (said) tones."""
     said = E.surface(tones)
     s = take[k]
@@ -81,6 +84,8 @@ def features(take: list[E.NormSyl], tones: list[int], k: int) -> list[float]:
         else:
             out += [0.0, 0.0, 0.0, 0.0] + [0.0] * 5
     out += [len(take) == 1, k == 0, k == len(take) - 1]
+    if PLACE:
+        out += [place in ("first", "alone"), place in ("last", "alone")]
     return out
 
 
@@ -95,8 +100,9 @@ def labelled(rec):
     syllable (a whole word said alone: every syllable; one syllable replaced: that syllable only)."""
     said = E.surface(rec["tones"])
     out = []
+    place = rec.get("pos", "alone")
     if rec["take"] is not None:
-        out.append((rec["take"], {k: said[k] for k in range(rec["n"])}))
+        out.append((rec["take"], {k: said[k] for k in range(rec["n"])}, place))
     v = rec["variants"]
     if not v:
         return out
@@ -104,14 +110,14 @@ def labelled(rec):
     if "clear" in AUGMENT:
         for name, label in (("clear_right", said[k]), ("clear_wrong", rec["said"])):
             if v.get(name) is not None:
-                out.append((v[name], {k: label}))
+                out.append((v[name], {k: label}, place))
     if "word" in AUGMENT:
         for name in ("word_right", "word_wrong"):
             if v.get(name) is not None:
                 labels = {j: said[j] for j in range(rec["n"])}
                 if name == "word_wrong":
                     labels[k] = rec["said"]
-                out.append((v[name], labels))
+                out.append((v[name], labels, "alone"))
     return out
 
 
@@ -121,12 +127,13 @@ def rows_of(records, ranges, r, jitter: bool, use_variants: bool = True):
     for rec in records:
         rng = ranges[rec["spk"]]
         rr = jittered(rng, r) if jitter else rng
-        items = labelled(rec) if use_variants else [(rec["take"], {k: t for k, t in enumerate(E.surface(rec["tones"]))})] \
+        items = labelled(rec) if use_variants else \
+            [(rec["take"], {k: t for k, t in enumerate(E.surface(rec["tones"]))}, rec.get("pos", "alone"))] \
             if rec["take"] is not None else []
-        for take, labels in items:
+        for take, labels, place in items:
             nz = E.normalize(take, rr)
             for k, label in labels.items():
-                X.append(features(nz, rec["tones"], k))
+                X.append(features(nz, rec["tones"], k, place))
                 y.append(label)
                 spk.append(rec["spk"])
     return np.array(X, np.float32), np.array(y), np.array(spk)
@@ -168,8 +175,9 @@ def chances_all(model, rec, ranges):
         if take is None:
             continue
         nz = E.normalize(take, rng)
+        place = "alone" if name.startswith("word_") else rec.get("pos", "alone")
         for j in range(rec["n"]):
-            feats.append(features(nz, rec["tones"], j))
+            feats.append(features(nz, rec["tones"], j, place))
             where.append((name, j))
     if not feats:
         return {}
@@ -215,7 +223,7 @@ def evaluate(cache: Path, out: Path | None, more: list[Path] = (), always: list[
             c = chances_all(model, rec, ranges)
             if c:
                 rows.append(dict(spk=rec["spk"], n=rec["n"], pos=rec["pos"], tones=rec["tones"], at=rec.get("at"),
-                                 said=rec.get("said"), **c))
+                                 said=rec.get("said"), written_at=rec.get("written_at"), **c))
         for rec in (x for x in extra + only if fold[x["spk"]] == f and x["take"] is not None):
             c = chances_all(model, dict(rec, variants={}), ranges)
             if c:
@@ -225,6 +233,7 @@ def evaluate(cache: Path, out: Path | None, more: list[Path] = (), always: list[
         if held_natives:
             out.with_suffix(".held.pkl").write_bytes(pickle.dumps(held_natives))
     table = report(rows)
+    change_report(rows)
     if held_natives:
         print("\nmore natives (held-out speakers' other sentences): pass at line "
               + "  ".join(f"{line}: {100 * (1 - np.mean([gate_fails(x, 'native', line) for x in held_natives])):.1f}%"
@@ -255,6 +264,32 @@ def held_report(held):
                             for line in (0.02, 0.05))
         print(f"  {key[0]:5s} {key[1]}: ({len(g):5d}, {len({x['spk'] for x in g}):3d} speakers) heard as said "
               f"{100 * top:5.1f}%  {passing}")
+
+
+def change_report(rows):
+    """The syllables natives change (3 + 3's first; the pass line leaves them out): can a drill on the rule tell the
+    change made from the change not made? The natives' own token, the word said alone as natives say it
+    (`word_right`), and the word said alone with that syllable as the dictionary writes it (`word_written`,
+    `cv_gate_eval.py extract-written`): the tone heard on that syllable and the chance of the tone natives say."""
+    groups = defaultdict(list)
+    for x in rows:
+        said = E.surface(x["tones"])
+        changed = [k for k in range(x["n"]) if said[k] != x["tones"][k]]
+        if not changed:
+            continue
+        k = x.get("written_at") if x.get("written_at") is not None else changed[0]
+        for name in ("native", "word_right", "word_written"):
+            if name in x["p"]:
+                groups[name].append((x["heard"][name][k] == said[k], x["heard"][name][k] == x["tones"][k], x["p"][name][k]))
+    if not groups:
+        return
+    print("\n変調の音節（3声＋3声の前の字）: 言う声調に聞こえた / 辞書の声調に聞こえた / 言う声調の確率が線より下")
+    for name, v in groups.items():
+        p = np.array([c for _, _, c in v])
+        print(f"  {name:12s} ({len(v):4d}): {100 * np.mean([a for a, _, _ in v]):5.1f}%  {100 * np.mean([b for _, b, _ in v]):5.1f}%  "
+              + "  ".join(f"<{line}: {100 * np.mean(p < line):5.1f}%" for line in (0.05, 0.1, 0.2, 0.3, 0.5)))
+        both = np.mean([b and c < 0.2 for _, b, c in v])
+        print(f"  {'':12s}         辞書の声調に聞こえ、言う声調の確率 < 0.2: {100 * both:5.1f}%")
 
 
 def gate_fails(row, name, line):
