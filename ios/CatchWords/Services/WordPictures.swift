@@ -21,7 +21,13 @@ final class WordPictures {
         let url: String
         /// Where it is stored (`shared/word-pictures/…`, new for each picture): the key it is kept under on the phone.
         let path: String?
+        /// A 4コマ's captions in the reader's language (server `getWordPictures` / `getWordStoryGlosses`).
+        var glosses: [String]? = nil
+        /// Side by side in one wide picture (a 4コマ is square: one picture to the page, cut into panels by
+        /// `ComicPanels` where it is read as a story).
         var panels: Int { kind == "panels" ? max(2, captions.count) : 1 }
+        /// A 4コマ (2026-12-07): a 2×2 comic of a short story the word is needed in.
+        var isComic: Bool { kind == "comic" }
     }
 
     struct Job: Equatable {
@@ -30,6 +36,8 @@ final class WordPictures {
         let meaning: String
         let sentence: String?
         var force = false
+        /// 「4コマで作り直す」 (the developer: the server makes a 4コマ whatever the plan would choose).
+        var comic = false
     }
 
     /// Pro the server grants, or the developer (while in-app purchase is not offered: `PlanStore.serverGrantsPro`).
@@ -110,6 +118,19 @@ final class WordPictures {
             }
             for p in got { byWord[p.headword] = p }
         }
+    }
+
+    /// A 4コマ's captions in the reader's language, asked for when the picture came without them (it was made by
+    /// someone reading another language: the server translates once and keeps it for everyone reading this one).
+    func loadGlosses(_ headword: String) async {
+        // Read in 繁體中文, the captions need no translation.
+        guard !frozen, L10n.lang != "zh-TW", let p = byWord[headword], p.isComic, (p.glosses ?? []).isEmpty else { return }
+        struct Out: Decodable { let glosses: [String] }
+        guard let got = try? await NativeAPI.call("getWordStoryGlosses", ["headword": headword, "targetLanguage": NativeAPI.targetLanguage],
+                                                  as: Out.self, timeout: 40),
+              got.glosses.count == p.captions.count, var now = byWord[headword], now.path == p.path else { return }
+        now.glosses = got.glosses
+        byWord[headword] = now
     }
 
     /// The account is in: the pictures kept for it show, and the words asked for before it was known are read.
@@ -203,6 +224,7 @@ final class WordPictures {
             var body: [String: Any] = ["headword": job.headword, "pinyin": job.pinyin, "meaning": job.meaning,
                                        "targetLanguage": NativeAPI.targetLanguage, "force": job.force]
             if let s = job.sentence, !s.isEmpty { body["sentence"] = s }
+            if job.comic { body["prefer"] = "comic" }
             do {
                 let p = try await NativeAPI.call("makeWordPicture", body, as: Picture?.self, timeout: 120)
                 if let p { byWord[p.headword] = p }
@@ -239,6 +261,7 @@ final class WordPictures {
         askedAt = .distantPast
         limitDay = nil
         frozen = false
+        ComicStory.shared.reset()
         try? FileManager.default.removeItem(at: Self.keptFile)
     }
 }

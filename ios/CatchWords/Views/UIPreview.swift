@@ -297,6 +297,10 @@ struct UIPreviewRoot: View {
             case "bookquiz-picture": BookQuizPicturePreview()
             case "wordpicture": WordPicturePagePreview(made: true)
             case "wordpicture-make": WordPicturePagePreview(made: false)
+            // 4コマ (2026-12-07): 話で見る one panel at a time, and the word page with the 2×2 and 「話で見る」.
+            case "wordstory": WordStoryPreview()
+            case "wordstory-pinyin": WordStoryPreview(pinyin: true)
+            case "wordpicture-comic": WordPictureComicPagePreview()
             // 単語帳の語の詳しい解説 (2026-11-30): 公式・ニュアンス・似た語との違い・由来.
             case "book-deep": BookDeepPreview()
             case "book-deep-lower": BookDeepPreview(lower: true)

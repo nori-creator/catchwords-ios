@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// 予習・じっくり (owner 2026-12-05〜06): one word at a time, a few pages sent sideways like stories — 意味 → ニュアンス
+/// 予習・じっくり (owner 2026-12-05〜06): one word at a time, a few pages sent sideways like stories — 意味 → (話で見る:
+/// a word with a 4コマ, its story one panel at a time, owner 2026-12-07) → ニュアンス
 /// (with the scenes it is said in) → 型 (the formula over a model sentence, and the pattern drill: わかる → まねる → 型で言う)
 /// → 似た語 (the conclusion first: 「似た単語との区別は結論を一番上に」) → 小テスト (every sentence at once, checked together at
 /// the end: 「すべての例文を一度に表示してすべて回答し終わった後に最後に答え合わせ」, similar words only). A word without
@@ -21,6 +22,8 @@ struct PreviewDeepView: View {
     @State private var checked = false
     @State private var autoTick: Task<Void, Never>?
     @State private var autoStart = Date()
+    /// The 4コマ's panel on 話で見る.
+    @State private var storyPanel = 0
     @AppStorage("study.deep.auto") private var auto = false
     private let packs = StudyPacks.shared
 
@@ -31,12 +34,13 @@ struct PreviewDeepView: View {
         _index = State(initialValue: words.indices.contains(start) ? start : 0)
     }
 
-    enum Page: Hashable { case meaning, nuance, pattern, contrast, quiz }
+    enum Page: Hashable { case meaning, story, nuance, pattern, contrast, quiz }
 
     private var word: StudyWord? { words.indices.contains(index) ? words[index] : nil }
 
     private func pages(_ w: StudyWord) -> [Page] {
         var out: [Page] = [.meaning]
+        if WordPictures.shared.picture(w.headword)?.isComic == true { out.append(.story) }
         if w.nuance != nil || !(w.extras?.usageScenes ?? []).isEmpty { out.append(.nuance) }
         if w.chunk != nil { out.append(.pattern) }
         let pack = packs.pack(w.id)
@@ -163,6 +167,7 @@ struct PreviewDeepView: View {
     private func content(_ p: Page, _ w: StudyWord) -> some View {
         switch p {
         case .meaning: meaningPage(w)
+        case .story: storyPage(w)
         case .nuance: nuancePage(w)
         case .pattern: patternPage(w)
         case .contrast: contrastPage(w)
@@ -183,8 +188,16 @@ struct PreviewDeepView: View {
                 if let p = WordPictures.shared.picture(w.headword) {
                     Theme.surface2
                         .aspectRatio(WordPictureThumb.aspect(p), contentMode: .fit)
-                        .overlay { WordPictureImage(picture: p, contentMode: .fill) }
+                        .overlay {
+                            // A 4コマ: the panel the word turns the story in (the whole story is the next page).
+                            if p.isComic, let key = ComicStory.shared.panels(p)?[safe: ComicStory.keyPanel(captions: p.captions, headword: w.headword)] {
+                                Image(uiImage: key).resizable().scaledToFill()
+                            } else {
+                                WordPictureImage(picture: p, contentMode: .fill)
+                            }
+                        }
                         .frame(maxHeight: 300)
+                        .task(id: p.path ?? p.url) { if p.isComic { await ComicStory.shared.load(p) } }
                 } else {
                     WordGlyphCard(headword: w.headword)
                         .frame(maxHeight: 240)
@@ -206,6 +219,18 @@ struct PreviewDeepView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("previewdeep.meaning")
+            }
+        }
+    }
+
+    /// 話で見る: the 4コマ one panel at a time (`WordStoryView`). 「次へ」 and a tap on the panel go through the panels,
+    /// then to the next page; 自動 hears each caption and goes on 0.6 s after it.
+    @ViewBuilder
+    private func storyPage(_ w: StudyWord) -> some View {
+        if let p = WordPictures.shared.picture(w.headword) {
+            VStack(alignment: .leading, spacing: 12) {
+                label(L("話で見る"), "book.pages")
+                WordStoryView(picture: p, headword: w.headword, current: $storyPanel, auto: auto) { forward() }
             }
         }
     }
@@ -504,6 +529,12 @@ struct PreviewDeepView: View {
                     .disabled(picks.count < quiz.count)
                     .opacity(picks.count < quiz.count ? 0.45 : 1)
                 }
+            } else if p == .story, storyPanel < 3 {
+                mainButton(L("次へ"), icon: "arrow.right") {
+                    SoundService.shared.stopSpeaking()
+                    Haptics.selection()
+                    storyPanel += 1
+                }
             } else {
                 mainButton(last ? L("次の語へ") : L("次へ"), icon: "arrow.right") { forward() }
             }
@@ -536,6 +567,7 @@ struct PreviewDeepView: View {
         let list = pages(w)
         if page + 1 < list.count {
             if list[page + 1] == .quiz { picks = [:]; checked = false }
+            if list[page + 1] == .story { storyPanel = 0 }
             withAnimation(.easeOut(duration: 0.28)) { page += 1 }
             Haptics.selection()
         } else {
@@ -545,6 +577,7 @@ struct PreviewDeepView: View {
 
     private func back() {
         guard page > 0 else { return }
+        storyPanel = 0
         withAnimation(.easeOut(duration: 0.28)) { page -= 1 }
     }
 
@@ -552,6 +585,7 @@ struct PreviewDeepView: View {
         if let w = word { StudyProgress.markDeep(w.id) }
         picks = [:]
         checked = false
+        storyPanel = 0
         if index + 1 < words.count {
             SoundService.shared.play(.c6StagePad, volume: 0.4)
             withAnimation(.easeOut(duration: 0.28)) {
@@ -569,6 +603,8 @@ struct PreviewDeepView: View {
         guard let w = word else { return }
         let near = words[index..<min(words.count, index + 3)].map(\.id)
         async let packsRead: Void = packs.load(near)
+        let nearWords = words[index..<min(words.count, index + 3)].map(\.headword)
+        async let picturesRead: Void = WordPictures.shared.load(nearWords)
         SoundService.shared.speak(w.headword)
         let sentences = (w.formulaChunks.isEmpty ? [w.chunk].compactMap { $0 } : w.formulaChunks).prefix(2)
             .compactMap { WordDrill.sentences(w, chunk: $0, pack: packs.pack(w.id)).first?.zh }
@@ -576,6 +612,7 @@ struct PreviewDeepView: View {
         await packsRead
         let more = (w.formulaChunks.prefix(2)).compactMap { WordDrill.sentences(w, chunk: $0, pack: packs.pack(w.id)).first?.zh }
         await readings.load(more)
+        await picturesRead
     }
 
     /// 自動: the meaning 5 s, the nuance 8 s, the pattern (its model heard) 10 s, the similar words 12 s; never the quiz.
@@ -587,6 +624,7 @@ struct PreviewDeepView: View {
         let seconds: Double
         switch p {
         case .meaning: seconds = 5
+        case .story: return  // its panels go on by themselves (`WordStoryView`), then to the next page
         case .nuance: seconds = 8
         case .pattern:
             seconds = 10

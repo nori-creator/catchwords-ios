@@ -100,7 +100,11 @@ struct PreviewFastView: View {
             guard images[w.id] == nil, let p = WordPictures.shared.picture(w.headword), p.panels == 1,
                   let url = URL(string: p.url) else { continue }
             let key = p.path?.isEmpty == false ? p.path! : p.url
-            guard let img = await ImageCache.shared.load(url: url, key: key, maxPixel: 1400) else { continue }
+            // A 4コマ: the panel the word turns the story in (the 2×2 is too busy for a poster).
+            let read: UIImage? = p.isComic
+                ? await ComicStory.shared.keyImage(p, headword: w.headword)
+                : await ImageCache.shared.load(url: url, key: key, maxPixel: 1400)
+            guard let img = read else { continue }
             let ground = await Task.detached(priority: .userInitiated) { StudyGround.ground(of: img) }.value
             images[w.id] = img
             if let ground { grounds[w.id] = Color(uiColor: ground) }
