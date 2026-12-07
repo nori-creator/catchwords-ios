@@ -155,8 +155,15 @@ def run(argv):
     proc = WhisperProcessor.from_pretrained(whisper)
     asr = WhisperForConditionalGeneration.from_pretrained(whisper, dtype=torch.float32).eval()
     B = max(2, 16 // NBEST)   # beams take NBEST times the memory
+    # What the recognizer wrote so far, by row (the audio is made the same way each run): a stopped run goes on from here.
+    done_path = out.with_suffix(".asr.pkl")
+    done = pickle.loads(done_path.read_bytes()) if done_path.exists() else {}
     for i in range(0, len(clips), B):
         batch = clips[i:i + B]
+        if all(i + j in done for j in range(len(batch))):
+            for j in range(len(batch)):
+                rows[i + j].update(done[i + j])
+            continue
         feats = proc([c for c in batch], sampling_rate=G.SR, return_tensors="pt").input_features
         with torch.no_grad():
             if NBEST > 1:
@@ -166,9 +173,12 @@ def run(argv):
                 ids = asr.generate(feats, language="zh", task="transcribe", max_new_tokens=24)
         texts = proc.batch_decode(ids, skip_special_tokens=True)
         for j in range(len(batch)):
-            rows[i + j]["text"] = texts[j * NBEST]
+            got = {"text": texts[j * NBEST]}
             if NBEST > 1:
-                rows[i + j]["nbest"] = texts[j * NBEST:(j + 1) * NBEST]
+                got["nbest"] = texts[j * NBEST:(j + 1) * NBEST]
+            rows[i + j].update(got)
+            done[i + j] = got
+        done_path.write_bytes(pickle.dumps(done))
         if (i // B) % 5 == 0:
             print(f"asr {i + len(batch)}/{len(clips)}", flush=True)
     out.write_bytes(pickle.dumps(rows))
