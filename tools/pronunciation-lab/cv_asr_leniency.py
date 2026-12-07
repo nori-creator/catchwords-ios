@@ -33,6 +33,7 @@ jieba.setLogLevel(60)
 WORD_MIN = 1
 VARIANTS = os.environ.get("VARIANTS", "native,word_right,word_wrong,word_near").split(",")
 NBEST = int(os.environ.get("NBEST", "1"))   # >1: also keep the recognizer's other beams (`nbest`)
+SAVED_ONLY = os.environ.get("SAVED_ONLY") == "1"   # only the rows a stopped run recognized (no new recognition)
 
 LAB = Path(__file__).resolve().parent
 sys.path.insert(0, str(LAB))
@@ -155,6 +156,8 @@ def run(argv):
     proc = WhisperProcessor.from_pretrained(whisper)
     asr = WhisperForConditionalGeneration.from_pretrained(whisper, dtype=torch.float32).eval()
     B = max(2, 16 // NBEST)   # beams take NBEST times the memory
+    prompt_ids = [proc.tokenizer.convert_tokens_to_ids(t)
+                  for t in ("<|startoftranscript|>", "<|zh|>", "<|transcribe|>", "<|notimestamps|>")]
     # What the recognizer wrote so far, by row (the audio is made the same way each run): a stopped run goes on from here.
     done_path = out.with_suffix(".asr.pkl")
     done = pickle.loads(done_path.read_bytes()) if done_path.exists() else {}
@@ -164,11 +167,17 @@ def run(argv):
             for j in range(len(batch)):
                 rows[i + j].update(done[i + j])
             continue
+        if SAVED_ONLY:
+            continue
         feats = proc([c for c in batch], sampling_rate=G.SR, return_tensors="pt").input_features
         with torch.no_grad():
             if NBEST > 1:
-                ids = asr.generate(feats, language="zh", task="transcribe", max_new_tokens=24, num_beams=NBEST,
-                                   num_return_sequences=NBEST)
+                # Whisper's own generate copies each clip `num_return_sequences` times and returns each copy's best
+                # (five times the same text); the plain beam search returns the beams themselves.
+                from transformers import GenerationMixin
+                prompt = torch.tensor([prompt_ids] * len(batch))
+                ids = GenerationMixin.generate(asr, input_features=feats, decoder_input_ids=prompt, num_beams=NBEST,
+                                               num_return_sequences=NBEST, max_new_tokens=24)
             else:
                 ids = asr.generate(feats, language="zh", task="transcribe", max_new_tokens=24)
         texts = proc.batch_decode(ids, skip_special_tokens=True)
@@ -181,6 +190,8 @@ def run(argv):
         done_path.write_bytes(pickle.dumps(done))
         if (i // B) % 5 == 0:
             print(f"asr {i + len(batch)}/{len(clips)}", flush=True)
+    if SAVED_ONLY:
+        rows = [x for x in rows if "text" in x]
     out.write_bytes(pickle.dumps(rows))
     print("rows:", len(rows))
 
