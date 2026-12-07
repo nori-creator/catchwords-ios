@@ -44,12 +44,17 @@ final class SentenceGoldenVoiceTests: XCTestCase {
     /// Tone shapes squeezed toward the middle of the voice (a flat reading), or as natives move.
     func shapes(flat: Bool) -> [[Double]] {
         let tones: [[Double]] = [[4.4, 4.4, 4.3], [2.6, 3.2, 4.3], [2.4, 1.6, 1.8], [4.6, 3.4, 1.8]]
-        return (0..<10).map { k in tones[(k * 3 + 1) % 4].map { flat ? 3 + ($0 - 3) * 0.3 : $0 } }
+        var out: [[Double]] = []
+        for k in 0..<10 {
+            let shape: [Double] = tones[(k * 3 + 1) % 4]
+            out.append(flat ? shape.map { (level: Double) -> Double in 3 + (level - 3) * 0.3 } : shape)
+        }
+        return out
     }
 
     func testASlowPausedFlatReadingComesOutFasterUnbrokenAndWider() throws {
         let slow = shapes(flat: true).enumerated().map { k, levels in
-            Syl(levels: levels, seconds: 0.30, pauseAfter: k == 4 ? 0.45 : 0)
+            Syl(levels: levels, seconds: 0.30, pauseAfter: k == 4 ? 0.45 : 0.0)
         }
         let samples = sentence(slow, seed: 5)
         let before = try measure(samples, syllables: 10)
