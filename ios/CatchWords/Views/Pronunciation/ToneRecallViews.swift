@@ -44,7 +44,7 @@ struct ToneRecallCard: View {
         let all = word.syllables.indices.allSatisfy { picked[$0] != nil }
         return VStack(alignment: .leading, spacing: 12) {
             if !source.meaning.isEmpty {
-                Text(verbatim: source.meaning)
+                Text(verbatim: source.meaning) // lang-ok: ReviewSpeakView.sources already passed it through ReaderLanguage.gloss
                     .scaledFont(size: 13)
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)

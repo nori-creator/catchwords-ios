@@ -295,6 +295,37 @@ nonisolated enum ToneRuleDrill {
     }
 
     /// `recent` with one more answer, the oldest dropped past `recentKept`.
+    // MARK: - Saying it
+
+    /// What a spoken try shows about the asked syllable's change.
+    nonisolated enum Spoken: String, Sendable, Equatable {
+        /// Heard as the tone natives say.
+        case made
+        /// Heard as the character's own tone: the change was not made.
+        case notMade
+        /// Neither clearly: ask again.
+        case unclear
+    }
+
+    /// The chance of the tone natives say under which a syllable heard as its own tone counts as "not changed".
+    static let spokenLine = 0.2
+
+    /// A spoken step is offered for a 3rd tone that becomes a 2nd — the one change the tone judge was taught to hear
+    /// not made (lab README, 2026-12-07; 一 and 不 are not in the lab's voices yet).
+    static func canSpeak(_ q: Question) -> Bool {
+        q.rule == .third && q.ask.changes
+    }
+
+    /// Whether the change was heard in a try, from the tone judge's reading of the asked syllable. On Taiwanese
+    /// speakers the judge never heard, the same word said alone with the 3rd tone kept was told "not changed" in 81 %
+    /// and "changed" in 8 %; natives' own syllables were told "not changed" in 2.9 % (synthetic voices for the change
+    /// not made — a guide inside the practice, never a right or wrong answer).
+    static func spoken(_ heard: ToneJudge.Syllable, ask: Ask, own: Int) -> Spoken {
+        if heard.heard == ask.said { return .made }
+        if heard.heard == own, heard.wanted < spokenLine { return .notMade }
+        return .unclear
+    }
+
     static func adding(_ right: Bool, to recent: [Bool]) -> [Bool] {
         Array((recent + [right]).suffix(recentKept))
     }

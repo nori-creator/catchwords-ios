@@ -1567,6 +1567,38 @@ final class PronunciationTests: XCTestCase {
                        [.yi, .third], "too few answers: still offered")
     }
 
+    /// The spoken step: only on a 3rd tone that becomes a 2nd (the judge was taught to hear that change not made),
+    /// "not made" only when the syllable sounds like its own tone AND the said tone is unlikely, else "unclear".
+    func testTheSpokenStepTellsTheChangeMadeFromTheChangeNotMade() throws {
+        let nihao = tones("你好", [("nǐ", 3), ("hǎo", 3)])
+        let asks = ToneRuleDrill.asks(nihao, rule: .third)
+        let change = try XCTUnwrap(asks.first { $0.changes })
+        let keep = try XCTUnwrap(asks.first { !$0.changes })
+        XCTAssertEqual(change.syllable, 0)
+        XCTAssertEqual(change.said, 2)
+        func question(_ ask: ToneRuleDrill.Ask, rule: ToneRuleDrill.Rule = .third) -> ToneRuleDrill.Question {
+            ToneRuleDrill.Question(id: "q", rule: rule, word: nihao, ask: ask, own: false)
+        }
+        XCTAssertTrue(ToneRuleDrill.canSpeak(question(change)))
+        XCTAssertFalse(ToneRuleDrill.canSpeak(question(keep)), "the last 3rd keeps its tone: nothing to hear changed")
+        let yiyang = tones("一樣", [("yī", 1), ("yàng", 4)])
+        let yiAsk = try XCTUnwrap(ToneRuleDrill.asks(yiyang, rule: .yi).first { $0.changes })
+        XCTAssertFalse(ToneRuleDrill.canSpeak(ToneRuleDrill.Question(id: "y", rule: .yi, word: yiyang, ask: yiAsk, own: false)),
+                       "一 and 不 are not in the lab's voices yet")
+
+        let own = ToneRuleDrill.ownTone(nihao, change.syllable)
+        XCTAssertEqual(own, 3)
+        func heard(_ tone: Int, wanted: Double) -> ToneJudge.Syllable {
+            ToneJudge.Syllable(wanted: wanted, heard: tone, heardChance: tone == 2 ? wanted : 0.7)
+        }
+        XCTAssertEqual(ToneRuleDrill.spoken(heard(2, wanted: 0.8), ask: change, own: own), .made)
+        XCTAssertEqual(ToneRuleDrill.spoken(heard(2, wanted: 0.35), ask: change, own: own), .made, "heard as the 2nd decides")
+        XCTAssertEqual(ToneRuleDrill.spoken(heard(3, wanted: 0.05), ask: change, own: own), .notMade)
+        XCTAssertEqual(ToneRuleDrill.spoken(heard(3, wanted: ToneRuleDrill.spokenLine), ask: change, own: own), .unclear,
+                       "the 2nd still likely: do not say the change was not made")
+        XCTAssertEqual(ToneRuleDrill.spoken(heard(4, wanted: 0.05), ask: change, own: own), .unclear, "another tone: ask again")
+    }
+
     // MARK: - The tones remembered with each word (ToneMemory)
 
     /// Right answers push the next question further away (1, 3, 7, 14, 30 days); a miss brings it back the next day

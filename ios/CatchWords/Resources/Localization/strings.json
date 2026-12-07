@@ -20446,5 +20446,47 @@
   "es": "Para las palabras de un solo carácter, pide que las lean despacio y con cuidado, como si enseñaran a un estudiante. Así el sistema aprende la forma de los tonos bien pronunciados con voces de distintas personas.",
   "ko": "한 글자짜리 단어는 학습자에게 가르치듯이 천천히 또박또박 읽어 달라고 부탁하세요. 또박또박 말한 성조의 모양을 여러 사람의 목소리로 학습시킵니다.",
   "vi": "Với từ chỉ có một chữ, hãy nhờ người đọc đọc chậm và rõ ràng, như khi dạy người học. Hệ thống sẽ học hình dạng của thanh điệu được đọc rõ từ giọng của nhiều người."
+ },
+ "声に出して確かめる": {
+  "en": "Check by saying it",
+  "zh-TW": "唸出來確認",
+  "es": "Compruébalo en voz alta",
+  "ko": "소리 내어 확인하기",
+  "vi": "Nói thành tiếng để kiểm tra"
+ },
+ "声での確認は目安です。正解・不正解には数えません。": {
+  "en": "Checking by voice is only a guide. It doesn't count toward your score.",
+  "zh-TW": "用聲音確認只是參考，不算在答對或答錯裡。",
+  "es": "La comprobación por voz es solo orientativa. No cuenta como acierto ni error.",
+  "ko": "소리로 확인하는 것은 참고용입니다. 정답·오답에는 포함되지 않습니다.",
+  "vi": "Kiểm tra bằng giọng nói chỉ để tham khảo, không tính là đúng hay sai."
+ },
+ "マイクを押して、この語を言ってみましょう": {
+  "en": "Tap the mic and say this word",
+  "zh-TW": "按下麥克風，唸唸看這個詞",
+  "es": "Toca el micrófono y di esta palabra",
+  "ko": "마이크를 누르고 이 단어를 말해 보세요",
+  "vi": "Nhấn micrô và thử nói từ này"
+ },
+ "変えて言えていました。{1}に聞こえました。": {
+  "en": "You changed it. It sounded like the {1}.",
+  "zh-TW": "你有變調。聽起來是{1}。",
+  "es": "Lo cambiaste bien. Sonó como el {1}.",
+  "ko": "바꿔서 말했어요. {1}로 들렸어요.",
+  "vi": "Bạn đã đổi đúng. Nghe như {1}."
+ },
+ "{1}のまま聞こえました。青い字を{2}で言ってみましょう。": {
+  "en": "It still sounded like the {1}. Try saying the blue character in the {2}.",
+  "zh-TW": "聽起來還是{1}。試著把藍色的字唸成{2}。",
+  "es": "Siguió sonando como el {1}. Prueba a decir el carácter azul con el {2}.",
+  "ko": "여전히 {1}로 들렸어요. 파란 글자를 {2}로 말해 보세요.",
+  "vi": "Vẫn nghe như {1}. Hãy thử nói chữ màu xanh bằng {2}."
+ },
+ "はっきり聞き取れませんでした。もう一度言ってみましょう。": {
+  "en": "We couldn't hear it clearly. Try saying it again.",
+  "zh-TW": "聽得不太清楚，再唸一次看看。",
+  "es": "No se oyó con claridad. Inténtalo de nuevo.",
+  "ko": "잘 들리지 않았어요. 다시 말해 보세요.",
+  "vi": "Chưa nghe rõ. Hãy thử nói lại."
  }
 }

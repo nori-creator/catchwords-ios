@@ -212,6 +212,7 @@ struct UIPreviewRoot: View {
             case "tonerule": ToneRulePreview(kind: .third)
             case "tonerule-yi": ToneRulePreview(kind: .yi)
             case "tonerule-card": ToneRuleCardPreview()
+            case "tonerule-say": ToneRulePreview(kind: .third, chosen: 2, spoken: .notMade)
             case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
@@ -3097,6 +3098,8 @@ struct TonePairPreview: View {
 /// 一樣 answered with the character's own tone (wrong).
 struct ToneRulePreview: View {
     let kind: ToneRuleDrill.Rule
+    var chosen: Int? = nil
+    var spoken: ToneRuleDrill.Spoken? = nil
 
     var body: some View {
         var questions: [ToneRuleDrill.Question] = []
@@ -3105,7 +3108,9 @@ struct ToneRulePreview: View {
            let ask = ToneRuleDrill.asks(word, rule: kind).first(where: { $0.changes }) {
             questions.append(ToneRuleDrill.Question(id: "fixed-0", rule: kind, word: word, ask: ask, own: false))
         }
-        return ToneRuleDrillView(rule: kind, preview: ToneRuleDrillView.Fixed(questions: questions, chosen: kind == .yi ? 1 : nil))
+        return ToneRuleDrillView(rule: kind, preview: ToneRuleDrillView.Fixed(questions: questions,
+                                                                             chosen: chosen ?? (kind == .yi ? 1 : nil),
+                                                                             spoken: spoken))
     }
 }
 

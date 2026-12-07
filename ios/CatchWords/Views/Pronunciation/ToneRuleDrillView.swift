@@ -7,6 +7,10 @@ import SwiftUI
 /// syllable in its own tone, then as natives say it. The answers are kept per rule (`ToneRuleRecords`); whether the
 /// rule is known is read from the latest of them (`ToneRuleDrill.knows`).
 ///
+/// After a question on a 3rd tone that becomes a 2nd, the learner can say the word: the tone judge tells whether the
+/// change was heard (`ToneRuleDrill.spoken`). It is a guide — nothing of it is kept or counted — and it shows only
+/// once the learner's voice range has been measured.
+///
 /// Opened from the cause of a tone slip (`ToneHeardCard`) and from the daily practice page (`ToneRuleCard`).
 struct ToneRuleDrillView: View {
     let rule: ToneRuleDrill.Rule
@@ -18,6 +22,8 @@ struct ToneRuleDrillView: View {
     struct Fixed {
         var questions: [ToneRuleDrill.Question]
         var chosen: Int?
+        /// The spoken step as it looks after a try.
+        var spoken: ToneRuleDrill.Spoken? = nil
     }
 
     @Environment(\.dismiss) private var dismiss
@@ -30,6 +36,11 @@ struct ToneRuleDrillView: View {
     @State private var player = LabPlayer()
     @State private var clips: [String: Clips] = [:]
     @State private var finished = false
+    @State private var recorder = VoiceRecorder()
+    @State private var range: SpeakerRange? = LearnerVoiceRange.current
+    @State private var spoken: ToneRuleDrill.Spoken?
+    @State private var judging = false
+    @State private var micProblem: String?
 
     /// A question's word in the model voice, and (when it could be made) the same recording with the asked syllable
     /// in the character's own tone.
@@ -52,6 +63,8 @@ struct ToneRuleDrillView: View {
                 }
                 .padding(16)
             }
+            // The preview of the spoken step opens at the bottom, where the step is.
+            .defaultScrollAnchor(preview?.spoken != nil ? .bottom : .top)
             .background(Theme.background.ignoresSafeArea())
             .navigationTitle(L("変調の練習"))
             .navigationBarTitleDisplayMode(.inline)
@@ -60,13 +73,17 @@ struct ToneRuleDrillView: View {
                     Button(L("閉じる")) { dismiss() }
                 }
             }
-            .onDisappear { player.stop() }
+            .onDisappear {
+                player.stop()
+                recorder.cancel()
+            }
         }
         .task {
             guard questions.isEmpty else { return }
             if let preview {
                 questions = preview.questions
                 chosen = preview.chosen
+                spoken = preview.spoken
             } else {
                 begin()
             }
@@ -181,7 +198,7 @@ struct ToneRuleDrillView: View {
                     .foregroundStyle(Theme.foreground)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text(ToneRuleText.reason(q.ask.reason))
+            Text(ToneRuleText.reason(q.ask.reason)) // lang-ok: the app's own text (L), not the server's
                 .scaledFont(size: 14)
                 .foregroundStyle(Theme.foreground)
                 .fixedSize(horizontal: false, vertical: true)
@@ -219,6 +236,7 @@ struct ToneRuleDrillView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            speakStep(q)
             Button(action: next) {
                 Text(index + 1 < questions.count ? L("次へ") : L("結果を見る"))
                     .scaledFont(size: 15, weight: .bold)
@@ -230,6 +248,137 @@ struct ToneRuleDrillView: View {
             .accessibilityIdentifier("toneRule.next")
         }
         .coachCard()
+    }
+
+    // MARK: - Saying it
+
+    /// The spoken step shows where the judge can tell the change (`ToneRuleDrill.canSpeak`) and the learner's voice
+    /// range is known (the previews show it as it looks after a try).
+    private func speaks(_ q: ToneRuleDrill.Question) -> Bool {
+        guard ToneRuleDrill.canSpeak(q) else { return false }
+        if let preview { return preview.spoken != nil }
+        return range != nil && ToneJudge.shared != nil
+    }
+
+    @ViewBuilder
+    private func speakStep(_ q: ToneRuleDrill.Question) -> some View {
+        if speaks(q) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(L("声に出して確かめる"))
+                    .scaledFont(size: 13, weight: .bold)
+                    .foregroundStyle(Theme.muted)
+                HStack(alignment: .center, spacing: 12) {
+                    Button {
+                        toggleMic(q)
+                    } label: {
+                        ZStack {
+                            Circle().fill(recorder.phase == .recording ? Theme.destructive : Theme.primary)
+                            if judging {
+                                ProgressView().tint(.white)
+                            } else {
+                                Image(systemName: recorder.phase == .recording ? "stop.fill" : "mic.fill")
+                                    .font(.system(size: 20, weight: .semibold))
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                        .frame(width: 56, height: 56)
+                    }
+                    .buttonStyle(PressableStyle(scale: 0.92))
+                    .disabled(judging || preview != nil)
+                    .accessibilityLabel(recorder.phase == .recording ? L("止める") : L("話す"))
+                    .accessibilityIdentifier("toneRule.mic")
+                    spokenLine(q)
+                }
+                Text(L("声での確認は目安です。正解・不正解には数えません。"))
+                    .scaledFont(size: 12)
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.secondary.opacity(0.6), in: .rect(cornerRadius: 14, style: .continuous))
+        }
+    }
+
+    /// Beside the microphone: what to do, or what the last try sounded like.
+    private func spokenLine(_ q: ToneRuleDrill.Question) -> some View {
+        let own = ToneRuleDrill.ownTone(q.word, q.ask.syllable)
+        let text: String
+        let tint: Color
+        if let micProblem {
+            text = micProblem
+            tint = Theme.destructive
+        } else {
+            switch spoken {
+            case nil:
+                text = L("マイクを押して、この語を言ってみましょう")
+                tint = Theme.muted
+            case .made?:
+                text = L("変えて言えていました。\(ToneLabel.name(q.ask.said))に聞こえました。")
+                tint = Theme.ok
+            case .notMade?:
+                text = L("\(ToneLabel.name(own))のまま聞こえました。青い字を\(ToneLabel.name(q.ask.said))で言ってみましょう。")
+                tint = Theme.foreground
+            case .unclear?:
+                text = L("はっきり聞き取れませんでした。もう一度言ってみましょう。")
+                tint = Theme.foreground
+            }
+        }
+        return Text(text)
+            .scaledFont(size: 14, weight: spoken == nil && micProblem == nil ? .regular : .semibold)
+            .foregroundStyle(tint)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("toneRule.spoken")
+    }
+
+    private func toggleMic(_ q: ToneRuleDrill.Question) {
+        if recorder.phase == .recording {
+            recorder.stop()
+            return
+        }
+        player.stop()
+        micProblem = nil
+        Task {
+            guard await VoiceRecorder.requestPermission() else {
+                micProblem = L("マイクの使用が許可されていません。設定でマイクをオンにすると、発音をチェックできます。")
+                return
+            }
+            do {
+                try recorder.start { samples in hear(samples, q) }
+            } catch {
+                micProblem = L("うまく聞き取れませんでした。静かな所で、少し大きな声ではっきり言ってみてください。")
+            }
+        }
+    }
+
+    /// Measures the try on the phone (nothing is kept or sent) and reads the asked syllable with the tone judge.
+    private func hear(_ samples: [Float], _ q: ToneRuleDrill.Question) {
+        guard let range, let judge = ToneJudge.shared else { return }
+        let word = q.word
+        let count = word.syllables.count
+        judging = true
+        Task {
+            let measured = await Task.detached(priority: .userInitiated) {
+                ProsodyAnalyzer.analyzeWithTrace(samples, syllables: count)
+            }.value
+            judging = false
+            guard questions.indices.contains(index), questions[index].id == q.id else { return }
+            let judged = measured.map { judge.judge(NormalizedSyllable.make($0.take, range: range), word: word) } ?? []
+            guard q.ask.syllable < judged.count else {
+                micProblem = L("うまく聞き取れませんでした。静かな所で、少し大きな声ではっきり言ってみてください。")
+                Haptics.warning()
+                return
+            }
+            let result = ToneRuleDrill.spoken(judged[q.ask.syllable], ask: q.ask,
+                                              own: ToneRuleDrill.ownTone(word, q.ask.syllable))
+            withAnimation(.easeOut(duration: 0.2)) { spoken = result }
+            switch result {
+            case .made: Haptics.correct()
+            case .notMade: Haptics.wrong()
+            case .unclear: Haptics.warning()
+            }
+        }
     }
 
     // MARK: - Summary
@@ -291,6 +440,7 @@ struct ToneRuleDrillView: View {
         chosen = nil
         right = 0
         finished = questions.isEmpty
+        clearSpoken()
     }
 
     private func answer(_ q: ToneRuleDrill.Question, _ tone: Int) {
@@ -310,8 +460,16 @@ struct ToneRuleDrillView: View {
         if let clip = clips[q.id] { player.play(data: clip.said) }
     }
 
+    private func clearSpoken() {
+        recorder.cancel()
+        spoken = nil
+        micProblem = nil
+        judging = false
+    }
+
     private func next() {
         player.stop()
+        clearSpoken()
         if index + 1 < questions.count {
             index += 1
             chosen = nil
