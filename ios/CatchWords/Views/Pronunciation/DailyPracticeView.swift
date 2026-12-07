@@ -34,6 +34,8 @@ struct DailyPracticeView: View {
     /// The two tones to train the ear on (`TonePairDrill.pairsToTrain`; empty: none), read when the page opens and
     /// after a practice.
     @State private var earPair: [Int] = []
+    /// The rule (3声＋3声, 一, 不) to practise (`ToneRuleDrill.rulesToTrain`; nil: none), read the same way.
+    @State private var sandhiRule: ToneRuleDrill.Rule?
 
     var body: some View {
         NavigationStack {
@@ -70,11 +72,16 @@ struct DailyPracticeView: View {
             loadGrown()
             loadRecall()
             loadEarPair()
+            loadSandhiRule()
         }
         .onDisappear {
             recorder.cancel()
             player.stop()
         }
+    }
+
+    private func loadSandhiRule() {
+        sandhiRule = ToneRuleDrill.rulesToTrain(findings: ToneTriageRecords.all, recent: ToneRuleRecords.all).first
     }
 
     private func loadEarPair() {
@@ -128,6 +135,7 @@ struct DailyPracticeView: View {
             WeaknessCard(report: PronunciationWeakness.report(history)) { mistake in practise(mistake, from: all) }
             if !recall.isEmpty { ToneRecallCard(words: recall) }
             if earPair.count == 2 { TonePairCard(pair: (earPair[0], earPair[1])) { loadEarPair() } }
+            if let sandhiRule { ToneRuleCard(rule: sandhiRule) { loadSandhiRule() } }
             understoodCard
             todayCard(todays, hard: hard)
             pairTable(pairs, words: byPair)

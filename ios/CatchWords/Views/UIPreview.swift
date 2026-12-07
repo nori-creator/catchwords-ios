@@ -207,6 +207,11 @@ struct UIPreviewRoot: View {
             case "tonepair": TonePairPreview(own: false)
             case "tonepair-own": TonePairPreview(own: true)
             case "tonepair-card": TonePairCardPreview()
+            // 「変調の練習」 (ToneRuleDrill, 2026-12-07): 你好 before the answer; 一樣 answered wrong; the end of a
+            // session; the card on the daily page.
+            case "tonerule": ToneRulePreview(kind: .third)
+            case "tonerule-yi": ToneRulePreview(kind: .yi)
+            case "tonerule-card": ToneRuleCardPreview()
             case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
@@ -3085,6 +3090,32 @@ struct TonePairPreview: View {
             questions.append(TonePairDrill.Question(id: "set-0", kind: .set(id: set.id, played: set.a, other: set.b), tone: 2, other: 3))
         }
         return TonePairDrillView(pair: (2, 3), preview: TonePairDrillView.Fixed(questions: questions, chosen: own ? nil : 3))
+    }
+}
+
+/// 「変調の練習」 (ToneRuleDrill, 2026-12-07), without sound: 你好 with the first character asked (not answered), or
+/// 一樣 answered with the character's own tone (wrong).
+struct ToneRulePreview: View {
+    let kind: ToneRuleDrill.Rule
+
+    var body: some View {
+        var questions: [ToneRuleDrill.Question] = []
+        let headword = kind == .yi ? "一樣" : "你好"
+        if let word = ToneRuleDrill.fixedWords(kind).first(where: { $0.headword == headword }),
+           let ask = ToneRuleDrill.asks(word, rule: kind).first(where: { $0.changes }) {
+            questions.append(ToneRuleDrill.Question(id: "fixed-0", rule: kind, word: word, ask: ask, own: false))
+        }
+        return ToneRuleDrillView(rule: kind, preview: ToneRuleDrillView.Fixed(questions: questions, chosen: kind == .yi ? 1 : nil))
+    }
+}
+
+struct ToneRuleCardPreview: View {
+    var body: some View {
+        ScrollView {
+            ToneRuleCard(rule: .third)
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 

@@ -21,7 +21,8 @@ struct ToneGlyph: Shape {
 /// sounded like — both playable in the same model voice, so only the tone differs — and the cause of the slip. The
 /// cause comes from the learner's records when they say one; otherwise two quick checks find it (about 15 seconds):
 /// which tone the syllable has, then, twice, which of two versions is in that tone. Each cause has its own next step;
-/// for a pair that is not heard, the way into its listening practice (`TonePairDrillView`).
+/// for a pair that is not heard, the way into its listening practice (`TonePairDrillView`); for a change not made, the
+/// way into the rule's practice (`ToneRuleDrillView`).
 ///
 /// Shown in the detailed result (`SpeakFeedbackView`) when the pass line stopped the try on one syllable's tone.
 struct ToneHeardCard: View {
@@ -48,6 +49,8 @@ struct ToneHeardCard: View {
     @State private var answers: [Bool] = []
     /// 「聞き分けの練習」 on this slip's two tones (`TonePairDrillView`).
     @State private var pairOpen = false
+    /// 「変調の練習」 on this slip's rule (`ToneRuleDrillView`).
+    @State private var ruleOpen = false
 
     private var char: String { word.syllables[safe: slip.syllable]?.char ?? "" }
     private var pinyin: String { word.syllables[safe: slip.syllable]?.pinyin ?? "" }
@@ -79,6 +82,11 @@ struct ToneHeardCard: View {
         .task { await prepare() }
         .sheet(isPresented: $pairOpen) {
             TonePairDrillView(pair: (slip.wanted, slip.heard), first: word)
+        }
+        .sheet(isPresented: $ruleOpen) {
+            if let rule = ToneRuleDrill.rule(of: slip) {
+                ToneRuleDrillView(rule: rule, first: word)
+            }
         }
     }
 
@@ -380,6 +388,20 @@ struct ToneHeardCard: View {
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("toneCause.pair")
+            }
+            if f.cause == .rule || f.also == .rule, ToneRuleDrill.rule(of: slip) != nil {
+                Button {
+                    player.stop()
+                    ruleOpen = true
+                } label: {
+                    Label(L("変調の練習（約1分）"), systemImage: "arrow.triangle.swap")
+                        .scaledFont(size: 15, weight: .bold)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Theme.primary, in: Capsule())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("toneCause.rule")
             }
             HStack(spacing: 10) {
                 if canCompare {

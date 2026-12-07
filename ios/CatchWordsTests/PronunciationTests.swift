@@ -1440,6 +1440,133 @@ final class PronunciationTests: XCTestCase {
         XCTAssertTrue(TonePairDrill.pairsToTrain(findings: [], stats: ListeningStats(), now: now).isEmpty)
     }
 
+    // MARK: - 変調の練習 (ToneRuleDrill)
+
+    /// Which syllables the rule practice can ask, and the tone natives say: the third tones of a run but the last
+    /// change; the last, and a third before another tone, keep theirs; 一 by what follows it; 不 before a fourth.
+    func testTheRulePracticeAsksTheSyllablesThatChangeAndTheOnesThatKeepTheirTone() {
+        typealias Ask = ToneRuleDrill.Ask
+        let hello = tones("你好", [("nǐ", 3), ("hǎo", 3)])
+        XCTAssertEqual(ToneRuleDrill.asks(hello, rule: .third),
+                       [Ask(syllable: 0, said: 2, changes: true, reason: .thirdBeforeThird),
+                        Ask(syllable: 1, said: 3, changes: false, reason: .thirdLast)])
+        let hall = tones("展覽館", [("zhǎn", 3), ("lǎn", 3), ("guǎn", 3)])
+        XCTAssertEqual(ToneRuleDrill.asks(hall, rule: .third).map(\.said), [2, 2, 3])
+        let teacher = tones("老師", [("lǎo", 3), ("shī", 1)])
+        XCTAssertEqual(ToneRuleDrill.asks(teacher, rule: .third),
+                       [Ask(syllable: 0, said: 3, changes: false, reason: .thirdBeforeOther)])
+        let apple = tones("蘋果", [("píng", 2), ("guǒ", 3)])
+        XCTAssertTrue(ToneRuleDrill.asks(apple, rule: .third).isEmpty, "a last third tone after another tone is not about the rule")
+        let sister = tones("姐姐", [("jiě", 3), ("jie", 5)])
+        XCTAssertTrue(ToneRuleDrill.asks(sister, rule: .third).isEmpty, "words with a neutral tone are left out")
+        XCTAssertTrue(ToneRuleDrill.asks(tones("好", [("hǎo", 3)]), rule: .third).isEmpty)
+
+        let same = tones("一樣", [("yī", 1), ("yàng", 4)])
+        XCTAssertEqual(ToneRuleDrill.asks(same, rule: .yi), [Ask(syllable: 0, said: 2, changes: true, reason: .yiBeforeFourth)])
+        // A reading that writes 一 already changed gives the same answer, and the character's own tone is still the 1st.
+        let sameChanged = tones("一樣", [("yí", 2), ("yàng", 4)])
+        XCTAssertEqual(ToneRuleDrill.asks(sameChanged, rule: .yi), ToneRuleDrill.asks(same, rule: .yi))
+        XCTAssertEqual(ToneRuleDrill.ownTone(sameChanged, 0), 1)
+        let day = tones("一天", [("yī", 1), ("tiān", 1)])
+        XCTAssertEqual(ToneRuleDrill.asks(day, rule: .yi), [Ask(syllable: 0, said: 4, changes: true, reason: .yiBeforeOther)])
+        let firstPlace = tones("第一", [("dì", 4), ("yī", 1)])
+        XCTAssertEqual(ToneRuleDrill.asks(firstPlace, rule: .yi), [Ask(syllable: 1, said: 1, changes: false, reason: .yiKeeps)])
+        let january = tones("一月", [("yī", 1), ("yuè", 4)])
+        XCTAssertEqual(ToneRuleDrill.asks(january, rule: .yi), [Ask(syllable: 0, said: 1, changes: false, reason: .yiKeeps)])
+        XCTAssertTrue(ToneRuleDrill.asks(same, rule: .third).isEmpty)
+        XCTAssertTrue(ToneRuleDrill.asks(hello, rule: .yi).isEmpty)
+
+        let dont = tones("不要", [("bù", 4), ("yào", 4)])
+        XCTAssertEqual(ToneRuleDrill.asks(dont, rule: .bu), [Ask(syllable: 0, said: 2, changes: true, reason: .buBeforeFourth)])
+        let bad = tones("不好", [("bù", 4), ("hǎo", 3)])
+        XCTAssertEqual(ToneRuleDrill.asks(bad, rule: .bu), [Ask(syllable: 0, said: 4, changes: false, reason: .buKeeps)])
+        XCTAssertEqual(ToneRuleDrill.ownTone(tones("不要", [("bú", 2), ("yào", 4)]), 0), 4)
+        XCTAssertEqual(ToneRuleDrill.ownTone(hello, 1), 3)
+
+        // Every fixed word reads, and has something to ask for its rule; each rule has changes and tones kept.
+        for rule in ToneRuleDrill.Rule.allCases {
+            let words = ToneRuleDrill.fixedWords(rule)
+            XCTAssertEqual(words.count, ToneRuleDrill.fixed[rule]?.count)
+            XCTAssertEqual(Set(words.map(\.headword)).count, words.count)
+            for w in words { XCTAssertFalse(ToneRuleDrill.asks(w, rule: rule).isEmpty, w.headword) }
+            let all = words.flatMap { ToneRuleDrill.asks($0, rule: rule) }
+            XCTAssertGreaterThanOrEqual(all.filter(\.changes).count, 6)
+            XCTAssertGreaterThanOrEqual(all.filter { !$0.changes }.count, 4)
+            XCTAssertTrue(all.allSatisfy { rule.choices.contains($0.said) })
+        }
+    }
+
+    /// A session on a rule: eight questions, three of them syllables that keep their tone, no word twice; the slip's
+    /// word first, on the syllable that changes; at most four of the learner's own words.
+    func testARuleSessionStartsWithTheSlipsWordAndMixesChangesWithTonesKept() {
+        let umbrella = tones("雨傘", [("yǔ", 3), ("sǎn", 3)])
+        let fruit = tones("水果", [("shuǐ", 3), ("guǒ", 3)])
+        let phone = tones("手機", [("shǒu", 3), ("jī", 1)])
+        let boss = tones("老闆", [("lǎo", 3), ("bǎn", 3)])
+        let wash = tones("洗澡", [("xǐ", 3), ("zǎo", 3)])
+        let map = tones("地圖", [("dì", 4), ("tú", 2)])
+        var rng = SplitMix(seed: 7)
+        let session = ToneRuleDrill.session(rule: .third, first: umbrella, words: [fruit, phone, boss, wash, map, umbrella],
+                                            using: &rng)
+        XCTAssertEqual(session.count, 8)
+        XCTAssertEqual(session.first?.word.headword, "雨傘")
+        XCTAssertEqual(session.first?.ask, ToneRuleDrill.Ask(syllable: 0, said: 2, changes: true, reason: .thirdBeforeThird))
+        XCTAssertEqual(Set(session.map { $0.word.headword }).count, 8, "no word twice")
+        XCTAssertEqual(Set(session.map(\.id)).count, 8)
+        XCTAssertEqual(session.filter { !$0.ask.changes }.count, 3)
+        XCTAssertEqual(session.filter(\.own).count, 4, "the slip's word and three more of the learner's")
+        XCTAssertFalse(session.contains { $0.word.headword == "地圖" }, "a word the rule has nothing to ask about")
+        for q in session {
+            XCTAssertEqual(q.rule, .third)
+            XCTAssertTrue(ToneRuleDrill.asks(q.word, rule: .third).contains(q.ask))
+        }
+
+        var other = SplitMix(seed: 3)
+        let yi = ToneRuleDrill.session(rule: .yi, words: [map], using: &other)
+        XCTAssertEqual(yi.count, 8)
+        XCTAssertTrue(yi.allSatisfy { !$0.own && $0.word.headword.contains("一") })
+        XCTAssertEqual(yi.filter { !$0.ask.changes }.count, 3)
+        XCTAssertTrue(yi.allSatisfy { [1, 2, 4].contains($0.ask.said) })
+        let bu = ToneRuleDrill.session(rule: .bu, words: [], using: &other)
+        XCTAssertEqual(bu.count, 8)
+        XCTAssertEqual(bu.filter { !$0.ask.changes }.count, 3)
+        XCTAssertTrue(ToneRuleDrill.session(rule: .bu, words: [], count: 0, using: &other).isEmpty)
+    }
+
+    /// The rule a slip belongs to, when a rule counts as known, and which rules the daily page offers: those a slip of
+    /// the last four weeks was put down to, the latest first, until the latest answers show the rule as known.
+    func testTheRulesToTrainComeFromTheFindingsUntilTheAnswersShowTheRuleAsKnown() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let third = try XCTUnwrap(ToneSlip.make(word: tones("你好", [("nǐ", 3), ("hǎo", 3)]), syllable: 0, heard: 3))
+        let yi = try XCTUnwrap(ToneSlip.make(word: tones("一樣", [("yī", 1), ("yàng", 4)]), syllable: 0, heard: 1))
+        let bu = try XCTUnwrap(ToneSlip.make(word: tones("不要", [("bù", 4), ("yào", 4)]), syllable: 0, heard: 4))
+        let plain = try XCTUnwrap(ToneSlip.make(word: tones("地圖", [("dì", 4), ("tú", 2)]), syllable: 1, heard: 3))
+        XCTAssertEqual(ToneRuleDrill.rule(of: third), .third)
+        XCTAssertEqual(ToneRuleDrill.rule(of: yi), .yi)
+        XCTAssertEqual(ToneRuleDrill.rule(of: bu), .bu)
+        XCTAssertNil(ToneRuleDrill.rule(of: plain), "no change at this syllable")
+
+        XCTAssertNil(ToneRuleDrill.knows([true, true, true, true, true]), "too few answers to say")
+        XCTAssertEqual(ToneRuleDrill.knows([true, true, true, true, true, true]), true)
+        XCTAssertEqual(ToneRuleDrill.knows([true, true, true, false, true, true, true, true]), true, "one miss in eight still passes")
+        XCTAssertEqual(ToneRuleDrill.knows([true, false, true, false, true, true, true, true]), false)
+        let full = ToneRuleDrill.adding(true, to: Array(repeating: false, count: ToneRuleDrill.recentKept))
+        XCTAssertEqual(full.count, ToneRuleDrill.recentKept)
+        XCTAssertEqual(full.last, true)
+
+        func finding(_ slip: ToneSlip, _ cause: ToneCause, also: ToneCause? = nil, daysAgo: Double) -> ToneTriage.Finding {
+            ToneTriage.Finding(slip: slip, cause: cause, also: also, asked: true, at: now.addingTimeInterval(-daysAgo * 86_400))
+        }
+        let findings = [finding(third, .rule, daysAgo: 5), finding(yi, .rule, also: .hearing, daysAgo: 1),
+                        finding(bu, .rule, daysAgo: 40), finding(plain, .memory, daysAgo: 2)]
+        XCTAssertEqual(ToneRuleDrill.rulesToTrain(findings: findings, recent: [:], now: now), [.yi, .third])
+        let known = Array(repeating: true, count: 8)
+        XCTAssertEqual(ToneRuleDrill.rulesToTrain(findings: findings, recent: [.yi: known], now: now), [.third])
+        XCTAssertEqual(ToneRuleDrill.rulesToTrain(findings: findings, recent: [.yi: known, .third: known], now: now), [])
+        XCTAssertEqual(ToneRuleDrill.rulesToTrain(findings: findings, recent: [.third: [true, false, false]], now: now),
+                       [.yi, .third], "too few answers: still offered")
+    }
+
     // MARK: - The tones remembered with each word (ToneMemory)
 
     /// Right answers push the next question further away (1, 3, 7, 14, 30 days); a miss brings it back the next day

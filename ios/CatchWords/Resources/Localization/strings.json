@@ -20306,5 +20306,138 @@
   "es": "Primero acostumbra el oído. La práctica de abajo es solo con estos dos tonos",
   "ko": "먼저 귀를 익혀 봐요. 아래 연습에서 이 둘을 듣고 구별해요",
   "vi": "Hãy luyện tai trước. Bài luyện bên dưới chỉ gồm hai thanh này"
+ },
+ "変調の練習": {
+  "en": "Tone change practice",
+  "zh-TW": "變調練習",
+  "es": "Práctica de cambios de tono",
+  "ko": "변조 연습",
+  "vi": "Luyện biến điệu"
+ },
+ "それぞれの字の声調": {
+  "en": "Each character's own tone",
+  "zh-TW": "每個字本來的聲調",
+  "es": "El tono propio de cada carácter",
+  "ko": "각 글자의 원래 성조",
+  "vi": "Thanh gốc của từng chữ"
+ },
+ "この語での言い方": {
+  "en": "How it is said in this word",
+  "zh-TW": "在這個詞裡的唸法",
+  "es": "Cómo se dice en esta palabra",
+  "ko": "이 단어에서 말하는 방식",
+  "vi": "Cách nói trong từ này"
+ },
+ "この語の中で、青い字は何声で言いますか？": {
+  "en": "In this word, which tone is the blue character said in?",
+  "zh-TW": "在這個詞裡，藍色的字要唸第幾聲？",
+  "es": "En esta palabra, ¿en qué tono se dice el carácter azul?",
+  "ko": "이 단어에서 파란 글자는 몇 성으로 말할까요?",
+  "vi": "Trong từ này, chữ màu xanh được nói bằng thanh nào?"
+ },
+ "{1}で言います": {
+  "en": "It is said in the {1}",
+  "zh-TW": "要唸{1}",
+  "es": "Se dice en {1}",
+  "ko": "{1}으로 말해요",
+  "vi": "Nói bằng {1}"
+ },
+ "聞き比べ：字の声調のまま言った音 → 実際の言い方": {
+  "en": "Compare: the character's own tone → how it is really said",
+  "zh-TW": "比較：照字本來的聲調唸 → 實際的唸法",
+  "es": "Comparar: con el tono propio del carácter → como se dice de verdad",
+  "ko": "비교: 글자의 원래 성조대로 말한 소리 → 실제로 말하는 방식",
+  "vi": "So sánh: nói theo thanh gốc của chữ → cách nói thực tế"
+ },
+ "このルールは身に付いています。声に出して言う時にも、同じように変えましょう。": {
+  "en": "You know this rule. Make the same change when you say words aloud.",
+  "zh-TW": "這條規則你已經掌握了。開口說的時候，也要一樣變調。",
+  "es": "Ya dominas esta regla. Haz el mismo cambio cuando hables en voz alta.",
+  "ko": "이 규칙은 잘 익혔어요. 소리 내어 말할 때도 똑같이 바꿔 보세요.",
+  "vi": "Bạn đã nắm được quy tắc này. Khi nói thành tiếng, hãy đổi thanh như vậy nhé."
+ },
+ "まだ迷う所があります。時間を空けてもう一度やると、身に付きます。": {
+  "en": "Some cases are still unsure. Try again after a break and it will stick.",
+  "zh-TW": "還有些地方會猶豫。隔一段時間再練一次，就會記住。",
+  "es": "Aún dudas en algunos casos. Inténtalo de nuevo tras una pausa y se te quedará.",
+  "ko": "아직 헷갈리는 곳이 있어요. 시간을 두고 다시 하면 몸에 익어요.",
+  "vi": "Vẫn còn chỗ bạn phân vân. Nghỉ một lúc rồi làm lại, bạn sẽ nhớ."
+ },
+ "第3声＋第3声": {
+  "en": "3rd tone + 3rd tone",
+  "zh-TW": "第三聲＋第三聲",
+  "es": "3.er tono + 3.er tono",
+  "ko": "3성＋3성",
+  "vi": "Thanh 3 + thanh 3"
+ },
+ "「{1}」の変調": {
+  "en": "Tone change of “{1}”",
+  "zh-TW": "「{1}」的變調",
+  "es": "Cambio de tono de «{1}»",
+  "ko": "‘{1}’의 변조",
+  "vi": "Biến điệu của “{1}”"
+ },
+ "第3声が続く時、前の第3声は第2声で言います。": {
+  "en": "When 3rd tones come in a row, the one in front is said as a 2nd tone.",
+  "zh-TW": "第三聲連在一起時，前面的第三聲要唸成第二聲。",
+  "es": "Cuando van seguidos varios 3.er tonos, el de delante se dice como 2.º tono.",
+  "ko": "3성이 이어질 때 앞의 3성은 2성으로 말해요.",
+  "vi": "Khi các thanh 3 đi liền nhau, thanh 3 phía trước được nói thành thanh 2."
+ },
+ "第3声が続く時、最後の1つは第3声のままです。": {
+  "en": "When 3rd tones come in a row, the last one stays a 3rd tone.",
+  "zh-TW": "第三聲連在一起時，最後一個仍然唸第三聲。",
+  "es": "Cuando van seguidos varios 3.er tonos, el último sigue siendo 3.er tono.",
+  "ko": "3성이 이어질 때 마지막 하나는 3성 그대로예요.",
+  "vi": "Khi các thanh 3 đi liền nhau, thanh cuối cùng vẫn là thanh 3."
+ },
+ "後ろが第3声でなければ、第3声のまま低く言います。": {
+  "en": "Unless a 3rd tone follows, it stays a 3rd tone: say it low.",
+  "zh-TW": "後面不是第三聲時，就照第三聲低低地唸。",
+  "es": "Si no le sigue un 3.er tono, se queda en 3.er tono: dilo bajo.",
+  "ko": "뒤가 3성이 아니면 3성 그대로 낮게 말해요.",
+  "vi": "Nếu phía sau không phải thanh 3 thì vẫn là thanh 3: hãy nói thấp giọng."
+ },
+ "「{1}」は、第4声の前では第2声で言います。": {
+  "en": "“{1}” is said as a 2nd tone before a 4th tone.",
+  "zh-TW": "「{1}」在第四聲前面要唸第二聲。",
+  "es": "«{1}» se dice como 2.º tono delante de un 4.º tono.",
+  "ko": "‘{1}’은(는) 4성 앞에서는 2성으로 말해요.",
+  "vi": "“{1}” được nói thành thanh 2 khi đứng trước thanh 4."
+ },
+ "「{1}」は、第1声・第2声・第3声の前では第4声で言います。": {
+  "en": "“{1}” is said as a 4th tone before a 1st, 2nd or 3rd tone.",
+  "zh-TW": "「{1}」在第一聲、第二聲、第三聲前面要唸第四聲。",
+  "es": "«{1}» se dice como 4.º tono delante de un 1.er, 2.º o 3.er tono.",
+  "ko": "‘{1}’은(는) 1성, 2성, 3성 앞에서는 4성으로 말해요.",
+  "vi": "“{1}” được nói thành thanh 4 khi đứng trước thanh 1, thanh 2 hoặc thanh 3."
+ },
+ "「{1}」は、語の最後・順番や数・日付では第1声のままです。": {
+  "en": "“{1}” stays a 1st tone at the end of a word, in ordinals and numbers, and in dates.",
+  "zh-TW": "「{1}」在詞尾、序數和數字、日期裡仍然唸第一聲。",
+  "es": "«{1}» sigue siendo 1.er tono al final de una palabra, en ordinales y números, y en fechas.",
+  "ko": "‘{1}’은(는) 단어 끝, 순서나 숫자, 날짜에서는 1성 그대로예요.",
+  "vi": "“{1}” vẫn là thanh 1 khi đứng cuối từ, trong số thứ tự, con số và ngày tháng."
+ },
+ "「{1}」は、第4声の前でなければ第4声のままです。": {
+  "en": "“{1}” stays a 4th tone unless a 4th tone follows.",
+  "zh-TW": "「{1}」後面不是第四聲時，仍然唸第四聲。",
+  "es": "«{1}» sigue siendo 4.º tono si no le sigue un 4.º tono.",
+  "ko": "‘{1}’은(는) 4성 앞이 아니면 4성 그대로예요.",
+  "vi": "“{1}” vẫn là thanh 4 nếu phía sau không phải thanh 4."
+ },
+ "字の声調のまま言っていた所がありました。どの字が、何声に変わるかを8問で確かめます（約1分）。": {
+  "en": "You said a character in its own tone where it changes. Eight questions on which character changes to which tone (about 1 minute).",
+  "zh-TW": "有些地方你照字本來的聲調唸了。用 8 題確認哪個字會變成第幾聲（約 1 分鐘）。",
+  "es": "Dijiste un carácter con su propio tono donde cambia. Ocho preguntas sobre qué carácter cambia a qué tono (aproximadamente 1 minuto).",
+  "ko": "글자의 원래 성조 그대로 말한 곳이 있었어요. 어느 글자가 몇 성으로 바뀌는지 8문제로 확인해요(약 1분).",
+  "vi": "Có chỗ bạn đã nói theo thanh gốc của chữ. 8 câu để xem chữ nào đổi sang thanh nào (khoảng 1 phút)."
+ },
+ "変調の練習（約1分）": {
+  "en": "Tone change practice (about 1 minute)",
+  "zh-TW": "變調練習（約 1 分鐘）",
+  "es": "Práctica de cambios de tono (aproximadamente 1 minuto)",
+  "ko": "변조 연습(약 1분)",
+  "vi": "Luyện biến điệu (khoảng 1 phút)"
  }
 }
