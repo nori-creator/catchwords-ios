@@ -7,8 +7,8 @@ import SwiftUI
 /// syllable in its own tone, then as natives say it. The answers are kept per rule (`ToneRuleRecords`); whether the
 /// rule is known is read from the latest of them (`ToneRuleDrill.knows`).
 ///
-/// After a question on a 3rd tone that becomes a 2nd, the learner can say the word: the tone judge tells whether the
-/// change was heard (`ToneRuleDrill.spoken`). It is a guide — nothing of it is kept or counted — and it shows only
+/// After a question on a 3rd tone, 一 or 不 that becomes a 2nd, the learner can say the word: the tone judge tells
+/// whether the change was heard (`ToneRuleDrill.spoken`). It is a guide — nothing of it is kept or counted — and it shows only
 /// once the learner's voice range has been measured.
 ///
 /// Opened from the cause of a tone slip (`ToneHeardCard`) and from the daily practice page (`ToneRuleCard`).
@@ -371,7 +371,7 @@ struct ToneRuleDrillView: View {
                 return
             }
             let result = ToneRuleDrill.spoken(judged[q.ask.syllable], ask: q.ask,
-                                              own: ToneRuleDrill.ownTone(word, q.ask.syllable))
+                                              own: ToneRuleDrill.ownTone(word, q.ask.syllable), rule: q.rule)
             withAnimation(.easeOut(duration: 0.2)) { spoken = result }
             switch result {
             case .made: Haptics.correct()

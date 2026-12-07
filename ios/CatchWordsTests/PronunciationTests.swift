@@ -1567,7 +1567,7 @@ final class PronunciationTests: XCTestCase {
                        [.yi, .third], "too few answers: still offered")
     }
 
-    /// The spoken step: only on a 3rd tone that becomes a 2nd (the judge was taught to hear that change not made),
+    /// The spoken step: on a 3rd tone, 一 or 不 that becomes a 2nd (the judge hears that change not made; not 一 said as a 4th),
     /// "not made" only when the syllable sounds like its own tone AND the said tone is unlikely, else "unclear".
     func testTheSpokenStepTellsTheChangeMadeFromTheChangeNotMade() throws {
         let nihao = tones("你好", [("nǐ", 3), ("hǎo", 3)])
@@ -1583,8 +1583,18 @@ final class PronunciationTests: XCTestCase {
         XCTAssertFalse(ToneRuleDrill.canSpeak(question(keep)), "the last 3rd keeps its tone: nothing to hear changed")
         let yiyang = tones("一樣", [("yī", 1), ("yàng", 4)])
         let yiAsk = try XCTUnwrap(ToneRuleDrill.asks(yiyang, rule: .yi).first { $0.changes })
-        XCTAssertFalse(ToneRuleDrill.canSpeak(ToneRuleDrill.Question(id: "y", rule: .yi, word: yiyang, ask: yiAsk, own: false)),
-                       "一 and 不 are not in the lab's voices yet")
+        XCTAssertEqual(yiAsk.said, 2)
+        XCTAssertTrue(ToneRuleDrill.canSpeak(ToneRuleDrill.Question(id: "y", rule: .yi, word: yiyang, ask: yiAsk, own: false)),
+                      "一 said as a 2nd: the judge hears it kept level")
+        let yitian = tones("一天", [("yī", 1), ("tiān", 1)])
+        let yiFourth = try XCTUnwrap(ToneRuleDrill.asks(yitian, rule: .yi).first { $0.changes })
+        XCTAssertEqual(yiFourth.said, 4)
+        XCTAssertFalse(ToneRuleDrill.canSpeak(ToneRuleDrill.Question(id: "t", rule: .yi, word: yitian, ask: yiFourth, own: false)),
+                       "一 said as a 4th falls too little in natives' speech to tell from a 1st")
+        let buyao = tones("不要", [("bù", 4), ("yào", 4)])
+        let buAsk = try XCTUnwrap(ToneRuleDrill.asks(buyao, rule: .bu).first { $0.changes })
+        XCTAssertTrue(ToneRuleDrill.canSpeak(ToneRuleDrill.Question(id: "b", rule: .bu, word: buyao, ask: buAsk, own: false)))
+        XCTAssertEqual(ToneRuleDrill.ownTone(buyao, buAsk.syllable), 4)
 
         let own = ToneRuleDrill.ownTone(nihao, change.syllable)
         XCTAssertEqual(own, 3)
@@ -1597,6 +1607,15 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(ToneRuleDrill.spoken(heard(3, wanted: ToneRuleDrill.spokenLine), ask: change, own: own), .unclear,
                        "the 2nd still likely: do not say the change was not made")
         XCTAssertEqual(ToneRuleDrill.spoken(heard(4, wanted: 0.05), ask: change, own: own), .unclear, "another tone: ask again")
+
+        // 一 / 不: a stricter line (natives' 一 / 不 often rise only a little).
+        let buOwn = ToneRuleDrill.ownTone(buyao, buAsk.syllable)
+        XCTAssertEqual(ToneRuleDrill.spoken(heard(2, wanted: 0.4), ask: buAsk, own: buOwn, rule: .bu), .made)
+        XCTAssertEqual(ToneRuleDrill.spoken(heard(4, wanted: 0.01), ask: buAsk, own: buOwn, rule: .bu), .notMade)
+        XCTAssertEqual(ToneRuleDrill.spoken(heard(4, wanted: 0.05), ask: buAsk, own: buOwn, rule: .bu), .unclear,
+                       "a 2nd still somewhat likely: do not say 不 was kept")
+        XCTAssertEqual(ToneRuleDrill.spoken(heard(1, wanted: 0.01), ask: yiAsk, own: 1, rule: .yi), .notMade)
+        XCTAssertLessThan(ToneRuleDrill.notMadeLine(.yi), ToneRuleDrill.notMadeLine(.third))
     }
 
     // MARK: - 声の動かし方の練習 (ToneSayDrill)

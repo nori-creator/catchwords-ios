@@ -307,22 +307,38 @@ nonisolated enum ToneRuleDrill {
         case unclear
     }
 
-    /// The chance of the tone natives say under which a syllable heard as its own tone counts as "not changed".
+    /// The chance of the tone natives say under which a syllable heard as its own tone counts as "not changed" (3 + 3).
     static let spokenLine = 0.2
+    /// The same for 一 and 不 said as a 2nd: stricter, because natives' 一 / 不 in running speech often rise only a
+    /// little — at 0.2 their own syllables were told "not changed" in 11–13 %, at 0.03 in about 3 % (lab README,
+    /// 「一・不」, 2026-12-07).
+    static let yiBuSpokenLine = 0.03
 
-    /// A spoken step is offered for a 3rd tone that becomes a 2nd — the one change the tone judge was taught to hear
-    /// not made (lab README, 2026-12-07; 一 and 不 are not in the lab's voices yet).
-    static func canSpeak(_ q: Question) -> Bool {
-        q.rule == .third && q.ask.changes
+    static func notMadeLine(_ rule: Rule) -> Double {
+        rule == .third ? spokenLine : yiBuSpokenLine
     }
 
-    /// Whether the change was heard in a try, from the tone judge's reading of the asked syllable. On Taiwanese
-    /// speakers the judge never heard, the same word said alone with the 3rd tone kept was told "not changed" in 81 %
-    /// and "changed" in 8 %; natives' own syllables were told "not changed" in 2.9 % (synthetic voices for the change
-    /// not made — a guide inside the practice, never a right or wrong answer).
-    static func spoken(_ heard: ToneJudge.Syllable, ask: Ask, own: Int) -> Spoken {
+    /// A spoken step is offered where the tone judge can hear the change not made (lab README, 2026-12-07): a 3rd tone
+    /// that becomes a 2nd, and 一 or 不 said as a 2nd (before a 4th). Not 一 said as a 4th (before a 1st, 2nd or 3rd):
+    /// natives' 一 there falls only a little (−0.3 to −0.6 on the 1–5 scale, an ordinary 4th −1.1 to −1.3), and a line
+    /// that keeps natives from being told "not changed" catches only half of a 一 kept level.
+    static func canSpeak(_ q: Question) -> Bool {
+        guard q.ask.changes else { return false }
+        switch q.rule {
+        case .third: return true
+        case .yi, .bu: return q.ask.said == 2
+        }
+    }
+
+    /// Whether the change was heard in a try, from the tone judge's reading of the asked syllable. On Taiwanese voices
+    /// the judge never learned from (3 + 3: speakers it never heard; 一, 不: syllables it was never taught), the word
+    /// said alone with the syllable kept in its own tone was told "not changed" in 81 % (3 + 3), 72 % (一) and 86 %
+    /// (不), and the word said alone with the change in 0.2–1.8 %; natives' own syllables were told "not changed" in
+    /// 2.9 % (3 + 3, the first or last words of sentences) and about 3 % (一, 不, anywhere in a sentence). Synthetic
+    /// voices for the change not made — a guide inside the practice, never a right or wrong answer.
+    static func spoken(_ heard: ToneJudge.Syllable, ask: Ask, own: Int, rule: Rule = .third) -> Spoken {
         if heard.heard == ask.said { return .made }
-        if heard.heard == own, heard.wanted < spokenLine { return .notMade }
+        if heard.heard == own, heard.wanted < notMadeLine(rule) { return .notMade }
         return .unclear
     }
 
