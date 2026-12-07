@@ -1,0 +1,122 @@
+{
+ "source": "Common Voice 台灣華語 held-out speakers (sentence_score), made learner-like with WORLD; totals only",
+ "rules": {
+  "speed": "under p25 → median (≤1.6×), over p95 → p75",
+  "pause_to_s": 0.12,
+  "melody": "under p25 → toward median width (≤2×)"
+ },
+ "results": {
+  "natural": {
+   "before": {
+    "flagged": {
+     "speed": 0.03333333333333333,
+     "pauses": 0.06666666666666667,
+     "range": 0.06666666666666667
+    },
+    "median": {
+     "rate": 4.482395713738994,
+     "pauses_per_syl": 0.0,
+     "range": 8.105275281780393
+    },
+    "n": 60
+   },
+   "after": {
+    "flagged": {
+     "speed": 0.0,
+     "pauses": 0.017241379310344827,
+     "range": 0.034482758620689655
+    },
+    "median": {
+     "rate": 4.761904761904757,
+     "pauses_per_syl": 0.0,
+     "range": 8.014182919470802
+    },
+    "n": 58
+   }
+  },
+  "slow@1.5": {
+   "before": {
+    "flagged": {
+     "speed": 0.7,
+     "pauses": 0.18333333333333332,
+     "range": 0.016666666666666666
+    },
+    "median": {
+     "rate": 3.1053964543152124,
+     "pauses_per_syl": 0.0,
+     "range": 8.492553555434581
+    },
+    "n": 60
+   },
+   "after": {
+    "flagged": {
+     "speed": 0.016666666666666666,
+     "pauses": 0.03333333333333333,
+     "range": 0.016666666666666666
+    },
+    "median": {
+     "rate": 4.545454545454541,
+     "pauses_per_syl": 0.0,
+     "range": 8.542597122295657
+    },
+    "n": 60
+   }
+  },
+  "flat@0.5": {
+   "before": {
+    "flagged": {
+     "speed": 0.05,
+     "pauses": 0.05,
+     "range": 0.55
+    },
+    "median": {
+     "rate": 4.461028192371472,
+     "pauses_per_syl": 0.0,
+     "range": 4.412469535532347
+    },
+    "n": 60
+   },
+   "after": {
+    "flagged": {
+     "speed": 0.0,
+     "pauses": 0.05084745762711865,
+     "range": 0.0847457627118644
+    },
+    "median": {
+     "rate": 4.661016949152538,
+     "pauses_per_syl": 0.0,
+     "range": 6.973116465159527
+    },
+    "n": 59
+   }
+  },
+  "pauses@0.35": {
+   "before": {
+    "flagged": {
+     "speed": 0.05,
+     "pauses": 0.9833333333333333,
+     "range": 0.016666666666666666
+    },
+    "median": {
+     "rate": 4.298975134408611,
+     "pauses_per_syl": 0.5,
+     "range": 8.590683713224799
+    },
+    "n": 60
+   },
+   "after": {
+    "flagged": {
+     "speed": 0.0,
+     "pauses": 0.1016949152542373,
+     "range": 0.01694915254237288
+    },
+    "median": {
+     "rate": 4.624277456647394,
+     "pauses_per_syl": 0.0,
+     "range": 8.45230870373975
+    },
+    "n": 59
+   }
+  }
+ }
+}
