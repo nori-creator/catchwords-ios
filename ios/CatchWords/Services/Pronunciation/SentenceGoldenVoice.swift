@@ -7,7 +7,10 @@ import Foundation
 /// on what the phone already measures, with the same TD-PSOLA (`GoldenVoice.psola`). Nothing leaves the phone.
 ///
 /// The rules are Claude's (2026-12-07), from the natives' table: tried first in the lab on Taiwanese natives' sentences
-/// made slow, paused and flat (tools/pronunciation-lab/sentence_golden.py).
+/// made slow, paused and flat (tools/pronunciation-lab/sentence_golden.py, 60 held-out speakers, measured again the way
+/// `SentenceProsody` measures): readings 1.5 times slower flagged for speed 70 % → 2 %, a melody half as wide flagged
+/// 55 % → 9 %, 0.35 s pauses between words flagged 98 % → 10 %; each fix leaves the other two measures as they were,
+/// and the natives' own sentences stay inside their range.
 nonisolated enum SentenceGoldenVoice {
     /// A pause inside the speech is shortened to this (seconds) — a breath-less gap, no longer a stop.
     static let pauseTo = 0.12
