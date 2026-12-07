@@ -425,6 +425,84 @@ def report(cache: Path, sigma: float = 0.0, jitter_lines: bool = False, verbose:
     return out
 
 
+# MARK: - with no syllable times at all (what the app can measure from the recording alone)
+
+EDGE_LOUD = 20.0      # dB under the loudest frame: a voiced stretch quieter than this is a breath or a click
+EDGE_RUN = 0.05       # s: the shortest voiced stretch that counts as speech
+EDGE_BEFORE = 0.10    # s before the first voiced stretch (the first consonant)
+EDGE_AFTER = 0.06     # s after the last one
+
+
+def from_voice(s: dict) -> dict | None:
+    """Speed, pauses and pitch range from the measured frames only: the speech runs from the first to the last voiced
+    stretch (with a margin for the consonants), the rate is the number of syllables read over the time that sounds."""
+    raw = s["raw"]
+    t, db, tr = raw["times"].astype(float), raw["db"].astype(float), raw["track"]
+    step = float(np.median(np.diff(t))) if len(t) > 1 else 0.01
+    loud = db.max()
+    voiced = ~np.isnan(tr)
+    vi = np.where(voiced & (db > loud - EDGE_LOUD))[0]
+    if len(vi) < 10:
+        return None
+    runs, start = [], vi[0]
+    for x, y in zip(vi, vi[1:]):
+        if y != x + 1:
+            runs.append((start, x))
+            start = y
+    runs.append((start, vi[-1]))
+    runs = [r for r in runs if (r[1] - r[0] + 1) * step >= EDGE_RUN]
+    if not runs:
+        return None
+    a = max(0, runs[0][0] - int(round(EDGE_BEFORE / step)))
+    b = min(len(t) - 1, runs[-1][1] + int(round(EDGE_AFTER / step)))
+    quiet = ((db < loud - N.QUIET_DB) & ~voiced)[a:b + 1]
+    pauses, n = 0, 0
+    for q in list(quiet) + [False]:
+        if q:
+            n += 1
+        else:
+            pauses += n * step >= N.PAUSE
+            n = 0
+    sounding = (b - a + 1) * step - step * int(quiet.sum())
+    v = tr[voiced]
+    return dict(rate=len(s["syl"]) / sounding, pauses_per_syl=pauses / len(s["syl"]),
+                range=float(np.percentile(v, 95) - np.percentile(v, 5)) if len(v) >= 20 else None)
+
+
+def report_voice(cache: Path) -> dict:
+    ranged = pickle.loads((cache / "range.pkl").read_bytes())
+    held = pickle.loads((cache / "held.pkl").read_bytes())
+    ref = defaultdict(list)
+    for sents in ranged.values():
+        for s in sents:
+            m = from_voice(s)
+            for k, v in (m or {}).items():
+                if v is not None:
+                    ref[k].append(v)
+    lines = dict(rate=float(np.percentile(ref["rate"], 5)), pauses_per_syl=float(np.percentile(ref["pauses_per_syl"], 95)),
+                 range=float(np.percentile(ref["range"], 5)))
+    pct = (5, 10, 25, 50, 75, 90, 95)
+    out = dict(lines=lines, norms={k: {f"p{p}": float(np.percentile(v, p)) for p in pct} for k, v in ref.items()},
+               flagged={})
+    print("\n== from the recording alone (no syllable times): lines", {k: round(v, 3) for k, v in lines.items()})
+    versions = ["natural", "vocoded"] + [f"{k}@{s}" for k, sizes in CHANGES.items() for s in sizes]
+    for version in versions:
+        fl = defaultdict(list)
+        for rows in held.values():
+            for r in rows:
+                m = from_voice(r[version]) if version in r else None
+                if not m:
+                    continue
+                fl["speed"].append(m["rate"] < lines["rate"])
+                fl["pauses"].append(m["pauses_per_syl"] > lines["pauses_per_syl"])
+                if m["range"] is not None:
+                    fl["range"].append(m["range"] < lines["range"])
+        if fl:
+            out["flagged"][version] = {k: dict(share=float(np.mean(v)), n=len(v)) for k, v in fl.items()}
+            print(version.ljust(16) + "".join(f"{k} {100 * np.mean(v):5.1f}%   " for k, v in fl.items()))
+    return out
+
+
 def report_all(cache: Path):
     out = dict(source="Common Voice 台灣華語, speakers born in Taiwan; changes made with WORLD (totals only)",  # l10n-ignore
                exact=report(cache))
@@ -434,6 +512,7 @@ def report_all(cache: Path):
             out[f"off_{int(sigma * 1000)}ms"] = report(cache, sigma)
             out[f"off_{int(sigma * 1000)}ms_ranges_too"] = report(cache, sigma, jitter_lines=True)
         out["app_cutting"] = report(cache, app=True)
+        out["from_voice"] = report_voice(cache)
     Path(__file__).with_name("sentence_score.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
 
 
