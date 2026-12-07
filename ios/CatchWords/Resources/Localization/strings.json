@@ -18641,19 +18641,12 @@
   "ko": "음역",
   "vi": "Âm vực"
  },
- "声の高さを一度はかると、声調の点数が出ます": {
-  "en": "Measure your voice range once to see a tone score",
-  "zh-TW": "先測一次你的音域，就能看到聲調分數",
-  "es": "Mide tu rango de voz una vez para ver la puntuación de los tonos",
-  "ko": "음역을 한 번 재면 성조 점수를 볼 수 있어요",
-  "vi": "Đo âm vực một lần để xem điểm thanh điệu"
- },
- "正解（声調をもう少し）": {
-  "en": "Correct (work a little on the tones)",
-  "zh-TW": "答對了（聲調再加強一點）",
-  "es": "Correcto (practica un poco más los tonos)",
-  "ko": "정답 (성조를 조금 더 연습해요)",
-  "vi": "Đúng (luyện thêm thanh điệu một chút)"
+ "声の高さを一度はかると、声調も確かめます": {
+  "en": "Measure your voice range once, and your tones are checked too",
+  "zh-TW": "先測一次你的音域，就會一起檢查聲調",
+  "es": "Mide tu rango de voz una vez y también se revisarán tus tonos",
+  "ko": "음역을 한 번 재면 성조도 함께 확인해요",
+  "vi": "Đo âm vực một lần để kiểm tra cả thanh điệu"
  },
  "聞き取っています…": {
   "en": "Checking what you said…",

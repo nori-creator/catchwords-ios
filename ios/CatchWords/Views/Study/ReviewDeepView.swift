@@ -6,22 +6,23 @@ import SwiftUI
 /// (「実際に発音とかタイプ、入力する問題をメインに」): the button is the microphone, and the screen turns blue while it
 /// listens, smoothly, on every turn (the drill's blue — owner 2026-12-07 「毎回」).
 ///
-/// The answer is heard and scored by the pronunciation coach (`SpokenTurn` — owner 2026-12-07: 「復習…で別のコード
-/// セクションで作ってる発音機能が使えるようにして」): right or not from what the phone heard; a chunk or a sentence of
-/// up to 8 syllables also gets the coach's score under the answer, and tones under its line make a right answer Hard.
-/// Where the phone cannot listen, or the learner turns the voice off, the answer is said in the head, the model is shown,
-/// and the learner marks it (11-29 「今は話せない」). Two misses show the model and ask the same — the phone's listening
-/// is not the learner's fault.
+/// The answer is heard through the pronunciation work's pass line (`SpokenTurn` — owner 2026-12-07: 「復習…で別のコード
+/// セクションで作ってる発音機能が使えるようにして」; 12-06: 「台湾人がそれを認識できるか…もう一回言わせる、また不合格
+/// にする」): a chunk or a sentence of up to six syllables is passed by `SpeakGate` (its badge: 合格 and the score, or
+/// もう一度 / 不正解 with what was off and how to say it; a tap opens the full feedback), three tries and it is wrong.
+/// A longer sentence or the learner's own answer is heard only (`ReviewJudge` on what the phone heard): three misses show
+/// the model and the learner marks it — the phone's listening of a long sentence is not the learner's fault. A pass after
+/// a miss is Hard. Where the phone cannot listen, or the learner turns the voice off, the answer is said in the head, the
+/// model is shown, and the learner marks it (11-29 「今は話せない」).
 struct ReviewDeepView: View {
     @State var model: StudyReviewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
-    @State private var speech = SpokenTurn()
+    @State private var speech = SpokenTurn(source: .review)
     @State private var micReady = false
     @State private var asked = false
     @State private var silent = false
     @State private var turn: Turn = .idle
-    @State private var fails = 0
     @State private var helped = false
     @State private var formulaShown = false
     @State private var blue = false
@@ -104,7 +105,6 @@ struct ReviewDeepView: View {
     private func begin() async {
         guard let q = model.current, model.phase == .asking else { return }
         turn = .idle
-        fails = 0
         helped = false
         formulaShown = q.showsFormula
         if !asked {
@@ -112,7 +112,7 @@ struct ReviewDeepView: View {
             micReady = await speech.authorize() && speech.isAvailable
             if !micReady { silent = true }
         }
-        // The coach readies the target's reading and native band while the question is heard.
+        // The pass line readies the target's reading and native band while the question is heard.
         speech.prepare(q.form.speaks && q.form != .ownAnswer ? q.expected : nil)
         if let question = q.question {
             turn = .question
@@ -143,12 +143,20 @@ struct ReviewDeepView: View {
         guard let q = model.current, turn == .listening, model.phase == .asking else { return }
         switch state {
         case .heard(let text):
-            if ReviewJudge.judge(text, q) {
-                model.said(true, helped: helped || fails > 0, toneLow: speech.toneLow)
-            } else {
-                fails += 1
+            // A gated answer: the pass line decides (the text is not read). One heard only: what the phone heard.
+            switch speech.step(said: ReviewJudge.judge(text, q)) {
+            case .next:
+                model.said(true, helped: helped || speech.misses > 0)
+            case .again:
                 Haptics.warning()
-                if fails >= 2 { showModel(q) } else { turn = .retry }
+                turn = .retry
+            case .wrong:
+                if speech.check != nil {
+                    model.said(false, helped: helped)
+                } else {
+                    Haptics.warning()
+                    showModel(q)
+                }
             }
         case .failed:
             micReady = false
@@ -294,12 +302,12 @@ struct ReviewDeepView: View {
                 result(q)
                     .transition(.opacity.combined(with: .offset(y: 8)))
             }
-            if answered, model.answer?.correct == true, q.form.speaks {
-                SpokenScoreLine(turn: speech, model: q.expected)
+            if q.form.speaks, answered || turn == .retry {
+                SpokenGateLine(turn: speech)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .animation(.easeOut(duration: 0.3), value: speech.verdict)
+        .animation(.easeOut(duration: 0.3), value: speech.check)
     }
 
     /// What is asked: the meaning (or the sentence to say, or the question heard, or the sentence with its blank).
@@ -500,7 +508,7 @@ struct ReviewDeepView: View {
                     Image(systemName: a.correct ? "checkmark.circle.fill" : "arrow.uturn.left.circle.fill")
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(a.correct ? Theme.ok : Theme.destructive)
-                    Text(a.correct ? (a.hard ? (q.form.speaks && speech.toneLow ? L("正解（声調をもう少し）") : L("正解（少し時間がかかりました）"))
+                    Text(a.correct ? (a.hard ? L("正解（少し時間がかかりました）")
                                                 : L("正解です")) : L("もう一度出ます"))
                         .scaledFont(size: 16, weight: .bold)
                         .foregroundStyle(Theme.foreground)

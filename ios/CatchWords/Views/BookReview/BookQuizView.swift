@@ -140,9 +140,10 @@ struct BookQuizView: View {
                 Group {
                     if model.phase == .answered, let outcome = model.outcome {
                         VStack(spacing: 14) {
-                            // The pronunciation coach's score of the word said (2026-12-07).
-                            if item.kind == .say, outcome.correct {
-                                SpokenScoreLine(turn: model.speech, model: item.word.headword)
+                            // The pass line's badge on the word said (2026-12-07): 合格 and the score, or 不正解 with
+                            // what was off and how to say it.
+                            if item.kind == .say {
+                                SpokenGateLine(turn: model.speech)
                             }
                             BookQuizResult(item: item, outcome: outcome, last: model.index + 1 >= model.total,
                                            practice: model.dictation) { model.next() }
@@ -527,6 +528,11 @@ private struct SayArea: View {
 
     var body: some View {
         VStack(spacing: 12) {
+            if retrying {
+                // もう一度: what was off and how to say it (the pass line's badge).
+                SpokenGateLine(turn: model.speech)
+                    .padding(.bottom, 4)
+            }
             Button { Task { await listen() } } label: {
                 Image(systemName: model.speech.state == .listening ? "waveform" : "mic.fill")
                     .font(.system(size: 24, weight: .semibold))
@@ -553,9 +559,22 @@ private struct SayArea: View {
                 .accessibilityIdentifier("bookquiz.silent")
         }
         .frame(maxWidth: .infinity)
+        .animation(.easeOut(duration: 0.25), value: model.speech.check)
         .onChange(of: model.speech.state) { _, s in
             if case .heard(let text) = s { model.answerSpoken(text) }
         }
+        .task(id: item.id) {
+            // A new question: its tries start again, and the word's reading and native band are readied now.
+            let w = dex.current(item.word.stickerId)?.word
+            model.speech.prepare(item.word.headword, zhuyin: w?.readingZhuyin ?? item.word.zhuyin, pinyin: w?.pinyin)
+        }
+    }
+
+    /// Heard, not a pass, and still asking: もう一度.
+    private var retrying: Bool {
+        guard model.phase == .asking, case .heard = model.speech.state else { return false }
+        if let step = model.speech.gateStep { if case .again = step { return true } else { return false } }
+        return model.speech.misses > 0
     }
 
     private var status: String {
@@ -564,6 +583,7 @@ private struct SayArea: View {
         case .listening: return L("聞いています…")
         case .judging: return L("聞き取っています…")
         case .failed: return L("聞き取れませんでした。もう一度押してください。")
+        case .heard: return retrying ? L("もう一度言ってみましょう") : L("押してから、中国語で言ってください")
         default: return L("押してから、中国語で言ってください")
         }
     }

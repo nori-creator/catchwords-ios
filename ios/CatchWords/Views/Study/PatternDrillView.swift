@@ -14,11 +14,13 @@ import SwiftUI
 /// Readings show in わかる and まねる only (owner 2026-12-06: 「わかる まねるまではピンイン、注音を書いて。それ以降は
 /// いらない」). The learner's turn turns the screen blue (第12版 ④, chosen 2026-12-06), moving in smoothly — never a flash
 /// (「チカチカさせると、ユーザーが目がくらむから…スムーズな移行」), on every turn and back to white for the model
-/// (owner 2026-12-07 「毎回」). The turn is heard and scored by the pronunciation coach (`SpokenTurn` — owner 2026-12-07:
-/// 「型のドリルで別のコードセクションで作ってる発音機能が使えるようにして」): said or not from what the phone heard,
-/// and for a sentence of up to 8 syllables the coach's score under it, with its one fix. A score below 85 waits for the
-/// learner (read the fix, say it again, or go on); a good one goes on by itself. Where the phone cannot listen, or the
-/// learner turns the voice off, the turn is said in the head and tapped (11-29 「今は話せない」).
+/// (owner 2026-12-07 「毎回」). The turn is heard through the pronunciation work's pass line (`SpokenTurn` — owner
+/// 2026-12-07: 「型のドリルで別のコードセクションで作ってる発音機能が使えるようにして」; 12-06: 「台湾人がそれを認識
+/// できるか、最低限のその合格だったら次に…間違っているようだったらもう一回言わせる、また不合格にする」): a sentence of up
+/// to six syllables is passed by `SpeakGate` (its badge: 合格 and the score, or もう一度 / 不正解 with what was off and how
+/// to say it; a tap opens the full feedback), a longer one or a free answer by what the phone heard (`DrillJudge`); three
+/// tries, then the model. A pass goes on by itself; a 不正解 with its advice waits for 次へ. Where the phone cannot
+/// listen, or the learner turns the voice off, the turn is said in the head and tapped (11-29 「今は話せない」).
 struct PatternDrillView: View {
     let drill: PatternDrill
     /// Called when the learner leaves the summary (the turns said, of the turns to say): the 予習・じっくり goes on.
@@ -26,15 +28,13 @@ struct PatternDrillView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @State private var readings = GrammarReadings()
-    @State private var speech = SpokenTurn()
-    /// Saying a said turn once more for the score (not counted again).
-    @State private var again = false
+    /// 予習 (a word's short drill) and the grammar drill are kept in the pronunciation history as 予習.
+    @State private var speech = SpokenTurn(source: .preview)
     /// Which end of a turn may still move on by itself (a new try or a new end makes an older one stale).
     @State private var ending = 0
     @State private var index = 0
     @State private var phase: Phase = .model
     @State private var revealed = false
-    @State private var fails = 0
     @State private var saidCount = 0
     @State private var silent = false
     @State private var micReady = false
@@ -50,7 +50,7 @@ struct PatternDrillView: View {
         case yourTurn
         /// Not heard well: the button listens again.
         case retry
-        /// Done: said (true), shown after two misses (false), said in the head (nil).
+        /// Done: said (true), shown after three misses (false), said in the head (nil).
         case done(Bool?)
     }
 
@@ -103,11 +103,9 @@ struct PatternDrillView: View {
             if !micReady { silent = true }
         }
         revealed = false
-        fails = 0
-        again = false
         phase = .model
         setBlue(false, for: turn)
-        // The coach readies the sentence's reading and native band while the model is heard.
+        // The pass line readies the sentence's reading and native band while the model is heard.
         speech.prepare(turn.speaks && !turn.freeAnswer ? turn.expected : nil)
         if let audio = turn.audio {
             try? await Task.sleep(for: .milliseconds(350))
@@ -139,25 +137,19 @@ struct PatternDrillView: View {
         guard let turn, phase == .yourTurn else { return }
         switch state {
         case .heard(let text):
-            if again {
-                // Said once more for the score: the turn was already said.
-                finish(turn, said: true)
-                return
-            }
+            // A gated sentence: the pass line decides (the text is not read). One heard only: what the phone heard.
             let ok = turn.freeAnswer
                 ? DrillJudge.answered(text, keys: turn.keys)
                 : DrillJudge.said(text, expected: turn.expected, keys: turn.keys)
-            if ok {
+            switch speech.step(said: ok) {
+            case .next:
                 saidCount += 1
                 finish(turn, said: true)
-            } else {
-                fails += 1
-                if fails >= 2 {
-                    finish(turn, said: false)
-                } else {
-                    phase = .retry
-                    Haptics.warning()
-                }
+            case .again:
+                phase = .retry
+                Haptics.warning()
+            case .wrong:
+                finish(turn, said: false)
             }
         case .failed:
             micReady = false
@@ -167,7 +159,8 @@ struct PatternDrillView: View {
         }
     }
 
-    /// The turn is over: the sentence shows; a miss hears the model once more; then the next turn.
+    /// The turn is over: the sentence shows; a miss hears the model once more; then the next turn. A pass with the
+    /// pass line's badge stays a little longer (its score is read); a 不正解 with its advice waits for 次へ.
     private func finish(_ turn: DrillTurn, said: Bool?) {
         speech.stop()
         revealed = true
@@ -175,17 +168,18 @@ struct PatternDrillView: View {
         if said == true {
             SoundService.shared.play(.c6Choose, volume: 0.55)
             Haptics.success()
+        } else if said == false {
+            Haptics.warning()
         }
-        // A score under 85 waits: the learner reads the one fix, says it again, or goes on with the button.
         ending += 1
-        let total = said == true ? speech.verdict?.score?.total : nil
-        if let total, total < ProsodyScore.good { return }
+        let gated = speech.check != nil
         let at = index
         let mine = ending
         Task {
             if said != true { await SoundService.shared.speakAndWait(turn.expected) }
-            try? await Task.sleep(for: .milliseconds(said == true ? (total == nil ? 900 : 1500) : 600))
-            // The learner may have gone on already (the button in 「次へ」), or be saying it again.
+            if said == false, speech.check?.advice != nil { return }
+            try? await Task.sleep(for: .milliseconds(said == true ? (gated ? 1500 : 900) : 600))
+            // The learner may have gone on already (the button in 「次へ」), or opened the details.
             guard index == at, !finished, ending == mine else { return }
             advance()
         }
@@ -228,24 +222,6 @@ struct PatternDrillView: View {
         SoundService.shared.speak(turn.expected)
     }
 
-    /// もう一度: a said turn, said again for the coach's score (the sentence stays on the screen).
-    private func sayAgain() {
-        guard let turn, case .done(true) = phase, micReady, !silent else { return }
-        again = true
-        ending += 1
-        phase = .yourTurn
-        setBlue(true, for: turn)
-        SoundService.shared.play(.ponOpen, volume: 0.5)
-        Haptics.selection()
-        listen(turn)
-    }
-
-    /// The coach scored this turn (the line under the sentence, and もう一度 instead of ヒント).
-    private var scored: Bool {
-        if case .done(true) = phase { return speech.verdict != nil }
-        return false
-    }
-
     /// The screen turns blue on every one of the learner's turns and back to white for the model (owner, 2026-12-07:
     /// 「毎回」 — of 毎回 · つづけて · 下だけ). It opens smoothly, never flashes (12-06 「チカチカさせると…目がくらむ」).
     private func setBlue(_ on: Bool, for turn: DrillTurn) {
@@ -258,6 +234,13 @@ struct PatternDrillView: View {
     private var onBlue: Bool { blue }
     private var turnOver: Bool { if case .done = phase { true } else { false } }
     private var ink: Color { onBlue ? .white : Theme.foreground }
+    /// The pass line's badge: after a try that was not a pass (もう一度), and once the turn is over.
+    private var showsGate: Bool {
+        switch phase {
+        case .retry, .done(true), .done(false): true
+        default: false
+        }
+    }
     private var sub: Color { onBlue ? .white.opacity(0.78) : Theme.muted }
 
     private var background: some View {
@@ -381,12 +364,13 @@ struct PatternDrillView: View {
                 }
                 answer(turn)
             }
-            if case .done(true) = phase, turn.speaks {
-                SpokenScoreLine(turn: speech, model: turn.expected)
+            if turn.speaks, showsGate {
+                // The details stop the turn from going on by itself; 次へ goes on.
+                SpokenGateLine(turn: speech) { ending += 1 }
             }
         }
         .frame(maxWidth: 560)
-        .animation(.easeOut(duration: 0.3), value: speech.verdict)
+        .animation(.easeOut(duration: 0.3), value: speech.check)
     }
 
     /// 型｜the formula, small, above the sentence (12-05: 「公式は…お手本のうえに配置」). On the blue it stays a light card
@@ -432,13 +416,7 @@ struct PatternDrillView: View {
                 .foregroundStyle(blue ? .white.opacity(0.85) : Theme.muted)
                 .frame(minHeight: 20)
             HStack(spacing: 36) {
-                Group {
-                    if scored {
-                        small(icon: "arrow.counterclockwise", title: L("もう一度"), action: sayAgain)
-                    } else {
-                        small(icon: "lightbulb", title: L("ヒント"), action: hint)
-                    }
-                }
+                small(icon: "lightbulb", title: L("ヒント"), action: hint)
                 .opacity(turn.speaks ? 1 : 0)
                 .disabled(!turn.speaks)
                 Button(action: mainButton) {

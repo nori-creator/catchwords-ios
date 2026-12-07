@@ -336,18 +336,16 @@ nonisolated enum ReviewJudge {
 struct ReviewGrade: Equatable {
     let correct: Bool
     /// FSRS's Hard: right, but slower than 1.5 times the learner's usual time for the form, helped (a hint, the model
-    /// heard, the second try), a choice made too fast to have been read (under 0.6 s), or said with the tones under the
-    /// pronunciation coach's line (`SpokenTurn.toneLow`, 2026-12-07).
+    /// heard, the second try), or a choice made too fast to have been read (under 0.6 s).
     let hard: Bool
     let gain: Double
     /// `recall` for an answer the learner produced (said, said in the head), else `choice` (an older server reads this).
     let evidence: String
 
-    static func of(_ q: ReviewQuestion, correct: Bool, ms: Int, usualMs: Int?, helped: Bool, inHead: Bool,
-                   toneLow: Bool = false) -> ReviewGrade {
+    static func of(_ q: ReviewQuestion, correct: Bool, ms: Int, usualMs: Int?, helped: Bool, inHead: Bool) -> ReviewGrade {
         let usual = usualMs ?? q.form.usualMs
         let tooFast = (q.form == .pick || q.form == .contrast) && ms < 600
-        let hard = correct && (helped || Double(ms) > Double(usual) * 1.5 || tooFast || toneLow)
+        let hard = correct && (helped || Double(ms) > Double(usual) * 1.5 || tooFast)
         var gain = q.strength
         if inHead, q.form.speaks { gain = min(gain, ReviewPlan.inHeadMax) }
         let recall = q.form.speaks

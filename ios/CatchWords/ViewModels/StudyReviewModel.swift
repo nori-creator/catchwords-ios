@@ -181,10 +181,9 @@ final class StudyReviewModel {
     }
 
     /// A spoken answer: right or not, and whether it needed help (a hint, the model, a second try).
-    /// `toneLow`: said, with the tones under the pronunciation coach's line — Hard (`SpokenTurn.toneLow`).
-    func said(_ ok: Bool, helped: Bool, toneLow: Bool = false) {
+    func said(_ ok: Bool, helped: Bool) {
         guard phase == .asking, let q = current else { return }
-        grade(q, correct: ok, helped: helped, inHead: false, chosen: nil, toneLow: toneLow)
+        grade(q, correct: ok, helped: helped, inHead: false, chosen: nil)
     }
 
     /// Said in the head (no microphone, or the voice off): the learner's own mark after seeing the answer.
@@ -193,11 +192,9 @@ final class StudyReviewModel {
         grade(q, correct: knew, helped: false, inHead: true, chosen: nil)
     }
 
-    private func grade(_ q: ReviewQuestion, correct: Bool, helped: Bool, inHead: Bool, chosen: String?,
-                       toneLow: Bool = false) {
+    private func grade(_ q: ReviewQuestion, correct: Bool, helped: Bool, inHead: Bool, chosen: String?) {
         let ms = elapsedMs
-        let g = ReviewGrade.of(q, correct: correct, ms: ms, usualMs: ReviewTimes.usual(q.form), helped: helped, inHead: inHead,
-                               toneLow: toneLow)
+        let g = ReviewGrade.of(q, correct: correct, ms: ms, usualMs: ReviewTimes.usual(q.form), helped: helped, inHead: inHead)
         phase = .answered
         chosenRight = false
         answer = Answer(correct: correct, hard: g.hard, chosen: chosen)

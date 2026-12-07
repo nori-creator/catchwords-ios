@@ -48,7 +48,7 @@ final class BookQuizModel {
     @ObservationIgnored private let limit: Int
     @ObservationIgnored private var seed = Int.random(in: 0..<10_000)
     @ObservationIgnored private var started = Date()
-    /// 言ってみよう: heard and scored by the pronunciation coach (`SpokenTurn`, owner 2026-12-07).
+    /// 言ってみよう: heard through the pronunciation work's pass line (`SpokenTurn`, owner 2026-12-07).
     @ObservationIgnored let speech = SpokenTurn()
 
     init(bookId: String?, books: BookStore, dex: DexStore, minutes: Int, dailyLimit: Int, dictation: Bool = false) {
@@ -208,11 +208,17 @@ final class BookQuizModel {
         Task { await grade(OrderPieces.bare(pieces.joined()) == want) }
     }
 
-    /// 言ってみよう: what the phone heard.
+    /// 言ってみよう: what the phone heard, on the pronunciation work's pass line (`SpokenTurn`, owner 2026-12-06:
+    /// 「間違っているようだったらもう一回言わせる、また不合格にする」) — a pass is right (Hard after a miss), もう一度 stays
+    /// on the question, three tries is wrong. A word longer than the pass line judges is matched on what was heard.
     func answerSpoken(_ heard: String) {
         guard phase == .asking, let item = current else { return }
         let pinyin = dex.current(item.word.stickerId)?.word?.pinyin ?? ""
-        Task { await grade(SpeechCheck.matches(heard, expected: item.word.headword, pinyin: pinyin)) }
+        switch speech.step(said: SpeechCheck.matches(heard, expected: item.word.headword, pinyin: pinyin)) {
+        case .next: Task { await grade(true, hard: speech.misses > 0) }
+        case .again: Haptics.warning()
+        case .wrong: Task { await grade(false) }
+        }
     }
 
     /// The word written (④): right when its characters average two stars or more.
@@ -252,7 +258,8 @@ final class BookQuizModel {
         }
     }
 
-    private func grade(_ correct: Bool) async {
+    /// `hard`: right, after a try that was not (a spoken answer said on its second or third try).
+    private func grade(_ correct: Bool, hard: Bool = false) async {
         guard phase == .asking, let item = current else { return }
         phase = .answered
         speech.stop()
@@ -293,8 +300,7 @@ final class BookQuizModel {
                 "evidence": item.kind.isRecall ? "recall" : "choice",
                 // Counted as a wordbook review (its daily count and the dex's are kept apart).
                 "source": "book",
-                // Said, with the tones under the pronunciation coach's line: Hard (2026-12-07).
-                "hard": correct && item.kind == .say && speech.toneLow,
+                "hard": correct && hard,
             ], as: Graded.self, timeout: 20)
             if correct { result.nextDays = g.intervalDays.map { max(1, Int($0.rounded())) } }
             await dex.reloadReviews()
