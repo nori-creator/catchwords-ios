@@ -296,7 +296,7 @@ final class ReviewStore {
     private func loadHistory(dex: DexStore) async {
         // Paged (1000 rows per request at most): the streak and today's count need every row.
         guard var rows = try? await client.restAll(
-            "review_history?select=sticker_id,reviewed_at,interval_days_after,ease_after&order=reviewed_at.desc,id.desc",
+            "review_history?select=sticker_id,reviewed_at,interval_days_after,ease_after,source&order=reviewed_at.desc,id.desc",
             as: ReviewHistoryRow.self, decoder: SupabaseDate.decoder, maxPages: 50
         ) else { return }
         // Streak, today's count and the retention line: this learning language's words only.
@@ -308,7 +308,8 @@ final class ReviewStore {
         let days = Set(rows.map { SRS.taipeiDay($0.reviewedAt) })
         streak = SRS.streak(days: days)
         let today = SRS.taipeiDay(Date())
-        doneToday = rows.filter { SRS.taipeiDay($0.reviewedAt) == today }.count
+        // The dex's own answers (a dex word reviewed in a wordbook counts for the wordbook's day).
+        doneToday = rows.filter { SRS.taipeiDay($0.reviewedAt) == today && $0.source != "book" }.count
     }
 
     /// Distractors from the learner's own dex first (same category preferred), then the bundled pool (same category, then same room).

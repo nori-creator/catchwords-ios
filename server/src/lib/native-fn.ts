@@ -51,6 +51,12 @@ const analytics = () => import("./analytics.functions");
 const reports = () => import("./reports.functions");
 const sentenceReadings = () => import("./sentence-readings.functions");
 const standing = () => import("./standing.functions");
+const pronunciation = () => import("./pronunciation.functions");
+const dictionary = () => import("./dictionary.functions");
+const pageWords = () => import("./page-words.functions");
+const books = () => import("./books.functions");
+const wordPictures = () => import("./word-pictures.functions");
+const studyPack = () => import("./study-pack.functions");
 
 function from<M>(mod: () => Promise<M>, name: keyof M & string): Loader {
   return async () => (await mod())[name] as unknown as ServerFn;
@@ -66,7 +72,25 @@ export const NATIVE_FNS: Record<string, Loader> = {
   suggestWordCandidates: from(ai, "suggestWordCandidates"),
   // 候補の何番目を選んだか（モデルごとの候補の当たり。`candidate-pick.functions.ts`）
   logCandidatePick: from(candidatePick, "logCandidatePick"),
+  // しらべる（辞書。2026-11-08）: 打った言葉 → 学習言語の見出しと字の成り立ち・使い分け・例文（`dictionary.functions.ts`）。
+  // 入力 { query, targetLanguage } → { query, mode, entries }
+  lookupWord: from(dictionary, "lookupWord"),
+  // 文字で撮る単語帳: 読んだ語を冊に入れる（`page-words.functions.ts`。読むのは流す口の readPageWords）。
+  addBookWords: from(pageWords, "addBookWords"),
+  listBooks: from(pageWords, "listBooks"),
+  updateBook: from(books, "updateBook"),
+  deleteBook: from(books, "deleteBook"),
+  removeBookWords: from(books, "removeBookWords"),
+  // 単語の絵（Pro。すべての品詞、語ごとに1回で共有。`word-pictures.functions.ts`）。無料の人には何も返さない。
+  getWordPictures: from(wordPictures, "getWordPictures"),
+  getWordStoryGlosses: from(wordPictures, "getWordStoryGlosses"),
+  makeWordPicture: from(wordPictures, "makeWordPicture"),
+  adminGetWordPictureModel: from(wordPictures, "adminGetWordPictureModel"),
+  adminSetWordPictureModel: from(wordPictures, "adminSetWordPictureModel"),
   generateCard: from(ai, "generateCard"),
+  // 単語帳の語の予習・復習の練習の材料（型のドリル・選ぶ問題・似た語の区別・質問。`study-pack.functions.ts`）。
+  // 帯の行に置いた物があれば AI は呼ばない。入力 { sticker_id } → { ok, pack, reason?, cached }
+  getStudyPack: from(studyPack, "getStudyPack"),
   // アプリの使い方の記録（開いた・画面・質問とチュートリアルの段・上限と広告・通知とウィジェット。
   // 1.0.5 から。種類と許可した小さな情報だけ — `metrics.functions.ts` の APP_EVENTS / AppEventMeta）。
   // 入力 { kind, ms?, meta? } → { ok: true }
@@ -108,6 +132,9 @@ export const NATIVE_FNS: Record<string, Loader> = {
   // 発音
   synthesizeSpeech: from(tts, "synthesizeSpeech"),
   getTtsVoiceTags: from(tts, "getTtsVoiceTags"),
+  // 発音コーチの「ネイティブの範囲」（台湾の人の録音を端末が分析した数値だけ。音声・名前は返さない — 2026-11-29。
+  // `pronunciation.ts`）。入力 { headword, pattern?, syllables } → { word: [...], pattern: [...] }
+  getNativeProsody: from(pronunciation, "getNativeProsody"),
   // 復習
   getDueReviews: from(reviews, "getDueReviews"),
   gradeReview: from(reviews, "gradeReview"),
@@ -192,9 +219,22 @@ export const NATIVE_FNS: Record<string, Loader> = {
   adminSetEntryReportStatus: from(reports, "resolveEntryReport"),
   // 入力 { id } → { ok, queued }（報告をもう一度、今の直す道で直す。結果は報告の行に — 2026-11-24）
   adminRetryEntryReport: from(reports, "retryEntryReport"),
+  // 開発者の「ネイティブの発音を録音」（彼女・友達が読んだ単語の数値と音声を預ける。話者は記号だけ — 2026-11-29）
+  adminSaveNativeProsody: from(pronunciation, "adminSaveNativeProsody"),
+  adminListNativeProsody: from(pronunciation, "adminListNativeProsody"),
 };
 
 /** 管理者だけが使える口（名前は必ず `admin` で始める）。試験が一覧と突き合わせる。 */
+/**
+ * **流して返す口**（1行1つの JSON、`application/x-ndjson`。`edge/native-fn.ts`）。関数は `{ events }`（行の
+ * 非同期の列）を返す。本人確認・同意・上限は流し始める前に確かめ、失敗はふつうの返事（401 / 403 / 429）。
+ */
+export type NativeStreamFn = (opts: { data?: unknown }) => Promise<{ events: AsyncIterable<unknown> }>;
+export const NATIVE_STREAM_FNS: Record<string, () => Promise<NativeStreamFn>> = {
+  // 文字で撮る単語帳: 頁の文字 → 覚える語を1語ずつ（`page-words.functions.ts`。2026-11-29）。
+  readPageWords: async () => (await pageWords()).readPageWords as unknown as NativeStreamFn,
+};
+
 export const NATIVE_ADMIN_FNS = [
   "adminGetAiSettings",
   "adminSetAiFeature",
@@ -207,6 +247,9 @@ export const NATIVE_ADMIN_FNS = [
   "adminTestAiModel",
   "adminEstimateAiCost",
   "adminSetAiThinking",
+  // 単語の絵を作る AI（会社とモデル）の読み書き（`word-pictures.functions.ts`、オーナー 2026-11-29）。
+  "adminGetWordPictureModel",
+  "adminSetWordPictureModel",
   "adminSetImageConfig",
   "adminSetTtsVoice",
   "adminTestImage",
@@ -225,6 +268,8 @@ export const NATIVE_ADMIN_FNS = [
   "adminListEntryReports",
   "adminSetEntryReportStatus",
   "adminRetryEntryReport",
+  "adminSaveNativeProsody",
+  "adminListNativeProsody",
 ] as const;
 
 /** 失敗の中身から、iOS に返す状態コードを決める。 */
@@ -239,6 +284,10 @@ export function statusForError(e: unknown): number {
   if (msg.includes("AI_CONSENT_CHECK_FAILED")) return 503;
   // 開発者の「固定の写真で試す」の1日の上限（`ai-test.server.ts`）。
   if (msg.includes("AI_TEST_DAILY_LIMIT")) return 429;
+  // 文字で撮る単語帳の無料の1日の語数（`page-words.ts`）。
+  if (msg.includes("PAGE_WORDS_DAILY")) return 429;
+  // 単語帳の語の詳しい解説の、無料の1日の数（`ai.functions.ts` の `generateCard`、`BOOK_CARD_DAILY`）。
+  if (msg.includes("BOOK_CARD_DAILY")) return 429;
   // 送った写真が、名前の写真と違う（`adminTestPhotoCandidates`。古い写真を覚えた端末など）。
   if (msg.includes("AI_TEST_PHOTO_MISMATCH")) return 400;
   if (

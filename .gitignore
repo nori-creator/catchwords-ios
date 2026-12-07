@@ -7,3 +7,6 @@ __pycache__/
 # Built by scripts/build_site.py
 site/public/
 duo-store-shots/
+
+# The AI ear for pronunciation (about 81 MB): built in CI by .github/actions/hubert-ear, never committed.
+ios/CatchWords/Resources/Pronunciation/ChineseHuBERT10.mlpackage/

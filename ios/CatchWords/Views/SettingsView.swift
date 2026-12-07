@@ -332,6 +332,19 @@ struct SettingsView: View {
                 Divider().overlay(Theme.border)
                 devRow(icon: "exclamationmark.bubble", title: L("報告された誤り"), id: "settings.adminReports") { adminScreen = .reports }
                 Divider().overlay(Theme.border)
+                // 発音チェックの「ネイティブの範囲」を作る録音（彼女・友達が読む。2026-11-29）
+                devRow(icon: "waveform", title: L("発音ラボ"), id: "settings.nativeRecording") { adminScreen = .nativeRecording }
+                Divider().overlay(Theme.border)
+                // 発音の段2「聞き分け」の試作（統合まで開発者だけ。2026-11-29）
+                devRow(icon: "ear", title: L("聞き分け（試作）"), id: "settings.listening") { adminScreen = .listening }
+                // 発音の段3「発音でキャッチ」の試作（統合まで開発者だけ。図鑑は変わらない。2026-11-29）
+                devRow(icon: "mic.circle", title: L("発音でキャッチ（試作）"), id: "settings.pronCatch") { adminScreen = .pronCatch }
+                // 発音の段4「復習で発音」の試作（統合まで開発者だけ。復習の予定は変わらない。2026-11-29）
+                devRow(icon: "rectangle.and.text.magnifyingglass", title: L("復習で発音（試作）"), id: "settings.reviewSpeak") { adminScreen = .reviewSpeak }
+                // 発音の段5「毎日の発音練習」の試作（統合まで開発者だけ。2026-11-29）
+                devRow(icon: "calendar.badge.clock", title: L("毎日の発音練習（試作）"), id: "settings.dailyPron") { adminScreen = .dailyPron }
+                // 文の区切り・口の形・口と舌の3D・口の動きトレースの試作は外した（オーナー 2026-12-06: 予習・復習で使う物だけ残す）
+                Divider().overlay(Theme.border)
                 devRow(icon: "cpu", title: L("AI の設定（開発者）"), id: "settings.adminAi") { showAdminAi = true }
                 Divider().overlay(Theme.border)
                 devRow(icon: "sparkles", title: L("褒める演出とレビュー画面を試す"), id: "settings.praiseTrial") { tryPraise() }
@@ -402,9 +415,16 @@ struct SettingsView: View {
                 } label: { legalLabel(L("チュートリアルをもう一度")) }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("settings.tour")
+                // The writing questions' sources, as their licences ask (全字庫 named, the Arphic licence in full).
+                Button { showStrokeCredits = true } label: { legalLabel(L("書き順のデータ")) }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("settings.strokes")
             }
         }
+        .sheet(isPresented: $showStrokeCredits) { StrokeCreditsView() }
     }
+
+    @State private var showStrokeCredits = false
 
     private func legalLabel(_ title: String) -> some View {
         Text(title)
@@ -782,7 +802,7 @@ struct SettingsToggle: View {
 
 /// The developer screens opened from 設定 › 開発者 (each a sheet with its own navigation).
 enum AdminScreen: String, Identifiable {
-    case analytics, appInfo, reports
+    case analytics, appInfo, reports, nativeRecording, listening, pronCatch, reviewSpeak, dailyPron
     var id: String { rawValue }
 
     @ViewBuilder
@@ -791,6 +811,11 @@ enum AdminScreen: String, Identifiable {
         case .analytics: AdminAnalyticsView()
         case .appInfo: AppInfoView()
         case .reports: AdminReportsView()
+        case .nativeRecording: PronunciationLabView()
+        case .listening: ListeningDrillView()
+        case .pronCatch: PronunciationCatchView()
+        case .reviewSpeak: ReviewSpeakView()
+        case .dailyPron: DailyPracticeView()
         }
     }
 }

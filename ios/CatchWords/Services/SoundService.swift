@@ -53,6 +53,20 @@ enum SFX: String, CaseIterable {
     case c6PickTick1 = "cc6-pick-tick-1"
     case c6PickTick2 = "cc6-pick-tick-2"
     case c6PickTick3 = "cc6-pick-tick-3"
+    // 連続スキャン (owner 2026-12-06: 音は「1 澄んだ粒」, scripts/make_scan_sounds.py from the proposal page's recipe):
+    // a word found (one step higher each word), the page read, a page taken.
+    case grain1 = "cc6-grain-1"
+    case grain2 = "cc6-grain-2"
+    case grain3 = "cc6-grain-3"
+    case grain4 = "cc6-grain-4"
+    case grain5 = "cc6-grain-5"
+    case grain6 = "cc6-grain-6"
+    case grain7 = "cc6-grain-7"
+    case grain8 = "cc6-grain-8"
+    case grain9 = "cc6-grain-9"
+    case grain10 = "cc6-grain-10"
+    case grainDone = "cc6-grain-done"
+    case grainShot = "cc6-grain-shot"
 
     var gain: Float {
         switch self {
@@ -80,6 +94,9 @@ enum SFX: String, CaseIterable {
              .c6Tick1, .c6Tick2, .c6Tick3, .c6Refill, .c6GoalOneMore, .pageTurn: 1.0
         // Rendered at the kit's `ui` loudness already; kept low (they can come several times a second).
         case .c6ScrollTick1, .c6ScrollTick2, .c6ScrollTick3, .c6PickTick1, .c6PickTick2, .c6PickTick3: 0.9
+        // Made at the kit's peaks (about 0.22); they come up to four times a second, so a little under the earcons.
+        case .grain1, .grain2, .grain3, .grain4, .grain5, .grain6, .grain7, .grain8, .grain9, .grain10: 0.9
+        case .grainDone, .grainShot: 1.0
         }
     }
 
@@ -356,6 +373,39 @@ final class SoundService {
 
     private let ticks = TickEngine(sounds: [.c6PickTick3, .slide, .ccShutterLight])
 
+    // MARK: 連続スキャン (owner 2026-12-06: 「音は 澄んだ粒」)
+
+    /// The bells of a word found, low to high (C D E G A from C5, two octaves: never clash however fast they come).
+    private static let grainSteps: [SFX] = [.grain1, .grain2, .grain3, .grain4, .grain5, .grain6, .grain7, .grain8, .grain9, .grain10]
+
+    /// The `index`th word of a page (from 0) has come: one step higher each word, then it keeps to the top five — as on
+    /// the proposal page. From its own tick engine (words come up to four times a second).
+    func scanWord(_ index: Int) {
+        let steps = Self.grainSteps
+        let i = index < steps.count ? max(0, index) : 5 + (index - steps.count) % 5
+        grains.play(steps[i], volume: steps[i].gain * levelMultiplier, readNow: false)
+    }
+
+    /// Every page taken has been read: the bells as a rising chord.
+    func scanDone() {
+        grains.play(.grainDone, volume: SFX.grainDone.gain * levelMultiplier, readNow: false)
+    }
+
+    /// A page was taken by itself (held still under the camera): a short bright "chi" — only where the system's own
+    /// shutter sound may be turned off (`CameraService.systemShutterSound`), as the shutter.
+    func scanShot() {
+        grains.play(.grainShot, volume: SFX.grainShot.gain * levelMultiplier, readNow: false)
+    }
+
+    /// Reads the scan's sounds ahead (文字 mode opened), so its first word is not lost.
+    func warmScanSounds() { grains.warm() }
+
+    /// Reads the scan's sounds and puts them on the engine, returning when they are ready (CI's 連続スキャン, before the
+    /// camera opens: on the simulator the audio output took up to 2 s to start, as the third page was taken).
+    func prepareScanSounds() async { await grains.prepare() }
+
+    private let grains = TickEngine(sounds: SoundService.grainSteps + [.grainDone, .grainShot])
+
     func startAnalyzeLoop() {
         let level = levelMultiplier
         guard level > 0, let player = player(for: .analyzeLoop) else { return }
@@ -430,9 +480,41 @@ final class SoundService {
     }
 
     /// Warm the cache (e.g. when candidates appear) so the first tap plays at once.
-    func prefetch(_ text: String) {
-        guard !text.isEmpty else { return }
-        _ = audio(for: text)
+    func prefetch(_ text: String) { prefetch([text]) }
+
+    /// Warms several, two at a time, the newest request first (a word page asks for its examples and chunks, a book
+    /// for its words: 2026-12-02, dozens at once queued on the server's count and the tapped word waited past the
+    /// 2.5 s that hands it to the device voice). A tap (`speak`) never waits behind these.
+    func prefetch(_ texts: [String]) {
+        let fresh = texts.filter { !$0.isEmpty && inflight[$0] == nil }
+        guard !fresh.isEmpty else { return }
+        prefetchQueue.removeAll { fresh.contains($0) }
+        prefetchQueue.insert(contentsOf: fresh, at: 0)
+        if prefetchQueue.count > 300 { prefetchQueue.removeLast(prefetchQueue.count - 300) }
+        pumpPrefetch()
+    }
+
+    private var prefetchQueue: [String] = []
+    private var prefetching = 0
+
+    private func pumpPrefetch() {
+        while prefetching < 2, !prefetchQueue.isEmpty {
+            let text = prefetchQueue.removeFirst()
+            prefetching += 1
+            let task = audio(for: text)
+            Task {
+                _ = await task.value
+                prefetching -= 1
+                pumpPrefetch()
+            }
+        }
+    }
+
+    /// The server voice's recording of `text` (fetched once, then kept on the device): the pronunciation coach measures it
+    /// when no native has recorded the word yet (`NativeReference`).
+    func pronunciationAudio(for text: String) async -> Data? {
+        guard !text.isEmpty else { return nil }
+        return await audio(for: text).value
     }
 
     private func audio(for text: String) -> Task<Data?, Never> {
@@ -520,6 +602,27 @@ final class SoundService {
             } else {
                 speakOnDevice(text, rate: rate)
             }
+        }
+    }
+
+    /// Silences a pronunciation playing or on its way (a study screen closed in the middle of a word).
+    func stopSpeaking() {
+        speakToken += 1
+        voicePlayer?.stop()
+        if let synthesizer, synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
+    }
+
+    /// The learning mode's drill (2026-12-06): speaks, and returns once the voice has finished — or another sound
+    /// replaced it, or nothing started within 4 s (offline: the device voice is given the same time).
+    func speakAndWait(_ text: String, rate: Double = 1) async {
+        speak(text, rate: rate)
+        let token = speakToken
+        var started = false
+        for tick in 0..<450 {
+            try? await Task.sleep(for: .milliseconds(100))
+            guard token == speakToken, !Task.isCancelled else { return }
+            let playing = (voicePlayer?.isPlaying ?? false) || (synthesizer?.isSpeaking ?? false)
+            if playing { started = true } else if started || tick > 40 { return }
         }
     }
 
@@ -625,60 +728,113 @@ final class TickEngine {
         return Decoded(buffers: out)
     }
 
-    private func attach(_ decoded: Decoded) {
-        guard !built else { return }
-        built = true
-        for (i, sfx) in sounds.enumerated() {
-            guard let buffer = decoded.buffers[i] else { continue }
-            buffers[sfx] = buffer
-            voices[sfx] = (0..<3).map { _ in
-                let node = AVAudioPlayerNode()
-                engine.attach(node)
-                engine.connect(node, to: engine.mainMixerNode, format: buffer.format)
-                return node
-            }
-        }
-        engine.prepare()
+    /// The engine's graph, built and changed only on `graphQueue`: putting the first voice on the engine opens the audio
+    /// output (RemoteIO), a call into the audio server that can take seconds — on the main thread it held the app 3.5 s
+    /// and more on CI, and XCTest lost it (DexOpenTests on iPad, 2026-12-07). Before that the voices were put on from the
+    /// main thread one sound at a time (CI 2026-12-06: twelve at once held it 0.44 s).
+    private let graphQueue = DispatchQueue(label: "TickEngine.graph", qos: .userInitiated)
+    private lazy var graph = Graph(engine: engine)
+
+    /// What the queue built: each sound's voices and buffer, by its place in `sounds`.
+    nonisolated private struct Built: @unchecked Sendable {
+        let voices: [Int: [AVAudioPlayerNode]]
+        let buffers: [Int: AVAudioPCMBuffer]
     }
 
-    /// Reads the sounds off the main thread, ahead of time (after launch): opening the slide dex or 設定 then only
-    /// starts the engine. Decoding them there, on the main thread, added to the first 図鑑's opening (DexOpenTests,
-    /// 2026-10-20).
+    /// Touched only on `graphQueue`.
+    nonisolated private final class Graph: @unchecked Sendable {
+        let engine: AVAudioEngine
+        private var built: Built?
+        init(engine: AVAudioEngine) { self.engine = engine }
+
+        /// The graph, built once (a second call gets the first one's).
+        func ensure(_ decoded: () -> Decoded) -> Built {
+            if let built { return built }
+            let d = decoded()
+            var voices: [Int: [AVAudioPlayerNode]] = [:]
+            for (i, buffer) in d.buffers {
+                voices[i] = (0..<3).map { _ in
+                    let node = AVAudioPlayerNode()
+                    engine.attach(node)
+                    engine.connect(node, to: engine.mainMixerNode, format: buffer.format)
+                    return node
+                }
+            }
+            engine.prepare()
+            let made = Built(voices: voices, buffers: d.buffers)
+            built = made
+            return made
+        }
+
+        func start() {
+            guard !engine.isRunning else { return }
+            try? engine.start()
+        }
+    }
+
+    /// The queue's graph, for playing on the main thread.
+    private func apply(_ made: Built) {
+        guard !built else { return }
+        for (i, sfx) in sounds.enumerated() {
+            guard let nodes = made.voices[i], let buffer = made.buffers[i] else { continue }
+            voices[sfx] = nodes
+            buffers[sfx] = buffer
+        }
+        built = true
+    }
+
+    /// Reads the sounds and builds the graph off the main thread, ahead of time (after launch): opening the slide dex or
+    /// 設定 then only starts the engine. Decoding them on the main thread added to the first 図鑑's opening
+    /// (DexOpenTests, 2026-10-20).
     func prepare() async {
         guard !built else { return }
         let files = self.files
         let decoded = await Task.detached(priority: .utility) { Self.decode(files) }.value
-        attach(decoded)
+        let graph = self.graph
+        let queue = graphQueue
+        let made = await withCheckedContinuation { (c: CheckedContinuation<Built, Never>) in
+            queue.async { c.resume(returning: graph.ensure { decoded }) }
+        }
+        apply(made)
     }
 
-    /// Starts the engine (again after an interruption or a quiet spell stopped it). Sounds not read yet are read off the
-    /// main thread first — a screen readying its ticks as it appears must not decode them there (owner 2026-10-20: the
-    /// add to 図鑑 stuttered) — unless one is to be played right now (`decodeNow`).
+    /// Starts the engine (again after an interruption or a quiet spell stopped it), on the graph's queue. Sounds not read
+    /// yet are read and put on off the main thread first — a screen readying its ticks as it appears must not do it there
+    /// (owner 2026-10-20: the add to 図鑑 stuttered) — unless one is to be played right now (`decodeNow`: then the main
+    /// thread waits for the queue, as before).
     func warm(decodeNow: Bool = false) {
         idle?.cancel()
-        idle = Task { [weak self] in
+        let graph = self.graph
+        let queue = graphQueue
+        idle = Task {
             try? await Task.sleep(for: .seconds(10))
             guard !Task.isCancelled else { return }
-            self?.engine.pause()
+            queue.async { graph.engine.pause() }
         }
         if !built {
             guard decodeNow else {
                 Task { [weak self] in
                     await self?.prepare()
-                    guard let self, !self.engine.isRunning else { return }
-                    try? self.engine.start()
+                    queue.async { graph.start() }
                 }
                 return
             }
-            attach(Self.decode(files))
+            let files = self.files
+            apply(queue.sync { graph.ensure { Self.decode(files) } })
         }
         guard !engine.isRunning else { return }
-        try? engine.start()
+        queue.sync { graph.start() }
     }
 
-    /// `volume` already carries the sound level; 0 plays nothing.
-    func play(_ sfx: SFX, volume: Float) {
+    /// `volume` already carries the sound level; 0 plays nothing. With `readNow` false a sound not read yet is not
+    /// played (the reading goes on off the main thread) — for sounds that come with a motion on screen, where reading
+    /// them all there would hold the motion up.
+    func play(_ sfx: SFX, volume: Float, readNow: Bool = true) {
         guard volume > 0 else { return }
+        guard readNow || built else {
+            warm()
+            return
+        }
         warm(decodeNow: true)
         guard engine.isRunning, let buffer = buffers[sfx], let nodes = voices[sfx], !nodes.isEmpty else { return }
         let i = (next[sfx] ?? 0) % nodes.count

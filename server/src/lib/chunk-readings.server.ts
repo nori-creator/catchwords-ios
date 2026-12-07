@@ -150,3 +150,23 @@ export function withChunkReadingsInExtras<T extends Partial<WordExtrasDTO> | nul
     return extras;
   }
 }
+
+/**
+ * 似た語との違い（単語帳の語、`book-deep.ts`）の語の読みを検めて直す。AI の読みが外れていれば辞書の読み。
+ */
+export function withContrastReadings<T extends { word: string; pinyin?: string; zhuyin?: string }>(
+  list: T[],
+  language: string | null | undefined,
+): T[] {
+  if (!normalizeTargetLanguage(language).startsWith("zh")) return list;
+  return list.map((c) => {
+    const text = (c.word ?? "").trim();
+    if (!HAN.test(text)) return c;
+    try {
+      const r = readingFor(text, c.pinyin ?? "", c.zhuyin ?? "");
+      return { ...c, pinyin: r.pinyin || c.pinyin || "", zhuyin: r.zhuyin || c.zhuyin || "" };
+    } catch {
+      return c;
+    }
+  });
+}
