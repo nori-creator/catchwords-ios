@@ -118,6 +118,13 @@ def labelled(rec):
                 if name == "word_wrong":
                     labels[k] = rec["said"]
                 out.append((v[name], labels, "alone"))
+    # Experiment (TONE_AUGMENT=clear,word,written): the word said alone with the syllable natives change said as the
+    # dictionary writes it (`cv_gate_eval.py extract-written`), labelled with the tone written — for a drill on the
+    # rule that has to hear whether the change was made. The neighbours' tones in the inputs stay as natives say them.
+    if "written" in AUGMENT and v.get("word_written") is not None and rec.get("written_at") is not None:
+        labels = {j: said[j] for j in range(rec["n"])}
+        labels[rec["written_at"]] = rec["tones"][rec["written_at"]]
+        out.append((v["word_written"], labels, "alone"))
     return out
 
 
