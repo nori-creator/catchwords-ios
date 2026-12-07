@@ -23,6 +23,8 @@ nonisolated struct SentenceProsody: Sendable, Equatable {
     /// Where the speech starts and ends, seconds from the start of the recording.
     var start: Double
     var end: Double
+    /// Each pause, seconds from the start of the recording (for 「直したあなた」, which shortens them).
+    var pauseSpans: [ClosedRange<Double>] = []
 
     var pausesPerSyllable: Double { Double(pauses) / Double(max(syllables, 1)) }
 
@@ -52,14 +54,17 @@ nonisolated struct SentenceProsody: Sendable, Equatable {
         guard let head = runs.first, let tail = runs.last else { return nil }
         let a = max(0, head.lowerBound - Int((before / step).rounded()))
         let b = min(frames.count - 1, tail.upperBound + Int((after / step).rounded()))
-        var pauses = 0, quietFrames = 0, run = 0
+        var spans: [ClosedRange<Double>] = []
+        var quietFrames = 0, run = 0
         for k in a...(b + 1) {
             let quiet = k <= b && pitch[k] == nil && frames[k].db < loud - quietUnder
             if quiet {
                 run += 1
                 quietFrames += 1
             } else {
-                if Double(run) * step >= shortestPause { pauses += 1 }
+                if Double(run) * step >= shortestPause {
+                    spans.append(frames[k - run].time - step / 2...frames[k - 1].time + step / 2)
+                }
                 run = 0
             }
         }
@@ -68,8 +73,8 @@ nonisolated struct SentenceProsody: Sendable, Equatable {
         let voiced = pitch.compactMap { $0 }.sorted()
         let range = voiced.count >= 20
             ? ProsodyAnalyzer.percentile(voiced, 0.95) - ProsodyAnalyzer.percentile(voiced, 0.05) : nil
-        return SentenceProsody(rate: Double(syllables) / sounding, pauses: pauses, syllables: syllables, range: range,
-                               start: frames[a].time, end: frames[b].time)
+        return SentenceProsody(rate: Double(syllables) / sounding, pauses: spans.count, syllables: syllables, range: range,
+                               start: frames[a].time, end: frames[b].time, pauseSpans: spans)
     }
 }
 

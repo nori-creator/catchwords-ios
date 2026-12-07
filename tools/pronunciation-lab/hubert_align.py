@@ -125,8 +125,8 @@ def with_times(syl: list[dict], bounds: list[float]) -> list[dict]:
     return [dict(s, start=float(bounds[i]), end=float(bounds[i + 1])) for i, s in enumerate(syl)]
 
 
-def key_of(syl: list[dict]) -> tuple:
-    return ("".join(s["char"] for s in syl), round(float(syl[0]["start"]), 3))
+def key_of(spk: str, syl: list[dict]) -> tuple:
+    return (spk, "".join(s["char"] for s in syl), round(float(syl[0]["start"]), 3))
 
 
 # MARK: - training
@@ -216,12 +216,12 @@ def main():
     held_set = set(held_spk)
     ranged = pickle.loads((cache / "range.pkl").read_bytes())
     held = pickle.loads((cache / "held.pkl").read_bytes())
-    used = {key_of(s["syl"]) for sents in ranged.values() for s in sents}
+    used = {key_of(spk, s["syl"]) for spk, sents in ranged.items() for s in sents}
     pool = []
     for spk, us in every.items():
         if spk in held_set:
             continue
-        free = [u for u in us if key_of(u["syllables"]) not in used]
+        free = [u for u in us if key_of(spk, u["syllables"]) not in used]
         pool += free[:PER_SPEAKER]
     print(f"training pool: {len(pool)} sentences from {len({u['spk'] for u in pool})} speakers", flush=True)
 
@@ -242,13 +242,13 @@ def main():
 
     times_path = work / "times.pkl"
     T = pickle.loads(times_path.read_bytes()) if times_path.exists() else {}
-    by_key = {key_of(u["syllables"]): u for us in groups.values() for u in us}
+    by_key = {key_of(u["spk"], u["syllables"]): u for us in groups.values() for u in us}
     for n, spk in enumerate(range_spk, 1):
         if ("range", spk) in T or spk not in ranged:
             continue
         out = []
         for s in ranged[spk]:
-            u = by_key[key_of(s["syl"])]
+            u = by_key[key_of(spk, s["syl"])]
             out.append(timed(ears[fold[spk]], load(cv / "test" / "wav" / spk / u["utt"]), len(s["syl"])))
         T[("range", spk)] = out
         if n % 20 == 0:
@@ -262,7 +262,7 @@ def main():
             continue
         rows = []
         for row in held[spk]:
-            u = by_key[key_of(row["natural"]["syl"])]
+            u = by_key[key_of(spk, row["natural"]["syl"])]
             x = load(cv / "test" / "wav" / spk / u["utt"])
             w = SS.Sentence(x, u["syllables"])
             got = {}
