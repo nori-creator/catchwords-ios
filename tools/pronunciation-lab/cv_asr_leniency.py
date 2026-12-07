@@ -12,6 +12,7 @@ another, with a near miss; and the sentence cut itself. Each goes through Whispe
 
     python -I cv_asr_leniency.py run <cvgate.pkl> <cv dir> <aligned.jsonl> <whisper dir> <out.pkl> [speakers] [per]
     python -I cv_asr_leniency.py report <out.pkl> [strict lines…]
+    NBEST=5 python -I cv_asr_leniency.py run …; python -I cv_asr_leniency.py nbest <out.pkl>   # the top candidates
 
 (`VARIANTS=word_right,word_wrong` keeps only those; the audio and the sample stay the same.)
 """
@@ -31,6 +32,7 @@ from pypinyin import Style, lazy_pinyin
 jieba.setLogLevel(60)
 WORD_MIN = 1
 VARIANTS = os.environ.get("VARIANTS", "native,word_right,word_wrong,word_near").split(",")
+NBEST = int(os.environ.get("NBEST", "1"))   # >1: also keep the recognizer's other beams (`nbest`)
 
 LAB = Path(__file__).resolve().parent
 sys.path.insert(0, str(LAB))
@@ -157,9 +159,16 @@ def run(argv):
         batch = clips[i:i + B]
         feats = proc([c for c in batch], sampling_rate=G.SR, return_tensors="pt").input_features
         with torch.no_grad():
-            ids = asr.generate(feats, language="zh", task="transcribe", max_new_tokens=24)
-        for j, t in enumerate(proc.batch_decode(ids, skip_special_tokens=True)):
-            rows[i + j]["text"] = t
+            if NBEST > 1:
+                ids = asr.generate(feats, language="zh", task="transcribe", max_new_tokens=24, num_beams=NBEST,
+                                   num_return_sequences=NBEST)
+            else:
+                ids = asr.generate(feats, language="zh", task="transcribe", max_new_tokens=24)
+        texts = proc.batch_decode(ids, skip_special_tokens=True)
+        for j in range(len(batch)):
+            rows[i + j]["text"] = texts[j * NBEST]
+            if NBEST > 1:
+                rows[i + j]["nbest"] = texts[j * NBEST:(j + 1) * NBEST]
         if (i // B) % 5 == 0:
             print(f"asr {i + len(batch)}/{len(clips)}", flush=True)
     out.write_bytes(pickle.dumps(rows))
@@ -253,9 +262,66 @@ def paired(rows, strict=0.02):
                 judge_keeps_right=sum(decide(p["word_right"], strict) for p in ok))
 
 
+def kind_of(text, chars):
+    """`heard` for one candidate text."""
+    return heard(dict(text=text, chars=chars))
+
+
+def nbest_decide(row, k, line=LINE, strict=0.02):
+    """Today's decision, except a best text of another word is looked at again when one of the recognizer's top `k`
+    candidates is the word (or the word with only tones differing): then the tone judge decides as it does without
+    recognition (`line`), or, for a candidate with other tones, as for a tone the recognizer heard (`SURE`)."""
+    kind, _ = heard(row)
+    if kind != "other" or k <= 1:
+        return decide(row, strict)
+    p = row["p"]
+    if p is None:
+        return False
+    ks = J.judged_syllables(row["tones"], row["said"])
+    for t in row.get("nbest", [])[1:k]:
+        kk, diffs = kind_of(t, row["chars"])
+        if kk == "word":
+            return not any(p[j] < line for j in ks)
+        if kk == "tone":
+            return all(p[d] >= SURE for d in diffs) and not any(p[j] < line for j in ks)
+    return False
+
+
+def nbest_report(argv):
+    rows = pickle.loads(Path(argv[0]).read_bytes())
+    by = defaultdict(list)
+    for r in rows:
+        by[r["variant"]].append(r)
+    names = [v for v in ("word_right", "word_near", "word_wrong") if by[v]]
+    print("rows", len(rows), "speakers", len({r["spk"] for r in rows}))
+    print("\nthe best text (%):")
+    for v in names:
+        c = Counter(heard(r)[0] for r in by[v])
+        n = len(by[v])
+        print(f"  {v:11s} n={n:4d} " + "  ".join(f"{x} {100 * c[x] / n:5.1f}" for x in ("word", "tone", "other", "empty")))
+    print("\nbest text another word, the word among the top k (%):")
+    for v in names:
+        other = [r for r in by[v] if heard(r)[0] == "other"]
+        cells = []
+        for k in (2, 3, 5):
+            hit = sum(any(kind_of(t, r["chars"])[0] in ("word", "tone") for t in r.get("nbest", [])[1:k]) for r in other)
+            cells.append(f"top{k} {100 * hit / max(len(other), 1):5.1f}")
+        print(f"  {v:11s} ({len(other)}) " + "  ".join(cells))
+    print("\nthe review's decision (% passed):")
+    for k in (1, 2, 3, 5):
+        cells = [f"{v} {100 * sum(nbest_decide(r, k) for r in by[v]) / len(by[v]):5.1f}" for v in names]
+        print(f"  {'today' if k == 1 else f'top {k}':6s}: " + "  ".join(cells))
+    out = {}
+    for k in (1, 2, 3, 5):
+        out[k] = {v: round(100 * sum(nbest_decide(r, k) for r in by[v]) / len(by[v]), 1) for v in names}
+    return out
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "run":
         run(sys.argv[2:])
+    elif sys.argv[1] == "nbest":
+        print(json.dumps(nbest_report(sys.argv[2:])))
     else:
         report(sys.argv[2:])
         print("paired (strict 0.02):", paired(pickle.loads(Path(sys.argv[2]).read_bytes())))
