@@ -48,7 +48,8 @@ final class BookQuizModel {
     @ObservationIgnored private let limit: Int
     @ObservationIgnored private var seed = Int.random(in: 0..<10_000)
     @ObservationIgnored private var started = Date()
-    @ObservationIgnored let speech = SpeechCheck()
+    /// 言ってみよう: heard and scored by the pronunciation coach (`SpokenTurn`, owner 2026-12-07).
+    @ObservationIgnored let speech = SpokenTurn()
 
     init(bookId: String?, books: BookStore, dex: DexStore, minutes: Int, dailyLimit: Int, dictation: Bool = false) {
         self.bookId = bookId
@@ -292,6 +293,8 @@ final class BookQuizModel {
                 "evidence": item.kind.isRecall ? "recall" : "choice",
                 // Counted as a wordbook review (its daily count and the dex's are kept apart).
                 "source": "book",
+                // Said, with the tones under the pronunciation coach's line: Hard (2026-12-07).
+                "hard": correct && item.kind == .say && speech.toneLow,
             ], as: Graded.self, timeout: 20)
             if correct { result.nextDays = g.intervalDays.map { max(1, Int($0.rounded())) } }
             await dex.reloadReviews()

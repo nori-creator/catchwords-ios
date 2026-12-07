@@ -6,6 +6,9 @@ import SwiftUI
 /// (「実際に発音とかタイプ、入力する問題をメインに」): the button is the microphone, and the screen turns blue while it
 /// listens, smoothly, on every turn (the drill's blue — owner 2026-12-07 「毎回」).
 ///
+/// The answer is heard and scored by the pronunciation coach (`SpokenTurn` — owner 2026-12-07: 「復習…で別のコード
+/// セクションで作ってる発音機能が使えるようにして」): right or not from what the phone heard; a chunk or a sentence of
+/// up to 8 syllables also gets the coach's score under the answer, and tones under its line make a right answer Hard.
 /// Where the phone cannot listen, or the learner turns the voice off, the answer is said in the head, the model is shown,
 /// and the learner marks it (11-29 「今は話せない」). Two misses show the model and ask the same — the phone's listening
 /// is not the learner's fault.
@@ -13,7 +16,7 @@ struct ReviewDeepView: View {
     @State var model: StudyReviewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
-    @State private var speech = SpeechCheck()
+    @State private var speech = SpokenTurn()
     @State private var micReady = false
     @State private var asked = false
     @State private var silent = false
@@ -109,6 +112,8 @@ struct ReviewDeepView: View {
             micReady = await speech.authorize() && speech.isAvailable
             if !micReady { silent = true }
         }
+        // The coach readies the target's reading and native band while the question is heard.
+        speech.prepare(q.form.speaks && q.form != .ownAnswer ? q.expected : nil)
         if let question = q.question {
             turn = .question
             try? await Task.sleep(for: .milliseconds(300))
@@ -130,15 +135,16 @@ struct ReviewDeepView: View {
     }
 
     private func listen(_ q: ReviewQuestion) {
-        speech.listen(expected: q.expected, pinyin: "", seconds: max(5, Double(q.expected.count) * 0.5 + 2.5))
+        speech.listen(expected: q.form == .ownAnswer ? nil : q.expected,
+                      seconds: max(5, Double(q.expected.count) * 0.5 + 2.5))
     }
 
-    private func heard(_ state: SpeechCheck.State) {
+    private func heard(_ state: SpokenTurn.State) {
         guard let q = model.current, turn == .listening, model.phase == .asking else { return }
         switch state {
         case .heard(let text):
             if ReviewJudge.judge(text, q) {
-                model.said(true, helped: helped || fails > 0)
+                model.said(true, helped: helped || fails > 0, toneLow: speech.toneLow)
             } else {
                 fails += 1
                 Haptics.warning()
@@ -288,7 +294,12 @@ struct ReviewDeepView: View {
                 result(q)
                     .transition(.opacity.combined(with: .offset(y: 8)))
             }
+            if answered, model.answer?.correct == true, q.form.speaks {
+                SpokenScoreLine(turn: speech, model: q.expected)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+        .animation(.easeOut(duration: 0.3), value: speech.verdict)
     }
 
     /// What is asked: the meaning (or the sentence to say, or the question heard, or the sentence with its blank).
@@ -489,7 +500,8 @@ struct ReviewDeepView: View {
                     Image(systemName: a.correct ? "checkmark.circle.fill" : "arrow.uturn.left.circle.fill")
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(a.correct ? Theme.ok : Theme.destructive)
-                    Text(a.correct ? (a.hard ? L("正解（少し時間がかかりました）") : L("正解です")) : L("もう一度出ます"))
+                    Text(a.correct ? (a.hard ? (q.form.speaks && speech.toneLow ? L("正解（声調をもう少し）") : L("正解（少し時間がかかりました）"))
+                                                : L("正解です")) : L("もう一度出ます"))
                         .scaledFont(size: 16, weight: .bold)
                         .foregroundStyle(Theme.foreground)
                     Spacer()
@@ -622,7 +634,9 @@ struct ReviewDeepView: View {
         if model.phase == .answered { return L("次へ") }
         switch turn {
         case .question: return L("質問を聞いています")
-        case .listening: return silent || !micReady ? L("心の中で言ったら、タップ") : L("あなたの番です")
+        case .listening:
+            if silent || !micReady { return L("心の中で言ったら、タップ") }
+            return speech.state == .judging ? L("聞き取っています…") : L("あなたの番です")
         case .retry: return L("もう一度言ってみましょう")
         case .idle, .mark: return L("選んでください")
         }

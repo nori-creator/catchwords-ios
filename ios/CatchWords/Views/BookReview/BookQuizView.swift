@@ -139,8 +139,14 @@ struct BookQuizView: View {
                 }
                 Group {
                     if model.phase == .answered, let outcome = model.outcome {
-                        BookQuizResult(item: item, outcome: outcome, last: model.index + 1 >= model.total,
-                                       practice: model.dictation) { model.next() }
+                        VStack(spacing: 14) {
+                            // The pronunciation coach's score of the word said (2026-12-07).
+                            if item.kind == .say, outcome.correct {
+                                SpokenScoreLine(turn: model.speech, model: item.word.headword)
+                            }
+                            BookQuizResult(item: item, outcome: outcome, last: model.index + 1 >= model.total,
+                                           practice: model.dictation) { model.next() }
+                        }
                     } else {
                         BookQuizAsk(model: model, item: item)
                     }
@@ -556,18 +562,26 @@ private struct SayArea: View {
         if denied { return L("マイクと音声認識を許可すると、声で答えられます。") }
         switch model.speech.state {
         case .listening: return L("聞いています…")
+        case .judging: return L("聞き取っています…")
         case .failed: return L("聞き取れませんでした。もう一度押してください。")
         default: return L("押してから、中国語で言ってください")
         }
     }
 
     private func listen() async {
-        guard model.speech.state != .listening else { return }
+        if model.speech.state == .listening {
+            // Pressed again while listening: the learner has finished saying it.
+            model.speech.end()
+            return
+        }
+        guard model.speech.state != .judging else { return }
         guard await model.speech.authorize() else {
             denied = true
             return
         }
-        model.speech.listen(expected: item.word.headword, pinyin: dex.current(item.word.stickerId)?.word?.pinyin ?? "")
+        let w = dex.current(item.word.stickerId)?.word
+        model.speech.listen(expected: item.word.headword, seconds: 5, zhuyin: w?.readingZhuyin ?? item.word.zhuyin,
+                            pinyin: w?.pinyin)
     }
 }
 
