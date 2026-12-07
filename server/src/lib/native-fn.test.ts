@@ -27,9 +27,15 @@ describe("native-fn allowlist", () => {
       "searchImageCandidates",
       "setStickerPlaceholder",
       "storeAppleAuthCode",
+      "getStudyPack",
     ]) {
       expect(NATIVE_FNS[name]).toBeTypeOf("function");
     }
+  });
+
+  it("exposes the wordbook study pack (owner 2026-12-06) and resolves it to a real server function", async () => {
+    expect(await NATIVE_FNS.getStudyPack()).toBeTypeOf("function");
+    expect(NATIVE_STREAM_FNS.getStudyPack).toBeUndefined();
   });
 
   it("streams the text-scan wordbook words, and keeps streamed functions off the plain list", async () => {

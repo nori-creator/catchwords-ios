@@ -17,7 +17,9 @@ import SwiftUI
 /// (毎回・つづけて・下だけ) are a developer switch here. Listening is on the phone only (`SpeechCheck`); where it cannot
 /// listen, or the learner turns the voice off, the turn is said in the head and tapped (11-29 「今は話せない」).
 struct PatternDrillView: View {
-    let point: GrammarPoint
+    let drill: PatternDrill
+    /// Called when the learner leaves the summary (the turns said, of the turns to say): the 予習・じっくり goes on.
+    var onDone: ((Int, Int) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @State private var readings = GrammarReadings()
@@ -57,7 +59,18 @@ struct PatternDrillView: View {
         case lower
     }
 
-    private var turns: [DrillTurn] { DrillTurn.make(point) }
+    init(point: GrammarPoint) {
+        drill = PatternDrill(id: point.id, formula: point.formula, turns: DrillTurn.make(point))
+    }
+
+    init(drill: PatternDrill, onDone: ((Int, Int) -> Void)? = nil) {
+        self.drill = drill
+        self.onDone = onDone
+    }
+
+    private var turns: [DrillTurn] { drill.turns }
+    /// The stages this drill has (a word's short drill has three).
+    private var stages: [DrillTurn.Stage] { DrillTurn.Stage.allCases.filter { s in turns.contains { $0.stage == s } } }
     private var turn: DrillTurn? { turns[safe: index] }
     private var mode: BlueMode { BlueMode(rawValue: blueMode) ?? .steady }
 
@@ -282,7 +295,7 @@ struct PatternDrillView: View {
     /// The five stages as five segments; the current one fills as its turns go by.
     private func stageBar(_ turn: DrillTurn) -> some View {
         HStack(spacing: 5) {
-            ForEach(DrillTurn.Stage.allCases, id: \.self) { stage in
+            ForEach(stages, id: \.self) { stage in
                 GeometryReader { geo in
                     let all = turns.filter { $0.stage == stage }.count
                     let done = stage.rawValue < turn.stage.rawValue ? all
@@ -379,7 +392,7 @@ struct PatternDrillView: View {
             Text(L("型"))
                 .scaledFont(size: 12, weight: .bold)
                 .foregroundStyle(Theme.muted)
-            FormulaBlocks(parts: point.formula, size: 17, centered: false)
+            FormulaBlocks(parts: drill.formula, size: 17, centered: false)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -489,7 +502,7 @@ struct PatternDrillView: View {
             Text(L("できました"))
                 .scaledFont(size: 28, weight: .bold)
                 .foregroundStyle(Theme.foreground)
-            FormulaBlocks(parts: point.formula, size: 26)
+            FormulaBlocks(parts: drill.formula, size: 26)
                 .padding(.horizontal, 20)
             Text(L("\(turns.filter(\.speaks).count)回のうち\(saidCount)回 言えました"))
                 .scaledFont(size: 16, weight: .semibold)
@@ -508,8 +521,11 @@ struct PatternDrillView: View {
                         .background(Capsule().fill(Theme.primary))
                 }
                 .buttonStyle(.plain)
-                Button { dismiss() } label: {
-                    Text(L("閉じる"))
+                Button {
+                    onDone?(saidCount, turns.filter(\.speaks).count)
+                    dismiss()
+                } label: {
+                    Text(onDone == nil ? L("閉じる") : L("次へ"))
                         .scaledFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.primaryInk)
                         .frame(maxWidth: .infinity, minHeight: 48)
@@ -520,6 +536,13 @@ struct PatternDrillView: View {
             .padding(.bottom, 24)
         }
     }
+}
+
+/// A drill to run: the formula over it and its turns (a grammar point's five stages, or a word chunk's short drill).
+struct PatternDrill: Identifiable {
+    let id: String
+    let formula: [GrammarPart]
+    let turns: [DrillTurn]
 }
 
 /// One turn of the pattern drill.

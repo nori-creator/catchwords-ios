@@ -40,6 +40,7 @@ final class AIConsent {
         "readPageWords",          // 文字で撮る単語帳: a page's text (read on the phone) → its words
         "generateCard",           // word → card, notes, example sentences
         "regenerateCardSection",  // word → one section written again
+        "getStudyPack",           // a wordbook word → its drills, chunk choices, similar-word quiz (written once a band)
         "reportAndFixSection",    // the learner's note on a wrong item
         "correctMyJournal",       // the finished diary → its correction (2026-10-25)
         "checkDiarySentence",     // each finished sentence of the diary → its check (2026-10-25)

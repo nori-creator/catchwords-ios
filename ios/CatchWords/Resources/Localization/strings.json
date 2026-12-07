@@ -19550,5 +19550,355 @@
   "es": "El reconocimiento de voz se inclina hacia las palabras comunes, así que puede dejar pasar una diferencia solo de tono. En el repaso, aunque el reconocimiento oiga la palabra, el juez de tonos la revisa con una línea estricta y, si un tono es claramente otro, se pide repetirla.",
   "ko": "음성 인식은 자주 쓰는 단어 쪽으로 듣기 때문에 성조만 다른 오류를 놓칠 수 있습니다. 복습에서는 인식이 그 단어로 들어도 성조 판정(엄격한 기준)으로 확인하고, 성조가 확실히 다르면 다시 말하게 합니다.",
   "vi": "Nhận dạng giọng nói nghiêng về các từ thông dụng nên có thể bỏ sót lỗi chỉ khác thanh điệu. Khi ôn tập, kể cả khi nhận dạng nghe ra đúng từ, bộ chấm thanh điệu vẫn kiểm tra với ngưỡng chặt, và nếu thanh điệu rõ ràng sai thì người học sẽ nói lại."
+ },
+ "{1}語の意味を想像してみました。": {
+  "en": "You pictured the meaning of {1} words.",
+  "zh-TW": "你已經想像了 {1} 個單字的意思。",
+  "es": "Imaginaste el significado de {1} palabras.",
+  "ko": "단어 {1}개의 뜻을 떠올려 봤어요.",
+  "vi": "Bạn đã hình dung nghĩa của {1} từ."
+ },
+ "ここまでです": {
+  "en": "That's all",
+  "zh-TW": "到這裡結束",
+  "es": "Eso es todo",
+  "ko": "여기까지예요",
+  "vi": "Hết rồi"
+ },
+ "じっくり": {
+  "en": "In depth",
+  "zh-TW": "仔細學",
+  "es": "A fondo",
+  "ko": "꼼꼼히",
+  "vi": "Kỹ lưỡng"
+ },
+ "タップで意味": {
+  "en": "Tap for the meaning",
+  "zh-TW": "點一下看意思",
+  "es": "Toca para ver el significado",
+  "ko": "탭해서 뜻 보기",
+  "vi": "Chạm để xem nghĩa"
+ },
+ "チャンクをすばやく選ぶ": {
+  "en": "Pick the right pattern fast",
+  "zh-TW": "快速選出正確的搭配",
+  "es": "Elige la expresión rápido",
+  "ko": "알맞은 표현을 빠르게 골라요",
+  "vi": "Chọn nhanh cụm từ đúng"
+ },
+ "ファスト": {
+  "en": "Quick",
+  "zh-TW": "快速",
+  "es": "Rápido",
+  "ko": "빠르게",
+  "vi": "Nhanh"
+ },
+ "上へ送ると、次の語": {
+  "en": "Swipe up for the next word",
+  "zh-TW": "往上滑看下一個字",
+  "es": "Desliza hacia arriba para la siguiente",
+  "ko": "위로 넘기면 다음 단어",
+  "vi": "Vuốt lên để sang từ tiếp theo"
+ },
+ "予習": {
+  "en": "Preview",
+  "zh-TW": "預習",
+  "es": "Preparación",
+  "ko": "예습",
+  "vi": "Xem trước"
+ },
+ "予習で意味をつかみ、復習で使える形にする": {
+  "en": "Get the meaning in preview, make it usable in review",
+  "zh-TW": "預習抓住意思，複習學會怎麼用",
+  "es": "Capta el significado al prepararte y aprende a usarlo al repasar",
+  "ko": "예습으로 뜻을 잡고, 복습으로 쓸 수 있게 만들어요",
+  "vi": "Xem trước để nắm nghĩa, ôn tập để dùng được"
+ },
+ "作っている途中です": {
+  "en": "Still being built",
+  "zh-TW": "還在製作中",
+  "es": "Todavía en desarrollo",
+  "ko": "아직 만드는 중이에요",
+  "vi": "Đang được xây dựng"
+ },
+ "型をまねて、言ってみる": {
+  "en": "Copy the pattern and say it",
+  "zh-TW": "跟著句型說說看",
+  "es": "Imita la estructura y dila",
+  "ko": "문형을 따라 말해 봐요",
+  "vi": "Bắt chước mẫu câu và nói thử"
+ },
+ "声に出して使う": {
+  "en": "Use it out loud",
+  "zh-TW": "開口說出來",
+  "es": "Úsala en voz alta",
+  "ko": "소리 내어 써 봐요",
+  "vi": "Nói thành tiếng"
+ },
+ "意味を見る": {
+  "en": "Show the meaning",
+  "zh-TW": "看意思",
+  "es": "Ver el significado",
+  "ko": "뜻 보기",
+  "vi": "Xem nghĩa"
+ },
+ "文字で撮った単語帳が、ここに並びます。": {
+  "en": "Wordbooks you scan from text show up here.",
+  "zh-TW": "用文字模式拍下的單字本會出現在這裡。",
+  "es": "Aquí aparecerán los cuadernos que escanees desde texto.",
+  "ko": "글자로 찍은 단어장이 여기에 나와요.",
+  "vi": "Sổ từ vựng bạn quét từ chữ sẽ hiện ở đây."
+ },
+ "最初からもう一度": {
+  "en": "Start over",
+  "zh-TW": "從頭再來一次",
+  "es": "Empezar de nuevo",
+  "ko": "처음부터 다시",
+  "vi": "Làm lại từ đầu"
+ },
+ "絵と字で意味を想像する": {
+  "en": "Guess the meaning from the picture and the characters",
+  "zh-TW": "看圖和字想像意思",
+  "es": "Imagina el significado con la imagen y los caracteres",
+  "ko": "그림과 글자로 뜻을 떠올려요",
+  "vi": "Đoán nghĩa qua hình và chữ"
+ },
+ "{1}語を予習しました。": {
+  "en": "You previewed {1} words.",
+  "zh-TW": "預習了 {1} 個單字。",
+  "es": "Preparaste {1} palabras.",
+  "ko": "단어 {1}개를 예습했어요.",
+  "vi": "Bạn đã xem trước {1} từ."
+ },
+ "予習が終わりました": {
+  "en": "Preview done",
+  "zh-TW": "預習完成",
+  "es": "Preparación terminada",
+  "ko": "예습을 마쳤어요",
+  "vi": "Đã xem trước xong"
+ },
+ "型で言ってみる": {
+  "en": "Say it with the pattern",
+  "zh-TW": "用句型說說看",
+  "es": "Dilo con la estructura",
+  "ko": "문형으로 말해 보기",
+  "vi": "Nói thử bằng mẫu câu"
+ },
+ "小テスト・使い分け": {
+  "en": "Quick quiz: which word?",
+  "zh-TW": "小測驗：用哪一個？",
+  "es": "Minitest: ¿cuál va?",
+  "ko": "미니 테스트: 어떤 말을 쓸까요?",
+  "vi": "Kiểm tra nhanh: dùng từ nào?"
+ },
+ "次の語へ": {
+  "en": "Next word",
+  "zh-TW": "下一個字",
+  "es": "Siguiente palabra",
+  "ko": "다음 단어",
+  "vi": "Từ tiếp theo"
+ },
+ "空いている所に入る語を選んで、最後に答え合わせ": {
+  "en": "Pick the word for each blank, then check them all at the end",
+  "zh-TW": "每個空格選一個字，最後再一起對答案",
+  "es": "Elige la palabra de cada espacio y revisa todo al final",
+  "ko": "빈칸마다 단어를 고르고, 마지막에 한꺼번에 채점해요",
+  "vi": "Chọn từ cho từng chỗ trống, cuối cùng kiểm tra tất cả"
+ },
+ "約{1}秒": {
+  "en": "About {1}s",
+  "zh-TW": "約 {1} 秒",
+  "es": "Unos {1} s",
+  "ko": "약 {1}초",
+  "vi": "Khoảng {1} giây"
+ },
+ "結論": {
+  "en": "In short",
+  "zh-TW": "結論",
+  "es": "En resumen",
+  "ko": "결론",
+  "vi": "Tóm lại"
+ },
+ "{1}問のうち{2}問 正解": {
+  "en": "{2} of {1} correct",
+  "zh-TW": "{1} 題中答對 {2} 題",
+  "es": "{2} de {1} correctas",
+  "ko": "{1}문제 중 {2}문제 정답",
+  "vi": "Đúng {2}/{1} câu"
+ },
+ "お手本": {
+  "en": "Model answer",
+  "zh-TW": "示範",
+  "es": "Respuesta modelo",
+  "ko": "모범 답안",
+  "vi": "Câu mẫu"
+ },
+ "この形で": {
+  "en": "Use this form",
+  "zh-TW": "用這個句型",
+  "es": "Con esta forma",
+  "ko": "이 형태로",
+  "vi": "Dùng mẫu này"
+ },
+ "この意味のチャンクを選んで、言う": {
+  "en": "Choose the pattern with this meaning, then say it",
+  "zh-TW": "選出這個意思的搭配，再說出來",
+  "es": "Elige la expresión con este significado y dila",
+  "ko": "이 뜻의 표현을 고르고 말해 보세요",
+  "vi": "Chọn cụm từ có nghĩa này rồi nói ra"
+ },
+ "この意味を中国語のチャンクで言う": {
+  "en": "Say this as a Chinese pattern",
+  "zh-TW": "用中文的搭配說出這個意思",
+  "es": "Di esto con una expresión en chino",
+  "ko": "이 뜻을 중국어 표현으로 말해 보세요",
+  "vi": "Nói nghĩa này bằng cụm từ tiếng Trung"
+ },
+ "この文を、下の形を使って中国語で言う": {
+  "en": "Say this sentence in Chinese, using the form below",
+  "zh-TW": "用下面的句型，把這句話用中文說出來",
+  "es": "Di esta frase en chino con la forma de abajo",
+  "ko": "아래 형태를 써서 이 문장을 중국어로 말해 보세요",
+  "vi": "Nói câu này bằng tiếng Trung với mẫu bên dưới"
+ },
+ "もう一度 {1}": {
+  "en": "Again {1}",
+  "zh-TW": "再一次 {1}",
+  "es": "Otra vez {1}",
+  "ko": "다시 {1}",
+  "vi": "Làm lại {1}"
+ },
+ "もう一度出ます": {
+  "en": "It will come again",
+  "zh-TW": "之後會再出現",
+  "es": "Volverá a salir",
+  "ko": "다시 나옵니다",
+  "vi": "Sẽ hỏi lại sau"
+ },
+ "チャンクを言う": {
+  "en": "Say the pattern",
+  "zh-TW": "說出搭配",
+  "es": "Di la expresión",
+  "ko": "표현 말하기",
+  "vi": "Nói cụm từ"
+ },
+ "チャンクを選ぶ": {
+  "en": "Choose the pattern",
+  "zh-TW": "選出搭配",
+  "es": "Elige la expresión",
+  "ko": "표현 고르기",
+  "vi": "Chọn cụm từ"
+ },
+ "中国語で言うと？": {
+  "en": "In Chinese?",
+  "zh-TW": "用中文怎麼說？",
+  "es": "¿Cómo se dice en chino?",
+  "ko": "중국어로는?",
+  "vi": "Tiếng Trung nói thế nào?"
+ },
+ "問題を用意しています": {
+  "en": "Preparing the questions",
+  "zh-TW": "正在準備題目",
+  "es": "Preparando las preguntas",
+  "ko": "문제를 준비하고 있어요",
+  "vi": "Đang chuẩn bị câu hỏi"
+ },
+ "型で自分の答え": {
+  "en": "Your own answer",
+  "zh-TW": "用句型回答自己的事",
+  "es": "Tu propia respuesta",
+  "ko": "문형으로 내 대답",
+  "vi": "Tự trả lời theo mẫu"
+ },
+ "復習が終わりました": {
+  "en": "Review done",
+  "zh-TW": "複習完成了",
+  "es": "Repaso terminado",
+  "ko": "복습을 마쳤어요",
+  "vi": "Đã ôn xong"
+ },
+ "復習・ファスト": {
+  "en": "Review · Quick",
+  "zh-TW": "複習 · 快速",
+  "es": "Repaso · Rápido",
+  "ko": "복습 · 빠르게",
+  "vi": "Ôn tập · Nhanh"
+ },
+ "指定の形で言う": {
+  "en": "Say it in the given form",
+  "zh-TW": "用指定的句型說",
+  "es": "Dilo con la forma indicada",
+  "ko": "정해진 형태로 말하기",
+  "vi": "Nói theo mẫu cho sẵn"
+ },
+ "正解です": {
+  "en": "Correct",
+  "zh-TW": "答對了",
+  "es": "Correcto",
+  "ko": "정답이에요",
+  "vi": "Đúng rồi"
+ },
+ "正解（少し時間がかかりました）": {
+  "en": "Correct (it took a little while)",
+  "zh-TW": "答對了（花了一點時間）",
+  "es": "Correcto (tardaste un poco)",
+  "ko": "정답 (조금 시간이 걸렸어요)",
+  "vi": "Đúng (hơi lâu một chút)"
+ },
+ "段{1}": {
+  "en": "Stage {1}",
+  "zh-TW": "第 {1} 階段",
+  "es": "Etapa {1}",
+  "ko": "{1}단계",
+  "vi": "Bậc {1}"
+ },
+ "答えの例": {
+  "en": "Example answer",
+  "zh-TW": "回答範例",
+  "es": "Respuesta de ejemplo",
+  "ko": "답변 예시",
+  "vi": "Câu trả lời mẫu"
+ },
+ "解説ができた語から復習に出ます。単語帳の頁を開くと、解説が作られます。": {
+  "en": "Words come into the review once their explanations are written. Opening the wordbook's page writes them.",
+  "zh-TW": "寫好解說的詞會出現在複習裡。打開單字本的頁面，就會產生解說。",
+  "es": "Las palabras entran en el repaso cuando su explicación está lista. Al abrir la página del cuaderno de palabras, se crean.",
+  "ko": "해설이 만들어진 단어부터 복습에 나와요. 단어장 페이지를 열면 해설이 만들어져요.",
+  "vi": "Từ nào có phần giải thích sẽ được đưa vào ôn tập. Mở trang sổ từ vựng để tạo phần giải thích."
+ },
+ "言えましたか？": {
+  "en": "Did you say it?",
+  "zh-TW": "說出來了嗎？",
+  "es": "¿Lo dijiste?",
+  "ko": "말할 수 있었나요?",
+  "vi": "Bạn nói được không?"
+ },
+ "言ってみましょう": {
+  "en": "Now say it",
+  "zh-TW": "說說看",
+  "es": "Ahora dilo",
+  "ko": "말해 보세요",
+  "vi": "Hãy nói thử"
+ },
+ "質問に、下の型を使って自分のことを答える": {
+  "en": "Answer the question about yourself, using the pattern below",
+  "zh-TW": "用下面的句型，回答關於自己的問題",
+  "es": "Responde la pregunta sobre ti con la estructura de abajo",
+  "ko": "아래 문형을 써서 자신에 대해 대답해 보세요",
+  "vi": "Trả lời câu hỏi về bản thân bằng mẫu bên dưới"
+ },
+ "選んでください": {
+  "en": "Choose one",
+  "zh-TW": "請選擇",
+  "es": "Elige una",
+  "ko": "골라 주세요",
+  "vi": "Hãy chọn"
+ },
+ "選んで言う": {
+  "en": "Choose and say",
+  "zh-TW": "選出來再說",
+  "es": "Elige y dilo",
+  "ko": "골라서 말하기",
+  "vi": "Chọn rồi nói"
  }
 }

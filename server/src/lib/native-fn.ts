@@ -56,6 +56,7 @@ const dictionary = () => import("./dictionary.functions");
 const pageWords = () => import("./page-words.functions");
 const books = () => import("./books.functions");
 const wordPictures = () => import("./word-pictures.functions");
+const studyPack = () => import("./study-pack.functions");
 
 function from<M>(mod: () => Promise<M>, name: keyof M & string): Loader {
   return async () => (await mod())[name] as unknown as ServerFn;
@@ -86,6 +87,9 @@ export const NATIVE_FNS: Record<string, Loader> = {
   adminGetWordPictureModel: from(wordPictures, "adminGetWordPictureModel"),
   adminSetWordPictureModel: from(wordPictures, "adminSetWordPictureModel"),
   generateCard: from(ai, "generateCard"),
+  // 単語帳の語の予習・復習の練習の材料（型のドリル・選ぶ問題・似た語の区別・質問。`study-pack.functions.ts`）。
+  // 帯の行に置いた物があれば AI は呼ばない。入力 { sticker_id } → { ok, pack, reason?, cached }
+  getStudyPack: from(studyPack, "getStudyPack"),
   // アプリの使い方の記録（開いた・画面・質問とチュートリアルの段・上限と広告・通知とウィジェット。
   // 1.0.5 から。種類と許可した小さな情報だけ — `metrics.functions.ts` の APP_EVENTS / AppEventMeta）。
   // 入力 { kind, ms?, meta? } → { ok: true }

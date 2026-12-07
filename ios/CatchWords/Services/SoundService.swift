@@ -400,6 +400,10 @@ final class SoundService {
     /// Reads the scan's sounds ahead (文字 mode opened), so its first word is not lost.
     func warmScanSounds() { grains.warm() }
 
+    /// Reads the scan's sounds and puts them on the engine, returning when they are ready (CI's 連続スキャン, before the
+    /// camera opens: on the simulator the audio output took up to 2 s to start, as the third page was taken).
+    func prepareScanSounds() async { await grains.prepare() }
+
     private let grains = TickEngine(sounds: SoundService.grainSteps + [.grainDone, .grainShot])
 
     func startAnalyzeLoop() {
@@ -599,6 +603,13 @@ final class SoundService {
                 speakOnDevice(text, rate: rate)
             }
         }
+    }
+
+    /// Silences a pronunciation playing or on its way (a study screen closed in the middle of a word).
+    func stopSpeaking() {
+        speakToken += 1
+        voicePlayer?.stop()
+        if let synthesizer, synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
     }
 
     /// The learning mode's drill (2026-12-06): speaks, and returns once the voice has finished — or another sound
