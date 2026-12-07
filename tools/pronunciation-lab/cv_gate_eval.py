@@ -129,15 +129,28 @@ class World:
     def take(self, n, rng=None, a=None, b=None, contour=None):
         return self.word(n, rng, [(a, b, contour)] if contour is not None else [])
 
-    def word(self, n, rng, spans, stretch: float = 1.0):
+    def word(self, n, rng, spans, stretch: float = 1.0, even=()):
         """Resynthesis with each (start, end, contour in levels) span's pitch replaced, the whole token slowed by
-        `stretch` (a word said alone is slower than a sentence's word)."""
+        `stretch` (a word said alone is slower than a sentence's word). `even`: (start, end) spans whose loudness is
+        held level to the end — a rise put on a falling tone's fading voice is otherwise cut off by the syllable
+        finder, which ends a syllable where the voice fades (a 3rd tone said carefully gets louder again as it rises)."""
         f0, sp, ap, t = self.f0, self.sp, self.ap, self.t
         if stretch != 1.0:
             idx = np.clip(np.round(np.arange(int(len(f0) * stretch)) / stretch).astype(int), 0, len(f0) - 1)
             f0, sp, ap = f0[idx], sp[idx], ap[idx]
             t = np.arange(len(f0)) * 0.005
         f0 = f0.copy()
+        if even:
+            sp = sp.copy()
+        for a, b in even:
+            a, b = a * stretch, b * stretch
+            inside = (t >= a) & (t < b) & (f0 > 0)
+            if inside.sum() >= 4:
+                power = sp[inside].sum(axis=1)
+                gain = np.clip(np.median(power) / np.maximum(power, 1e-12), 0.25, 8.0)
+                tt = t[inside]
+                w = np.clip(np.minimum(tt - a, b - tt) / 0.015, 0, 1)
+                sp[inside] *= (1 + w * (gain - 1))[:, None]
         for a, b, contour in spans:
             a, b = a * stretch, b * stretch
             inside = (t >= a) & (t < b) & (f0 > 0)
@@ -183,6 +196,73 @@ def said_alone(said: list[int], r: np.random.Generator):
 def citation(tone: int) -> list[float]:
     import synth as S
     return list(S.TONE_SHAPES[tone])
+
+
+def dip_rise(r: np.random.Generator) -> list[float]:
+    """A 3rd tone said alone and carefully (下がって上がる, 214) in nine equally spaced levels: a start in the middle, the
+    lowest point a third to two thirds in, an end that climbs back. The textbook shape with a wide spread, not any one
+    recording's — the 全字庫 voices stay a test the judge never heard (`cv_tone_judge.py --cns`)."""
+    start, low, at = r.uniform(2.2, 3.2), r.uniform(1.0, 1.8), r.uniform(0.35, 0.6)
+    end = r.uniform(max(low + 0.8, 2.4), 4.0)
+    return list(np.interp(np.linspace(0, 1, 9), [0, at * 0.5, at, at + (1 - at) * 0.5, 1],
+                          [start, (start + low) / 2 - 0.1, low, (low + end) / 2 - 0.15, end]))
+
+
+def dip_pass(args):
+    """Each word's last syllable said as a careful 3rd tone (`dip_rise`), the rest as `said_alone`: right where the
+    word ends in a 3rd tone (`word_right`), a whole other tone where it does not (`word_wrong`, said 3). No native
+    take: these records only add training rows."""
+    spk, utts, cv, rng, seed = args
+    r = np.random.default_rng(seed)
+    out = []
+    for u in utts:
+        x = load(cv / "test" / "wav" / spk / u["utt"])
+        for pos, window in windows(u["syllables"]):
+            if pos == "first" or any(s["char"] in SKIP for s in window):
+                continue
+            n = len(window)
+            tones = [tone_of(s["pinyin"]) for s in window]
+            said = E.surface(tones)
+            k = n - 1
+            if said[k] == 5:
+                continue
+            a0, b0 = window[0]["start"], window[-1]["end"]
+            bounds = [(PAD + s["start"] - a0, PAD + s["end"] - a0) for s in window]
+            alone, shaped = said_alone(said, r)
+            shapes = list(alone)
+            shapes[k] = shaped(k, dip_rise(r))
+            stretch = float(r.uniform(1.0, 1.6))
+            take = World(cut(x, a0, b0)).word(n, rng, [(x0, y0, c) for (x0, y0), c in zip(bounds, shapes)], stretch,
+                                              even=[bounds[k]])
+            if take is None:
+                continue
+            out.append(dict(spk=spk, utt=u["utt"], n=n, pos=pos, tones=tones, chars="".join(s["char"] for s in window),
+                            take=None, at=k, said=3, stretch=stretch,
+                            variants={"word_right" if said[k] == 3 else "word_wrong": take}))
+    return out
+
+
+def extract_dip(cv: Path, aligned: Path, base: Path, cache: Path, workers: int):
+    """`dip_pass` over the utterances `base` used, with `base`'s speaker ranges. Saved every 25 speakers."""
+    data = pickle.loads(base.read_bytes())
+    ranges = data["ranges"]
+    used = {r["utt"] for r in data["records"]}
+    by = defaultdict(list)
+    for line in aligned.open():
+        u = json.loads(line)
+        if u["utt"] in used and u["spk"] in ranges:
+            by[u["spk"]].append(u)
+    done = pickle.loads(cache.read_bytes()) if cache.exists() else dict(ranges=ranges, records=[], speakers=[])
+    todo = [s for s in sorted(by) if s not in set(done["speakers"])]
+    print("speakers to do:", len(todo), "utterances:", sum(len(by[s]) for s in todo), flush=True)
+    jobs = [(s, by[s], cv, ranges[s], 5000 + i) for i, s in enumerate(todo)]
+    with ProcessPoolExecutor(workers) as ex:
+        for i, (s, rs) in enumerate(zip(todo, ex.map(dip_pass, jobs, chunksize=1))):
+            done["records"] += rs
+            done["speakers"].append(s)
+            if i % 25 == 24 or i == len(todo) - 1:
+                cache.write_bytes(pickle.dumps(done))
+                print(f"  {len(done['speakers'])} speakers, {len(done['records'])} records", flush=True)
 
 
 def windows(syl):
@@ -375,7 +455,10 @@ def report(cache: Path, limit: int = E.PATTERN_LIMIT, same_place: bool = True, s
 
 
 def main():
-    if sys.argv[1] == "extract-more":
+    if sys.argv[1] == "extract-dip":   # extract-dip <cv dir> <aligned.jsonl> <base cache.pkl> <dip.pkl> [workers]
+        extract_dip(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]),
+                    int(sys.argv[6]) if len(sys.argv) > 6 else 4)
+    elif sys.argv[1] == "extract-more":
         extract_more(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]),
                      int(sys.argv[6]) if len(sys.argv) > 6 else 4, len(sys.argv) > 7 and sys.argv[7] == "variants")
     elif sys.argv[1] == "extract":
