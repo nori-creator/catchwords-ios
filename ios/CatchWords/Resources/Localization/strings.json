@@ -14952,13 +14952,6 @@
   "ko": "말할 차례예요",
   "vi": "Đến lượt bạn"
  },
- "あなたの番の青": {
-  "en": "Your-turn blue",
-  "zh-TW": "輪到你時的藍色",
-  "es": "Azul de tu turno",
-  "ko": "내 차례의 파란색",
-  "vi": "Màu xanh khi đến lượt bạn"
- },
  "お手本を聞いて、次へ": {
   "en": "Listen to the model, then go on",
   "zh-TW": "聽一次示範，再繼續",
@@ -15008,13 +15001,6 @@
   "ko": "이 앱 언어로 된 문법 설명은 아직 없어요.",
   "vi": "Chưa có phần giải thích ngữ pháp bằng ngôn ngữ này."
  },
- "つづけて": {
-  "en": "Stay on",
-  "zh-TW": "持續",
-  "es": "Continuo",
-  "ko": "계속",
-  "vi": "Liên tục"
- },
  "できました": {
   "en": "Done",
   "zh-TW": "完成了",
@@ -15063,13 +15049,6 @@
   "es": "Pista",
   "ko": "힌트",
   "vi": "Gợi ý"
- },
- "下だけ": {
-  "en": "Bottom only",
-  "zh-TW": "只有下方",
-  "es": "Solo abajo",
-  "ko": "아래만",
-  "vi": "Chỉ phía dưới"
  },
  "予想": {
   "en": "Expected",
@@ -15182,13 +15161,6 @@
   "es": "Formas de la oración",
   "ko": "문장 형태",
   "vi": "Dạng câu"
- },
- "毎回": {
-  "en": "Every turn",
-  "zh-TW": "每次",
-  "es": "Cada turno",
-  "ko": "매번",
-  "vi": "Mỗi lượt"
  },
  "疑問": {
   "en": "Question",

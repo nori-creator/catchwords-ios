@@ -11,7 +11,8 @@ enum AppTab: Int, CaseIterable, Identifiable {
         case .home: L("ホーム")
         case .dex: L("図鑑")
         case .camera: L("カメラ")
-        case .review: L("復習")
+        // 学習 for the developer while the learning mode is built (owner 2026-12-07: タブの「復習」を「学習」に — 「はい」).
+        case .review: StudyFeature.enabled ? L("学習") : L("復習")
         case .settings: L("設定")
         }
     }
@@ -21,7 +22,7 @@ enum AppTab: Int, CaseIterable, Identifiable {
         case .home: "house"
         case .dex: "book"
         case .camera: "camera"
-        case .review: "sparkles"
+        case .review: StudyFeature.enabled ? "graduationcap" : "sparkles"
         case .settings: "gearshape"
         }
     }
@@ -77,6 +78,9 @@ final class AppRouter {
     var dexBooks = false
     /// The 復習 tab shows the wordbooks' review (its own 図鑑｜単語帳 switch).
     var reviewBooks = false
+    /// The developer's 学習 tab opens on the learning screen (`StudyHomeView`); its 学習｜図鑑｜単語帳 switch goes to the
+    /// reviews as they were. Not used while `StudyFeature` is off (everyone else's tab is 復習 as before).
+    var reviewStudy = true
     /// A wordbook the shelf opens when it shows (a page's words just added to it, `TextScanView`).
     var openBookId: String?
     /// The camera opens in 文字 mode (the empty shelf's 「文字で撮る」).
@@ -148,7 +152,7 @@ final class AppRouter {
     var shutterFlying: Bool = false
     /// A word page's 「いま復習する」: the review tab brings this sticker in as the next card, due or not (on its 図鑑 side).
     var reviewNow: String? {
-        didSet { if reviewNow != nil { reviewBooks = false } }
+        didSet { if reviewNow != nil { reviewBooks = false; reviewStudy = false } }
     }
     /// A one-line notice over every tab (a catch's background save reports a failure here: the camera
     /// screen, which has its own toast, is gone by then).
@@ -376,7 +380,9 @@ struct MainTabView: View {
                                                                removal: AnyTransition.opacity.animation(.linear(duration: 0.01).delay(0.45)))
                                     : AnyTransition.opacity)
                 case .review:
-                    if router.reviewBooks && router.tour == .off {
+                    if StudyFeature.enabled && router.reviewStudy && router.tour == .off {
+                        StudyHomeView().transition(.opacity)
+                    } else if router.reviewBooks && router.tour == .off {
                         BookReviewHome().transition(.opacity)
                     } else {
                         ReviewView()
@@ -655,7 +661,9 @@ struct MainTabView: View {
         NotificationRouter.shared.pending = nil
         switch route {
         case .review:
+            // A review reminder is about the words due: the review as it was, not the 学習 screen.
             router.detailSticker = nil
+            router.reviewStudy = false
             router.tab = .review
         case .home:
             router.detailSticker = nil
@@ -665,12 +673,14 @@ struct MainTabView: View {
                 router.tab = .dex
                 router.detailSticker = s
             } else {
+                router.reviewStudy = false
                 router.tab = .review
             }
         case .quiz(let id):
             // The word the picture asked about comes first (ReviewView `applyReviewNow`, as 「いま復習する」);
             // a word deleted since: the round as it is.
             router.detailSticker = nil
+            router.reviewStudy = false
             router.tab = .review
             if dex.sticker(id: id) != nil { router.reviewNow = id }
         case .pendingPhotos:

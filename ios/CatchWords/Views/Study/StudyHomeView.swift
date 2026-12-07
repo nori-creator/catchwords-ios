@@ -1,37 +1,14 @@
 import SwiftUI
 
-/// The way into the learning mode while it is being built: a small round button beside the 復習 tab's 図鑑｜単語帳
-/// switch, for the developer only (`StudyFeature`). The tab is not renamed 学習 until the owner says so.
-struct StudyEntryButton: View {
-    @State private var open = false
-
-    var body: some View {
-        if StudyFeature.enabled {
-            Button {
-                SoundService.shared.pon(open: true)
-                Haptics.selection()
-                open = true
-            } label: {
-                Image(systemName: "graduationcap.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.primaryInk)
-                    .frame(width: 40, height: 40)
-                    .glassCard(20)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L("学習"))
-            .accessibilityIdentifier("study.open")
-            .fullScreenCover(isPresented: $open) { StudyHomeView() }
-        }
-    }
-}
-
 /// 学習 (developer only while it is built): the wordbooks first — each with its four modes, 予習 ファスト・じっくり and 復習
 /// ファスト・じっくり (owner 2026-12-06: 「まず単語帳の予習、復習機能を仕上げたい。その後文法などの学習モードに取り掛かる」) —
 /// then the grammar points by TOCFL level (the 設計図's road, Level 1 → 6). A grammar row opens the point's lesson
 /// (`GrammarPageView`), which ends in its pattern drill.
+///
+/// It is the developer's 学習 tab (owner 2026-12-07: タブの「復習」を「学習」に), its 学習｜図鑑｜単語帳 switch at the top
+/// right going to the reviews as they were.
 struct StudyHomeView: View {
-    @Environment(\.dismiss) private var dismiss
+    @Environment(AppRouter.self) private var router
     @Environment(BookStore.self) private var books
     @Environment(DexStore.self) private var dex
     @Environment(ProfileStore.self) private var profile
@@ -44,7 +21,8 @@ struct StudyHomeView: View {
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
+            // The same ground as the reviews it switches with.
+            AppBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     header
@@ -76,7 +54,7 @@ struct StudyHomeView: View {
                 }
                 .frame(maxWidth: 640)
                 .padding(.horizontal, 16)
-                .padding(.bottom, 40)
+                .padding(.bottom, router.barRoom(120, rail: 32))
                 .frame(maxWidth: .infinity)
             }
         }
@@ -101,22 +79,17 @@ struct StudyHomeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Theme.muted)
-                        .frame(width: 32, height: 32)
-                        .background(Circle().fill(Theme.surface2))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L("閉じる"))
-                Spacer()
-            }
             VStack(alignment: .leading, spacing: 4) {
-                Text(L("学習"))
-                    .scaledFont(size: 30, weight: .heavy)
-                    .foregroundStyle(Theme.foreground)
+                // The title and the switch at the top right, as on the reviews' own pages (26 heavy).
+                HStack(alignment: .center, spacing: 10) {
+                    Text(L("学習"))
+                        .scaledFont(size: 26, weight: .heavy)
+                        .foregroundStyle(Theme.foreground)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Spacer(minLength: 8)
+                    DexBookSwitch(books: router.reviewBooks, tab: .review)
+                }
                 Text(L("予習で意味をつかみ、復習で使える形にする"))
                     .scaledFont(size: 15)
                     .foregroundStyle(Theme.muted)

@@ -4,7 +4,7 @@ import SwiftUI
 /// choose a chunk and say it, say a chunk, tell the similar words apart in a sentence, say a sentence with the chunk
 /// named, answer a question with the pattern named. Never the word alone. Saying is the main thing
 /// (「実際に発音とかタイプ、入力する問題をメインに」): the button is the microphone, and the screen turns blue while it
-/// listens, smoothly (the drill's blue, 第12版 ④ — how often is the drill's developer switch, shared).
+/// listens, smoothly, on every turn (the drill's blue — owner 2026-12-07 「毎回」).
 ///
 /// Where the phone cannot listen, or the learner turns the voice off, the answer is said in the head, the model is shown,
 /// and the learner marks it (11-29 「今は話せない」). Two misses show the model and ask the same — the phone's listening
@@ -22,7 +22,6 @@ struct ReviewDeepView: View {
     @State private var helped = false
     @State private var formulaShown = false
     @State private var blue = false
-    @AppStorage("study.blueMode") private var blueMode = PatternDrillView.BlueMode.steady.rawValue
 
     private enum Turn: Equatable {
         /// Not the learner's turn to speak (choosing, or the question being heard).
@@ -95,8 +94,7 @@ struct ReviewDeepView: View {
 
     private var ink: Color { onBlue ? .white : Theme.foreground }
     private var sub: Color { onBlue ? .white.opacity(0.8) : Theme.muted }
-    private var mode: PatternDrillView.BlueMode { PatternDrillView.BlueMode(rawValue: blueMode) ?? .steady }
-    private var onBlue: Bool { blue && mode != .lower }
+    private var onBlue: Bool { blue }
 
     // MARK: the flow
 
@@ -202,23 +200,14 @@ struct ReviewDeepView: View {
         GeometryReader { geo in
             ZStack {
                 Theme.background
-                let blueColor = Color(light: 0x0A6CF0, dark: 0x0B5ED7)
-                if mode == .lower {
-                    VStack(spacing: 0) {
-                        Spacer()
-                        blueColor.frame(height: geo.size.height * 0.42)
-                    }
+                let r = hypot(geo.size.width, geo.size.height) * 1.15
+                Circle()
+                    .fill(Color(light: 0x0A6CF0, dark: 0x0B5ED7))
+                    .frame(width: r * 2, height: r * 2)
+                    .blur(radius: 24)
+                    .scaleEffect(blue ? 1 : 0.02)
                     .opacity(blue ? 1 : 0)
-                } else {
-                    let r = hypot(geo.size.width, geo.size.height) * 1.15
-                    Circle()
-                        .fill(blueColor)
-                        .frame(width: r * 2, height: r * 2)
-                        .blur(radius: 24)
-                        .scaleEffect(blue ? 1 : 0.02)
-                        .opacity(blue ? 1 : 0)
-                        .position(x: geo.size.width / 2, y: geo.size.height - 90)
-                }
+                    .position(x: geo.size.width / 2, y: geo.size.height - 90)
             }
             .ignoresSafeArea()
         }

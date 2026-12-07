@@ -13,8 +13,8 @@ import SwiftUI
 ///
 /// Readings show in わかる and まねる only (owner 2026-12-06: 「わかる まねるまではピンイン、注音を書いて。それ以降は
 /// いらない」). The learner's turn turns the screen blue (第12版 ④, chosen 2026-12-06), moving in smoothly — never a flash
-/// (「チカチカさせると、ユーザーが目がくらむから…スムーズな移行」); how often is not decided yet, so the three ways
-/// (毎回・つづけて・下だけ) are a developer switch here. Listening is on the phone only (`SpeechCheck`); where it cannot
+/// (「チカチカさせると、ユーザーが目がくらむから…スムーズな移行」), on every turn and back to white for the model
+/// (owner 2026-12-07 「毎回」). Listening is on the phone only (`SpeechCheck`); where it cannot
 /// listen, or the learner turns the voice off, the turn is said in the head and tapped (11-29 「今は話せない」).
 struct PatternDrillView: View {
     let drill: PatternDrill
@@ -33,7 +33,6 @@ struct PatternDrillView: View {
     @State private var micReady = false
     @State private var blue = false
     @State private var finished = false
-    @AppStorage("study.blueMode") private var blueMode = BlueMode.steady.rawValue
 
     enum Phase: Equatable {
         /// The model (or the question) is being heard.
@@ -46,17 +45,6 @@ struct PatternDrillView: View {
         case retry
         /// Done: said (true), shown after two misses (false), said in the head (nil).
         case done(Bool?)
-    }
-
-    /// How the screen turns blue on the learner's turn (owner, 2026-12-06: not decided — 「毎回、続けて、下だけは
-    /// まだ決めてない」).
-    enum BlueMode: String, CaseIterable {
-        /// Every turn, back to white for the model.
-        case each
-        /// まねる each turn; from 型で言う on, blue to the end.
-        case steady
-        /// Only the lower part of the screen.
-        case lower
     }
 
     init(point: GrammarPoint) {
@@ -72,7 +60,6 @@ struct PatternDrillView: View {
     /// The stages this drill has (a word's short drill has three).
     private var stages: [DrillTurn.Stage] { DrillTurn.Stage.allCases.filter { s in turns.contains { $0.stage == s } } }
     private var turn: DrillTurn? { turns[safe: index] }
-    private var mode: BlueMode { BlueMode(rawValue: blueMode) ?? .steady }
 
     var body: some View {
         ZStack {
@@ -216,19 +203,16 @@ struct PatternDrillView: View {
         SoundService.shared.speak(turn.expected)
     }
 
+    /// The screen turns blue on every one of the learner's turns and back to white for the model (owner, 2026-12-07:
+    /// 「毎回」 — of 毎回 · つづけて · 下だけ). It opens smoothly, never flashes (12-06 「チカチカさせると…目がくらむ」).
     private func setBlue(_ on: Bool, for turn: DrillTurn) {
-        let want: Bool
-        switch mode {
-        case .each, .lower: want = on
-        case .steady: want = on || turn.stage.rawValue >= DrillTurn.Stage.pattern.rawValue
-        }
-        guard want != blue else { return }
-        withAnimation(.easeInOut(duration: want ? 0.68 : 0.85)) { blue = want }
+        guard on != blue else { return }
+        withAnimation(.easeInOut(duration: on ? 0.68 : 0.85)) { blue = on }
     }
 
     // MARK: the screen
 
-    private var onBlue: Bool { blue && mode != .lower }
+    private var onBlue: Bool { blue }
     private var turnOver: Bool { if case .done = phase { true } else { false } }
     private var ink: Color { onBlue ? .white : Theme.foreground }
     private var sub: Color { onBlue ? .white.opacity(0.78) : Theme.muted }
@@ -237,24 +221,15 @@ struct PatternDrillView: View {
         GeometryReader { geo in
             ZStack {
                 Theme.background
-                let blueColor = Color(light: 0x0A6CF0, dark: 0x0B5ED7)
-                if mode == .lower {
-                    VStack(spacing: 0) {
-                        Spacer()
-                        blueColor.frame(height: geo.size.height * 0.42)
-                    }
+                // From the button at the bottom, a soft-edged circle opens over the screen (0.68 s); it fades away (0.85 s).
+                let r = hypot(geo.size.width, geo.size.height) * 1.15
+                Circle()
+                    .fill(Color(light: 0x0A6CF0, dark: 0x0B5ED7))
+                    .frame(width: r * 2, height: r * 2)
+                    .blur(radius: 24)
+                    .scaleEffect(blue ? 1 : 0.02)
                     .opacity(blue ? 1 : 0)
-                } else {
-                    // From the button at the bottom, a soft-edged circle opens over the screen (0.68 s); it fades away (0.85 s).
-                    let r = hypot(geo.size.width, geo.size.height) * 1.15
-                    Circle()
-                        .fill(blueColor)
-                        .frame(width: r * 2, height: r * 2)
-                        .blur(radius: 24)
-                        .scaleEffect(blue ? 1 : 0.02)
-                        .opacity(blue ? 1 : 0)
-                        .position(x: geo.size.width / 2, y: geo.size.height - 90)
-                }
+                    .position(x: geo.size.width / 2, y: geo.size.height - 90)
             }
             .ignoresSafeArea()
         }
@@ -284,7 +259,7 @@ struct PatternDrillView: View {
                         .foregroundStyle(sub)
                 }
                 Spacer()
-                blueMenu
+                Color.clear.frame(width: 32, height: 32)
             }
             stageBar(turn)
         }
@@ -310,24 +285,6 @@ struct PatternDrillView: View {
             }
         }
         .animation(.easeOut(duration: 0.3), value: index)
-    }
-
-    /// The developer's switch for the blue (not decided yet): 毎回 · つづけて · 下だけ.
-    private var blueMenu: some View {
-        Menu {
-            Picker(L("あなたの番の青"), selection: $blueMode) {
-                Text(L("毎回")).tag(BlueMode.each.rawValue)
-                Text(L("つづけて")).tag(BlueMode.steady.rawValue)
-                Text(L("下だけ")).tag(BlueMode.lower.rawValue)
-            }
-        } label: {
-            Image(systemName: "paintpalette")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(sub)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(onBlue ? Color.white.opacity(0.16) : Theme.surface2))
-        }
-        .accessibilityLabel(L("あなたの番の青"))
     }
 
     @ViewBuilder

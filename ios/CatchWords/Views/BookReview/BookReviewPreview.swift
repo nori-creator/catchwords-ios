@@ -102,6 +102,7 @@ struct BookReviewHomePreview: View {
             _ = BookReviewPreviewData.install(books: books, dex: dex)
             router.tab = .review
             router.reviewBooks = true
+            router.reviewStudy = false
             ready = true
         }
     }

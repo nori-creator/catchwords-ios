@@ -10,10 +10,17 @@ struct DexBookSwitch: View {
     var dark = false
     @Environment(AppRouter.self) private var router
 
+    /// The developer's 学習 tab: 学習 first, then the two reviews (owner 2026-12-07).
+    private var hasStudy: Bool { tab == .review && StudyFeature.enabled }
+    private var studyOn: Bool { hasStudy && router.reviewStudy }
+
     var body: some View {
         HStack(spacing: 0) {
-            segment(L("図鑑"), on: !books, id: tab == .dex ? "dex.switch.dex" : "review.switch.dex") { show(false) }
-            segment(L("単語帳"), on: books, id: tab == .dex ? "dex.switch.books" : "review.switch.books") { show(true) }
+            if hasStudy {
+                segment(L("学習"), on: studyOn, id: "review.switch.study") { showStudy() }
+            }
+            segment(L("図鑑"), on: !books && !studyOn, id: tab == .dex ? "dex.switch.dex" : "review.switch.dex") { show(false) }
+            segment(L("単語帳"), on: books && !studyOn, id: tab == .dex ? "dex.switch.books" : "review.switch.books") { show(true) }
         }
         .padding(3)
         .glassCard(20)
@@ -48,12 +55,24 @@ struct DexBookSwitch: View {
 
     private func show(_ books: Bool) {
         let now = tab == .dex ? router.dexBooks : router.reviewBooks
-        guard now != books else { return }
+        guard now != books || studyOn else { return }
         SoundService.shared.pon(open: true)
         Haptics.selection()
         withAnimation(.easeInOut(duration: 0.25)) {
-            if tab == .dex { router.dexBooks = books } else { router.reviewBooks = books }
+            if tab == .dex {
+                router.dexBooks = books
+            } else {
+                router.reviewBooks = books
+                router.reviewStudy = false
+            }
         }
+    }
+
+    private func showStudy() {
+        guard !studyOn else { return }
+        SoundService.shared.pon(open: true)
+        Haptics.selection()
+        withAnimation(.easeInOut(duration: 0.25)) { router.reviewStudy = true }
     }
 }
 
