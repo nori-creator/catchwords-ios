@@ -1,0 +1,654 @@
+{
+ "stretches": 400,
+ "analysis_failed": 0,
+ "whole_sentence": {
+  "initial": {
+   "right_called_wrong": 0.0478,
+   "n": 4963,
+   "accuracy": 0.9853,
+   "mean_caught": 0.9917,
+   "caught": {
+    "b<-p": {
+     "caught": 0.981,
+     "n": 54
+    },
+    "c<-ch": {
+     "caught": 0.946,
+     "n": 112
+    },
+    "c<-z": {
+     "caught": 0.987,
+     "n": 151
+    },
+    "ch<-c": {
+     "caught": 0.956,
+     "n": 45
+    },
+    "ch<-q": {
+     "caught": 1.0,
+     "n": 179
+    },
+    "ch<-zh": {
+     "caught": 0.996,
+     "n": 265
+    },
+    "d<-t": {
+     "caught": 1.0,
+     "n": 149
+    },
+    "f<-h": {
+     "caught": 1.0,
+     "n": 207
+    },
+    "g<-k": {
+     "caught": 1.0,
+     "n": 85
+    },
+    "h<-f": {
+     "caught": 1.0,
+     "n": 138
+    },
+    "j<-q": {
+     "caught": 1.0,
+     "n": 179
+    },
+    "j<-zh": {
+     "caught": 1.0,
+     "n": 265
+    },
+    "k<-g": {
+     "caught": 1.0,
+     "n": 261
+    },
+    "l<-n": {
+     "caught": 1.0,
+     "n": 148
+    },
+    "l<-r": {
+     "caught": 0.963,
+     "n": 136
+    },
+    "n<-l": {
+     "caught": 1.0,
+     "n": 294
+    },
+    "p<-b": {
+     "caught": 1.0,
+     "n": 230
+    },
+    "q<-ch": {
+     "caught": 1.0,
+     "n": 112
+    },
+    "q<-j": {
+     "caught": 1.0,
+     "n": 340
+    },
+    "r<-l": {
+     "caught": 0.997,
+     "n": 294
+    },
+    "s<-sh": {
+     "caught": 0.995,
+     "n": 373
+    },
+    "sh<-s": {
+     "caught": 0.964,
+     "n": 166
+    },
+    "sh<-x": {
+     "caught": 0.996,
+     "n": 263
+    },
+    "t<-d": {
+     "caught": 1.0,
+     "n": 427
+    },
+    "x<-sh": {
+     "caught": 1.0,
+     "n": 373
+    },
+    "z<-c": {
+     "caught": 0.978,
+     "n": 45
+    },
+    "z<-zh": {
+     "caught": 0.992,
+     "n": 265
+    },
+    "zh<-ch": {
+     "caught": 1.0,
+     "n": 112
+    },
+    "zh<-j": {
+     "caught": 1.0,
+     "n": 340
+    },
+    "zh<-z": {
+     "caught": 1.0,
+     "n": 151
+    }
+   }
+  },
+  "final": {
+   "right_called_wrong": 0.0542,
+   "n": 4963,
+   "accuracy": 0.973,
+   "mean_caught": 0.9842,
+   "caught": {
+    "-i(z)<--i(zh)": {
+     "caught": 0.989,
+     "n": 276
+    },
+    "-i(zh)<--i(z)": {
+     "caught": 0.978,
+     "n": 136
+    },
+    "an<-ang": {
+     "caught": 0.968,
+     "n": 155
+    },
+    "ang<-an": {
+     "caught": 0.982,
+     "n": 169
+    },
+    "e<-o": {
+     "caught": 1.0,
+     "n": 15
+    },
+    "e<-uo": {
+     "caught": 1.0,
+     "n": 196
+    },
+    "en<-eng": {
+     "caught": 0.941,
+     "n": 118
+    },
+    "eng<-en": {
+     "caught": 0.975,
+     "n": 203
+    },
+    "i<-v": {
+     "caught": 1.0,
+     "n": 99
+    },
+    "ian<-iang": {
+     "caught": 1.0,
+     "n": 94
+    },
+    "iang<-ian": {
+     "caught": 1.0,
+     "n": 228
+    },
+    "in<-ing": {
+     "caught": 0.901,
+     "n": 192
+    },
+    "ing<-in": {
+     "caught": 0.93,
+     "n": 114
+    },
+    "o<-e": {
+     "caught": 0.998,
+     "n": 435
+    },
+    "ou<-uo": {
+     "caught": 1.0,
+     "n": 196
+    },
+    "u<-v": {
+     "caught": 1.0,
+     "n": 99
+    },
+    "uan<-uang": {
+     "caught": 0.944,
+     "n": 36
+    },
+    "uang<-uan": {
+     "caught": 1.0,
+     "n": 67
+    },
+    "uo<-e": {
+     "caught": 1.0,
+     "n": 435
+    },
+    "uo<-ou": {
+     "caught": 1.0,
+     "n": 87
+    },
+    "v<-i": {
+     "caught": 1.0,
+     "n": 463
+    },
+    "v<-u": {
+     "caught": 1.0,
+     "n": 291
+    },
+    "van<-ian": {
+     "caught": 1.0,
+     "n": 228
+    },
+    "ve<-ie": {
+     "caught": 1.0,
+     "n": 88
+    },
+    "vn<-in": {
+     "caught": 1.0,
+     "n": 114
+    }
+   }
+  }
+ },
+ "clip_aligner_spans": {
+  "initial": {
+   "right_called_wrong": 0.1713,
+   "n": 800,
+   "accuracy": 0.945,
+   "mean_caught": 0.9861,
+   "caught": {
+    "c<-ch": {
+     "caught": 0.85,
+     "n": 20
+    },
+    "c<-z": {
+     "caught": 0.96,
+     "n": 25
+    },
+    "ch<-q": {
+     "caught": 0.957,
+     "n": 23
+    },
+    "ch<-zh": {
+     "caught": 1.0,
+     "n": 36
+    },
+    "d<-t": {
+     "caught": 1.0,
+     "n": 28
+    },
+    "f<-h": {
+     "caught": 1.0,
+     "n": 41
+    },
+    "g<-k": {
+     "caught": 1.0,
+     "n": 20
+    },
+    "h<-f": {
+     "caught": 1.0,
+     "n": 27
+    },
+    "j<-q": {
+     "caught": 1.0,
+     "n": 23
+    },
+    "j<-zh": {
+     "caught": 1.0,
+     "n": 36
+    },
+    "k<-g": {
+     "caught": 1.0,
+     "n": 25
+    },
+    "l<-n": {
+     "caught": 1.0,
+     "n": 37
+    },
+    "l<-r": {
+     "caught": 1.0,
+     "n": 18
+    },
+    "n<-l": {
+     "caught": 1.0,
+     "n": 64
+    },
+    "p<-b": {
+     "caught": 1.0,
+     "n": 30
+    },
+    "q<-ch": {
+     "caught": 1.0,
+     "n": 20
+    },
+    "q<-j": {
+     "caught": 1.0,
+     "n": 50
+    },
+    "r<-l": {
+     "caught": 0.969,
+     "n": 64
+    },
+    "s<-sh": {
+     "caught": 0.97,
+     "n": 66
+    },
+    "sh<-s": {
+     "caught": 0.947,
+     "n": 19
+    },
+    "sh<-x": {
+     "caught": 1.0,
+     "n": 36
+    },
+    "t<-d": {
+     "caught": 1.0,
+     "n": 70
+    },
+    "x<-sh": {
+     "caught": 1.0,
+     "n": 66
+    },
+    "z<-zh": {
+     "caught": 0.972,
+     "n": 36
+    },
+    "zh<-ch": {
+     "caught": 1.0,
+     "n": 20
+    },
+    "zh<-j": {
+     "caught": 1.0,
+     "n": 50
+    },
+    "zh<-z": {
+     "caught": 1.0,
+     "n": 25
+    }
+   }
+  },
+  "final": {
+   "right_called_wrong": 0.19,
+   "n": 800,
+   "accuracy": 0.9113,
+   "mean_caught": 0.9562,
+   "caught": {
+    "-i(z)<--i(zh)": {
+     "caught": 0.957,
+     "n": 46
+    },
+    "-i(zh)<--i(z)": {
+     "caught": 1.0,
+     "n": 18
+    },
+    "an<-ang": {
+     "caught": 0.914,
+     "n": 35
+    },
+    "ang<-an": {
+     "caught": 0.958,
+     "n": 24
+    },
+    "e<-uo": {
+     "caught": 1.0,
+     "n": 33
+    },
+    "en<-eng": {
+     "caught": 0.833,
+     "n": 18
+    },
+    "eng<-en": {
+     "caught": 0.889,
+     "n": 36
+    },
+    "i<-v": {
+     "caught": 1.0,
+     "n": 18
+    },
+    "iang<-ian": {
+     "caught": 1.0,
+     "n": 30
+    },
+    "in<-ing": {
+     "caught": 0.88,
+     "n": 25
+    },
+    "ing<-in": {
+     "caught": 0.708,
+     "n": 24
+    },
+    "o<-e": {
+     "caught": 0.985,
+     "n": 67
+    },
+    "ou<-uo": {
+     "caught": 1.0,
+     "n": 33
+    },
+    "u<-v": {
+     "caught": 1.0,
+     "n": 18
+    },
+    "uo<-e": {
+     "caught": 1.0,
+     "n": 67
+    },
+    "v<-i": {
+     "caught": 1.0,
+     "n": 87
+    },
+    "v<-u": {
+     "caught": 1.0,
+     "n": 40
+    },
+    "van<-ian": {
+     "caught": 1.0,
+     "n": 30
+    },
+    "ve<-ie": {
+     "caught": 1.0,
+     "n": 19
+    },
+    "vn<-in": {
+     "caught": 1.0,
+     "n": 24
+    }
+   }
+  }
+ },
+ "clip_app_spans": {
+  "initial": {
+   "right_called_wrong": 0.67,
+   "n": 800,
+   "accuracy": 0.6763,
+   "mean_caught": 0.9849,
+   "caught": {
+    "c<-ch": {
+     "caught": 0.8,
+     "n": 20
+    },
+    "c<-z": {
+     "caught": 0.96,
+     "n": 25
+    },
+    "ch<-q": {
+     "caught": 0.957,
+     "n": 23
+    },
+    "ch<-zh": {
+     "caught": 1.0,
+     "n": 36
+    },
+    "d<-t": {
+     "caught": 1.0,
+     "n": 28
+    },
+    "f<-h": {
+     "caught": 1.0,
+     "n": 41
+    },
+    "g<-k": {
+     "caught": 1.0,
+     "n": 20
+    },
+    "h<-f": {
+     "caught": 1.0,
+     "n": 27
+    },
+    "j<-q": {
+     "caught": 1.0,
+     "n": 23
+    },
+    "j<-zh": {
+     "caught": 1.0,
+     "n": 36
+    },
+    "k<-g": {
+     "caught": 1.0,
+     "n": 25
+    },
+    "l<-n": {
+     "caught": 1.0,
+     "n": 37
+    },
+    "l<-r": {
+     "caught": 1.0,
+     "n": 18
+    },
+    "n<-l": {
+     "caught": 1.0,
+     "n": 64
+    },
+    "p<-b": {
+     "caught": 1.0,
+     "n": 30
+    },
+    "q<-ch": {
+     "caught": 1.0,
+     "n": 20
+    },
+    "q<-j": {
+     "caught": 1.0,
+     "n": 50
+    },
+    "r<-l": {
+     "caught": 1.0,
+     "n": 64
+    },
+    "s<-sh": {
+     "caught": 0.955,
+     "n": 66
+    },
+    "sh<-s": {
+     "caught": 1.0,
+     "n": 19
+    },
+    "sh<-x": {
+     "caught": 1.0,
+     "n": 36
+    },
+    "t<-d": {
+     "caught": 1.0,
+     "n": 70
+    },
+    "x<-sh": {
+     "caught": 1.0,
+     "n": 66
+    },
+    "z<-zh": {
+     "caught": 0.972,
+     "n": 36
+    },
+    "zh<-ch": {
+     "caught": 0.95,
+     "n": 20
+    },
+    "zh<-j": {
+     "caught": 1.0,
+     "n": 50
+    },
+    "zh<-z": {
+     "caught": 1.0,
+     "n": 25
+    }
+   }
+  },
+  "final": {
+   "right_called_wrong": 0.6575,
+   "n": 800,
+   "accuracy": 0.755,
+   "mean_caught": 0.964,
+   "caught": {
+    "-i(z)<--i(zh)": {
+     "caught": 0.957,
+     "n": 46
+    },
+    "-i(zh)<--i(z)": {
+     "caught": 1.0,
+     "n": 18
+    },
+    "an<-ang": {
+     "caught": 0.943,
+     "n": 35
+    },
+    "ang<-an": {
+     "caught": 0.958,
+     "n": 24
+    },
+    "e<-uo": {
+     "caught": 1.0,
+     "n": 33
+    },
+    "en<-eng": {
+     "caught": 0.833,
+     "n": 18
+    },
+    "eng<-en": {
+     "caught": 0.917,
+     "n": 36
+    },
+    "i<-v": {
+     "caught": 1.0,
+     "n": 18
+    },
+    "iang<-ian": {
+     "caught": 1.0,
+     "n": 30
+    },
+    "in<-ing": {
+     "caught": 0.88,
+     "n": 25
+    },
+    "ing<-in": {
+     "caught": 0.792,
+     "n": 24
+    },
+    "o<-e": {
+     "caught": 1.0,
+     "n": 67
+    },
+    "ou<-uo": {
+     "caught": 1.0,
+     "n": 33
+    },
+    "u<-v": {
+     "caught": 1.0,
+     "n": 18
+    },
+    "uo<-e": {
+     "caught": 1.0,
+     "n": 67
+    },
+    "v<-i": {
+     "caught": 1.0,
+     "n": 87
+    },
+    "v<-u": {
+     "caught": 1.0,
+     "n": 40
+    },
+    "van<-ian": {
+     "caught": 1.0,
+     "n": 30
+    },
+    "ve<-ie": {
+     "caught": 1.0,
+     "n": 19
+    },
+    "vn<-in": {
+     "caught": 1.0,
+     "n": 24
+    }
+   }
+  }
+ }
+}

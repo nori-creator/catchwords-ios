@@ -16,8 +16,14 @@ nonisolated struct SpeakVerdict: Sendable, Equatable {
     var consonant: Int? = nil
     /// The same per syllable (nil for a syllable without a stop or affricate), for the hexagon.
     var consonants: [Int?] = []
-    /// 母音: how close the vowels' tongue and lips were to the model's (0–100, an estimate; nil: not measured).
+    /// 母音: the AI ear's vowel parts on average (0–100; nil: not measured — the ear is not on for learners yet).
     var vowel: Int? = nil
+    /// Each syllable's stop or affricate as measured (the breath in ms for the feedback).
+    var breaths: [ConsonantScore.Breath] = []
+    /// Each syllable's vowel part by the AI ear (0–100, `PhoneEar.score`; empty without it).
+    var vowels: [Int?] = []
+    /// What to fix, with the numbers (`SpeakDiagnosis`); nil when the try could not be scored.
+    var diagnosis: SpeakDiagnosis? = nil
 
     /// 通じる度 for this try: true = the phone heard the word, false = another word, nil = no recognition here.
     var understood: Bool? {
@@ -48,13 +54,30 @@ enum SpeakJudge {
         guard let measured else { return SpeakVerdict(score: nil, heard: heard, take: [], trace: []) }
         let take = NormalizedSyllable.make(measured.take, range: range)
         let raw = measured.take
-        let consonants = await Task.detached(priority: .userInitiated) {
-            ConsonantScore.perSyllable(samples, take: raw, word: word)
+        let breaths = await Task.detached(priority: .userInitiated) {
+            ConsonantScore.breaths(samples, take: raw, word: word)
         }.value
-        let vowel = await VowelScore.score(samples, take: raw, word: word)
-        return SpeakVerdict(score: ProsodyScore.score(take, against: band), heard: heard, take: take,
+        // The AI ear for consonants and vowels, once it has passed the lab (`PhoneEar.forLearners`).
+        let syllables = word.syllables.map { PhoneEar.toneless($0.pinyin) }
+        var phones: [[PhoneEar.Verdict]?] = []
+        if PhoneEar.forLearners {
+            phones = await Task.detached(priority: .userInitiated) {
+                PhoneEar.shared?.judge(samples: samples, take: raw, syllables: syllables) ?? []
+            }.value
+        }
+        let sounds = PhoneEar.syllableScores(phones, breaths: breaths.map(\.score))
+        let consonants = sounds.consonants
+        // 母音 only from the AI ear: the estimate from the voice's resonances told natives to move their tongue too often
+        // (68 % on AISHELL-3) and was taken out with the 3D mouth (owner 2026-12-06).
+        let vowel: Int? = phones.isEmpty ? nil : ConsonantScore.average(sounds.vowels)
+        let score = ProsodyScore.score(take, against: band)
+        let diagnosis = score.map {
+            SpeakDiagnosis.make(take: take, band: band, score: $0, word: word, breaths: breaths, phones: phones)
+        }
+        return SpeakVerdict(score: score, heard: heard, take: take,
                             trace: ProsodyChartView.trace(measured.pitch, range: range, from: 0), raw: raw,
-                            consonant: ConsonantScore.average(consonants), consonants: consonants, vowel: vowel)
+                            consonant: ConsonantScore.average(consonants), consonants: consonants, vowel: vowel,
+                            breaths: breaths, vowels: sounds.vowels, diagnosis: diagnosis)
     }
 
     /// The phone's own recognition of the try: the word, another word, or not available on this phone.

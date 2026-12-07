@@ -1,8 +1,8 @@
 /* Textos de los permisos (español) */
 "NSCameraUsageDescription" = "CatchWords usa la cámara para fotografiar lo que te rodea y guardarlo en tu colección como palabras del idioma que estás aprendiendo, y para tomar una selfie que acompañe a una palabra.";
 "NSLocationWhenInUseUsageDescription" = "CatchWords guarda la dirección (con el número de la calle) del lugar donde tomaste una foto, para que recuerdes cada palabra junto con ese recuerdo. Si activas los recordatorios por ubicación, también usa tu ubicación para avisarte cuando estés cerca de un lugar donde atrapaste una palabra.";
+"NSMicrophoneUsageDescription" = "CatchWords usa el micrófono en los repasos del cuaderno para comprobar si dijiste una palabra, y al practicar la pronunciación para medir el tono, la duración y la intensidad de tu voz. Tu voz se reconoce y se analiza solo en este iPhone y nunca se envía.";
 "NSPhotoLibraryAddUsageDescription" = "CatchWords también guarda tus fotos en la app Fotos.";
 "NSPhotoLibraryUsageDescription" = "CatchWords usa las imágenes de tu fototeca para encontrar palabras.";
 "CapturePlace" = "Mientras tomas una foto, CatchWords usa tu ubicación exacta para registrar la dirección (con el número de la calle) del lugar.";
-"NSMicrophoneUsageDescription" = "CatchWords usa el micrófono cuando practicas la pronunciación y en los repasos del cuaderno, para medir el tono, la duración y la intensidad de tu voz y comprobar si dijiste una palabra. Tu voz se analiza solo en tu dispositivo y nunca se guarda ni se envía.";
-"NSSpeechRecognitionUsageDescription" = "CatchWords usa el reconocimiento de voz cuando practicas la pronunciación y en los repasos del cuaderno, para oír las palabras que dices. El reconocimiento se hace solo en tu dispositivo y tu voz nunca se envía.";
+"NSSpeechRecognitionUsageDescription" = "CatchWords usa el reconocimiento de voz en los repasos del cuaderno y al revisar tu pronunciación para oír las palabras que dices. El reconocimiento ocurre solo en este iPhone y tu voz nunca se envía.";

@@ -1,8 +1,8 @@
 /* 権限の説明（日本語） */
 "NSCameraUsageDescription" = "身の回りの物を撮って、学んでいる言語の単語として図鑑に集めるため、また単語に添える自撮りを撮るためにカメラを使います。";
 "NSLocationWhenInUseUsageDescription" = "撮った場所の住所（番地まで）を記録して、思い出と一緒に単語を覚えられるようにします。「場所でリマインド」をオンにすると、単語を撮った場所の近くに来たときに通知でお知らせするためにも使います。";
+"NSMicrophoneUsageDescription" = "単語帳の復習で言葉を声に出して言えたかを確かめるため、また発音を練習するときに声の高さ・長さ・強さを測るためにマイクを使います。声はこのiPhoneの中だけで聞き取って分析し、送信しません。";
 "NSPhotoLibraryAddUsageDescription" = "撮った写真をスマホの写真アプリにも保存します。";
 "NSPhotoLibraryUsageDescription" = "写真アプリの画像から単語を探すために使います。";
 "CapturePlace" = "撮った場所の住所（番地まで）を正確に記録するため、撮る間だけ正確な位置を使います。";
-"NSMicrophoneUsageDescription" = "発音の練習と単語帳の復習で、声の高さ・長さ・強さを測り、言葉を言えたかを確かめるためにマイクを使います。声は端末の中だけで分析し、保存も送信もしません。";
-"NSSpeechRecognitionUsageDescription" = "発音の練習と単語帳の復習で、声に出した言葉を聞き取るために音声認識を使います。聞き取りは端末の中だけで行い、声は送信しません。";
+"NSSpeechRecognitionUsageDescription" = "単語帳の復習や発音のチェックで、声に出した言葉を聞き取るために音声認識を使います。聞き取りはこのiPhoneの中だけで行い、声は送信しません。";

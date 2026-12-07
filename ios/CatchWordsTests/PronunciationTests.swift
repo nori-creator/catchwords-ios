@@ -633,124 +633,7 @@ final class PronunciationTests: XCTestCase {
         XCTAssertNil(PronunciationKeeps.pair("學校", userId: uid))
     }
 
-    // MARK: - 文の区切り (段8)
-
-    func testSentenceCharactersAreAlignedAndUnheardOnesShareTheGap() {
-        let pieces = [WordRecognizer.TimedPiece(text: "我想", start: 0.1, end: 0.5),
-                      WordRecognizer.TimedPiece(text: "和", start: 0.5, end: 0.7),
-                      WordRecognizer.TimedPiece(text: "奶茶。", start: 0.7, end: 1.1)]
-        let heard = SentenceTiming.characters(pieces)
-        XCTAssertEqual(heard.map(\.char), Array("我想和奶茶"))
-        XCTAssertEqual(heard[1].start, 0.3, accuracy: 1e-9)
-        let chars = SentenceTiming.align(expected: Array("我想喝奶茶"), heard: heard)
-        XCTAssertEqual(chars.map(\.heard), [true, true, false, true, true])
-        XCTAssertEqual(chars[2].start, 0.5, accuracy: 1e-9)
-        XCTAssertEqual(chars[2].end, 0.7, accuracy: 1e-9)
-        XCTAssertTrue(SentenceTiming.align(expected: Array("學校"), heard: heard).isEmpty, "nothing in common")
-    }
-
-    func testSentenceBoundaryMovesOntoTheLoudnessDipAndEachCharacterIsMeasured() throws {
-        // 2nd + 4th: the first syllable is voiced 0.21–0.49 s, a pause to 0.52, a consonant's noise, the second 0.58–0.80.
-        let samples = word([2, 4], low: 100, high: 200)
-        let frames = PitchTracker.frames(samples)
-        let rough = [SentenceTiming.Char(char: "學", start: 0.20, end: 0.56, heard: true),
-                     SentenceTiming.Char(char: "校", start: 0.56, end: 0.82, heard: true)]
-        let snapped = SentenceTiming.snap(rough, frames: frames)
-        XCTAssertEqual(snapped[0].end, snapped[1].start)
-        XCTAssertTrue((0.49...0.55).contains(snapped[0].end), "moved onto the pause: \(snapped[0].end)")
-        let take = try XCTUnwrap(SentenceTiming.take(snapped, frames: frames))
-        let range = SpeakerRange(low: ProsodyAnalyzer.semitones(100), high: ProsodyAnalyzer.semitones(200))
-        let s = NormalizedSyllable.make(take, range: range)
-        XCTAssertGreaterThan(s[0].slope, 1, "the 2nd tone rises")
-        XCTAssertLessThan(s[1].slope, -2, "the 4th tone falls")
-    }
-
-    // MARK: - 口元 (段7)
-
-    func testMouthShapeAndTheOneThingToChange() {
-        let a = MouthShape.from(["jawOpen": 0.7, "mouthPucker": 0.05, "mouthFunnel": 0.1, "mouthStretch_L": 0.1,
-                                 "mouthStretch_R": 0.1, "mouthSmile_L": 0.0, "mouthSmile_R": 0.0])
-        XCTAssertEqual(a.open, 0.7, accuracy: 1e-9)
-        XCTAssertEqual(a.round, 0.1, accuracy: 1e-9)
-        XCTAssertEqual(a.spread, 0.05, accuracy: 1e-9)
-        let u = MouthShape(open: 0.15, round: 0.6, spread: 0.05)
-        XCTAssertEqual(MouthCoach.hint(u, target: u), .good)
-        XCTAssertEqual(MouthCoach.hint(MouthShape(open: 0.15, round: 0.2, spread: 0.05), target: u), .roundMore)
-        XCTAssertEqual(MouthCoach.hint(MouthShape(open: 0.5, round: 0.55, spread: 0.05), target: u), .openLess)
-        XCTAssertFalse(MouthCoach.distinct(u, MouthShape(open: 0.18, round: 0.55, spread: 0.08)))
-        XCTAssertTrue(MouthCoach.distinct(u, a))
-        XCTAssertEqual(MouthShape.median([u, a, u])?.open ?? 0, 0.15, accuracy: 1e-9)
-    }
-
-    func testTheVowelEachSyllableIsShapedAround() {
-        XCTAssertEqual(MouthVowel.of(pinyin: "xué"), .ü)
-        XCTAssertEqual(MouthVowel.of(pinyin: "lǜ"), .ü)
-        XCTAssertEqual(MouthVowel.of(pinyin: "jiā"), .a)
-        XCTAssertEqual(MouthVowel.of(pinyin: "duō"), .o)
-        XCTAssertEqual(MouthVowel.of(pinyin: "hē"), .e)
-        XCTAssertEqual(MouthVowel.of(pinyin: "bù"), .u)
-        XCTAssertEqual(MouthVowel.of(pinyin: "nǐ"), .i)
-        XCTAssertNil(MouthVowel.of(pinyin: "shī"), "the apical i has no lip shape of its own")
-    }
-
     // MARK: - 舌・唇・息の推定と発音の習熟度
-
-    /// A vowel: a pulse train at `f0` through a smoothed source and four resonators (the source–filter model).
-    func vowel(f0: Double, formants: [Double], seconds: Double = 0.4) -> [Float] {
-        let sr = PitchTracker.sampleRate
-        let n = Int(seconds * sr)
-        var y = [Double](repeating: 0, count: n)
-        var t = 0.0
-        while Int(t) < n { y[Int(t)] = 1; t += sr / f0 }
-        for _ in 0..<2 {
-            var prev = 0.0
-            for i in 0..<n { prev = y[i] + 0.95 * prev; y[i] = prev }
-        }
-        for (f, bw) in zip(formants, [60.0, 90, 120, 150]) {
-            let r = exp(-Double.pi * bw / sr), th = 2 * Double.pi * f / sr
-            let a1 = -2 * r * cos(th), a2 = r * r, g = 1 - r
-            var z1 = 0.0, z2 = 0.0
-            for i in 0..<n {
-                let z = g * y[i] - a1 * z1 - a2 * z2
-                z2 = z1; z1 = z; y[i] = z
-            }
-        }
-        let peak = y.map(abs).max() ?? 1
-        return y.map { Float(0.3 * $0 / peak) }
-    }
-
-    func testFormantsOfSyntheticVowels() throws {
-        let cases: [(String, Double, [Double])] = [
-            ("i", 120, [280, 2250, 2900, 3500]), ("a", 120, [750, 1250, 2600, 3500]),
-            ("i-f", 230, [320, 2750, 3300, 4200]), ("a-f", 230, [900, 1500, 2900, 4000]),
-        ]
-        for (name, f0, f) in cases {
-            let got = try XCTUnwrap(FormantTracker.formants(vowel(f0: f0, formants: f), from: 0.05, to: 0.35), name)
-            XCTAssertEqual(got.f1, f[0], accuracy: f[0] * 0.2, "\(name) F1")
-            XCTAssertEqual(got.f2, f[1], accuracy: f[1] * 0.1, "\(name) F2")
-        }
-        // The back rounded vowel's weak F3 is still found.
-        XCTAssertNotNil(FormantTracker.formants(vowel(f0: 120, formants: [320, 800, 2400, 3300]), from: 0.05, to: 0.35))
-    }
-
-    func testVowelPlacesAreTheSameForAManAndAWomanAndSayWhichWayToMove() throws {
-        func place(_ f0: Double, _ f: [Double]) throws -> VowelPlace {
-            VowelPlace(try XCTUnwrap(FormantTracker.formants(vowel(f0: f0, formants: f), from: 0.05, to: 0.35)))
-        }
-        let iMan = try place(120, [280, 2250, 2900, 3500]), iWoman = try place(230, [320, 2750, 3300, 4200])
-        let aMan = try place(120, [750, 1250, 2600, 3500]), uWoman = try place(230, [370, 900, 2700, 3800])
-        XCTAssertEqual(iMan.closeness, iWoman.closeness, accuracy: 0.3)
-        XCTAssertEqual(iMan.backness, iWoman.backness, accuracy: 0.3)
-        XCTAssertGreaterThan(iMan.tongueHeight, aMan.tongueHeight + 0.4)
-        XCTAssertGreaterThan(uWoman.tongueBack, iMan.tongueBack + 0.5)
-        // A learner saying a where the model says i: raise the tongue; the gap is the whole way.
-        let gap = VowelGap(learner: aMan, model: iWoman)
-        XCTAssertEqual(gap.fix, .raiseTongue)
-        XCTAssertEqual(gap.shortfall(\.closeness), 100)
-        XCTAssertLessThan(gap.score, 50)
-        XCTAssertEqual(VowelGap(learner: iMan, model: iWoman).fix, .none)
-        XCTAssertEqual(VowelGap(learner: iMan, model: uWoman).fix, .tongueBack)
-    }
 
     func testPinyinIsCutIntoInitialFinalAndVowel() {
         func parts(_ p: String) -> String {
@@ -767,20 +650,6 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(parts("nǚ"), "n+ü")
         XCTAssertEqual(PinyinParts.parse("tú")?.kind, .aspirated)
         XCTAssertEqual(PinyinParts.parse("dì")?.kind, .unaspirated)
-        XCTAssertEqual(PinyinParts.parse("zhuāng")?.nucleus, .a)
-        XCTAssertNil(PinyinParts.parse("shī")?.nucleus, "the apical i has no lip shape of its own")
-        XCTAssertEqual(PinyinParts.parse("xué")?.nucleus, .e)
-        XCTAssertEqual(PinyinParts.parse("lǜ")?.nucleus, .ü)
-    }
-
-    func testMusclesFromTheFacesBlendShapes() {
-        let m = FacialMuscle.activations(["mouthPucker": 0.7, "mouthFunnel": 0.4, "jawOpen": 0.2,
-                                          "mouthStretch_L": 0.1, "mouthStretch_R": 0.3, "mouthSmile_L": 0.0])
-        XCTAssertEqual(m[.orbicularisOris] ?? 0, 0.7, accuracy: 1e-9)
-        XCTAssertEqual(m[.risorius] ?? 0, 0.2, accuracy: 1e-9)
-        XCTAssertEqual(m[.jawOpeners] ?? 0, 0.2, accuracy: 1e-9)
-        XCTAssertEqual(m[.zygomaticus] ?? 1, 0, accuracy: 1e-9)
-        XCTAssertGreaterThan(FacialMuscle.roles(.u)[.orbicularisOris] ?? 0, FacialMuscle.roles(.i)[.orbicularisOris] ?? 1)
     }
 
     func testHexagonSplitsTonesFromToneChangesAndCountsSyllables() {
@@ -817,53 +686,6 @@ final class PronunciationTests: XCTestCase {
         XCTAssertNil(few.overall, "ネイティブ度 needs 声調")
         XCTAssertFalse(PronunciationSkills.trend(history, now: now).isEmpty)
     }
-    func testNativeFaceTargetsPerVowel() {
-        func syl(_ start: Double, _ end: Double) -> SyllableProsody {
-            SyllableProsody(pitch: [], loudness: [], duration: end - start, meanLoudness: 0, start: start, end: end)
-        }
-        let range = SpeakerRange(low: ProsodyAnalyzer.semitones(100), high: ProsodyAnalyzer.semitones(200))
-        func take(_ speaker: String, said: [Int]) -> LabTake {
-            LabTake(id: UUID(), at: Date(), speaker: speaker, gender: "female", headword: "大衣", zhuyin: "ㄉㄚˋ ㄧ",
-                    correctTones: [4, 1], saidTones: said, range: range,
-                    take: ProsodyTake(syllables: [syl(0.1, 0.3), syl(0.35, 0.6)], pitchPercentiles: [0, 5, 10]),
-                    heard: nil, heardBy: nil)
-        }
-        // 大 (a): the jaw wide open; 衣 (i): the lips spread.
-        var frames: [NativeFace.Frame] = []
-        for k in 0..<60 {
-            let t = Double(k) * 0.01
-            frames.append(NativeFace.Frame(t: t, v: t <= 0.3 ? ["jawOpen": 0.6] : ["jawOpen": 0.1, "mouthStretch_L": 0.4,
-                                                                                    "mouthStretch_R": 0.4]))
-        }
-        let targets = NativeFace.targets([(take("A", said: [4, 1]), frames), (take("B", said: [4, 1]), frames),
-                                          (take("A", said: [1, 1]), frames.map { var f = $0; f.v = ["jawOpen": 0]; return f })])
-        XCTAssertEqual(targets[.a]?.muscles[.jawOpeners] ?? 0, 0.6, accuracy: 1e-9, "a wrong reading is not a model")
-        XCTAssertEqual(targets[.a]?.speakers, 2)
-        XCTAssertEqual(targets[.a]?.syllables, 2)
-        XCTAssertEqual(targets[.i]?.muscles[.risorius] ?? 0, 0.4, accuracy: 1e-9)
-        XCTAssertGreaterThan(targets[.i]?.lips.spread ?? 0, targets[.a]?.lips.spread ?? 1)
-    }
-    func testVowelLabLeavesTheSpeakerOut() {
-        let places: [MouthVowel: (Double, Double)] = [.a: (1.7, 0.9), .i: (3.6, 0.3), .u: (3.4, 1.9)]
-        var samples: [VowelLab.Sample] = []
-        for (k, speaker) in ["A", "B", "C"].enumerated() {
-            for (v, p) in places {
-                let wobble = Double(k) * 0.05
-                samples.append(VowelLab.Sample(speaker: speaker, vowel: v,
-                                               place: VowelPlace(closeness: p.0 + wobble, backness: p.1 - wobble)))
-            }
-        }
-        // C's 「u」 said like an 「i」 (fronted): no longer in range, and heard as i.
-        samples.append(VowelLab.Sample(speaker: "C", vowel: .u, place: VowelPlace(closeness: 3.6, backness: 0.35)))
-        let r = VowelLab.evaluate(samples)
-        XCTAssertEqual(r.speakers, 3)
-        XCTAssertEqual(r.judged, 10)
-        XCTAssertEqual(r.noFix, 9)
-        XCTAssertEqual(r.classified, 10)
-        XCTAssertEqual(r.classifiedRight, 9)
-        XCTAssertEqual(r.confusions.first, VowelLab.Confusion(said: .u, heard: .i, count: 1))
-        XCTAssertEqual(r.perVowel[.u], [3, 4])
-    }
     func testToneVariantsChangeOnlyTheChosenSyllable() throws {
         // 學校 (2-4): the commonest confusion first — the 2nd tone heard as a 3rd.
         let change = try XCTUnwrap(ToneVariants.pick("學校", tones: [2, 4], worstPair: nil))
@@ -894,29 +716,396 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(r.bestLine ?? 0, 0.031, accuracy: 1e-9, "just above every unaspirated one")
         XCTAssertEqual(BreathLab.Report.median(r.unaspirated) ?? 1, 0.015, accuracy: 1e-9)
     }
-    func testMouthTraceUsesTheLearnersOwnReach() throws {
-        // A small mouth: the jaw opens only to 0.4, the lips round to 0.5 and spread to 0.3.
-        let range = try XCTUnwrap(MouthRange.from([
-            .rest: MouthMeasures(open: 0.05, round: 0.05, spread: 0.05),
-            .open: MouthMeasures(open: 0.45, round: 0.05, spread: 0.1),
-            .round: MouthMeasures(open: 0.1, round: 0.55, spread: 0.0),
-            .spread: MouthMeasures(open: 0.05, round: 0.0, spread: 0.35),
-        ]))
-        let share = range.share(MouthMeasures(open: 0.35, round: 0.05, spread: 0.11))
-        XCTAssertEqual(share.open, 0.75, accuracy: 1e-9, "0.35 is three quarters of this learner's reach")
-        XCTAssertEqual(share.round, 0, accuracy: 1e-9)
-        // 「a」 needs 75 % of the reach open: this is just right; a quarter less is short.
-        let a = try XCTUnwrap(MouthModel.textbook[.a])
-        XCTAssertNil(MouthModel.worst(share, model: a, range: range))
-        let half = range.share(MouthMeasures(open: 0.2, round: 0.05, spread: 0.11))
-        let worst = try XCTUnwrap(MouthModel.worst(half, model: a, range: range))
-        XCTAssertEqual(worst.0, .open)
-        XCTAssertGreaterThan(worst.1, 0, "open more")
-        // The model drawn on this face asks for this face's own numbers.
-        XCTAssertEqual(range.blend(a)["jawOpen"] ?? 0, 0.35, accuracy: 1e-9)
-        // A movement not really made while measuring is not judged.
-        let flat = MouthRange(rest: .zero, peak: MouthMeasures(open: 0.5, round: 0.03, spread: 0.4))
-        XCTAssertFalse(flat.usable(.round))
-        XCTAssertNil(MouthModel.worst(MouthMeasures(open: 0.1, round: 0, spread: 0.65), model: MouthModel.textbook[.i]!, range: flat))
+    // MARK: - 直す所（SpeakDiagnosis）
+
+    func tones(_ headword: String, _ syllables: [(String, Int)]) -> WordTones {
+        WordTones(headword: headword, syllables: zip(headword, syllables).map {
+            WordTones.Syllable(char: String($0.0), pinyin: $0.1.0, tone: $0.1.1)
+        })
+    }
+
+    func diagnose(_ said: [Int], band natives: [Int], word: WordTones, slower: Double = 1,
+                  breaths: [ConsonantScore.Breath] = [], phones: [[PhoneEar.Verdict]?] = []) throws -> SpeakDiagnosis {
+        let band = try XCTUnwrap(band(natives))
+        let take = try XCTUnwrap(learner(said, slower: slower))
+        let score = try XCTUnwrap(ProsodyScore.score(take, against: band))
+        return SpeakDiagnosis.make(take: take, band: band, score: score, word: word, breaths: breaths, phones: phones)
+    }
+
+    /// The right tones: nothing to fix, and the try's elements are there (声調・強弱・リズム; no 変調 in this word).
+    func testRightTonesHaveNothingToFix() throws {
+        let d = try diagnose([2, 4], band: [2, 4], word: tones("學校", [("xué", 2), ("xiào", 4)]))
+        XCTAssertTrue(d.issues.isEmpty, "\(d.issues)")
+        XCTAssertNotNil(d.elements[.tone])
+        XCTAssertNotNil(d.elements[.rhythm])
+        XCTAssertNil(d.elements[.sandhi])
+        XCTAssertNil(d.elements[.consonant])
+    }
+
+    /// A low 3rd where the rising 2nd belongs: the first thing to fix is that syllable's rise, a tone matter.
+    func testASwappedToneIsNamedOnItsSyllable() throws {
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        let three = try diagnose([3, 4], band: [2, 4], word: word)
+        let first = try XCTUnwrap(three.issues.first)
+        XCTAssertEqual(first.syllable, 0)
+        XCTAssertTrue([.riseWrongWay, .riseShort, .pitchLow].contains(first.kind), "\(first.kind)")
+        XCTAssertEqual(first.skill, .tone)
+        let level = try diagnose([2, 1], band: [2, 4], word: word)
+        XCTAssertEqual(level.issues.first?.syllable, 1, "a level 1st where the falling 4th belongs")
+    }
+
+    /// 3+3 said as written (the first still low): 「第3声のまま」, under 変調・軽声.
+    func testThreeThreeWithoutItsChange() throws {
+        let d = try diagnose([3, 3], band: [2, 3], word: tones("雨傘", [("yǔ", 3), ("sǎn", 3)]))
+        let first = try XCTUnwrap(d.issues.first)
+        XCTAssertEqual(first.kind, .sandhi33)
+        XCTAssertEqual(first.syllable, 0)
+        XCTAssertEqual(first.skill, .sandhi)
+    }
+
+    /// A light syllable said as long as a full one: that, not its pitch.
+    func testALightSyllableSaidFull() throws {
+        let d = try diagnose([1, 1], band: [1, 5], word: tones("桌子", [("zhuō", 1), ("zi", 5)]))
+        let light = try XCTUnwrap(d.issues.first { $0.kind == .neutralLong })
+        XCTAssertEqual(light.syllable, 1)
+        XCTAssertGreaterThan(light.mine, light.model)
+        XCTAssertFalse(d.issues.contains { $0.syllable == 1 && $0.unit == .movement }, "a light syllable's pitch is not blamed")
+    }
+
+    /// Twice as slow: the whole word's speed, in seconds against the natives'.
+    func testMuchSlowerIsTheWholeWord() throws {
+        let d = try diagnose([2, 4], band: [2, 4], word: tones("學校", [("xué", 2), ("xiào", 4)]), slower: 2.2)
+        let slow = try XCTUnwrap(d.issues.first { $0.kind == .tempoSlow })
+        XCTAssertNil(slow.syllable)
+        XCTAssertGreaterThan(slow.mine, 1.6 * slow.model)
+    }
+
+    /// 地圖's t said without its breath: 「息が足りない」 with the ms, and 子音 drops for the try.
+    func testAMissingBreathIsNamedWithItsMilliseconds() throws {
+        let breaths = [ConsonantScore.Breath(kind: .unaspirated, initial: "d", vot: 0.012, judged: .right),
+                       ConsonantScore.Breath(kind: .aspirated, initial: "t", vot: 0.018, judged: .tooShort)]
+        let d = try diagnose([4, 2], band: [4, 2], word: tones("地圖", [("dì", 4), ("tú", 2)]), breaths: breaths)
+        let breath = try XCTUnwrap(d.issues.first { $0.kind == .breathShort })
+        XCTAssertEqual(breath.syllable, 1)
+        XCTAssertEqual(breath.mine, 18, accuracy: 1e-9)
+        XCTAssertEqual(breath.model, SpeakDiagnosis.aspiratedTarget)
+        XCTAssertEqual(breath.skill, .consonant)
+        XCTAssertEqual(d.elements[.consonant], 68, "(100 + 35) / 2")
+    }
+
+    // MARK: - The AI ear in 直す所 (PhoneEar)
+
+    func heard(_ part: PhoneEar.Part, _ wanted: String, as heard: String? = nil, logP: Double = -0.05,
+               line: Double? = -2) -> PhoneEar.Verdict {
+        PhoneEar.Verdict(part: part, wanted: wanted, logP: logP, line: line, heard: heard ?? wanted, heardP: 0.9)
+    }
+
+    /// 知道 with 知's vowel heard as 「i」 (an 「イ」 after zh): 「母音が違う音に聞こえる」 on that syllable, with how
+    /// likely the wanted sound was against the natives' line, and 母音 drops for the try.
+    func testAVowelHeardAsAnotherIsNamed() throws {
+        let phones: [[PhoneEar.Verdict]?] = [
+            [heard(.initial, "zh"), heard(.final, "-i(zh)", as: "i", logP: -4)],
+            [heard(.initial, "d"), heard(.final, "ao")],
+        ]
+        let d = try diagnose([1, 4], band: [1, 4], word: tones("知道", [("zhī", 1), ("dào", 4)]), phones: phones)
+        let vowel = try XCTUnwrap(d.issues.first { $0.kind == .vowelSound })
+        XCTAssertEqual(vowel.syllable, 0)
+        XCTAssertEqual(vowel.wanted, "-i(zh)")
+        XCTAssertEqual(vowel.heard, "i")
+        XCTAssertEqual(vowel.skill, .vowel)
+        XCTAssertEqual(vowel.unit, .chance)
+        XCTAssertEqual(vowel.mine, exp(-4), accuracy: 1e-9)
+        XCTAssertEqual(vowel.model, exp(-2), accuracy: 1e-9)
+        XCTAssertFalse(d.issues.contains { $0.kind == .consonantSound }, "both consonants were heard right")
+        XCTAssertEqual(d.elements[.vowel], 68, "(35 + 100) / 2")
+        XCTAssertEqual(d.elements[.consonant], 100)
+    }
+
+    /// zh said like z, -ing like -in: many people in Taiwan say them so and the review gate passes them, so the ear
+    /// does not name them as a thing to fix and counts them as close (70), not wrong (35).
+    func testTaiwanMergedSoundsAreNotNamed() throws {
+        let phones: [[PhoneEar.Verdict]?] = [
+            [heard(.initial, "zh", as: "z", logP: -4), heard(.final, "-i(zh)", as: "-i(z)", logP: -4)],
+            [heard(.initial, "d"), heard(.final, "ao")],
+        ]
+        let d = try diagnose([1, 4], band: [1, 4], word: tones("知道", [("zhī", 1), ("dào", 4)]), phones: phones)
+        XCTAssertFalse(d.issues.contains { $0.kind == .consonantSound })
+        XCTAssertFalse(d.issues.contains { $0.kind == .vowelSound })
+        XCTAssertEqual(d.elements[.consonant], 85, "(70 + 100) / 2")
+        XCTAssertEqual(d.elements[.vowel], 85)
+        XCTAssertTrue(PhoneEar.taiwanSame("ing", "in"))
+        XCTAssertTrue(PhoneEar.taiwanSame("s", "sh"))
+        XCTAssertFalse(PhoneEar.taiwanSame("zh", "j"), "zh heard as j is a real mistake")
+        XCTAssertFalse(PhoneEar.taiwanSame("an", "ang"), "-an/-ang are kept apart in Taiwan")
+    }
+
+    /// The breath already names a consonant with its ms: the AI ear does not name the same consonant twice. A sound
+    /// with no natives' line is not judged, and a sound under the line but still heard as itself is not named.
+    func testTheAIEarDoesNotRepeatTheBreath() throws {
+        let breaths = [ConsonantScore.Breath(kind: .unaspirated, initial: "d", vot: 0.012, judged: .right),
+                       ConsonantScore.Breath(kind: .aspirated, initial: "t", vot: 0.018, judged: .tooShort)]
+        let phones: [[PhoneEar.Verdict]?] = [
+            [heard(.initial, "d", line: nil), heard(.final, "i", logP: -3)],
+            [heard(.initial, "t", as: "d", logP: -5), heard(.final, "u")],
+        ]
+        let d = try diagnose([4, 2], band: [4, 2], word: tones("地圖", [("dì", 4), ("tú", 2)]), breaths: breaths,
+                             phones: phones)
+        XCTAssertNotNil(d.issues.first { $0.kind == .breathShort && $0.syllable == 1 })
+        XCTAssertFalse(d.issues.contains { $0.kind == .consonantSound })
+        XCTAssertFalse(d.issues.contains { $0.kind == .vowelSound }, "「i」 under the line but heard as 「i」")
+        // 子音: d 100 (breath right, the ear has no line), t 35 (the lower of breath and ear). 母音: the weak 「i」
+        // still counts low (35) though it is not named; u 100.
+        XCTAssertEqual(d.elements[.consonant], 68)
+        XCTAssertEqual(d.elements[.vowel], 68)
+    }
+
+    /// The parts of the score: the consonant is the lower of the breath and the ear; without the ear the breath alone.
+    func testPhoneScores() {
+        XCTAssertNil(PhoneEar.score(heard(.final, "a", line: nil)))
+        XCTAssertEqual(PhoneEar.score(heard(.final, "a")), 100)
+        XCTAssertEqual(PhoneEar.score(heard(.final, "a", as: "e")), 70, "above the line, closer to another")
+        XCTAssertEqual(PhoneEar.score(heard(.final, "a", as: "e", logP: -3)), 35)
+        let none = PhoneEar.syllableScores([], breaths: [100, nil])
+        XCTAssertEqual(none.consonants, [100, nil])
+        XCTAssertTrue(none.vowels.isEmpty)
+        let both = PhoneEar.syllableScores([[heard(.initial, "t", as: "d", logP: -3), heard(.final, "u")], nil],
+                                           breaths: [100, 35])
+        XCTAssertEqual(both.consonants, [35, 35])
+        XCTAssertEqual(both.vowels, [100, nil])
+        XCTAssertEqual(PhoneEar.toneless("Lǜ"), "lü")
+        XCTAssertEqual(PhoneEar.toneless("zhī"), "zhi")
+        XCTAssertEqual(PhoneEar.parts(PhoneEar.toneless("xué")).final, "ve")
+    }
+
+    /// The list is at most three long, most important first, and a polish line only when there is nothing to fix.
+    func testIssuesAreOrderedAndFew() throws {
+        let breaths = [ConsonantScore.Breath(kind: .unaspirated, initial: "d", vot: 0.012, judged: .right),
+                       ConsonantScore.Breath(kind: .aspirated, initial: "t", vot: nil, judged: .tooShort)]
+        let d = try diagnose([1, 3], band: [4, 2], word: tones("地圖", [("dì", 4), ("tú", 2)]), slower: 2.2, breaths: breaths)
+        XCTAssertLessThanOrEqual(d.issues.count, SpeakDiagnosis.maxIssues)
+        XCTAssertEqual(d.issues.map(\.cost), d.issues.map(\.cost).sorted(by: >))
+        XCTAssertNil(d.polish)
+    }
+
+    // MARK: - The review's pass line (SpeakGate) and the weak points (PronunciationWeakness)
+
+    func gateVerdict(_ said: [Int], band natives: [Int], word: WordTones,
+                     heard: PronunciationCatch.Heard) throws -> SpeakVerdict {
+        let band = try XCTUnwrap(band(natives))
+        let take = try XCTUnwrap(learner(said))
+        let score = try XCTUnwrap(ProsodyScore.score(take, against: band))
+        let d = SpeakDiagnosis.make(take: take, band: band, score: score, word: word, breaths: [], phones: [])
+        return SpeakVerdict(score: score, heard: heard, take: take, trace: [], diagnosis: d)
+    }
+
+    /// The phone took it for the word: it passes (the review is for remembering the word) — only the score is shown,
+    /// no lines — unless the tone judge clearly hears a syllable in another tone (under `heardWordLine`): a recognizer
+    /// leans toward the word it knows (owner 2026-12-06: もう一度言わせる). Then the same two lines as without recognition.
+    @MainActor
+    func testTheGatePassesWhatTheRecognitionHeard() throws {
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        let right = try gateVerdict([2, 4], band: [2, 4], word: word, heard: .word)
+        let ok = SpeakGate.check(right, word: word)
+        XCTAssertTrue(ok.passed)
+        XCTAssertNil(ok.problem)
+        XCTAssertNil(ok.advice)
+        XCTAssertEqual(ok.score, right.score?.total)
+
+        let swapped = try gateVerdict([4, 4], band: [2, 4], word: word, heard: .word)
+        XCTAssertEqual(SpeakGate.decide(heard: .word, take: swapped.take, word: word, score: swapped.score, judge: nil).reason,
+                       .passed, "without the tone judge the recognition alone decides")
+        let judge = try XCTUnwrap(ToneJudge.shared)
+        let first = try XCTUnwrap(judge.judge(swapped.take, word: word).first)
+        let c = SpeakGate.check(swapped, word: word)
+        if first.wanted < SpeakGate.heardWordLine {
+            XCTAssertEqual(c.reason, .pitch(syllable: 0), "學 said in the 4th: asked again")
+            XCTAssertFalse((c.problem ?? "").isEmpty)
+            XCTAssertFalse((c.advice ?? "").isEmpty)
+        } else {
+            XCTAssertTrue(c.passed, "not clearly another tone: the recognition decides")
+        }
+        XCTAssertGreaterThan(SpeakGate.heardWordLine, 0)
+        XCTAssertLessThan(SpeakGate.heardWordLine, judge.weights.line, "stricter than the line without recognition")
+    }
+
+    /// What the recognition wrote is read by its characters' readings: the same sounds (舒 for 書), or a sound most
+    /// Taiwanese speakers do not keep apart (資 zī for 知 zhī), is the word; one tone apart names the syllable and the tone.
+    @MainActor
+    func testTheGateReadsWhatTheRecognitionWrote() {
+        let zhidao = tones("知道", [("zhī", 1), ("dào", 4)])
+        XCTAssertEqual(SpeakGate.compare(heard: "知道。", word: zhidao), .same)
+        XCTAssertEqual(SpeakGate.compare(heard: "資道", word: zhidao), .same, "zh/z")
+        let shu = tones("書", [("shū", 1)])
+        XCTAssertEqual(SpeakGate.compare(heard: "舒", word: shu), .same, "both shū")
+        XCTAssertEqual(SpeakGate.compare(heard: "樹", word: shu), .tone(0, 4))
+        XCTAssertEqual(SpeakGate.compare(heard: "水", word: shu), .other)
+        XCTAssertEqual(SpeakGate.compare(heard: "hello", word: shu), .other)
+        XCTAssertTrue(SpeakGate.taiwanSame("leng", "len"))
+        XCTAssertTrue(SpeakGate.taiwanSame("xing", "xin"))
+        XCTAssertFalse(SpeakGate.taiwanSame("lang", "lan"), "never after a")
+        XCTAssertFalse(SpeakGate.taiwanSame("shu", "xu"))
+    }
+
+    /// 書 said in the 4th and heard as 樹: not passed, one line on what (the syllable and the tone it was heard as) and
+    /// one on how to say it.
+    @MainActor
+    func testAToneHeardAsAnotherSaysWhatAndHow() throws {
+        let word = tones("書", [("shū", 1)])
+        let v = try gateVerdict([4], band: [1], word: word, heard: .other("樹"))
+        let c = SpeakGate.check(v, word: word)
+        XCTAssertFalse(c.passed)
+        XCTAssertEqual(c.reason, .otherWord("樹", syllable: 0, tone: 4))
+        XCTAssertFalse((c.problem ?? "").isEmpty)
+        XCTAssertFalse((c.advice ?? "").isEmpty)
+        XCTAssertEqual(c.issue?.syllable, 0)
+    }
+
+    /// Without recognition the pitch decides: a whole tone said as another stops it, on that syllable; a 3+3 said as
+    /// written still passes (natives change it, a listener still hears the word); the right tones pass.
+    @MainActor
+    func testWithoutRecognitionThePitchDecides() throws {
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        XCTAssertTrue(SpeakGate.check(try gateVerdict([2, 4], band: [2, 4], word: word, heard: .unavailable), word: word).passed)
+        let swapped = SpeakGate.check(try gateVerdict([4, 4], band: [2, 4], word: word, heard: .unavailable), word: word)
+        XCTAssertEqual(swapped.reason, .pitch(syllable: 0))
+        XCTAssertNotNil(swapped.problem)
+        XCTAssertNotNil(swapped.advice)
+        let umbrella = tones("雨傘", [("yǔ", 3), ("sǎn", 3)])
+        XCTAssertTrue(SpeakGate.check(try gateVerdict([3, 3], band: [2, 3], word: umbrella, heard: .unavailable),
+                                      word: umbrella).passed)
+    }
+
+    /// The lab measures the very decision the review makes (`SpeakGate.decide` is what `check` says before its lines).
+    @MainActor
+    func testTheDecisionIsTheCheck() throws {
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        for (said, heard) in [([2, 4], PronunciationCatch.Heard.unavailable), ([4, 4], .unavailable), ([4, 4], .word),
+                              ([2, 4], .other("學笑")), ([2, 4], .other("海"))] {
+            let v = try gateVerdict(said, band: [2, 4], word: word, heard: heard)
+            XCTAssertEqual(SpeakGate.decide(heard: heard, take: v.take, word: word, score: v.score).reason,
+                           SpeakGate.check(v, word: word).reason, "\(said) \(heard)")
+        }
+    }
+
+    /// The recognition wrote both syllables in other tones (雪小 for 學校): taking one back does not pass the word — every
+    /// syllable it wrote differently has to be one the pitch says was right.
+    @MainActor
+    func testEverySyllableHeardInAnotherToneIsChecked() throws {
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        let diffs = try XCTUnwrap(SpeakGate.toneDifferences(heard: "雪小", word: word))
+        XCTAssertEqual(diffs.map { $0.syllable }, [0, 1])
+        XCTAssertEqual(diffs.map { $0.tone }, [3, 3])
+        XCTAssertEqual(SpeakGate.toneDifferences(heard: "學校", word: word)?.count, 0)
+        XCTAssertNil(SpeakGate.toneDifferences(heard: "海", word: word))
+        let v = try gateVerdict([2, 1], band: [2, 4], word: word, heard: .other("雪小"))
+        let score = try XCTUnwrap(v.score)
+        let reason = SpeakGate.decide(heard: v.heard, take: v.take, word: word, score: score, judge: nil).reason
+        XCTAssertNotEqual(reason, .passed, "the 2nd syllable was said in the 1st tone")
+        if score.syllables[0].total >= ProsodyScore.good {
+            XCTAssertEqual(reason, .otherWord("雪小", syllable: 1, tone: 3), "the 1st is taken back, the 2nd is not")
+        }
+        let right = try gateVerdict([2, 4], band: [2, 4], word: word, heard: .other("雪小"))
+        if let s = right.score, s.syllables.allSatisfy({ $0.total >= ProsodyScore.good }) {
+            XCTAssertEqual(SpeakGate.decide(heard: right.heard, take: right.take, word: word, score: s, judge: nil).reason,
+                           .passed, "both said right: both taken back")
+        }
+    }
+
+    /// The pass-line table on lab recordings: right readings counted as passed or not, changed ones as stopped or not;
+    /// with recognition only the recordings run through it, without it every one but a changed sound.
+    @MainActor
+    func testTheLabPassLineTableCounts() throws {
+        var takes = labTakes()
+        XCTAssertEqual(takes.count, 15)
+        let none = GateLab.evaluate(takes)
+        XCTAssertEqual(none.withRecognition.right.all + none.withRecognition.tone.all, 0, "nothing run through recognition")
+        XCTAssertEqual(none.without.right.all, 6)
+        XCTAssertEqual(none.without.tone.all, 9)
+        XCTAssertEqual(none.unread, 0)
+        // The recognition heard a right reading as the word, a changed one as the word too, and nothing in a third.
+        let right = try XCTUnwrap(takes.firstIndex { $0.isCorrect })
+        let changed = try XCTUnwrap(takes.firstIndex { !$0.isCorrect })
+        let silent = try XCTUnwrap(takes.lastIndex { $0.isCorrect })
+        takes[right].heard = "學校"
+        takes[right].heardBy = "test"
+        takes[changed].heard = "學校。"
+        takes[changed].heardBy = "test"
+        takes[silent].heard = ""
+        takes[silent].heardBy = "—"
+        XCTAssertEqual(GateLab.heard(takes[right]), .word)
+        XCTAssertEqual(GateLab.heard(takes[silent]), .unavailable)
+        XCTAssertNil(GateLab.heard(takes[1 + changed]))
+        let some = GateLab.evaluate(takes)
+        XCTAssertEqual(some.withRecognition.right.all, 2)
+        XCTAssertGreaterThanOrEqual(some.withRecognition.right.hit, 1, "heard as the word: passed")
+        XCTAssertEqual(some.withRecognition.tone.all, 1)
+        // Heard as the word with a tone changed: stopped only where the tone judge clearly hears another tone (學校 has no
+        // tone natives change, so both syllables are judged).
+        let word = try XCTUnwrap(WordTones.make(headword: "學校", zhuyin: takes[changed].zhuyin, pinyin: nil))
+        let judged = ToneJudge.shared?.judge(NormalizedSyllable.make(takes[changed].take, range: takes[changed].range),
+                                             word: word) ?? []
+        let stopped = judged.contains { $0.wanted < SpeakGate.heardWordLine }
+        XCTAssertEqual(some.withRecognition.tone.hit, stopped ? 1 : 0)
+        XCTAssertEqual(some.misses.contains { $0.take.id == takes[changed].id && $0.recognition && $0.reason == .passed },
+                       !stopped)
+        XCTAssertEqual(some.without.right.all, 6)
+        // How lenient the recognition was: the changed tone it took for the word, and how many the tone judge stopped.
+        XCTAssertEqual(none.leniency, GateLab.Leniency(), "nothing run through recognition")
+        XCTAssertEqual(some.leniency.toneTakenAsWord, GateLab.Count(hit: 1, all: 1))
+        XCTAssertEqual(some.leniency.judgeStops, GateLab.Count(hit: stopped ? 1 : 0, all: 1))
+        XCTAssertEqual(some.leniency.rightKept.all, 1, "the right reading heard as the word (not the silent one)")
+    }
+
+    /// Three tries, then 不正解; a try with nothing heard uses none.
+    @MainActor
+    func testThreeTriesThenWrong() throws {
+        let miss = SpeakGate.Check(reason: .pitch(syllable: 0), score: 50)
+        XCTAssertEqual(SpeakGate.step(miss, used: 1), .again(left: 2))
+        XCTAssertEqual(SpeakGate.step(miss, used: 2), .again(left: 1))
+        XCTAssertEqual(SpeakGate.step(miss, used: 3), .wrong)
+        XCTAssertEqual(SpeakGate.step(SpeakGate.Check(reason: .notHeard, score: nil), used: 1), .again(left: 2))
+        XCTAssertFalse(SpeakGate.Check(reason: .notHeard, score: nil).countsAsTry)
+        XCTAssertEqual(SpeakGate.step(SpeakGate.Check(reason: .passed, score: 90), used: 3), .next)
+        let silent = SpeakGate.check(SpeakVerdict(score: nil, heard: .unavailable, take: [], trace: []),
+                                     word: tones("書", [("shū", 1)]))
+        XCTAssertEqual(silent.reason, .notHeard)
+        XCTAssertNotNil(silent.problem)
+    }
+
+    /// Every try keeps where it was said, the pass line and what was off (numbers and sound names, never the voice);
+    /// the weak points add the marks up over four weeks and pick the learner's own words to practise.
+    @MainActor
+    func testTriesKeepTheirMarksAndTheWeakPointsAddThemUp() throws {
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        let day: TimeInterval = 86_400
+        let word = tones("學校", [("xué", 2), ("xiào", 4)])
+        let v = try gateVerdict([3, 4], band: [2, 4], word: word, heard: .other("雪校"))
+        let gate = SpeakGate.check(v, word: word)
+        XCTAssertEqual(gate.reason, .otherWord("雪校", syllable: 0, tone: 3))
+        let a = try XCTUnwrap(PronunciationHistory.attempt(word, verdict: v, source: .review, gate: gate, at: now - day))
+        XCTAssertEqual(a.source, .review)
+        XCTAssertEqual(a.passed, false)
+        let marks = try XCTUnwrap(a.marks)
+        XCTAssertTrue(marks.contains { $0.kind == PronunciationHistory.Mark.heardTone && $0.tone == 2 && $0.heard == "3" })
+        XCTAssertTrue(marks.contains { $0.syllable == 0 && $0.tone == 2 && $0.kind != PronunciationHistory.Mark.heardTone })
+
+        let heardTone = PronunciationHistory.Mark(kind: PronunciationHistory.Mark.heardTone, syllable: 0, tone: 2, heard: "3")
+        let tea = PronunciationHistory.Attempt(at: now - 3 * day, score: 55, source: .review, passed: false, marks: [heardTone])
+        let older = PronunciationHistory.Attempt(at: now - 5 * day, score: 58, source: .review, passed: false, marks: marks)
+        let r = PronunciationWeakness.report(["學校": [older, a], "茶": [tea]], now: now)
+        let top = try XCTUnwrap(r.mistakes.first { $0.kind == PronunciationHistory.Mark.heardTone })
+        XCTAssertEqual(top.count, 3)
+        XCTAssertEqual(top.tone, 2)
+        XCTAssertEqual(top.heard, "3")
+        XCTAssertEqual(top.words, ["學校", "茶"], "most recent first")
+        XCTAssertEqual(r.passRate, 0)
+        XCTAssertEqual(r.gateTries, 3)
+
+        let words = [word, tones("茶", [("chá", 2)]), tones("書", [("shū", 1)]), tones("時間", [("shí", 2), ("jiān", 1)])]
+        let practice = PronunciationWeakness.practiceWords(for: top, words: words)
+        XCTAssertEqual(Array(practice.prefix(2)), ["學校", "茶"])
+        XCTAssertTrue(practice.contains("時間"), "another word with a 2nd tone")
+        XCTAssertFalse(practice.contains("書"))
+        XCTAssertTrue(PronunciationWeakness.report([:], now: now).mistakes.isEmpty)
     }
 }

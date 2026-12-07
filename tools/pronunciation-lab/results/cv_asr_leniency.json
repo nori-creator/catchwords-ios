@@ -1,0 +1,175 @@
+{
+ "source": "Common Voice 27.0 zh-TW, Taiwan-born speakers of fold 0 (held out of the tone judge); words cut from read sentences, said alone via WORLD",
+ "note": "Whisper stands in for the iPhone's recognition (cannot run here); it recognizes a word cut from a sentence far less often than a learner's clear word, so read the ratios, not the levels",
+ "runs": {
+  "small_65": {
+   "model": "openai/whisper-small",
+   "speakers": 65,
+   "words": 455,
+   "heard_percent": {
+    "native": {
+     "word": 37.7,
+     "other": 58.5,
+     "tone": 3.9
+    },
+    "word_right": {
+     "word": 30.8,
+     "other": 66.4,
+     "tone": 2.9
+    },
+    "word_wrong": {
+     "other": 73.8,
+     "word": 18.5,
+     "tone": 7.7
+    },
+    "word_near": {
+     "other": 67.7,
+     "word": 27.9,
+     "tone": 4.4
+    }
+   },
+   "passed_percent_by_strict_line": {
+    "None": {
+     "native": 38.5,
+     "word_right": 33.2,
+     "word_wrong": 19.6,
+     "word_near": 29.9
+    },
+    "0.005": {
+     "native": 38.1,
+     "word_right": 33.2,
+     "word_wrong": 12.1,
+     "word_near": 29.7
+    },
+    "0.01": {
+     "native": 37.7,
+     "word_right": 32.7,
+     "word_wrong": 9.0,
+     "word_near": 29.5
+    },
+    "0.02": {
+     "native": 36.8,
+     "word_right": 32.7,
+     "word_wrong": 5.9,
+     "word_near": 29.5
+    },
+    "0.03": {
+     "native": 36.4,
+     "word_right": 32.7,
+     "word_wrong": 4.2,
+     "word_near": 29.5
+    },
+    "0.05": {
+     "native": 35.8,
+     "word_right": 32.7,
+     "word_wrong": 3.3,
+     "word_near": 29.5
+    }
+   },
+   "paired_at_0_02": {
+    "right_heard": 140,
+    "swapped_heard_too": 73,
+    "judge_stops": 54,
+    "judge_keeps_right": 138
+   }
+  },
+  "small_30": {
+   "model": "openai/whisper-small",
+   "speakers": 30,
+   "words": 106,
+   "heard_percent": {
+    "word_right": {
+     "other": 57.5,
+     "word": 40.6,
+     "tone": 1.9
+    },
+    "word_wrong": {
+     "other": 67.9,
+     "tone": 6.6,
+     "word": 25.5
+    }
+   },
+   "passed_percent_by_strict_line": {
+    "None": {
+     "word_right": 42.5,
+     "word_wrong": 25.5
+    },
+    "0.005": {
+     "word_right": 42.5,
+     "word_wrong": 14.2
+    },
+    "0.01": {
+     "word_right": 42.5,
+     "word_wrong": 9.4
+    },
+    "0.02": {
+     "word_right": 41.5,
+     "word_wrong": 2.8
+    },
+    "0.03": {
+     "word_right": 41.5,
+     "word_wrong": 0.9
+    },
+    "0.05": {
+     "word_right": 41.5,
+     "word_wrong": 0.9
+    }
+   },
+   "paired_at_0_02": {
+    "right_heard": 43,
+    "swapped_heard_too": 23,
+    "judge_stops": 21,
+    "judge_keeps_right": 42
+   }
+  },
+  "turbo_30": {
+   "model": "openai/whisper-large-v3-turbo",
+   "speakers": 30,
+   "words": 106,
+   "heard_percent": {
+    "word_right": {
+     "other": 56.6,
+     "tone": 0.9,
+     "word": 42.5
+    },
+    "word_wrong": {
+     "other": 66.0,
+     "tone": 5.7,
+     "word": 28.3
+    }
+   },
+   "passed_percent_by_strict_line": {
+    "None": {
+     "word_right": 43.4,
+     "word_wrong": 28.3
+    },
+    "0.005": {
+     "word_right": 43.4,
+     "word_wrong": 15.1
+    },
+    "0.01": {
+     "word_right": 43.4,
+     "word_wrong": 9.4
+    },
+    "0.02": {
+     "word_right": 42.5,
+     "word_wrong": 3.8
+    },
+    "0.03": {
+     "word_right": 42.5,
+     "word_wrong": 2.8
+    },
+    "0.05": {
+     "word_right": 42.5,
+     "word_wrong": 1.9
+    }
+   },
+   "paired_at_0_02": {
+    "right_heard": 45,
+    "swapped_heard_too": 24,
+    "judge_stops": 20,
+    "judge_keeps_right": 44
+   }
+  }
+ }
+}

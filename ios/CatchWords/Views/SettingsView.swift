@@ -343,13 +343,7 @@ struct SettingsView: View {
                 devRow(icon: "rectangle.and.text.magnifyingglass", title: L("復習で発音（試作）"), id: "settings.reviewSpeak") { adminScreen = .reviewSpeak }
                 // 発音の段5「毎日の発音練習」の試作（統合まで開発者だけ。2026-11-29）
                 devRow(icon: "calendar.badge.clock", title: L("毎日の発音練習（試作）"), id: "settings.dailyPron") { adminScreen = .dailyPron }
-                // 発音の段8「文」の土台: 端末の音声認識の字ごとの時刻で文を区切る（ラボで測ってから採点に使う。2026-11-29）
-                devRow(icon: "text.word.spacing", title: L("文の区切り（試作）"), id: "settings.sentenceLab") { adminScreen = .sentenceLab }
-                // 発音の段7「口元」の試作: TrueDepth で口の開き・丸め・横に引くを自分の形と比べる（数だけ端末に。2026-11-29）
-                devRow(icon: "mouth", title: L("口の形（試作）"), id: "settings.mouthLab") { adminScreen = .mouthLab }
-                // 発音の段7・10「口と舌の3D」: 舌（声の響きから推定）・唇と筋肉（カメラ）・息を手本と重ねて 360 度で（2026-11-29）
-                devRow(icon: "cube.transparent", title: L("口と舌の3D（試作）"), id: "settings.articulationLab") { adminScreen = .articulationLab }
-                devRow(icon: "face.dashed", title: L("口の動きトレース（試作）"), id: "settings.mouthTrace") { adminScreen = .mouthTrace }
+                // 文の区切り・口の形・口と舌の3D・口の動きトレースの試作は外した（オーナー 2026-12-06: 予習・復習で使う物だけ残す）
                 Divider().overlay(Theme.border)
                 devRow(icon: "cpu", title: L("AI の設定（開発者）"), id: "settings.adminAi") { showAdminAi = true }
                 Divider().overlay(Theme.border)
@@ -808,7 +802,7 @@ struct SettingsToggle: View {
 
 /// The developer screens opened from 設定 › 開発者 (each a sheet with its own navigation).
 enum AdminScreen: String, Identifiable {
-    case analytics, appInfo, reports, nativeRecording, listening, pronCatch, reviewSpeak, dailyPron, sentenceLab, mouthLab, articulationLab, mouthTrace
+    case analytics, appInfo, reports, nativeRecording, listening, pronCatch, reviewSpeak, dailyPron
     var id: String { rawValue }
 
     @ViewBuilder
@@ -822,10 +816,6 @@ enum AdminScreen: String, Identifiable {
         case .pronCatch: PronunciationCatchView()
         case .reviewSpeak: ReviewSpeakView()
         case .dailyPron: DailyPracticeView()
-        case .sentenceLab: SentenceLabView()
-        case .mouthLab: MouthLabView()
-        case .articulationLab: ArticulationLabView()
-        case .mouthTrace: MouthTraceScreen()
         }
     }
 }

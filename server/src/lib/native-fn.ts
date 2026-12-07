@@ -51,12 +51,12 @@ const analytics = () => import("./analytics.functions");
 const reports = () => import("./reports.functions");
 const sentenceReadings = () => import("./sentence-readings.functions");
 const standing = () => import("./standing.functions");
+const pronunciation = () => import("./pronunciation.functions");
 const dictionary = () => import("./dictionary.functions");
 const pageWords = () => import("./page-words.functions");
 const books = () => import("./books.functions");
 const wordPictures = () => import("./word-pictures.functions");
 const studyPack = () => import("./study-pack.functions");
-const pronunciation = () => import("./pronunciation.functions");
 
 function from<M>(mod: () => Promise<M>, name: keyof M & string): Loader {
   return async () => (await mod())[name] as unknown as ServerFn;

@@ -77,7 +77,8 @@ nonisolated enum LabEvaluation {
         let rights = takes.filter(\.isCorrect)
         var results: [LabResult] = []
         var summaries = Dictionary(uniqueKeysWithValues: LabReference.allCases.map { ($0, LabSummary()) })
-        for take in takes {
+        // A changed consonant or vowel has the word's tones: it belongs to the consonant and vowel tables, not this one.
+        for take in takes where !take.isSoundChange {
             var verdicts: [LabReference: LabVerdict] = [:]
             for ref in LabReference.allCases {
                 let reference: (ProsodyBand, Int)?

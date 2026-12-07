@@ -54,7 +54,10 @@ nonisolated struct SkillReport: Sendable, Equatable {
 nonisolated enum PronunciationSkills {
     /// The elements that have a measurement good enough to show. 母音 waits for a vowel judge that passes on natives
     /// (the formant estimate gave 68 % of native syllables a tongue fix on real voices — AISHELL-3, 2026-11-29).
-    static let measured: Set<PronunciationSkill> = [.tone, .sandhi, .consonant, .stress, .rhythm]
+    /// With the AI ear shown to learners (`PhoneEar.forLearners`), 母音 is measured too.
+    static var measured: Set<PronunciationSkill> {
+        PhoneEar.forLearners ? Set(PronunciationSkill.allCases) : [.tone, .sandhi, .consonant, .stress, .rhythm]
+    }
     /// How much each element counts in ネイティブ度: tones first (they carry the meaning and are what listeners hear
     /// most as a foreign accent), consonants and vowels next, loudness and rhythm least. Only measured elements count,
     /// their weights scaled to add up to 1. Provisional until the lab's native listeners.
@@ -78,16 +81,8 @@ nonisolated enum PronunciationSkills {
             for a in list where a.at >= from && a.at < to {
                 if let parts = a.parts, let written = a.tones, parts.count == written.count, headword.count == written.count {
                     let surface = ToneSandhi.surface(Array(headword), tones: written)
-                    for (k, p) in parts.enumerated() {
-                        let s = surface[k]
-                        if s.written == 5 || s.change != nil {
-                            out[.sandhi, default: []].append(p.pitch)
-                        } else if (1...4).contains(s.said) {
-                            out[.tone, default: []].append(p.pitch)
-                        }
-                        if let c = p.consonant { out[.consonant, default: []].append(c) }
-                        out[.stress, default: []].append(p.loudness)
-                        out[.rhythm, default: []].append(p.length)
+                    for (skill, values) in sort(parts: parts, surface: surface) {
+                        out[skill, default: []].append(contentsOf: values)
                     }
                 } else {
                     if let v = a.pitch { out[.tone, default: []].append(v) }
@@ -98,6 +93,32 @@ nonisolated enum PronunciationSkills {
             }
         }
         return out
+    }
+
+    /// One try's syllables, by element: a light syllable or one whose tone changes (変調) counts under 変調・軽声, the
+    /// others under 声調; every syllable's loudness under 強弱 and its length under リズム; a stop's breath under 子音.
+    static func sort(parts: [PronunciationHistory.Part], surface: [ToneSandhi.Syllable]) -> [PronunciationSkill: [Int]] {
+        var out: [PronunciationSkill: [Int]] = [:]
+        for (k, p) in parts.enumerated() where surface.indices.contains(k) {
+            let s = surface[k]
+            if s.written == 5 || s.change != nil {
+                out[.sandhi, default: []].append(p.pitch)
+            } else if (1...4).contains(s.said) {
+                out[.tone, default: []].append(p.pitch)
+            }
+            if let c = p.consonant { out[.consonant, default: []].append(c) }
+            if let v = p.vowel { out[.vowel, default: []].append(v) }
+            out[.stress, default: []].append(p.loudness)
+            out[.rhythm, default: []].append(p.length)
+        }
+        return out
+    }
+
+    /// The elements of one try (the feedback's bars): each element's mean over the word's syllables, with no minimum.
+    static func elements(parts: [PronunciationHistory.Part], surface: [ToneSandhi.Syllable]) -> [PronunciationSkill: Int] {
+        sort(parts: parts, surface: surface).compactMapValues { v in
+            v.isEmpty ? nil : Int((Double(v.reduce(0, +)) / Double(v.count)).rounded())
+        }
     }
 
     /// Each measured element's mean, when it has `minSyllables` or more.
