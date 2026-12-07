@@ -1,0 +1,69 @@
+import Foundation
+
+/// One spoken try, judged the same way wherever the learner speaks (発音チェック, 発音でキャッチ, 復習で発音): the
+/// height / movement / length / loudness score against the native band (`ProsodyScore`), and the phone's own recognition
+/// of the word (`WordRecognizer`, never sent anywhere). Keeping it in one place keeps every entry on 段0's accuracy.
+nonisolated struct SpeakVerdict: Sendable, Equatable {
+    /// nil: no word was heard in the try (too quiet, cut off).
+    var score: ProsodyScore?
+    var heard: PronunciationCatch.Heard
+    var take: [NormalizedSyllable]
+    /// The pitch every 10 ms from the first voice, as levels (the chart's line).
+    var trace: [Double?]
+    /// The try as measured, seconds from the start of the recording (to cut it into syllables for 聞き比べ).
+    var raw: ProsodyTake? = nil
+    /// 子音: how right the breath of the word's stops and affricates was (0–100; nil: the word has none).
+    var consonant: Int? = nil
+    /// The same per syllable (nil for a syllable without a stop or affricate), for the hexagon.
+    var consonants: [Int?] = []
+    /// 母音: how close the vowels' tongue and lips were to the model's (0–100, an estimate; nil: not measured).
+    var vowel: Int? = nil
+
+    /// 通じる度 for this try: true = the phone heard the word, false = another word, nil = no recognition here.
+    var understood: Bool? {
+        switch heard {
+        case .word: true
+        case .other: false
+        case .unavailable: nil
+        }
+    }
+
+    /// Said the word, at the catch line or above (`PronunciationCatch`).
+    var outcome: PronunciationCatch.Outcome? {
+        guard let score else { return nil }
+        return PronunciationCatch.outcome(score: score.total, heard: heard)
+    }
+}
+
+enum SpeakJudge {
+    /// Scores the try and asks the phone's recognition at the same time.
+    static func judge(_ samples: [Float], word: WordTones, range: SpeakerRange, band: ProsodyBand) async -> SpeakVerdict {
+        let n = word.syllables.count
+        async let measuredTry = Task.detached(priority: .userInitiated) {
+            ProsodyAnalyzer.analyzeWithTrace(samples, syllables: n)
+        }.value
+        async let heardTry = recognize(samples, headword: word.headword)
+        let measured = await measuredTry
+        let heard = await heardTry
+        guard let measured else { return SpeakVerdict(score: nil, heard: heard, take: [], trace: []) }
+        let take = NormalizedSyllable.make(measured.take, range: range)
+        let raw = measured.take
+        let consonants = await Task.detached(priority: .userInitiated) {
+            ConsonantScore.perSyllable(samples, take: raw, word: word)
+        }.value
+        let vowel = await VowelScore.score(samples, take: raw, word: word)
+        return SpeakVerdict(score: ProsodyScore.score(take, against: band), heard: heard, take: take,
+                            trace: ProsodyChartView.trace(measured.pitch, range: range, from: 0), raw: raw,
+                            consonant: ConsonantScore.average(consonants), consonants: consonants, vowel: vowel)
+    }
+
+    /// The phone's own recognition of the try: the word, another word, or not available on this phone.
+    static func recognize(_ samples: [Float], headword: String) async -> PronunciationCatch.Heard {
+        guard await WordRecognizer.authorize() else { return .unavailable }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("speak-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: url) }
+        guard (try? AudioSamples.wav(samples).write(to: url)) != nil else { return .unavailable }
+        guard let heard = await WordRecognizer.recognize(url) else { return .unavailable }
+        return WordRecognizer.matches(heard.text, headword: headword) ? .word : .other(heard.text)
+    }
+}

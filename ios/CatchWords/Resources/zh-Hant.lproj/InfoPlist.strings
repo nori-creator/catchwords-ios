@@ -4,5 +4,5 @@
 "NSPhotoLibraryAddUsageDescription" = "CatchWords 也會把拍的照片存到照片 App。";
 "NSPhotoLibraryUsageDescription" = "CatchWords 會使用照片 App 裡的圖片來找單字。";
 "CapturePlace" = "為了準確記錄拍照地點的地址（到門牌號碼），只在拍照時使用你的精確位置。";
-"NSMicrophoneUsageDescription" = "CatchWords 會在單字本複習時使用麥克風，確認你有沒有把詞說出來。聲音只在這支 iPhone 上辨識，不會傳送出去。";
-"NSSpeechRecognitionUsageDescription" = "CatchWords 會在單字本複習時使用語音辨識，聽你說出的詞。辨識只在這支 iPhone 上進行，聲音不會傳送出去。";
+"NSMicrophoneUsageDescription" = "練習發音和複習單字本時，CatchWords 會使用麥克風測量你聲音的高低、長短和強弱，並確認你有沒有把詞說出來。聲音只在你的裝置上分析，不會儲存，也不會傳送。";
+"NSSpeechRecognitionUsageDescription" = "練習發音和複習單字本時，CatchWords 會使用語音辨識，聽你說出的詞。辨識只在你的裝置上進行，聲音不會傳送出去。";

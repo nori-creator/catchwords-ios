@@ -626,6 +626,9 @@ struct WordDetailView: View {
                 .disabled(isSavingHead || isLocked)
                 .accessibilityLabel(L("単語を直す"))
                 Spacer(minLength: 8)
+                // 発音チェック (2026-11-28). Its sheet lives inside the button, not on this page.
+                PronunciationCoachButton(headword: headword, zhuyin: word?.readingZhuyin, pinyin: word?.pinyin,
+                                         language: learningLang)
                 DetailSpeakButton(text: headword, style: .hero)
             }
             // The part of speech in everyday names and 書き言葉 / 話し言葉 (owner 2026-12-01: 「すべての単語の詳細に単語の品詞を

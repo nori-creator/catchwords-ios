@@ -4,5 +4,5 @@
 "NSPhotoLibraryAddUsageDescription" = "CatchWords también guarda tus fotos en la app Fotos.";
 "NSPhotoLibraryUsageDescription" = "CatchWords usa las imágenes de tu fototeca para encontrar palabras.";
 "CapturePlace" = "Mientras tomas una foto, CatchWords usa tu ubicación exacta para registrar la dirección (con el número de la calle) del lugar.";
-"NSMicrophoneUsageDescription" = "CatchWords usa el micrófono en los repasos del cuaderno para comprobar si dijiste una palabra. Tu voz se reconoce solo en este iPhone y nunca se envía.";
-"NSSpeechRecognitionUsageDescription" = "CatchWords usa el reconocimiento de voz en los repasos del cuaderno para oír las palabras que dices. El reconocimiento ocurre solo en este iPhone y tu voz nunca se envía.";
+"NSMicrophoneUsageDescription" = "CatchWords usa el micrófono cuando practicas la pronunciación y en los repasos del cuaderno, para medir el tono, la duración y la intensidad de tu voz y comprobar si dijiste una palabra. Tu voz se analiza solo en tu dispositivo y nunca se guarda ni se envía.";
+"NSSpeechRecognitionUsageDescription" = "CatchWords usa el reconocimiento de voz cuando practicas la pronunciación y en los repasos del cuaderno, para oír las palabras que dices. El reconocimiento se hace solo en tu dispositivo y tu voz nunca se envía.";
