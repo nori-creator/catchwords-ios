@@ -21,6 +21,7 @@ single take today).
 
     python -I cv_gate_eval.py extract <cv dir> <aligned.jsonl> <cache.pkl> [workers]
     python -I cv_gate_eval.py report <cache.pkl>
+    python -I cv_gate_eval.py extract-more <cv dir> <aligned.jsonl> <base cache.pkl> <more.pkl> [workers] [variants]
 """
 from __future__ import annotations
 
@@ -196,7 +197,8 @@ def windows(syl):
 
 
 def token_pass(args):
-    spk, utts, cv, rng, templates, seed = args
+    spk, utts, cv, rng, templates, seed = args[:6]
+    with_variants = args[6] if len(args) > 6 else True
     r = np.random.default_rng(seed)
     out = []
     for u in utts:
@@ -212,7 +214,7 @@ def token_pass(args):
                        take=E.analyze_frames(I.frames(seg), n), variants={})
             said = E.surface(tones)
             options = swaps(tones)
-            ks = sorted({k for k, _ in options if said[k] != 5})
+            ks = sorted({k for k, _ in options if said[k] != 5}) if with_variants else []
             if ks:
                 k = int(ks[r.integers(len(ks))])
                 wrong = [t for kk, t in options if kk == k]
@@ -270,6 +272,31 @@ def extract(cv: Path, aligned: Path, cache: Path, workers: int):
                 print(f"  {i + 1}/{len(jobs)} speakers, {len(records)} records", flush=True)
     cache.write_bytes(pickle.dumps(dict(ranges=ranges, templates=templates, records=records)))
     print("records:", len(records))
+
+
+def extract_more(cv: Path, aligned: Path, base: Path, cache: Path, workers: int, with_variants: bool):
+    """More tokens of the same speakers (`cv_prepare.py … 100`): the utterances `base` has not used, each speaker's
+    range and the tone contours kept from `base` (so the two caches measure alike). Saved every 25 speakers."""
+    data = pickle.loads(base.read_bytes())
+    ranges, templates = data["ranges"], data["templates"]
+    used = {r["utt"] for r in data["records"]}
+    by = defaultdict(list)
+    for line in aligned.open():
+        u = json.loads(line)
+        if u["utt"] not in used and u["spk"] in ranges:
+            by[u["spk"]].append(u)
+    done = pickle.loads(cache.read_bytes()) if cache.exists() else dict(ranges=ranges, templates=templates,
+                                                                            records=[], speakers=[])
+    todo = [s for s in sorted(by) if s not in set(done["speakers"])]
+    print("speakers to do:", len(todo), "utterances:", sum(len(by[s]) for s in todo), flush=True)
+    jobs = [(s, by[s], cv, ranges[s], templates, 1000 + i, with_variants) for i, s in enumerate(todo)]
+    with ProcessPoolExecutor(workers) as ex:
+        for i, (s, rs) in enumerate(zip(todo, ex.map(token_pass, jobs, chunksize=1))):
+            done["records"] += rs
+            done["speakers"].append(s)
+            if i % 25 == 24 or i == len(todo) - 1:
+                cache.write_bytes(pickle.dumps(done))
+                print(f"  {len(done['speakers'])} speakers, {len(done['records'])} records", flush=True)
 
 
 # MARK: - report
@@ -348,7 +375,10 @@ def report(cache: Path, limit: int = E.PATTERN_LIMIT, same_place: bool = True, s
 
 
 def main():
-    if sys.argv[1] == "extract":
+    if sys.argv[1] == "extract-more":
+        extract_more(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]),
+                     int(sys.argv[6]) if len(sys.argv) > 6 else 4, len(sys.argv) > 7 and sys.argv[7] == "variants")
+    elif sys.argv[1] == "extract":
         extract(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), int(sys.argv[5]) if len(sys.argv) > 5 else 4)
     else:
         report(Path(sys.argv[2]))

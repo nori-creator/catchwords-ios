@@ -180,15 +180,20 @@ def chances_all(model, rec, ranges):
     return dict(p=dict(out), heard=dict(heard))
 
 
-def evaluate(cache: Path, out: Path | None):
+def evaluate(cache: Path, out: Path | None, more: list[Path] = ()):
+    """Five folds by speaker. `more` (`cv_gate_eval.py extract-more`): other tokens of the same speakers, added to the
+    training folds only — the judged tokens are `cache`'s alone, so the numbers compare with the judge without them;
+    their natives of the held-out fold are judged too ("more natives")."""
     data = pickle.loads(cache.read_bytes())
     ranges, records = data["ranges"], data["records"]
     records = [r for r in records if r["spk"] in ranges]
     fold = folds(np.array([r["spk"] for r in records]))
+    extra = [r for m in more for r in pickle.loads(m.read_bytes())["records"] if r["spk"] in fold]
+    held_natives = []
     r = np.random.default_rng(5)
     rows = []
     for f in range(5):
-        train = [x for x in records if fold[x["spk"]] != f]
+        train = [x for x in records if fold[x["spk"]] != f] + [x for x in extra if fold[x["spk"]] != f]
         test = [x for x in records if fold[x["spk"]] == f]
         if not test or not train:
             continue
@@ -202,10 +207,18 @@ def evaluate(cache: Path, out: Path | None):
             if c:
                 rows.append(dict(spk=rec["spk"], n=rec["n"], pos=rec["pos"], tones=rec["tones"], at=rec.get("at"),
                                  said=rec.get("said"), **c))
+        for rec in (x for x in extra if fold[x["spk"]] == f and x["take"] is not None):
+            c = chances_all(model, dict(rec, variants={}), ranges)
+            if c:
+                held_natives.append(dict(tones=rec["tones"], p=c["p"]))
     if out:
         out.with_suffix(".rows.pkl").write_bytes(pickle.dumps(rows))
     table = report(rows)
-    if SYNTHETIC.exists():
+    if held_natives:
+        print("\nmore natives (held-out speakers' other sentences): pass at line "
+              + "  ".join(f"{line}: {100 * (1 - np.mean([gate_fails(x, 'native', line) for x in held_natives])):.1f}%"
+                          for line in (0.02, 0.05, 0.1)) + f"  ({len(held_natives)})")
+    if SYNTHETIC.exists() and not more:
         X1, y1, _ = rows_of(records, ranges, r, jitter=False)
         X2, y2, _ = rows_of(records, ranges, r, jitter=True)
         synthetic_check(make_model().fit(np.vstack([X1, X2]), np.concatenate([y1, y2])), SYNTHETIC)
@@ -396,7 +409,9 @@ def export(cache: Path, line: float, sure: float):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "--export":
+    if sys.argv[1] == "--more":   # --more <cache> <out.json> <more.pkl>…
+        evaluate(Path(sys.argv[2]), Path(sys.argv[3]), [Path(a) for a in sys.argv[4:]])
+    elif sys.argv[1] == "--export":
         export(Path(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4]))
     else:
         evaluate(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)
