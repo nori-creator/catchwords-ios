@@ -47,6 +47,9 @@ MEMBERS = 5
 JITTER_SCALE = (0.8, 1.25)
 JITTER_SHIFT = 0.35
 SYNTHETIC = Path(os.environ.get("DIAG_CACHE", "/tmp/diagnosis_eval.pkl"))
+# Caches (`cv_gate_eval.py extract-more`) whose natives are judged by the fold that never heard their speaker, and never
+# trained on: the same held-out tokens for a judge without them and (as `--more`) with them.
+JUDGE_ONLY = [Path(p) for p in os.environ.get("JUDGE_ONLY", "").split(",") if p]
 
 
 def jittered(rng: E.SpeakerRange, r: np.random.Generator) -> E.SpeakerRange:
@@ -189,6 +192,7 @@ def evaluate(cache: Path, out: Path | None, more: list[Path] = (), always: list[
     records = [r for r in records if r["spk"] in ranges]
     fold = folds(np.array([r["spk"] for r in records]))
     extra = [r for m in more for r in pickle.loads(m.read_bytes())["records"] if r["spk"] in fold]
+    only = [r for m in JUDGE_ONLY for r in pickle.loads(m.read_bytes())["records"] if r["spk"] in fold]
     held_natives = []
     fixed = []   # other speakers (citation syllables, `citation_eval.py --records`): in every fold's training
     for a in always:
@@ -212,17 +216,20 @@ def evaluate(cache: Path, out: Path | None, more: list[Path] = (), always: list[
             if c:
                 rows.append(dict(spk=rec["spk"], n=rec["n"], pos=rec["pos"], tones=rec["tones"], at=rec.get("at"),
                                  said=rec.get("said"), **c))
-        for rec in (x for x in extra if fold[x["spk"]] == f and x["take"] is not None):
+        for rec in (x for x in extra + only if fold[x["spk"]] == f and x["take"] is not None):
             c = chances_all(model, dict(rec, variants={}), ranges)
             if c:
-                held_natives.append(dict(tones=rec["tones"], p=c["p"]))
+                held_natives.append(dict(spk=rec["spk"], n=rec["n"], pos=rec["pos"], tones=rec["tones"], **c))
     if out:
         out.with_suffix(".rows.pkl").write_bytes(pickle.dumps(rows))
+        if held_natives:
+            out.with_suffix(".held.pkl").write_bytes(pickle.dumps(held_natives))
     table = report(rows)
     if held_natives:
         print("\nmore natives (held-out speakers' other sentences): pass at line "
               + "  ".join(f"{line}: {100 * (1 - np.mean([gate_fails(x, 'native', line) for x in held_natives])):.1f}%"
                           for line in (0.02, 0.05, 0.1)) + f"  ({len(held_natives)})")
+        held_report(held_natives)
     if SYNTHETIC.exists() and not more:
         X1, y1, _ = rows_of(records, ranges, r, jitter=False)
         X2, y2, _ = rows_of(records, ranges, r, jitter=True)
@@ -231,6 +238,23 @@ def evaluate(cache: Path, out: Path | None, more: list[Path] = (), always: list[
     if out:
         out.write_text(json.dumps(dict(judge=table, band=band, augment=AUGMENT), ensure_ascii=False, indent=1))
     return rows
+
+
+def held_report(held):
+    """The held-out natives' other tokens by place and length — a short sentence recorded whole ("alone", 2–5
+    syllables) is the nearest real voice to a word said alone in the review: syllables heard as the tone said, and
+    tokens that pass."""
+    groups = defaultdict(list)
+    for x in held:
+        groups[(x["pos"], x["n"])].append(x)
+    print("  by place and length: syllables heard as said, tokens passing at 0.02 / 0.05")
+    for key in sorted(groups):
+        g = groups[key]
+        top = np.mean([h == t for x in g for h, t in zip(x["heard"]["native"], E.surface(x["tones"]))])
+        passing = "  ".join(f"{line}: {100 * (1 - np.mean([gate_fails(x, 'native', line) for x in g])):5.1f}%"
+                            for line in (0.02, 0.05))
+        print(f"  {key[0]:5s} {key[1]}: ({len(g):5d}, {len({x['spk'] for x in g}):3d} speakers) heard as said "
+              f"{100 * top:5.1f}%  {passing}")
 
 
 def gate_fails(row, name, line):
