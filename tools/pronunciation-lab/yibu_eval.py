@@ -41,8 +41,8 @@ import engine as E  # noqa: E402
 import improvement as I  # noqa: E402
 
 YI, BU = "一", "不"
-NUMBER_CHARS = set("零〇二兩三四五六七八九十百千萬億第")
-DATE_CHARS = set("月號日")
+NUMBER_CHARS = set("零〇二兩两三四五六七八九十百千萬万億亿第")   # the aligner writes simplified characters
+DATE_CHARS = set("月號号日")
 SPOKEN_LINE = 0.2
 
 
@@ -225,6 +225,31 @@ def main():
         data = pickle.loads(Path(sys.argv[2]).read_bytes())
         rows = judged(AppJudge(Path(sys.argv[3])), data["records"], data["ranges"])
         report(rows, Path(sys.argv[4]) if len(sys.argv) > 4 else None)
+    elif sys.argv[1] == "recheck":   # recheck <out.pkl> <aligned.jsonl>
+        recheck(Path(sys.argv[2]), Path(sys.argv[3]))
+
+
+def recheck(cache: Path, aligned: Path):
+    """Drops the records whose tones as said no longer match `surface` on the whole sentence (the number and date
+    characters gained their simplified forms after the first extraction: the aligner writes simplified characters)."""
+    data = pickle.loads(cache.read_bytes())
+    utts = {r["utt"] for r in data["records"]}
+    said = {}
+    for line in aligned.open():
+        u = json.loads(line)
+        if u["utt"] in utts:
+            syl = u["syllables"]
+            chars = "".join(s["char"] for s in syl)
+            said[u["utt"]] = (chars, surface(chars, [G.tone_of(s["pinyin"]) for s in syl]))
+    keep = []
+    for r in data["records"]:
+        chars, s = said[r["utt"]]
+        spans = [i for i in range(len(chars) - r["n"] + 1) if chars[i:i + r["n"]] == r["chars"]]
+        if any(s[i:i + r["n"]] == r["said"] for i in spans):
+            keep.append(r)
+    print(f"kept {len(keep)} of {len(data['records'])} records")
+    data["records"] = keep
+    cache.write_bytes(pickle.dumps(data))
 
 
 if __name__ == "__main__":

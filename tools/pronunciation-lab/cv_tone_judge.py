@@ -53,6 +53,12 @@ JUDGE_ONLY = [Path(p) for p in os.environ.get("JUDGE_ONLY", "").split(",") if p]
 # Experiment (TONE_PLACE=1): two more inputs — the word starts / ends what was said. The natives' tokens are the first
 # or last words of a sentence, or a short sentence whole; a word in the review is always said alone (both true).
 PLACE = os.environ.get("TONE_PLACE", "") == "1"
+# Experiment (YIBU=<yibu_eval.py cache>): the changed 一 / 不 of the same speakers, judged out of fold at that syllable
+# (natives' own, the word said alone as natives say it, and with 一 / 不 as the dictionary writes it); YIBU_TRAIN=1 also
+# trains on them in fold (natives and `word_right` labelled with the tones natives say, `word_written` with the written
+# tone at 一 / 不).
+YIBU = [Path(p) for p in os.environ.get("YIBU", "").split(",") if p]
+YIBU_TRAIN = os.environ.get("YIBU_TRAIN", "") == "1"
 
 
 def jittered(rng: E.SpeakerRange, r: np.random.Generator) -> E.SpeakerRange:
@@ -65,9 +71,11 @@ def one_hot(v, values):
     return [1.0 if v == x else 0.0 for x in values]
 
 
-def features(take: list[E.NormSyl], tones: list[int], k: int, place: str = "alone") -> list[float]:
-    """Syllable k of a word: its pitch, its place in the word, its neighbours' pitch and written (said) tones."""
-    said = E.surface(tones)
+def features(take: list[E.NormSyl], tones: list[int], k: int, place: str = "alone",
+             said: list[int] | None = None) -> list[float]:
+    """Syllable k of a word: its pitch, its place in the word, its neighbours' pitch and written (said) tones.
+    `said`: the tones as natives say them when 3 + 3 alone does not give them (一, 不: `yibu_eval.surface`)."""
+    said = said if said is not None else E.surface(tones)
     s = take[k]
     word_mean = float(np.mean([np.mean(t.levels) for t in take]))
     lv = np.array(s.levels)
@@ -146,6 +154,74 @@ def rows_of(records, ranges, r, jitter: bool, use_variants: bool = True):
     return np.array(X, np.float32), np.array(y), np.array(spk)
 
 
+def yibu_records(paths, fold) -> list[dict]:
+    """`yibu_eval.py` records of the speakers in `fold`, with the tones natives say as `surface`."""
+    out = []
+    for path in paths:
+        for rec in pickle.loads(path.read_bytes())["records"]:
+            if rec["spk"] in fold:
+                out.append(dict(rec, surface=rec["said"]))
+    return out
+
+
+def yibu_rows(records, ranges, r, jitter: bool):
+    """Training rows from `yibu_records`: every syllable of the natives' token and of `word_right` with the tones natives
+    say, `word_written` the same but the 一 / 不 with its written tone."""
+    X, y, spk = [], [], []
+    for rec in records:
+        rng = ranges[rec["spk"]]
+        rr = jittered(rng, r) if jitter else rng
+        items = [(rec["take"], dict(enumerate(rec["surface"])))]
+        v = rec["variants"]
+        items.append((v.get("word_right"), dict(enumerate(rec["surface"]))))
+        written = dict(enumerate(rec["surface"]))
+        written[rec["k"]] = rec["tones"][rec["k"]]
+        items.append((v.get("word_written"), written))
+        for take, labels in items:
+            if take is None or len(take.syllables) != rec["n"]:
+                continue
+            nz = E.normalize(take, rr)
+            for k, label in labels.items():
+                X.append(features(nz, rec["tones"], k, "alone", said=rec["surface"]))
+                y.append(label)
+                spk.append(rec["spk"])
+    return X, y, spk
+
+
+def yibu_judged(model, rec, ranges) -> list[dict]:
+    """Out of fold, at the 一 / 不: the tone heard and the chance of the tone natives say, per take."""
+    rng = ranges[rec["spk"]]
+    k = rec["k"]
+    col = {t: i for i, t in enumerate(model.classes_.tolist())}
+    out = []
+    for name, take in [("native", rec["take"])] + [(n, rec["variants"].get(n)) for n in ("word_right", "word_written")]:
+        if take is None or len(take.syllables) != rec["n"]:
+            continue
+        f = features(E.normalize(take, rng), rec["tones"], k, "alone", said=rec["surface"])
+        p = model.predict_proba(np.array([f], np.float32))[0]
+        out.append(dict(spk=rec["spk"], ch=rec["ch"], said=rec["surface"][k], written=rec["tones"][k], name=name,
+                        heard=int(model.classes_[p.argmax()]), p=float(p[col[rec["surface"][k]]])))
+    return out
+
+
+def yibu_report(rows, line: float = 0.2) -> dict:
+    """The drill's reading (`ToneRuleDrill.spoken`): made = heard as the tone natives say; not made = heard as the written
+    tone and that chance under `line`; else unclear."""
+    groups = defaultdict(list)
+    for x in rows:
+        groups[(f"{x['ch']}→{x['said']}", x["name"])].append(x)
+        groups[("all", x["name"])].append(x)
+    print(f"\n一・不（判定しない人の声）: 変えた / 変えていない / どちらとも言えない（線 {line}）")
+    out = {}
+    for (rule, name), g in sorted(groups.items()):
+        made = np.mean([x["heard"] == x["said"] for x in g])
+        not_made = np.mean([x["heard"] == x["written"] and x["p"] < line for x in g])
+        out[f"{rule} / {name}"] = dict(n=len(g), made=round(100 * made, 1), not_made=round(100 * not_made, 1))
+        print(f"  {rule:6s} {name:12s} ({len(g):4d}): {100 * made:5.1f}%  {100 * not_made:5.1f}%  "
+              f"{100 * (1 - made - not_made):5.1f}%")
+    return out
+
+
 def make_model():
     """`MEMBERS` small networks that differ only in their start (and the rows held back to stop training), their
     chances averaged: on two held-out folds of speakers the average passed more right readings (98.4 % vs 97.9 %), near
@@ -216,6 +292,8 @@ def evaluate(cache: Path, out: Path | None, more: list[Path] = (), always: list[
         fixed += d["records"]
     r = np.random.default_rng(5)
     rows = []
+    yibu = yibu_records(YIBU, fold) if YIBU else []
+    yibu_rows_out = []
     for f in range(5):
         train = [x for x in records if fold[x["spk"]] != f] + [x for x in extra if fold[x["spk"]] != f] + fixed
         test = [x for x in records if fold[x["spk"]] == f]
@@ -223,7 +301,15 @@ def evaluate(cache: Path, out: Path | None, more: list[Path] = (), always: list[
             continue
         X1, y1, _ = rows_of(train, ranges, r, jitter=False)
         X2, y2, _ = rows_of(train, ranges, r, jitter=True)
+        if YIBU_TRAIN:
+            mine = [x for x in yibu if fold[x["spk"]] != f]
+            for jitter in (False, True):
+                Xy, yy, _ = yibu_rows(mine, ranges, r, jitter)
+                if Xy:
+                    X1, y1 = np.vstack([X1, np.array(Xy, np.float32)]), np.concatenate([y1, np.array(yy)])
         model = make_model().fit(np.vstack([X1, X2]), np.concatenate([y1, y2]))
+        for rec in (x for x in yibu if fold[x["spk"]] == f):
+            yibu_rows_out += yibu_judged(model, rec, ranges)
         acc = model.score(*rows_of(test, ranges, r, jitter=False, use_variants=False)[:2])
         print(f"fold {f}: train rows {len(y1) + len(y2)}, natives' syllables right {100 * acc:.1f}%", flush=True)
         for rec in test:
@@ -241,6 +327,7 @@ def evaluate(cache: Path, out: Path | None, more: list[Path] = (), always: list[
             out.with_suffix(".held.pkl").write_bytes(pickle.dumps(held_natives))
     table = report(rows)
     change_report(rows)
+    yibu_table = yibu_report(yibu_rows_out) if yibu_rows_out else None
     if held_natives:
         print("\nmore natives (held-out speakers' other sentences): pass at line "
               + "  ".join(f"{line}: {100 * (1 - np.mean([gate_fails(x, 'native', line) for x in held_natives])):.1f}%"
@@ -252,7 +339,8 @@ def evaluate(cache: Path, out: Path | None, more: list[Path] = (), always: list[
         synthetic_check(make_model().fit(np.vstack([X1, X2]), np.concatenate([y1, y2])), SYNTHETIC)
     band = band_baseline(records, ranges)
     if out:
-        out.write_text(json.dumps(dict(judge=table, band=band, augment=AUGMENT), ensure_ascii=False, indent=1))
+        out.write_text(json.dumps(dict(judge=table, band=band, augment=AUGMENT, yibu=yibu_table,
+                                       yibu_train=YIBU_TRAIN), ensure_ascii=False, indent=1))
     return rows
 
 
