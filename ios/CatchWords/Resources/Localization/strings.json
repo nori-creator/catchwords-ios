@@ -20439,5 +20439,12 @@
   "es": "Práctica de cambios de tono (aproximadamente 1 minuto)",
   "ko": "변조 연습(약 1분)",
   "vi": "Luyện biến điệu (khoảng 1 phút)"
+ },
+ "1字だけの語は、学習者に教える時のように、ゆっくりていねいに読んでもらってください。ていねいに言った声調の形を、いろいろな人の声で学ばせます。": {
+  "en": "For one-character words, ask the speaker to read slowly and carefully, as if teaching a learner. The judge learns the shape of carefully said tones from many different voices.",
+  "zh-TW": "只有一個字的詞，請對方像教學習者一樣，慢慢地、清楚地唸。這樣可以用不同人的聲音，學到仔細發音時的聲調形狀。",
+  "es": "Para las palabras de un solo carácter, pide que las lean despacio y con cuidado, como si enseñaran a un estudiante. Así el sistema aprende la forma de los tonos bien pronunciados con voces de distintas personas.",
+  "ko": "한 글자짜리 단어는 학습자에게 가르치듯이 천천히 또박또박 읽어 달라고 부탁하세요. 또박또박 말한 성조의 모양을 여러 사람의 목소리로 학습시킵니다.",
+  "vi": "Với từ chỉ có một chữ, hãy nhờ người đọc đọc chậm và rõ ràng, như khi dạy người học. Hệ thống sẽ học hình dạng của thanh điệu được đọc rõ từ giọng của nhiều người."
  }
 }

@@ -348,6 +348,10 @@ private struct LabRecordTab: View {
                 .scaledFont(size: 12)
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
+            Text(L("1字だけの語は、学習者に教える時のように、ゆっくりていねいに読んでもらってください。ていねいに言った声調の形を、いろいろな人の声で学ばせます。"))
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
             ForEach(prompts) { p in
                 let mine = store.takes.filter { $0.speaker == code && $0.headword == p.tones.headword }
                 Button {
@@ -388,6 +392,13 @@ private struct LabRecordTab: View {
         var seen = Set<String>()
         var out: [NativePrompt] = []
         for p in NativePrompt.bundled where seen.insert(p.tones.headword).inserted { out.append(p) }
+        // One syllable in each of the four tones (the listening drill's sets): the judge heard a 3rd tone said alone
+        // and carefully as a 2nd (lab README, 2026-12-07), and two public voices were too few to learn its shape.
+        for c in ListeningDrill.sets.flatMap(\.choices) where !seen.contains(c.text) {
+            guard let tones = WordTones.make(headword: c.text, zhuyin: c.zhuyin, pinyin: c.pinyin) else { continue }
+            seen.insert(c.text)
+            out.append(NativePrompt(tones: tones, zhuyin: c.zhuyin, pinyin: c.pinyin))
+        }
         for s in dex.stickers {
             guard let w = s.word, !seen.contains(w.headword),
                   let tones = WordTones.make(headword: w.headword, zhuyin: w.readingZhuyin, pinyin: w.pinyin) else { continue }
