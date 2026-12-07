@@ -399,6 +399,7 @@ private struct LabRecordTab: View {
             seen.insert(c.text)
             out.append(NativePrompt(tones: tones, zhuyin: c.zhuyin, pinyin: c.pinyin))
         }
+        for p in NativePrompt.sentences where seen.insert(p.tones.headword).inserted { out.append(p) }
         for s in dex.stickers {
             guard let w = s.word, !seen.contains(w.headword),
                   let tones = WordTones.make(headword: w.headword, zhuyin: w.readingZhuyin, pinyin: w.pinyin) else { continue }
@@ -1168,6 +1169,26 @@ struct NativePrompt: Identifiable {
         ("桌子", "ㄓㄨㄛ ˙ㄗ"), ("房子", "ㄈㄤˊ ˙ㄗ"), ("椅子", "ㄧˇ ˙ㄗ"), ("筷子", "ㄎㄨㄞˋ ˙ㄗ"), // l10n-ignore
         ("捷運站", "ㄐㄧㄝˊ ㄩㄣˋ ㄓㄢˋ"), ("珍珠奶茶", "ㄓㄣ ㄓㄨ ㄋㄞˇ ㄔㄚˊ"), // l10n-ignore
         ("便利商店", "ㄅㄧㄢˋ ㄌㄧˋ ㄕㄤ ㄉㄧㄢˋ"), // l10n-ignore
+    ].compactMap { pair in
+        WordTones.make(headword: pair.0, zhuyin: pair.1, pinyin: nil).map { NativePrompt(tones: $0, zhuyin: pair.1, pinyin: nil) }
+    }
+
+    /// Short everyday sentences (eight characters at most, no punctuation), for the sentence goal of 2026-12-07: the
+    /// same sentences read by natives and by learners give the lab the rhythm and the pitch of a sentence to compare
+    /// (`tools/pronunciation-lab/sentence_norms.py`). They cover the particles said light (了 嗎 的 吧 們), 3 + 3 and
+    /// longer chains, 一 and 不, a question with 嗎 and one without. Written for the lab; readings from the Ministry of
+    /// Education's dictionary; not yet checked by a Taiwanese speaker (a native reading them will say if one is odd).
+    static let sentences: [NativePrompt] = [
+        ("我今天很忙", "ㄨㄛˇ ㄐㄧㄣ ㄊㄧㄢ ㄏㄣˇ ㄇㄤˊ"), ("你吃飯了嗎", "ㄋㄧˇ ㄔ ㄈㄢˋ ˙ㄌㄜ ˙ㄇㄚ"), // l10n-ignore
+        ("這是我的書", "ㄓㄜˋ ㄕˋ ㄨㄛˇ ˙ㄉㄜ ㄕㄨ"), ("我想喝咖啡", "ㄨㄛˇ ㄒㄧㄤˇ ㄏㄜ ㄎㄚ ㄈㄟ"), // l10n-ignore
+        ("明天會下雨嗎", "ㄇㄧㄥˊ ㄊㄧㄢ ㄏㄨㄟˋ ㄒㄧㄚˋ ㄩˇ ˙ㄇㄚ"), ("我不太喜歡吃辣", "ㄨㄛˇ ㄅㄨˋ ㄊㄞˋ ㄒㄧˇ ㄏㄨㄢ ㄔ ㄌㄚˋ"), // l10n-ignore
+        ("我們一起去吧", "ㄨㄛˇ ˙ㄇㄣ ㄧ ㄑㄧˇ ㄑㄩˋ ˙ㄅㄚ"), ("老闆你好", "ㄌㄠˇ ㄅㄢˇ ㄋㄧˇ ㄏㄠˇ"), // l10n-ignore
+        ("請問廁所在哪裡", "ㄑㄧㄥˇ ㄨㄣˋ ㄘㄜˋ ㄙㄨㄛˇ ㄗㄞˋ ㄋㄚˇ ㄌㄧˇ"), ("我已經到了", "ㄨㄛˇ ㄧˇ ㄐㄧㄥ ㄉㄠˋ ˙ㄌㄜ"), // l10n-ignore
+        ("你要不要一起來", "ㄋㄧˇ ㄧㄠˋ ㄅㄨˋ ㄧㄠˋ ㄧ ㄑㄧˇ ㄌㄞˊ"), ("天氣越來越冷了", "ㄊㄧㄢ ㄑㄧˋ ㄩㄝˋ ㄌㄞˊ ㄩㄝˋ ㄌㄥˇ ˙ㄌㄜ"), // l10n-ignore
+        ("我覺得很好吃", "ㄨㄛˇ ㄐㄩㄝˊ ˙ㄉㄜ ㄏㄣˇ ㄏㄠˇ ㄔ"), ("星期六去看電影", "ㄒㄧㄥ ㄑㄧˊ ㄌㄧㄡˋ ㄑㄩˋ ㄎㄢˋ ㄉㄧㄢˋ ㄧㄥˇ"), // l10n-ignore
+        ("你住在哪裡", "ㄋㄧˇ ㄓㄨˋ ㄗㄞˋ ㄋㄚˇ ㄌㄧˇ"), ("我等一下再打給你", "ㄨㄛˇ ㄉㄥˇ ㄧ ㄒㄧㄚˋ ㄗㄞˋ ㄉㄚˇ ㄍㄟˇ ㄋㄧˇ"), // l10n-ignore
+        ("這家店很有名", "ㄓㄜˋ ㄐㄧㄚ ㄉㄧㄢˋ ㄏㄣˇ ㄧㄡˇ ㄇㄧㄥˊ"), ("我們明天見", "ㄨㄛˇ ˙ㄇㄣ ㄇㄧㄥˊ ㄊㄧㄢ ㄐㄧㄢˋ"), // l10n-ignore
+        ("你可以說慢一點嗎", "ㄋㄧˇ ㄎㄜˇ ㄧˇ ㄕㄨㄛ ㄇㄢˋ ㄧ ㄉㄧㄢˇ ˙ㄇㄚ"), ("好久不見", "ㄏㄠˇ ㄐㄧㄡˇ ㄅㄨˋ ㄐㄧㄢˋ"), // l10n-ignore
     ].compactMap { pair in
         WordTones.make(headword: pair.0, zhuyin: pair.1, pinyin: nil).map { NativePrompt(tones: $0, zhuyin: pair.1, pinyin: nil) }
     }
