@@ -198,11 +198,14 @@ private struct WordPictureCard: View {
 /// while it is made, and a small round button (the photo's other corner buttons' look) to make it again.
 struct WordPictureHeroControls: View {
     let job: WordPictures.Job
+    /// 話で見る (a 4コマ, 2026-12-07): the story one panel at a time, in a sheet. The page shows the 2×2 without captions.
+    @State private var story = false
 
     var body: some View {
         let pictures = WordPictures.shared
         if pictures.shows {
-            let has = pictures.picture(job.headword) != nil
+            let shown = pictures.picture(job.headword)
+            let has = shown != nil
             let making = pictures.making.contains(job.headword)
             ZStack {
                 if making {
@@ -230,6 +233,19 @@ struct WordPictureHeroControls: View {
                         .padding(.bottom, 6)
                         .accessibilityIdentifier("detail.picture.make")
                     }
+                } else if shown?.isComic == true {
+                    Button {
+                        Haptics.selection()
+                        story = true
+                    } label: {
+                        pill(icon: "book.pages", text: L("話で見る"))
+                            .frame(minHeight: 44)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(PressableStyle(scale: 0.94))
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 6)
+                    .accessibilityIdentifier("detail.picture.story")
                 }
                 if has && !making {
                     Menu {
@@ -241,6 +257,17 @@ struct WordPictureHeroControls: View {
                             Label(L("絵を作り直す"), systemImage: "wand.and.stars")
                         }
                         .disabled(pictures.limitedToday)
+                        // The developer first (2026-12-07): a 4コマ whatever the plan would choose.
+                        if AdminAccess.shared.isAdmin {
+                            Button {
+                                var again = job
+                                again.force = true
+                                again.comic = true
+                                pictures.make(again)
+                            } label: {
+                                Label(L("4コマで作り直す"), systemImage: "square.grid.2x2")
+                            }
+                        }
                     } label: {
                         Image(systemName: "wand.and.stars")
                             .font(.system(size: 13, weight: .bold))
@@ -265,6 +292,9 @@ struct WordPictureHeroControls: View {
             .animation(.easeInOut(duration: 0.25), value: has)
             // A page opened from anywhere (not only its wordbook, which reads its words' pictures) reads this one's.
             .task(id: job.headword) { await pictures.load([job.headword]) }
+            .sheet(isPresented: $story) {
+                if let shown { WordStorySheet(picture: shown, headword: job.headword) }
+            }
         }
     }
 

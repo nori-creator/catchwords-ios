@@ -204,7 +204,11 @@ struct ReviewFastView: View {
         for q in [model.current, model.upcoming].compactMap({ $0 }) where images[q.stickerId] == nil {
             guard let p = WordPictures.shared.picture(q.headword), p.panels == 1, let url = URL(string: p.url) else { continue }
             let key = p.path?.isEmpty == false ? p.path! : p.url
-            if let img = await ImageCache.shared.load(url: url, key: key, maxPixel: 1200) { images[q.stickerId] = img }
+            // A 4コマ: its key panel (the 2×2 is too busy at this size).
+            let read: UIImage? = p.isComic
+                ? await ComicStory.shared.keyImage(p, headword: q.headword)
+                : await ImageCache.shared.load(url: url, key: key, maxPixel: 1200)
+            if let img = read { images[q.stickerId] = img }
         }
     }
 }

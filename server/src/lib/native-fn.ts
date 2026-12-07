@@ -83,6 +83,7 @@ export const NATIVE_FNS: Record<string, Loader> = {
   removeBookWords: from(books, "removeBookWords"),
   // 単語の絵（Pro。すべての品詞、語ごとに1回で共有。`word-pictures.functions.ts`）。無料の人には何も返さない。
   getWordPictures: from(wordPictures, "getWordPictures"),
+  getWordStoryGlosses: from(wordPictures, "getWordStoryGlosses"),
   makeWordPicture: from(wordPictures, "makeWordPicture"),
   adminGetWordPictureModel: from(wordPictures, "adminGetWordPictureModel"),
   adminSetWordPictureModel: from(wordPictures, "adminSetWordPictureModel"),

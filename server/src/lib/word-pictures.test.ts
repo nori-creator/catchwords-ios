@@ -2,11 +2,20 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_WORD_PICTURE_MODEL,
   buildPicturePlanPrompt,
+  captionGlossPrompt,
+  comicCoversHeadword,
+  headwordParts,
+  parseCaptionGlosses,
   parsePicturePlan,
+  parseTextCheck,
   pictureAspect,
   picturePath,
   picturePrompt,
+  pictureSize,
+  storedGlosses,
+  storedPlan,
   wordPictureConfig,
+  type PicturePlan,
 } from "./word-pictures";
 
 describe("word pictures: the plan", () => {
@@ -86,5 +95,90 @@ describe("word pictures: the developer's model setting", () => {
     const p = picturePath("zh-TW", "垃圾", 1);
     expect(p.startsWith("shared/word-pictures/zh-TW/")).toBe(true);
     expect(p).not.toContain("垃圾");
+  });
+});
+
+describe("word pictures: the 4-panel story (comic, 2026-12-07, the developer first)", () => {
+  const comicJson = JSON.stringify({
+    kind: "comic",
+    style: "photo",
+    panels: [
+      { caption: "他昨天很晚才睡", gloss: "彼は昨日遅くに寝た", scene: "A young man on his phone in bed at night." },
+      { caption: "早上沒聽到鬧鐘", gloss: "朝、目覚ましが聞こえなかった", scene: "He sleeps through the alarm." },
+      { caption: "公車已經走了", gloss: "バスはもう行ってしまった", scene: "The bus drives away." },
+      { caption: "因此他遲到了", gloss: "そのため遅刻した", scene: "He enters the classroom late." },
+    ],
+  });
+
+  it("reads four panels with their translations, always as an illustration — only when allowed", () => {
+    const plan = parsePicturePlan(comicJson, { allowComic: true });
+    expect(plan?.kind).toBe("comic");
+    expect(plan?.style).toBe("illustration");
+    expect(plan?.panels).toHaveLength(4);
+    expect(plan?.panels[3].gloss).toBe("そのため遅刻した");
+    // Not the developer: never a comic (read as a row of panels, the translations dropped).
+    const plain = parsePicturePlan(comicJson);
+    expect(plain?.kind).toBe("panels");
+    expect(plain?.panels).toHaveLength(3);
+    expect(plain?.panels[0]).not.toHaveProperty("gloss");
+    // Three panels are not a comic.
+    const three = JSON.stringify({ ...JSON.parse(comicJson), panels: JSON.parse(comicJson).panels.slice(0, 3) });
+    expect(parsePicturePlan(three, { allowComic: true })?.kind).toBe("panels");
+  });
+
+  it("offers the comic to the plan only when allowed, in the reader's language", () => {
+    const base = { headword: "因此", meaning: "そのため" };
+    expect(buildPicturePlanPrompt(base)).not.toContain("comic");
+    const p = buildPicturePlanPrompt(base, { comic: true, glossLanguage: "英語" });
+    expect(p).toContain('"kind":"comic"');
+    expect(p).toContain("英語の訳");
+    expect(p).toContain("ちょうど4つ");
+    expect(p).not.toContain("連詞・助詞・感嘆詞など、1つの絵");
+    expect(buildPicturePlanPrompt(base, { preferComic: true })).toContain("必ず4コマ");
+  });
+
+  it("checks that the captions carry every part of the headword", () => {
+    const plan = parsePicturePlan(comicJson, { allowComic: true })!;
+    expect(comicCoversHeadword(plan, "因此")).toBe(true);
+    expect(comicCoversHeadword(plan, "終於")).toBe(false);
+    expect(headwordParts("不但…而且")).toEqual(["不但", "而且"]);
+    expect(headwordParts("不但...而且")).toEqual(["不但", "而且"]);
+    const pair: PicturePlan = { ...plan, panels: plan.panels.map((p, i) => ({ ...p, caption: i === 3 ? "不但好吃而且便宜" : p.caption })) };
+    expect(comicCoversHeadword(pair, "不但…而且")).toBe(true);
+  });
+
+  it("asks for a 2x2 grid with outlines and no writing, square and large", () => {
+    const plan = parsePicturePlan(comicJson, { allowComic: true })!;
+    const prompt = picturePrompt(plan);
+    expect(prompt).toMatch(/2x2 grid of four equal square panels/);
+    expect(prompt).toMatch(/thin dark outline/);
+    expect(prompt).toMatch(/Absolutely no text anywhere/);
+    expect(prompt).toMatch(/Panel 4: He enters the classroom late\./);
+    expect(prompt).not.toMatch(/last attempt showed writing/);
+    expect(picturePrompt(plan, true)).toMatch(/last attempt showed writing/);
+    expect(pictureAspect(plan)).toBe("1:1");
+    expect(pictureSize(plan)).toBe("2K");
+    expect(pictureSize({ kind: "one", style: "photo", panels: [{ caption: "", scene: "x" }] })).toBe("1K");
+  });
+
+  it("keeps the translations apart from the panels, by language", () => {
+    const plan = parsePicturePlan(comicJson, { allowComic: true })!;
+    const stored = storedPlan(plan, "ja");
+    expect(stored.panels.every((p) => !("gloss" in p))).toBe(true);
+    expect(stored.glosses?.ja).toHaveLength(4);
+    expect(storedGlosses(stored, "ja", 4)?.[0]).toBe("彼は昨日遅くに寝た");
+    expect(storedGlosses(stored, "en", 4)).toBeNull();
+    expect(storedGlosses(stored, "ja", 3)).toBeNull();
+    expect(storedGlosses(null, "ja", 4)).toBeNull();
+  });
+
+  it("reads the text check and the translations", () => {
+    expect(parseTextCheck('{"text": true}')).toBe(true);
+    expect(parseTextCheck('```json\n{"text":false}\n```')).toBe(false);
+    expect(parseTextCheck("maybe")).toBeNull();
+    expect(captionGlossPrompt(["a", "b", "c", "d"], "英語")).toContain("英語に訳す");
+    expect(parseCaptionGlosses('["one","two","three","four"]', 4)).toEqual(["one", "two", "three", "four"]);
+    expect(parseCaptionGlosses('["one","two"]', 4)).toBeNull();
+    expect(parseCaptionGlosses('["one","","three","four"]', 4)).toBeNull();
   });
 });

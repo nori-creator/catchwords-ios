@@ -51,6 +51,8 @@ export const AI_CONSENT_FUNCTIONS = [
   "reclassifyOtherWords",
   // 単語帳の予習・復習の練習の材料（iOS の native-fn。置いてある材料を返す回は AI を呼ばないので確かめない）
   "getStudyPack",
+  // 4コマの字幕の訳（読む人の言語の訳がまだ無い時だけ AI を呼ぶ）
+  "getWordStoryGlosses",
 ] as const;
 
 /**
