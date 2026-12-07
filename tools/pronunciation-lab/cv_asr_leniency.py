@@ -154,7 +154,7 @@ def run(argv):
     torch.set_num_threads(4)
     proc = WhisperProcessor.from_pretrained(whisper)
     asr = WhisperForConditionalGeneration.from_pretrained(whisper, dtype=torch.float32).eval()
-    B = 16
+    B = max(2, 16 // NBEST)   # beams take NBEST times the memory
     for i in range(0, len(clips), B):
         batch = clips[i:i + B]
         feats = proc([c for c in batch], sampling_rate=G.SR, return_tensors="pt").input_features
