@@ -20020,13 +20020,6 @@
   "ko": "하나 더: {1}",
   "vi": "Ngoài ra: {1}"
  },
- "上の2つを何度か聞き比べてから、もう一度言いましょう": {
-  "en": "Listen to the two above a few times, then say it again",
-  "zh-TW": "把上面兩個多聽幾次比較，再說一次",
-  "es": "Escucha varias veces las dos de arriba y vuelve a decirlo",
-  "ko": "위의 두 가지를 몇 번 비교해 들은 뒤 다시 말해 보세요",
-  "vi": "Nghe so sánh hai cách ở trên vài lần rồi nói lại"
- },
  "低めから始めて、最後を一気に上げましょう": {
   "en": "Start a little low and rise sharply at the end",
   "zh-TW": "從偏低的地方開始，最後一口氣往上揚",
@@ -20236,5 +20229,82 @@
   "es": "Las palabras que recordabas volverán más adelante; las que fallaste, mañana.",
   "ko": "기억한 단어는 간격을 두고, 틀린 단어는 내일 다시 물어볼게요.",
   "vi": "Từ đã nhớ sẽ được hỏi lại sau một thời gian; từ trả lời sai sẽ được hỏi lại vào ngày mai."
+ },
+ "聞き分けの練習": {
+  "en": "Tone listening practice",
+  "zh-TW": "聲調辨聽練習",
+  "es": "Práctica de distinguir tonos",
+  "ko": "성조 듣기 구별 연습",
+  "vi": "Luyện nghe phân biệt thanh"
+ },
+ "{1}と{2}": {
+  "en": "{1} and {2}",
+  "zh-TW": "{1}和{2}",
+  "es": "{1} y {2}",
+  "ko": "{1}과 {2}",
+  "vi": "{1} và {2}"
+ },
+ "青い字は、どっちの声調？": {
+  "en": "Which tone is the blue character?",
+  "zh-TW": "藍色的字是哪個聲調？",
+  "es": "¿Qué tono tiene el carácter azul?",
+  "ko": "파란 글자는 어느 성조일까요?",
+  "vi": "Chữ màu xanh là thanh nào?"
+ },
+ "聞こえたのはどっち？": {
+  "en": "Which one did you hear?",
+  "zh-TW": "你聽到的是哪一個？",
+  "es": "¿Cuál de los dos oíste?",
+  "ko": "어느 쪽이 들렸나요?",
+  "vi": "Bạn nghe được cái nào?"
+ },
+ "聞こえたのは{1}でした": {
+  "en": "It was the {1}",
+  "zh-TW": "聽到的是{1}",
+  "es": "Era el {1}",
+  "ko": "들린 것은 {1}이었어요",
+  "vi": "Đó là {1}"
+ },
+ "「{1}」を{2}に変えた音でした。この語では{3}で言います。": {
+  "en": "That was “{1}” changed to the {2}. In this word it is said in the {3}.",
+  "zh-TW": "這是把「{1}」改成{2}的聲音。在這個詞裡要用{3}說。",
+  "es": "Era «{1}» cambiado al {2}. En esta palabra se dice en {3}.",
+  "ko": "‘{1}’을(를) {2}으로 바꾼 소리였어요. 이 단어에서는 {3}으로 말해요.",
+  "vi": "Đó là âm “{1}” được đổi sang {2}. Trong từ này phải nói bằng {3}."
+ },
+ "{1}と{2}は、聞き分けられています。次は、手本のすぐ後にまねて言ってみましょう。": {
+  "en": "You can tell the {1} and the {2} apart. Next, try copying the model right after you hear it.",
+  "zh-TW": "{1}和{2}已經聽得出差別了。接下來，聽完示範馬上跟著說說看。",
+  "es": "Ya distingues el {1} y el {2}. Ahora prueba a imitar el modelo justo después de oírlo.",
+  "ko": "{1}과 {2}을 들어서 구별할 수 있어요. 다음에는 본보기를 들은 직후에 따라 말해 보세요.",
+  "vi": "Bạn đã nghe phân biệt được {1} và {2}. Tiếp theo, hãy thử nhại theo mẫu ngay sau khi nghe."
+ },
+ "{1}と{2}に、まだ取り違えがあります。時間を空けてもう一度やると、身に付きます。": {
+  "en": "You still mix up the {1} and the {2} sometimes. Try again after a break and it will stick.",
+  "zh-TW": "{1}和{2}還是會弄混。隔一段時間再練一次，就會記住。",
+  "es": "Todavía confundes a veces el {1} y el {2}. Vuelve a practicar más tarde y se te quedará.",
+  "ko": "{1}과 {2}을 아직 헷갈릴 때가 있어요. 시간을 두고 한 번 더 하면 몸에 익어요.",
+  "vi": "Bạn vẫn còn nhầm {1} với {2}. Để một lúc rồi luyện lại là sẽ quen."
+ },
+ "{1}と{2}を取り違えやすいようです。この2つだけを10問、聞き分けます（約1分）。": {
+  "en": "You tend to mix up the {1} and the {2}. Ten questions on just these two (about 1 minute).",
+  "zh-TW": "你似乎容易把{1}和{2}弄混。只練這兩個聲調，共 10 題（約 1 分鐘）。",
+  "es": "Parece que confundes el {1} y el {2}. Diez preguntas solo con estos dos (aproximadamente 1 minuto).",
+  "ko": "{1}과 {2}을 헷갈리기 쉬운 것 같아요. 이 둘만 10문제 듣고 구별해요(약 1분).",
+  "vi": "Có vẻ bạn hay nhầm {1} với {2}. 10 câu chỉ với hai thanh này (khoảng 1 phút)."
+ },
+ "この2つを聞き分ける練習（約1分）": {
+  "en": "Practice telling these two apart (about 1 minute)",
+  "zh-TW": "練習分辨這兩個聲調（約 1 分鐘）",
+  "es": "Practicar a distinguir estos dos (aproximadamente 1 minuto)",
+  "ko": "이 둘을 듣고 구별하는 연습(약 1분)",
+  "vi": "Luyện nghe phân biệt hai thanh này (khoảng 1 phút)"
+ },
+ "先に耳を慣らしましょう。下の練習で、この2つを聞き分けます": {
+  "en": "Train your ear first. The practice below is on just these two tones",
+  "zh-TW": "先讓耳朵習慣。用下面的練習分辨這兩個聲調",
+  "es": "Primero acostumbra el oído. La práctica de abajo es solo con estos dos tonos",
+  "ko": "먼저 귀를 익혀 봐요. 아래 연습에서 이 둘을 듣고 구별해요",
+  "vi": "Hãy luyện tai trước. Bài luyện bên dưới chỉ gồm hai thanh này"
  }
 }

@@ -1338,6 +1338,108 @@ final class PronunciationTests: XCTestCase {
         }
     }
 
+    // MARK: - The practice for a pair that is not heard (TonePairDrill)
+
+    /// Whether a pair is heard now comes from the latest answers: misses from before the practice age out.
+    func testAPairMissedAtFirstIsHeardAfterPractice() {
+        var stats = ListeningStats()
+        for _ in 0..<4 { stats.record(heard: [2], chose: [3]) }
+        XCTAssertEqual(ToneTriage.hearsPair(stats, 2, 3), false)
+        for _ in 0..<ListeningStats.recentKept { stats.record(heard: [2], chose: [2]) }
+        XCTAssertTrue(stats.pair(2, 3) == (16, 4), "the lifetime counts keep the early misses")
+        XCTAssertTrue(stats.recentPair(2, 3) == (12, 0), "the latest twelve do not")
+        XCTAssertEqual(ToneTriage.hearsPair(stats, 2, 3), true)
+        XCTAssertEqual(stats.recent?["2"]?.count, ListeningStats.recentKept)
+
+        // Counts saved before the latest answers were kept still say what they said.
+        var old = ListeningStats()
+        old.asked = ["2": 6, "3": 2]
+        old.confusions = ["2>3": 3]
+        XCTAssertEqual(ToneTriage.hearsPair(old, 2, 3), false)
+        XCTAssertTrue(old.recentPair(2, 3) == (0, 0))
+    }
+
+    /// A session on a pair: ten questions, each tone the answer five times; the slip's word first among the learner's
+    /// own words, at most four of them, each once and only on a syllable said as written in one of the two tones; the
+    /// rest one-syllable real words, never the same set twice in a row.
+    func testAPairSessionMixesFixedWordsAndTheLearnersOwn() {
+        let milk = tones("牛奶", [("niú", 2), ("nǎi", 3)])
+        let school = tones("學校", [("xué", 2), ("xiào", 4)])
+        let hello = tones("你好", [("nǐ", 3), ("hǎo", 3)])
+        let map = tones("地圖", [("dì", 4), ("tú", 2)])
+        let tea = tones("茶", [("chá", 2)])
+        let cup = tones("一杯", [("yī", 1), ("bēi", 1)])
+        XCTAssertEqual(TonePairDrill.ownSyllables(milk, 2, 3), [0, 1])
+        XCTAssertEqual(TonePairDrill.ownSyllables(school, 2, 3), [0])
+        XCTAssertEqual(TonePairDrill.ownSyllables(hello, 2, 3), [1], "the first is said as a 2nd but written as a 3rd: not asked")
+        XCTAssertEqual(TonePairDrill.ownSyllables(tea, 2, 3), [], "one-syllable words are the fixed sets' job")
+        XCTAssertEqual(TonePairDrill.ownSyllables(cup, 1, 2), [])
+        XCTAssertEqual(TonePairDrill.sets(2, 3).count, 10)
+        XCTAssertEqual(TonePairDrill.sets(1, 2).count, 9, "買 has no 1st-tone partner in its set")
+
+        var rng = SplitMix(seed: 11)
+        let session = TonePairDrill.session(pair: (2, 3), first: map, words: [milk, school, hello, tea, cup, map, milk],
+                                            using: &rng)
+        XCTAssertEqual(session.count, 10)
+        XCTAssertEqual(session.filter { $0.tone == 2 }.count, 5)
+        XCTAssertEqual(session.filter { $0.tone == 3 }.count, 5)
+        XCTAssertTrue(session.allSatisfy { Set([$0.tone, $0.other]) == Set([2, 3]) })
+        XCTAssertEqual(Set(session.map(\.id)).count, 10)
+        var own: [String] = []
+        var lastSet = ""
+        for (i, q) in session.enumerated() {
+            switch q.kind {
+            case .own(let word, let k, let moved):
+                own.append(word.headword)
+                XCTAssertTrue([1, 3, 6, 8].contains(i), "own words come second, fourth, seventh and ninth")
+                let natural = ToneSandhi.surface(word)[k].said
+                XCTAssertTrue(TonePairDrill.ownSyllables(word, 2, 3).contains(k))
+                XCTAssertEqual(moved, natural != q.tone, "moved only when the tone played is not the word's own")
+                lastSet = ""
+            case .set(let id, let played, let other):
+                XCTAssertNotEqual(id, lastSet, "never the same set twice in a row")
+                XCTAssertEqual(played.tones, [q.tone])
+                XCTAssertEqual(other.tones, [q.other])
+                lastSet = id
+            }
+        }
+        XCTAssertEqual(own.first, "地圖", "the slip's word first")
+        XCTAssertEqual(Set(own), ["地圖", "牛奶", "學校", "你好"])
+        XCTAssertEqual(own.count, 4)
+
+        var again = SplitMix(seed: 11)
+        let none = TonePairDrill.session(pair: (1, 4), words: [], using: &again)
+        XCTAssertEqual(none.count, 10)
+        XCTAssertTrue(none.allSatisfy { if case .set = $0.kind { true } else { false } })
+        XCTAssertTrue(TonePairDrill.session(pair: (2, 2), words: [milk], using: &again).isEmpty)
+        XCTAssertTrue(TonePairDrill.session(pair: (2, 5), words: [milk], using: &again).isEmpty)
+    }
+
+    /// The pairs to practise: what a cause check found not heard in the last four weeks (the latest first), then the
+    /// pair the counts show as mixed up most — each only until the latest answers show it as heard.
+    func testThePairsToTrainComeFromTheFindingsAndTheCounts() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let day = 86_400.0
+        let school = tones("學校", [("xué", 2), ("xiào", 4)])
+        let rise = try XCTUnwrap(ToneSlip.make(word: school, syllable: 0, heard: 3))
+        let fall = try XCTUnwrap(ToneSlip.make(word: school, syllable: 1, heard: 1))
+        func finding(_ slip: ToneSlip, _ cause: ToneCause, also: ToneCause? = nil, days: Double) -> ToneTriage.Finding {
+            ToneTriage.Finding(slip: slip, cause: cause, also: also, asked: true, at: now.addingTimeInterval(-days * day))
+        }
+        let findings = [finding(rise, .hearing, days: 6), finding(fall, .rule, also: .hearing, days: 2),
+                        finding(rise, .saying, days: 1), finding(fall, .hearing, days: 40)]
+        var stats = ListeningStats()
+        func pairs() -> [[Int]] { TonePairDrill.pairsToTrain(findings: findings, stats: stats, now: now).map { [$0.0, $0.1] } }
+        XCTAssertEqual(pairs(), [[1, 4], [2, 3]], "the latest finding of the ear first, lower tone first")
+
+        for _ in 0..<3 { stats.record(heard: [1], chose: [2]) }
+        XCTAssertEqual(pairs(), [[1, 4], [2, 3], [1, 2]], "then the pair the counts show most")
+
+        for _ in 0..<6 { stats.record(heard: [2], chose: [2]); stats.record(heard: [3], chose: [3]) }
+        XCTAssertEqual(pairs(), [[1, 4], [1, 2]], "2 and 3 are heard now")
+        XCTAssertTrue(TonePairDrill.pairsToTrain(findings: [], stats: ListeningStats(), now: now).isEmpty)
+    }
+
     // MARK: - The tones remembered with each word (ToneMemory)
 
     /// Right answers push the next question further away (1, 3, 7, 14, 30 days); a miss brings it back the next day

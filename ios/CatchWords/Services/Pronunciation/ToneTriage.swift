@@ -86,10 +86,13 @@ nonisolated enum ToneTriage {
         return (.saying, nil)
     }
 
-    /// Whether the learner hears the two tones apart, from the listening counts (聞き分け, 聞いてから言う): nil while there
-    /// are too few questions on the pair.
+    /// Whether the learner hears the two tones apart, from the listening counts (聞き分け, 聞いてから言う, the pair's own
+    /// practice): nil while there are too few questions on the pair. From the latest answers when there are enough of
+    /// them (what the ear does now, after practice), else from the lifetime counts (records saved before the latest
+    /// answers were kept).
     static func hearsPair(_ stats: ListeningStats, _ a: Int, _ b: Int) -> Bool? {
-        let (asked, missed) = stats.pair(a, b)
+        let recent = stats.recentPair(a, b)
+        let (asked, missed) = recent.asked >= recordsAsked ? recent : stats.pair(a, b)
         guard asked >= recordsAsked else { return nil }
         return Double(missed) / Double(asked) < recordsMissed
     }
@@ -136,6 +139,11 @@ nonisolated extension ListeningStats {
         let asked = (self.asked[ka] ?? 0) + (self.asked[kb] ?? 0)
         let missed = (confusions["\(ka)>\(kb)"] ?? 0) + (confusions["\(kb)>\(ka)"] ?? 0)
         return (asked, missed)
+    }
+    /// The same over the latest answers kept for each of the two tones (`recent`).
+    func recentPair(_ a: Int, _ b: Int) -> (asked: Int, missed: Int) {
+        let heardA = recent?[Self.key([a])] ?? [], heardB = recent?[Self.key([b])] ?? []
+        return (heardA.count + heardB.count, heardA.filter { $0 == b }.count + heardB.filter { $0 == a }.count)
     }
 }
 

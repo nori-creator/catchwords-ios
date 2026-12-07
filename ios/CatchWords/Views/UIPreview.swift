@@ -202,6 +202,11 @@ struct UIPreviewRoot: View {
             case "speakgate": SpeakGatePreview()
             case "tonecause": ToneCausePreview()
             case "tonerecall": ToneRecallPreview()
+            // 「聞き分けの練習」 (TonePairDrill, 2026-12-07): a fixed word answered wrong; one of the learner's words
+            // before the answer; the card on the daily page.
+            case "tonepair": TonePairPreview(own: false)
+            case "tonepair-own": TonePairPreview(own: true)
+            case "tonepair-card": TonePairCardPreview()
             case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
@@ -3058,6 +3063,35 @@ struct ToneRecallPreview: View {
         ]
         return ScrollView {
             ToneRecallCard(words: words)
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// 「聞き分けの練習」 (TonePairDrill, 2026-12-07) on the 2nd and 3rd tones, without sound: a fixed word (the 2nd tone
+/// played, the 3rd chosen), or one of the learner's words with its last syllable asked.
+struct TonePairPreview: View {
+    let own: Bool
+
+    var body: some View {
+        let milk = WordTones(headword: "牛奶", syllables: [
+            WordTones.Syllable(char: "牛", pinyin: "niú", tone: 2), WordTones.Syllable(char: "奶", pinyin: "nǎi", tone: 3),
+        ])
+        var questions: [TonePairDrill.Question] = []
+        if own {
+            questions.append(TonePairDrill.Question(id: "own-0", kind: .own(milk, syllable: 1, moved: true), tone: 2, other: 3))
+        } else if let set = TonePairDrill.sets(2, 3).first {
+            questions.append(TonePairDrill.Question(id: "set-0", kind: .set(id: set.id, played: set.a, other: set.b), tone: 2, other: 3))
+        }
+        return TonePairDrillView(pair: (2, 3), preview: TonePairDrillView.Fixed(questions: questions, chosen: own ? nil : 3))
+    }
+}
+
+struct TonePairCardPreview: View {
+    var body: some View {
+        ScrollView {
+            TonePairCard(pair: (2, 3))
                 .padding(16)
         }
         .background(Theme.background.ignoresSafeArea())

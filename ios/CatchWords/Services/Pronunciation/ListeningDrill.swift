@@ -152,12 +152,26 @@ nonisolated struct ListeningStats: Codable, Sendable, Equatable {
     var asked: [String: Int] = [:]
     var missed: [String: Int] = [:]
     var confusions: [String: Int] = [:]
+    /// The tones chosen for the last `recentKept` single-tone questions of each tone heard (`"2": [2, 3, 2]`, newest
+    /// last). Whether a pair is heard now is read from these, not from the lifetime counts: a pair missed at first and
+    /// trained since must not stay "not heard" (`ToneTriage.hearsPair`). nil in counts saved before 2026-12-07.
+    var recent: [String: [Int]]? = nil
+
+    static let recentKept = 12
 
     static func key(_ tones: [Int]) -> String { tones.map(String.init).joined(separator: "-") }
 
     mutating func record(heard: [Int], chose: [Int]) {
         let h = Self.key(heard)
         asked[h, default: 0] += 1
+        if heard.count == 1, chose.count == 1 {
+            var all = recent ?? [:]
+            var list = all[h] ?? []
+            list.append(chose[0])
+            if list.count > Self.recentKept { list.removeFirst(list.count - Self.recentKept) }
+            all[h] = list
+            recent = all
+        }
         guard heard != chose else { return }
         missed[h, default: 0] += 1
         confusions["\(h)>\(Self.key(chose))", default: 0] += 1

@@ -20,7 +20,8 @@ struct ToneGlyph: Shape {
 /// 「台湾の人には、こう聞こえました」 and why (`ToneTriage`): the syllable as natives say it beside the tone the try
 /// sounded like — both playable in the same model voice, so only the tone differs — and the cause of the slip. The
 /// cause comes from the learner's records when they say one; otherwise two quick checks find it (about 15 seconds):
-/// which tone the syllable has, then, twice, which of two versions is in that tone. Each cause has its own next step.
+/// which tone the syllable has, then, twice, which of two versions is in that tone. Each cause has its own next step;
+/// for a pair that is not heard, the way into its listening practice (`TonePairDrillView`).
 ///
 /// Shown in the detailed result (`SpeakFeedbackView`) when the pass line stopped the try on one syllable's tone.
 struct ToneHeardCard: View {
@@ -45,6 +46,8 @@ struct ToneHeardCard: View {
     @State private var pickedTone: Int?
     @State private var rightIsA = Bool.random()
     @State private var answers: [Bool] = []
+    /// 「聞き分けの練習」 on this slip's two tones (`TonePairDrillView`).
+    @State private var pairOpen = false
 
     private var char: String { word.syllables[safe: slip.syllable]?.char ?? "" }
     private var pinyin: String { word.syllables[safe: slip.syllable]?.pinyin ?? "" }
@@ -74,6 +77,9 @@ struct ToneHeardCard: View {
         .coachCard()
         .accessibilityIdentifier("toneCause.card")
         .task { await prepare() }
+        .sheet(isPresented: $pairOpen) {
+            TonePairDrillView(pair: (slip.wanted, slip.heard), first: word)
+        }
     }
 
     // MARK: - Wanted and heard, side by side
@@ -361,6 +367,20 @@ struct ToneHeardCard: View {
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if f.cause == .hearing || f.also == .hearing {
+                Button {
+                    player.stop()
+                    pairOpen = true
+                } label: {
+                    Label(L("この2つを聞き分ける練習（約1分）"), systemImage: "ear.and.waveform")
+                        .scaledFont(size: 15, weight: .bold)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Theme.primary, in: Capsule())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("toneCause.pair")
+            }
             HStack(spacing: 10) {
                 if canCompare {
                     Button {
@@ -452,7 +472,7 @@ struct ToneHeardCard: View {
         case .rule:
             return L("手本を聞いて、「\(char)」を\(ToneLabel.name(slip.wanted))で言いましょう")
         case .hearing:
-            return L("上の2つを何度か聞き比べてから、もう一度言いましょう")
+            return L("先に耳を慣らしましょう。下の練習で、この2つを聞き分けます")
         case .saying:
             switch slip.wanted {
             case 1: return L("高い声のまま、まっすぐ伸ばしましょう")

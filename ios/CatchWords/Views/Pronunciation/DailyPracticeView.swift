@@ -31,6 +31,9 @@ struct DailyPracticeView: View {
     /// Today's words for 「声調を覚えているか」 (`ToneMemory`), picked once when the page opens: answering changes the
     /// records the pick is made from, and the list must not move under the card.
     @State private var recall: [ReviewSpeak.Source] = []
+    /// The two tones to train the ear on (`TonePairDrill.pairsToTrain`; empty: none), read when the page opens and
+    /// after a practice.
+    @State private var earPair: [Int] = []
 
     var body: some View {
         NavigationStack {
@@ -66,11 +69,17 @@ struct DailyPracticeView: View {
         .task {
             loadGrown()
             loadRecall()
+            loadEarPair()
         }
         .onDisappear {
             recorder.cancel()
             player.stop()
         }
+    }
+
+    private func loadEarPair() {
+        let first = TonePairDrill.pairsToTrain(findings: ToneTriageRecords.all, stats: ListeningRecords.current).first
+        earPair = first.map { [$0.0, $0.1] } ?? []
     }
 
     private func loadRecall() {
@@ -118,6 +127,7 @@ struct DailyPracticeView: View {
             SkillRadarCard(report: PronunciationSkills.report(history), history: history)
             WeaknessCard(report: PronunciationWeakness.report(history)) { mistake in practise(mistake, from: all) }
             if !recall.isEmpty { ToneRecallCard(words: recall) }
+            if earPair.count == 2 { TonePairCard(pair: (earPair[0], earPair[1])) { loadEarPair() } }
             understoodCard
             todayCard(todays, hard: hard)
             pairTable(pairs, words: byPair)

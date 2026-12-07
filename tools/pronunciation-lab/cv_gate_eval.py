@@ -208,11 +208,44 @@ def dip_rise(r: np.random.Generator) -> list[float]:
                           [start, (start + low) / 2 - 0.1, low, (low + end) / 2 - 0.15, end]))
 
 
+def deep_dip(r: np.random.Generator) -> list[float]:
+    """A careful 3rd tone as the two 全字庫 voices say it alone (README, 2026-12-07): the low point at 0.6–1.7 on the
+    speaker's scale and a level or more under the start, a third to two thirds in; the end anywhere from just over the
+    low point (the man: ends under his start) to well over the start (the woman). `dip_rise` also drew shallow dips,
+    and the judge then heard the woman's careful 2nd tone — which dips before it rises — as a 3rd."""
+    low = r.uniform(0.6, 1.7)
+    start = r.uniform(max(2.3, low + 1.0), 3.6)
+    at = r.uniform(0.3, 0.65)
+    end = min(4.4, low + r.uniform(0.6, 3.2))
+    return list(np.interp(np.linspace(0, 1, 9), [0, at * 0.5, at, at + (1 - at) * 0.5, 1],
+                          [start, (start + low) / 2 + 0.1, low, (low + end) / 2 - 0.15, end]))
+
+
+def careful_second(r: np.random.Generator) -> list[float]:
+    """A 2nd tone said alone and carefully as those two voices say it: a start in the middle; half the time no dip
+    (the man), half the time a dip of 0.3–1.2 that stays over 1.5 (the woman), a fifth to three fifths in; an end
+    0.3–1.8 over the start."""
+    start = r.uniform(2.1, 3.5)
+    dip = r.uniform(0.0, 0.3) if r.random() < 0.5 else r.uniform(0.3, 1.2)
+    low = max(1.5, start - dip)
+    at = r.uniform(0.2, 0.6)
+    end = min(5.0, start + r.uniform(0.3, 1.8))
+    return list(np.interp(np.linspace(0, 1, 9), [0, at, at + (1 - at) * 0.5, 1], [start, low, (low + end) / 2 - 0.1, end]))
+
+
+#: The careful shapes `dip_pass` draws: (the tone said, its shape, how much longer than the recording).
+CAREFUL = {
+    "dip": [(3, dip_rise, (1.0, 1.6))],
+    "deep": [(3, deep_dip, (1.2, 1.8)), (2, careful_second, (1.0, 1.5))],
+}
+
+
 def dip_pass(args):
-    """Each word's last syllable said as a careful 3rd tone (`dip_rise`), the rest as `said_alone`: right where the
-    word ends in a 3rd tone (`word_right`), a whole other tone where it does not (`word_wrong`, said 3). No native
-    take: these records only add training rows."""
-    spk, utts, cv, rng, seed = args
+    """Each word's last syllable said as a careful tone (one of `CAREFUL[kind]`: a 3rd, or a 2nd), the rest as
+    `said_alone`: right where the word ends in that tone (`word_right`), a whole other tone where it does not
+    (`word_wrong`, with the tone said). No native take: these records only add training rows."""
+    spk, utts, cv, rng, seed = args[:5]
+    kinds = CAREFUL[args[5] if len(args) > 5 else "dip"]
     r = np.random.default_rng(seed)
     out = []
     for u in utts:
@@ -230,19 +263,20 @@ def dip_pass(args):
             bounds = [(PAD + s["start"] - a0, PAD + s["end"] - a0) for s in window]
             alone, shaped = said_alone(said, r)
             shapes = list(alone)
-            shapes[k] = shaped(k, dip_rise(r))
-            stretch = float(r.uniform(1.0, 1.6))
+            tone, shape, longer = kinds[int(r.integers(len(kinds)))]
+            shapes[k] = shaped(k, shape(r))
+            stretch = float(r.uniform(*longer))
             take = World(cut(x, a0, b0)).word(n, rng, [(x0, y0, c) for (x0, y0), c in zip(bounds, shapes)], stretch,
                                               even=[bounds[k]])
             if take is None:
                 continue
             out.append(dict(spk=spk, utt=u["utt"], n=n, pos=pos, tones=tones, chars="".join(s["char"] for s in window),
-                            take=None, at=k, said=3, stretch=stretch,
-                            variants={"word_right" if said[k] == 3 else "word_wrong": take}))
+                            take=None, at=k, said=tone, stretch=stretch,
+                            variants={"word_right" if said[k] == tone else "word_wrong": take}))
     return out
 
 
-def extract_dip(cv: Path, aligned: Path, base: Path, cache: Path, workers: int):
+def extract_dip(cv: Path, aligned: Path, base: Path, cache: Path, workers: int, kind: str = "dip"):
     """`dip_pass` over the utterances `base` used, with `base`'s speaker ranges. Saved every 25 speakers."""
     data = pickle.loads(base.read_bytes())
     ranges = data["ranges"]
@@ -255,7 +289,7 @@ def extract_dip(cv: Path, aligned: Path, base: Path, cache: Path, workers: int):
     done = pickle.loads(cache.read_bytes()) if cache.exists() else dict(ranges=ranges, records=[], speakers=[])
     todo = [s for s in sorted(by) if s not in set(done["speakers"])]
     print("speakers to do:", len(todo), "utterances:", sum(len(by[s]) for s in todo), flush=True)
-    jobs = [(s, by[s], cv, ranges[s], 5000 + i) for i, s in enumerate(todo)]
+    jobs = [(s, by[s], cv, ranges[s], 5000 + i, kind) for i, s in enumerate(todo)]
     with ProcessPoolExecutor(workers) as ex:
         for i, (s, rs) in enumerate(zip(todo, ex.map(dip_pass, jobs, chunksize=1))):
             done["records"] += rs
@@ -455,9 +489,9 @@ def report(cache: Path, limit: int = E.PATTERN_LIMIT, same_place: bool = True, s
 
 
 def main():
-    if sys.argv[1] == "extract-dip":   # extract-dip <cv dir> <aligned.jsonl> <base cache.pkl> <dip.pkl> [workers]
+    if sys.argv[1] == "extract-dip":   # extract-dip <cv dir> <aligned.jsonl> <base cache.pkl> <dip.pkl> [workers] [dip|deep]
         extract_dip(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]),
-                    int(sys.argv[6]) if len(sys.argv) > 6 else 4)
+                    int(sys.argv[6]) if len(sys.argv) > 6 else 4, sys.argv[7] if len(sys.argv) > 7 else "dip")
     elif sys.argv[1] == "extract-more":
         extract_more(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]),
                      int(sys.argv[6]) if len(sys.argv) > 6 else 4, len(sys.argv) > 7 and sys.argv[7] == "variants")
