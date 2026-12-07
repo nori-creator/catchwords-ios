@@ -62,7 +62,7 @@ final class ComicPanelsTests: XCTestCase {
         XCTAssertEqual(ComicPanels.rects(width: 4, height: 4, luma: [UInt8](repeating: 0, count: 16)), ComicPanels.quarters)
     }
 
-    func test_cutsARealImageIntoFourPieces() {
+    func test_cutsARealImageIntoFourPieces() throws {
         let side = 200
         let luma = comic(side: side)
         let image = luma.withUnsafeBufferPointer { buf -> CGImage? in
