@@ -1,0 +1,33 @@
+# Sample pictures drawn with the app's picture AI (the same Google model as the word pictures), so the owner can see a way of
+# showing words before it is built (2026-12-07: the 4コマ samples — owner 「はい」 to drawing 4〜5 with the image API, about
+# 0.034 USD each). Runs only when the list changes (scripts/picture-samples/requests.json): every picture is a paid call.
+# The pictures go to the ci-previews branch (picture-samples/), where Claude reads them; nothing is committed here.
+name: Picture samples（絵の見本）
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "scripts/picture-samples/**"
+  workflow_dispatch:
+concurrency:
+  group: picture-samples-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 絵を描く
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 scripts/picture-samples/make.py scripts/picture-samples/requests.json "$RUNNER_TEMP/pictures"
+      - name: ci-previews に置く
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/pictures"
+          echo "${{ github.sha }}" > "$RUNNER_TEMP/pictures/COMMIT"
+          CI_PREVIEWS_REPLACE=1 bash scripts/push_ci_previews.sh "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
+            "picture-samples" "picture samples @ ${{ github.sha }}" "$RUNNER_TEMP"/pictures/*
