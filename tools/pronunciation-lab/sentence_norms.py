@@ -30,6 +30,7 @@ per-sentence row (Common Voice: no re-hosting, no identifying speakers).
 from __future__ import annotations
 
 import json
+import os
 import pickle
 import sys
 from collections import defaultdict
@@ -81,7 +82,7 @@ def sentence(x: np.ndarray, syl: list[dict]):
         pitch = [track[k] for k in idx if track[k] is not None]
         mid = (s["start"] + s["end"]) / 2
         before_pause = any(abs(p0 - s["end"]) < 0.25 or (s["start"] < p0 < s["end"]) for p0, _ in pauses)
-        rows.append(dict(char=s["char"], tone=tone_of(s["pinyin"]), dur=sounding, t=mid,
+        rows.append(dict(char=s["char"], pinyin=s["pinyin"], tone=tone_of(s["pinyin"]), dur=sounding, t=mid,
                          pitch=float(np.median(pitch)) if len(pitch) >= 3 else None, before_pause=before_pause))
     voiced = [p for p in track if p is not None]
     return dict(rows=rows, pauses=[(p0, p1 - p0) for p0, p1 in pauses], voiced=voiced, span=b - a)
@@ -148,10 +149,51 @@ def per_sentence(s, ref: float):
     return out
 
 
-def features(r, i, n, rate):
+WORDS = os.environ.get("RHYTHM_WORDS", "") == "1"   # experiment: the word's edges (jieba's cut of the sentence)
+SOUNDS = os.environ.get("RHYTHM_SOUNDS", "") == "1"  # experiment: what the syllable is made of (from its pinyin)
+INITIALS = [("zh", "un"), ("ch", "asp"), ("sh", "fric"), ("b", "un"), ("d", "un"), ("g", "un"), ("z", "un"), ("j", "un"),
+            ("p", "asp"), ("t", "asp"), ("k", "asp"), ("c", "asp"), ("q", "asp"), ("f", "fric"), ("s", "fric"),
+            ("x", "fric"), ("h", "fric"), ("r", "fric"), ("m", "son"), ("n", "son"), ("l", "son")]
+
+
+def sounds(pinyin: str) -> list[float]:
+    """Initial class (unaspirated stop or affricate / aspirated / fricative / nasal or l / none), a glide (i u ü before
+    the vowel), a diphthong, a nasal coda (-n / -ng)."""
+    py = pinyin.rstrip("012345").replace("v", "ü")
+    kind, rest = "none", py
+    for ini, k in INITIALS:
+        if py.startswith(ini):
+            kind, rest = k, py[len(ini):]
+            break
+    if kind == "none" and py[:1] in ("y", "w"):
+        rest = py[1:]
+    glide = len(rest) > 1 and rest[0] in "iuü" and rest[1] in "aeo"
+    coda_ng = rest.endswith("ng")
+    coda_n = rest.endswith("n") and not coda_ng
+    diph = any(rest.endswith(d) for d in ("ai", "ei", "ao", "ou"))
+    return [1.0 if kind == k else 0.0 for k in ("un", "asp", "fric", "son")] + [float(glide), float(diph), float(coda_n), float(coda_ng)]
+
+
+def word_places(rows) -> list[tuple[int, int]]:
+    """Each syllable's (place in its word, the word's length), from jieba's cut of the sentence's characters."""
+    import jieba  # only for the experiment
+    text = "".join(r["char"] for r in rows)
+    out = []
+    for w in jieba.cut(text, HMM=False):
+        out += [(k, len(w)) for k in range(len(w))]
+    return out if len(out) == len(rows) else [(0, 1)] * len(rows)
+
+
+def features(r, i, n, rate, place=(0, 1)):
     tone = [1.0 if r["tone"] == k else 0.0 for k in (1, 2, 3, 4)]
-    return tone + [1.0 if particle(r) else 0.0, 1.0 if i == n - 1 else 0.0, 1.0 if r["before_pause"] and i < n - 1 else 0.0,
-                   i / max(n - 1, 1), np.log(rate), 1.0]
+    base = [1.0 if particle(r) else 0.0, 1.0 if i == n - 1 else 0.0, 1.0 if r["before_pause"] and i < n - 1 else 0.0,
+            i / max(n - 1, 1), np.log(rate)]
+    if SOUNDS:
+        base += sounds(r.get("pinyin", ""))
+    if WORDS:
+        k, size = place
+        base += [1.0 if size > 1 and k == size - 1 else 0.0, 1.0 if size > 1 and k == 0 else 0.0, 1.0 if size == 1 else 0.0]
+    return tone + base + [1.0]
 
 
 def duration_model(by_spk: dict, rng: np.random.Generator):
@@ -164,9 +206,10 @@ def duration_model(by_spk: dict, rng: np.random.Generator):
         for s in sents:
             rows = s["rows"]
             rate = len(rows) / sum(r["dur"] for r in rows)
+            places = word_places(rows) if WORDS else [(0, 1)] * len(rows)
             for i, r in enumerate(rows):
                 if usable(r):
-                    X[spk in test].append(features(r, i, len(rows), rate))
+                    X[spk in test].append(features(r, i, len(rows), rate, places[i]))
                     y[spk in test].append(np.log(r["dur"]))
     Xa, ya = np.array(X[False]), np.array(y[False])
     w, *_ = np.linalg.lstsq(Xa, ya, rcond=None)
@@ -174,7 +217,9 @@ def duration_model(by_spk: dict, rng: np.random.Generator):
     pred = Xt @ w
     resid = yt - pred
     base = yt - yt.mean()
-    names = ["tone1", "tone2", "tone3", "tone4", "particle", "last", "before_pause", "place", "log_rate", "bias"]
+    names = (["tone1", "tone2", "tone3", "tone4", "particle", "last", "before_pause", "place", "log_rate"]
+             + (["unaspirated", "aspirated", "fricative", "nasal_or_l", "glide", "diphthong", "coda_n", "coda_ng"] if SOUNDS else [])
+             + (["word_final", "word_initial", "one_syllable_word"] if WORDS else []) + ["bias"])
     return dict(weights=dict(zip(names, map(float, w))), heldout_speakers=len(test), heldout_syllables=int(len(yt)),
                 r2=float(1 - (resid ** 2).sum() / (base ** 2).sum()), resid_sd_log=float(resid.std()),
                 resid_p10_p90_ratio=[float(np.exp(np.percentile(resid, 10))), float(np.exp(np.percentile(resid, 90)))])
@@ -217,7 +262,8 @@ def main():
     model = duration_model(by_spk, np.random.default_rng(11))
     out = dict(source="Common Voice 台灣華語, speakers born in Taiwan (aggregates only)",  # l10n-ignore
                speakers=len(by_spk), sentences=sum(len(s) for s in by_spk.values()), norms=norms, duration_model=model)
-    Path(__file__).with_name("sentence_norms.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
+    if not (WORDS or SOUNDS):
+        Path(__file__).with_name("sentence_norms.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
     for k, v in norms.items():
         print(f"{k:12s} n={v['n']:5d}  p10 {v['p10']:7.2f}  p50 {v['p50']:7.2f}  p90 {v['p90']:7.2f}")
     print("duration model (held-out speakers):", json.dumps({k: v for k, v in model.items() if k != "weights"}))
