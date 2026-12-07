@@ -207,7 +207,9 @@ struct WordPictureHeroControls: View {
             let shown = pictures.picture(job.headword)
             let has = shown != nil
             let making = pictures.making.contains(job.headword)
-            ZStack {
+            // Bottom: the remake button fills the photo (to reach its top corner), and a centred stack then put the
+            // capsule in the middle of the picture — 話で見る covered the 4コマ's middle (CI 2026-12-07).
+            ZStack(alignment: .bottom) {
                 if making {
                     pill(icon: nil, text: L("絵を作っています…"))
                         .frame(maxWidth: .infinity)
