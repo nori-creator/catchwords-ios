@@ -12,6 +12,10 @@ how often the judge's top tone is the written one, and the confusions. Also each
 (WORLD) by another tone said clearly (`cv_gate_eval.citation`): how often the line stops it.
 
     python -I citation_eval.py <Voice.zip> [ToneJudge.json] [--wrong]
+    python -I citation_eval.py --records <Voice.zip> <cns.pkl>   # the same syllables as `cv_gate_eval` records
+
+`--records`: each syllable as a token said alone (spk "cnsF" / "cnsM", their ranges), with one variant: its pitch
+replaced (WORLD) by another tone said clearly ("word_wrong", the tone said in "said") — for `cv_tone_judge.py --cns`.
 """
 from __future__ import annotations
 
@@ -93,7 +97,40 @@ def padded(x: np.ndarray) -> np.ndarray:
     return np.concatenate([pad, x, pad])
 
 
+def records(zip_path: Path, out: Path):
+    import pickle
+    r = np.random.default_rng(17)
+    ranges, recs = {}, []
+    for voice, items in voices(zip_path).items():
+        spk = "cns" + voice
+        frames, pitches = {}, []
+        for stem, x in items:
+            fr = I.frames(padded(x))
+            frames[stem] = (x, fr)
+            pitches += [p for p in E.track(fr) if p is not None]
+        p = sorted(pitches)
+        rng = E.SpeakerRange.from_speech(E.percentile(p, 0.05), E.percentile(p, 0.95))
+        ranges[spk] = rng
+        for stem, (x, fr) in frames.items():
+            tone = tone_of(stem)
+            if tone == 5:
+                continue
+            take = E.analyze_frames(fr, 1)
+            if take is None:
+                continue
+            t2 = int(r.choice([t for t in (1, 2, 3, 4) if t != tone]))
+            w = G.World(padded(x))
+            wrong = w.take(1, rng, 0.3, 0.3 + len(x) / SR, G.citation(t2))
+            recs.append(dict(spk=spk, utt=stem, n=1, pos="alone", tones=[tone], chars=stem, take=take, at=0,
+                             said=t2, variants={"word_wrong": wrong} if wrong is not None else {}))
+        print(spk, len(recs), flush=True)
+    out.write_bytes(pickle.dumps(dict(ranges=ranges, records=recs)))
+
+
 def main():
+    if sys.argv[1] == "--records":
+        records(Path(sys.argv[2]), Path(sys.argv[3]))
+        return
     zip_path = Path(sys.argv[1])
     args = [a for a in sys.argv[2:] if not a.startswith("--")]
     judge = AppJudge(Path(args[0]) if args else APP_JUDGE)

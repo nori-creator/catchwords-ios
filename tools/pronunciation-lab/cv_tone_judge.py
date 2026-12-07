@@ -180,7 +180,7 @@ def chances_all(model, rec, ranges):
     return dict(p=dict(out), heard=dict(heard))
 
 
-def evaluate(cache: Path, out: Path | None, more: list[Path] = ()):
+def evaluate(cache: Path, out: Path | None, more: list[Path] = (), always: list[Path] = ()):
     """Five folds by speaker. `more` (`cv_gate_eval.py extract-more`): other tokens of the same speakers, added to the
     training folds only — the judged tokens are `cache`'s alone, so the numbers compare with the judge without them;
     their natives of the held-out fold are judged too ("more natives")."""
@@ -190,10 +190,15 @@ def evaluate(cache: Path, out: Path | None, more: list[Path] = ()):
     fold = folds(np.array([r["spk"] for r in records]))
     extra = [r for m in more for r in pickle.loads(m.read_bytes())["records"] if r["spk"] in fold]
     held_natives = []
+    fixed = []   # other speakers (citation syllables, `citation_eval.py --records`): in every fold's training
+    for a in always:
+        d = pickle.loads(a.read_bytes())
+        ranges = {**ranges, **d["ranges"]}
+        fixed += d["records"]
     r = np.random.default_rng(5)
     rows = []
     for f in range(5):
-        train = [x for x in records if fold[x["spk"]] != f] + [x for x in extra if fold[x["spk"]] != f]
+        train = [x for x in records if fold[x["spk"]] != f] + [x for x in extra if fold[x["spk"]] != f] + fixed
         test = [x for x in records if fold[x["spk"]] == f]
         if not test or not train:
             continue
@@ -408,8 +413,58 @@ def export(cache: Path, line: float, sure: float):
     print("wrote", app, app.stat().st_size, "bytes and", fixture)
 
 
+def citation_holdout(cache: Path, cns: Path, more: list[Path] = ()):
+    """Syllables said alone by a voice the judge never heard (全字庫: train with one voice, judge the other), with and
+    without the other voice in training: the right reading's chance ≥ line, the top tone, and a whole other tone said
+    clearly (WORLD) stopped."""
+    data = pickle.loads(cache.read_bytes())
+    d = pickle.loads(cns.read_bytes())
+    ranges = {**data["ranges"], **d["ranges"]}
+    base = [x for x in data["records"] if x["spk"] in data["ranges"]]
+    base += [x for m in more for x in pickle.loads(m.read_bytes())["records"] if x["spk"] in data["ranges"]]
+    r = np.random.default_rng(5)
+    voices = sorted({x["spk"] for x in d["records"]})
+    for held in voices:
+        test = [x for x in d["records"] if x["spk"] == held]
+        other = [x for x in d["records"] if x["spk"] != held]
+        for label, train in (("CV だけ", base), ("CV ＋ もう1人の全字庫", base + other)):
+            X1, y1, _ = rows_of(train, ranges, r, jitter=False)
+            X2, y2, _ = rows_of(train, ranges, r, jitter=True)
+            model = make_model().fit(np.vstack([X1, X2]), np.concatenate([y1, y2]))
+            by = defaultdict(lambda: defaultdict(list))
+            for x in test:
+                t = x["tones"][0]
+                c = chance(model, E.normalize(x["take"], ranges[held]), x["tones"], 0)
+                by[t]["p"].append(c.get(t, 0.0))
+                by[t]["top"].append(max(c, key=c.get) == t)
+                v = x["variants"].get("word_wrong")
+                if v is not None:
+                    c2 = chance(model, E.normalize(v, ranges[held]), x["tones"], 0)
+                    by[t]["wrong"].append(c2.get(t, 0.0))
+                    by[(t, x["said"])]["wrong"].append(c2.get(t, 0.0))
+            print(f"\n{held} を判定（学習: {label}）", flush=True)
+            for t in (1, 2, 3, 4):
+                g = by[t]
+                print(f"  第{t}声 ({len(g['p'])}): 通す 0.02 {100 * np.mean(np.array(g['p']) >= 0.02):5.1f}%"
+                      f"  0.05 {100 * np.mean(np.array(g['p']) >= 0.05):5.1f}%  一番 {100 * np.mean(g['top']):5.1f}%"
+                      f"  別の声調を止める 0.05 {100 * np.mean(np.array(g['wrong']) < 0.05):5.1f}%"
+                      f"  0.02 {100 * np.mean(np.array(g['wrong']) < 0.02):5.1f}%", flush=True)
+            for a, b in ((3, 2), (2, 3)):
+                w = by[(a, b)]["wrong"]
+                if w:
+                    print(f"  第{a}声を第{b}声で言った ({len(w)}): 止める 0.05 {100 * np.mean(np.array(w) < 0.05):5.1f}%")
+            allp = np.concatenate([np.array(by[t]["p"]) for t in (1, 2, 3, 4)])
+            allw = np.concatenate([np.array(by[t]["wrong"]) for t in (1, 2, 3, 4)])
+            print(f"  全部: 通す 0.05 {100 * np.mean(allp >= 0.05):5.1f}%  止める 0.05 {100 * np.mean(allw < 0.05):5.1f}%",
+                  flush=True)
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "--more":   # --more <cache> <out.json> <more.pkl>…
+    if sys.argv[1] == "--cns":   # --cns <cache> <cns.pkl> [more.pkl…]
+        citation_holdout(Path(sys.argv[2]), Path(sys.argv[3]), [Path(a) for a in sys.argv[4:]])
+    elif sys.argv[1] == "--with":   # --with <cache> <out.json> <always.pkl> [more.pkl…]
+        evaluate(Path(sys.argv[2]), Path(sys.argv[3]), [Path(a) for a in sys.argv[5:]], [Path(sys.argv[4])])
+    elif sys.argv[1] == "--more":   # --more <cache> <out.json> <more.pkl>…
         evaluate(Path(sys.argv[2]), Path(sys.argv[3]), [Path(a) for a in sys.argv[4:]])
     elif sys.argv[1] == "--export":
         export(Path(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4]))
