@@ -1599,6 +1599,179 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(ToneRuleDrill.spoken(heard(4, wanted: 0.05), ask: change, own: own), .unclear, "another tone: ask again")
     }
 
+    // MARK: - 声の動かし方の練習 (ToneSayDrill)
+
+    /// The target of a slip: the syllable's tone as natives say it, with the tone said before it, else after it, else
+    /// alone; a syllable that a rule changes belongs to the rule practice.
+    func testTheVoicePracticeTargetsTheSlipsPairOfTones() throws {
+        typealias Target = ToneSayDrill.Target
+        let school = tones("學校", [("xué", 2), ("xiào", 4)])
+        let second = try XCTUnwrap(ToneSlip.make(word: school, syllable: 1, heard: 1))
+        XCTAssertEqual(ToneSayDrill.target(second, word: school), Target(tone: 4, neighbour: 2, before: true))
+        XCTAssertEqual(ToneSayDrill.target(second, word: school)?.key, "2-4>")
+        let first = try XCTUnwrap(ToneSlip.make(word: school, syllable: 0, heard: 3))
+        XCTAssertEqual(ToneSayDrill.target(first, word: school), Target(tone: 2, neighbour: 4, before: false),
+                       "nothing before it: the tone after it")
+        XCTAssertEqual(ToneSayDrill.target(first, word: school)?.key, "<2-4")
+
+        let horse = tones("馬", [("mǎ", 3)])
+        let alone = try XCTUnwrap(ToneSlip.make(word: horse, syllable: 0, heard: 2))
+        XCTAssertEqual(ToneSayDrill.target(alone, word: horse), Target(tone: 3, neighbour: nil, before: false))
+        XCTAssertEqual(ToneSayDrill.target(alone, word: horse)?.key, "3")
+
+        let dumpling = tones("水餃", [("shuǐ", 3), ("jiǎo", 3)])
+        let changed = try XCTUnwrap(ToneSlip.make(word: dumpling, syllable: 0, heard: 3))
+        XCTAssertNil(ToneSayDrill.target(changed, word: dumpling), "a 3rd tone said as a 2nd: the rule practice's")
+        let kept = try XCTUnwrap(ToneSlip.make(word: dumpling, syllable: 1, heard: 2))
+        XCTAssertEqual(ToneSayDrill.target(kept, word: dumpling), Target(tone: 3, neighbour: 2, before: true),
+                       "the last 3rd keeps its tone, after the 2nd the first one is said as")
+        XCTAssertEqual(Target(tone: 2, neighbour: 1, before: true).order.map { $0.tone }, [1, 2])
+        XCTAssertEqual(Target(tone: 2, neighbour: 1, before: false).order.map { $0.isTarget }, [true, false])
+    }
+
+    /// The syllables that fit a pair: the target tone as said, no rule changing it, the neighbour's tone on its side;
+    /// words with 一 or 不 left out; a tone alone only in one-syllable words. Every fixed word reads, and every pair
+    /// but 3 + 3 has some.
+    func testTheVoicePracticeFindsTheSyllablesThatFitThePair() {
+        typealias Target = ToneSayDrill.Target
+        let afterFirst = Target(tone: 2, neighbour: 1, before: true)
+        XCTAssertEqual(ToneSayDrill.places(tones("中文", [("zhōng", 1), ("wén", 2)]), afterFirst), [1])
+        XCTAssertEqual(ToneSayDrill.places(tones("今天回家", [("jīn", 1), ("tiān", 1), ("huí", 2), ("jiā", 1)]), afterFirst), [2])
+        XCTAssertTrue(ToneSayDrill.places(tones("學校", [("xué", 2), ("xiào", 4)]), afterFirst).isEmpty, "a 2nd, not after a 1st")
+        XCTAssertTrue(ToneSayDrill.places(tones("中文", [("zhōng", 1), ("wén", 2)]),
+                                          Target(tone: 2, neighbour: 1, before: false)).isEmpty, "the 1st has to come after")
+        XCTAssertTrue(ToneSayDrill.places(tones("一年", [("yī", 1), ("nián", 2)]), afterFirst).isEmpty, "一 is left out")
+        XCTAssertTrue(ToneSayDrill.places(tones("不同", [("bù", 4), ("tóng", 2)]),
+                                          Target(tone: 2, neighbour: 4, before: true)).isEmpty, "不 is left out")
+        let dumpling = tones("水餃", [("shuǐ", 3), ("jiǎo", 3)])
+        XCTAssertTrue(ToneSayDrill.places(dumpling, Target(tone: 2, neighbour: 3, before: false)).isEmpty,
+                      "a 2nd only by the 3 + 3 rule")
+        XCTAssertEqual(ToneSayDrill.places(dumpling, Target(tone: 3, neighbour: 2, before: true)), [1])
+        let alone = Target(tone: 3, neighbour: nil, before: false)
+        XCTAssertEqual(ToneSayDrill.places(tones("馬", [("mǎ", 3)]), alone), [0])
+        XCTAssertTrue(ToneSayDrill.places(tones("牛奶", [("niú", 2), ("nǎi", 3)]), alone).isEmpty)
+
+        let read = ToneSayDrill.fixed.compactMap { WordTones.make(headword: $0.text, zhuyin: nil, pinyin: $0.pinyin) }
+        XCTAssertEqual(read.count, ToneSayDrill.fixed.count, "every fixed word reads")
+        XCTAssertEqual(Set(read.map(\.headword)).count, read.count)
+        XCTAssertTrue(read.allSatisfy { $0.syllables.count == 2 && $0.syllables.allSatisfy { (1...4).contains($0.tone) } })
+        for a in 1...4 {
+            for b in 1...4 where !(a == 3 && b == 3) {
+                XCTAssertFalse(ToneSayDrill.fixedWords(Target(tone: b, neighbour: a, before: true)).isEmpty, "\(a)-\(b)>")
+                XCTAssertFalse(ToneSayDrill.fixedWords(Target(tone: a, neighbour: b, before: false)).isEmpty, "<\(a)-\(b)")
+            }
+            XCTAssertFalse(ToneSayDrill.fixedWords(Target(tone: a, neighbour: nil, before: false)).isEmpty, "\(a)")
+        }
+        XCTAssertTrue(ToneSayDrill.fixedWords(Target(tone: 3, neighbour: 3, before: true)).isEmpty, "no 3 + 3 word")
+    }
+
+    /// A session: the slip's word first and again last; up to three of the learner's other words between, then fixed
+    /// words; no word twice in a row; shorter when there are not enough words; the same with the same generator.
+    func testAVoiceSessionStartsAndEndsWithTheSlipsWord() {
+        let target = ToneSayDrill.Target(tone: 2, neighbour: 1, before: true)
+        let welcome = tones("歡迎", [("huān", 1), ("yíng", 2)])
+        let words = [
+            tones("公園", [("gōng", 1), ("yuán", 2)]), tones("新聞", [("xīn", 1), ("wén", 2)]),
+            tones("森林", [("sēn", 1), ("lín", 2)]), tones("中文", [("zhōng", 1), ("wén", 2)]),
+            tones("學校", [("xué", 2), ("xiào", 4)]), welcome,
+        ]
+        var rng = SplitMix(seed: 5)
+        let session = ToneSayDrill.session(target: target, first: (word: welcome, syllable: 1), words: words, using: &rng)
+        XCTAssertEqual(session.count, ToneSayDrill.length)
+        XCTAssertEqual(session.first?.id, ToneSayDrill.firstId)
+        XCTAssertEqual(session.last?.id, ToneSayDrill.lastId)
+        XCTAssertEqual(session.first?.word.headword, "歡迎")
+        XCTAssertEqual(session.last?.word.headword, "歡迎")
+        XCTAssertEqual(session.first?.syllable, 1)
+        XCTAssertEqual(Set(session.map(\.id)).count, session.count)
+        let middle = Array(session.dropFirst().dropLast())
+        XCTAssertFalse(middle.contains { $0.word.headword == "歡迎" })
+        XCTAssertEqual(Set(middle.map { $0.word.headword }).count, middle.count, "no word twice")
+        XCTAssertEqual(middle.filter(\.own).count, ToneSayDrill.ownMost, "three of the learner's words, then fixed")
+        XCTAssertFalse(middle.contains { $0.word.headword == "學校" }, "a word that does not fit")
+        for item in middle { XCTAssertTrue(ToneSayDrill.places(item.word, target).contains(item.syllable), item.word.headword) }
+        for (a, b) in zip(session, session.dropFirst()) { XCTAssertNotEqual(a.word.headword, b.word.headword) }
+
+        var again = SplitMix(seed: 5)
+        XCTAssertEqual(ToneSayDrill.session(target: target, first: (word: welcome, syllable: 1), words: words, using: &again),
+                       session, "the same generator gives the same session")
+
+        // Without the learner's words the fixed words fill — 中文 and 家人 for 1 + 2 besides the slip's word: shorter.
+        var other = SplitMix(seed: 3)
+        let fixedOnly = ToneSayDrill.session(target: target, first: (word: welcome, syllable: 1), words: [], using: &other)
+        XCTAssertEqual(fixedOnly.map(\.word.headword).first, "歡迎")
+        XCTAssertEqual(fixedOnly.map(\.word.headword).last, "歡迎")
+        XCTAssertEqual(Set(fixedOnly.dropFirst().dropLast().map(\.word.headword)), ["中文", "家人"])
+        XCTAssertTrue(fixedOnly.dropFirst().dropLast().allSatisfy { !$0.own })
+        XCTAssertEqual(ToneSayDrill.session(target: target, words: [], using: &other).count, 3, "no slip's word: the fixed ones")
+
+        // Nothing fits but the slip's word: once, never twice in a row.
+        let sister = tones("姐姐", [("jiě", 3), ("jie", 5)])
+        let lonely = ToneSayDrill.session(target: ToneSayDrill.Target(tone: 3, neighbour: 5, before: false),
+                                          first: (word: sister, syllable: 0), words: [], using: &other)
+        XCTAssertEqual(lonely.map(\.id), [ToneSayDrill.firstId])
+        XCTAssertTrue(ToneSayDrill.session(target: target, words: words, count: 0, using: &other).isEmpty)
+    }
+
+    /// A try: heard as the target tone is a clear pass; heard as another tone with the target still likely (from the
+    /// line) passes, leaning; else a miss. A pair counts as said well from six first tries, 85 % passed.
+    func testAVoiceTryPassesClearlyOrLeaningOrMisses() {
+        func heard(_ tone: Int, wanted: Double) -> ToneJudge.Syllable {
+            ToneJudge.Syllable(wanted: wanted, heard: tone, heardChance: tone == 2 ? wanted : 0.6)
+        }
+        XCTAssertEqual(ToneSayDrill.outcome(heard(2, wanted: 0.7), tone: 2), .clean)
+        XCTAssertEqual(ToneSayDrill.outcome(heard(3, wanted: 0.35), tone: 2), .close)
+        XCTAssertEqual(ToneSayDrill.outcome(heard(3, wanted: ToneSayDrill.line), tone: 2), .close, "the line itself passes")
+        XCTAssertEqual(ToneSayDrill.outcome(heard(3, wanted: 0.05), tone: 2), .miss)
+        XCTAssertTrue(ToneSayDrill.Outcome.clean.passes)
+        XCTAssertTrue(ToneSayDrill.Outcome.close.passes)
+        XCTAssertFalse(ToneSayDrill.Outcome.miss.passes)
+
+        XCTAssertNil(ToneSayDrill.knows([true, true, true, true, true]), "too few first tries to say")
+        XCTAssertEqual(ToneSayDrill.knows(Array(repeating: true, count: 6)), true)
+        XCTAssertEqual(ToneSayDrill.knows([true, true, true, false, true, true, true, true]), true, "one miss in eight")
+        XCTAssertEqual(ToneSayDrill.knows([true, false, true, false, true, true, true, true]), false)
+        let full = ToneSayDrill.adding(true, to: Array(repeating: false, count: ToneSayDrill.recentKept))
+        XCTAssertEqual(full.count, ToneSayDrill.recentKept)
+        XCTAssertEqual(full.last, true)
+    }
+
+    /// The pairs the daily page offers: from the slips of the last four weeks put down to the voice (as the cause or the
+    /// other one), the latest first, each pair once, until the latest first tries show it said well; a slip whose word
+    /// is not among the learner's words is left out.
+    func testTheVoicePairsToTrainComeFromRecentFindingsUntilSaidWell() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let school = tones("學校", [("xué", 2), ("xiào", 4)])
+        let chinese = tones("中文", [("zhōng", 1), ("wén", 2)])
+        let milk = tones("牛奶", [("niú", 2), ("nǎi", 3)])
+        let plane = tones("飛機", [("fēi", 1), ("jī", 1)])
+        func finding(_ word: WordTones, _ k: Int, heard: Int, _ cause: ToneCause, also: ToneCause? = nil,
+                     daysAgo: Double) throws -> ToneTriage.Finding {
+            let slip = try XCTUnwrap(ToneSlip.make(word: word, syllable: k, heard: heard))
+            return ToneTriage.Finding(slip: slip, cause: cause, also: also, asked: true,
+                                      at: now.addingTimeInterval(-daysAgo * 86_400))
+        }
+        let findings = try [
+            finding(school, 1, heard: 1, .saying, daysAgo: 3),
+            finding(chinese, 1, heard: 3, .hearing, also: .saying, daysAgo: 1),
+            finding(milk, 1, heard: 2, .saying, daysAgo: 40),
+            finding(plane, 1, heard: 4, .saying, daysAgo: 2),
+            finding(school, 1, heard: 3, .saying, daysAgo: 6),
+            finding(milk, 0, heard: 3, .memory, daysAgo: 1),
+        ]
+        let words = [school, chinese, milk]
+        let picks = ToneSayDrill.targetsToTrain(findings: findings, words: words, recent: [:], now: now)
+        XCTAssertEqual(picks.map(\.target.key), ["1-2>", "2-4>"], "latest first; old, other causes and unknown words out")
+        XCTAssertEqual(picks.first?.word.headword, "中文")
+        XCTAssertEqual(picks.first?.syllable, 1)
+        let said = Array(repeating: true, count: 8)
+        XCTAssertEqual(ToneSayDrill.targetsToTrain(findings: findings, words: words, recent: ["1-2>": said], now: now)
+                           .map(\.target.key), ["2-4>"])
+        XCTAssertEqual(ToneSayDrill.targetsToTrain(findings: findings, words: words, recent: ["2-4>": [true, true]], now: now)
+                           .map(\.target.key), ["1-2>", "2-4>"], "too few first tries: still offered")
+        XCTAssertTrue(ToneSayDrill.targetsToTrain(findings: findings, words: [], recent: [:], now: now).isEmpty)
+    }
+
     // MARK: - The tones remembered with each word (ToneMemory)
 
     /// Right answers push the next question further away (1, 3, 7, 14, 30 days); a miss brings it back the next day

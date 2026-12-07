@@ -20516,5 +20516,82 @@
   "es": "No se oyó con claridad. Inténtalo de nuevo.",
   "ko": "잘 들리지 않았어요. 다시 말해 보세요.",
   "vi": "Chưa nghe rõ. Hãy thử nói lại."
+ },
+ "声の動かし方の練習（約1分）": {
+  "en": "Tone shaping practice (about 1 minute)",
+  "zh-TW": "聲調走向練習（約 1 分鐘）",
+  "es": "Práctica de dar forma al tono (aproximadamente 1 minuto)",
+  "ko": "성조 소리 내기 연습(약 1분)",
+  "vi": "Luyện đưa giọng (khoảng 1 phút)"
+ },
+ "声調は覚えていて、聞き分けもできています。あとは声の動かし方です。手本のすぐ後にまねて言い、どう聞こえたかを確かめましょう。": {
+  "en": "You know the tone and you can hear it. What is left is how your voice moves. Copy the model right after you hear it, and check how your try sounded.",
+  "zh-TW": "聲調記得，也聽得出來，剩下的就是聲音的走向。聽完示範馬上跟著說，再確認聽起來像什麼。",
+  "es": "Sabes el tono y lo distingues al oído. Solo falta cómo mueves la voz. Imita el modelo justo después de oírlo y comprueba cómo sonó.",
+  "ko": "성조도 기억하고 있고, 들어서 구별도 돼요. 남은 것은 목소리를 움직이는 방법이에요. 본보기를 들은 직후에 따라 말하고, 어떻게 들렸는지 확인해 보세요.",
+  "vi": "Bạn nhớ đúng thanh và cũng nghe phân biệt được. Việc còn lại là cách đưa giọng. Hãy nhại theo mẫu ngay sau khi nghe, rồi xem mình nói nghe ra sao."
+ },
+ "声の動かし方の練習": {
+  "en": "Tone shaping practice",
+  "zh-TW": "聲調走向練習",
+  "es": "Práctica de dar forma al tono",
+  "ko": "성조 소리 내기 연습",
+  "vi": "Luyện đưa giọng"
+ },
+ "手本のすぐ後に、まねて言ってみましょう": {
+  "en": "Copy the model right after you hear it",
+  "zh-TW": "聽完示範，馬上跟著說說看",
+  "es": "Imita el modelo justo después de oírlo",
+  "ko": "본보기를 들은 직후에 따라 말해 보세요",
+  "vi": "Nhại theo mẫu ngay sau khi nghe nhé"
+ },
+ "はっきり{1}でした": {
+  "en": "A clear {1}",
+  "zh-TW": "{1}很清楚",
+  "es": "Un {1} claro",
+  "ko": "또렷한 {1}이었어요",
+  "vi": "Rõ ràng là {1}"
+ },
+ "合格です。少し{1}寄りに聞こえました": {
+  "en": "Pass. It leaned a little toward the {1}",
+  "zh-TW": "合格。聽起來有點偏向{1}",
+  "es": "Aprobado. Sonó un poco como el {1}",
+  "ko": "합격이에요. 조금 {1} 쪽으로 들렸어요",
+  "vi": "Đạt. Nghe hơi ngả sang {1}"
+ },
+ "{1}に聞こえました。": {
+  "en": "It sounded like the {1}.",
+  "zh-TW": "聽起來像{1}。",
+  "es": "Sonó como el {1}.",
+  "ko": "{1}처럼 들렸어요.",
+  "vi": "Nghe như {1}."
+ },
+ "{1} / {2} 語 合格（1回目）": {
+  "en": "{1} / {2} passed on the first try",
+  "zh-TW": "{1} / {2} 個詞第一次就合格",
+  "es": "{1} / {2} aprobadas al primer intento",
+  "ko": "{1} / {2}단어 첫 시도에 합격",
+  "vi": "{1} / {2} từ đạt ngay lần đầu"
+ },
+ "この組み合わせは言えています。ほかの語でも、同じように声を動かしましょう。": {
+  "en": "You can say this pair of tones. Move your voice the same way in other words too.",
+  "zh-TW": "這個聲調組合你已經說得出來了。其他詞也照同樣的走向說吧。",
+  "es": "Ya dices bien esta combinación. Mueve la voz igual en otras palabras.",
+  "ko": "이 조합은 잘 말하고 있어요. 다른 단어에서도 똑같이 목소리를 움직여 보세요.",
+  "vi": "Bạn đã nói được tổ hợp này. Ở các từ khác, hãy đưa giọng y như vậy nhé."
+ },
+ "まだ揺れがあります。時間を空けてもう一度やると、身に付きます。": {
+  "en": "It still wavers. Try again after a break and it will stick.",
+  "zh-TW": "還不太穩定。隔一段時間再練一次，就會記住。",
+  "es": "Todavía no te sale siempre igual. Inténtalo de nuevo tras una pausa y se te quedará.",
+  "ko": "아직 흔들려요. 시간을 두고 다시 하면 몸에 익어요.",
+  "vi": "Vẫn còn chưa ổn định. Nghỉ một lúc rồi làm lại, bạn sẽ nhớ."
+ },
+ "声調の組み合わせが同じ語を6つ、手本のすぐ後にまねて言います（約1分）。": {
+  "en": "Six words with the same pair of tones, each copied right after the model (about 1 minute).",
+  "zh-TW": "用 6 個聲調組合相同的詞，聽完示範馬上跟著說（約 1 分鐘）。",
+  "es": "Seis palabras con la misma combinación de tonos: imita cada una justo después del modelo (aproximadamente 1 minuto).",
+  "ko": "성조 조합이 같은 단어 6개를 본보기를 들은 직후에 따라 말해요(약 1분).",
+  "vi": "6 từ có cùng tổ hợp thanh, nhại theo mẫu ngay sau khi nghe (khoảng 1 phút)."
  }
 }

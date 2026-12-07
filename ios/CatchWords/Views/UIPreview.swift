@@ -213,6 +213,11 @@ struct UIPreviewRoot: View {
             case "tonerule-yi": ToneRulePreview(kind: .yi)
             case "tonerule-card": ToneRuleCardPreview()
             case "tonerule-say": ToneRulePreview(kind: .third, chosen: 2, spoken: .notMade)
+            // 「声の動かし方の練習」 (ToneSayDrill, 2026-12-07): 中文 (a 2nd tone after a 1st) before a try; the same
+            // after a try heard as a 3rd; the card on the daily page.
+            case "tonesay": ToneSayPreview()
+            case "tonesay-heard": ToneSayPreview(heard: true)
+            case "tonesay-card": ToneSayCardPreview()
             case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
@@ -3115,6 +3120,35 @@ struct ToneRulePreview: View {
         return ToneRuleDrillView(rule: kind, preview: ToneRuleDrillView.Fixed(questions: questions,
                                                                              chosen: chosen ?? (kind == .yi ? 1 : nil),
                                                                              spoken: spoken))
+    }
+}
+
+/// 「声の動かし方の練習」 (ToneSayDrill, 2026-12-07), without sound: the pair 第1声 ＋ 第2声 on the fixed words, the
+/// first before a try, or after one heard as a 3rd tone (a miss: the result line, the hint and the sketch).
+struct ToneSayPreview: View {
+    var heard = false
+
+    static let target = ToneSayDrill.Target(tone: 2, neighbour: 1, before: true)
+
+    var body: some View {
+        let target = Self.target
+        let items = ToneSayDrill.fixedWords(target).prefix(4).map { word in
+            ToneSayDrill.Item(id: "fixed-\(word.headword)", word: word,
+                              syllable: ToneSayDrill.places(word, target).first ?? 0, own: false)
+        }
+        let last = heard ? ToneSayDrillView.Try(outcome: .miss, heard: 3, levels: [2.6, 2.3, 2.0, 1.8, 1.7, 1.8, 2.0]) : nil
+        return ToneSayDrillView(target: target, preview: ToneSayDrillView.Fixed(items: Array(items), last: last,
+                                                                                tries: heard ? 1 : 0))
+    }
+}
+
+struct ToneSayCardPreview: View {
+    var body: some View {
+        ScrollView {
+            ToneSayCard(target: ToneSayPreview.target)
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 

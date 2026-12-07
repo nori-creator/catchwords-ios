@@ -51,6 +51,8 @@ struct ToneHeardCard: View {
     @State private var pairOpen = false
     /// 「変調の練習」 on this slip's rule (`ToneRuleDrillView`).
     @State private var ruleOpen = false
+    /// 「声の動かし方の練習」 on this slip's pair of tones (`ToneSayDrillView`).
+    @State private var sayOpen = false
 
     private var char: String { word.syllables[safe: slip.syllable]?.char ?? "" }
     private var pinyin: String { word.syllables[safe: slip.syllable]?.pinyin ?? "" }
@@ -86,6 +88,11 @@ struct ToneHeardCard: View {
         .sheet(isPresented: $ruleOpen) {
             if let rule = ToneRuleDrill.rule(of: slip) {
                 ToneRuleDrillView(rule: rule, first: word)
+            }
+        }
+        .sheet(isPresented: $sayOpen) {
+            if let target = ToneSayDrill.target(slip, word: word) {
+                ToneSayDrillView(target: target, first: (word: word, syllable: slip.syllable))
             }
         }
     }
@@ -403,6 +410,20 @@ struct ToneHeardCard: View {
                 .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("toneCause.rule")
             }
+            if f.cause == .saying || f.also == .saying, ToneSayDrill.target(slip, word: word) != nil {
+                Button {
+                    player.stop()
+                    sayOpen = true
+                } label: {
+                    Label(L("声の動かし方の練習（約1分）"), systemImage: "waveform")
+                        .scaledFont(size: 15, weight: .bold)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Theme.primary, in: Capsule())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("toneCause.say")
+            }
             HStack(spacing: 10) {
                 if canCompare {
                     Button {
@@ -483,7 +504,7 @@ struct ToneHeardCard: View {
         case .hearing:
             return L("\(ToneLabel.name(slip.wanted))と\(ToneLabel.name(slip.heard))の違いが、まだ耳で区別しにくいようです。聞き分けられるようになると、言い方も良くなります。")
         case .saying:
-            return L("声調は覚えていて、聞き分けもできています。あとは声の動かし方です。手本のすぐ後にまねて言うのが、いちばん効きます。")
+            return L("声調は覚えていて、聞き分けもできています。あとは声の動かし方です。手本のすぐ後にまねて言い、どう聞こえたかを確かめましょう。")
         }
     }
 
@@ -496,12 +517,17 @@ struct ToneHeardCard: View {
         case .hearing:
             return L("先に耳を慣らしましょう。下の練習で、この2つを聞き分けます")
         case .saying:
-            switch slip.wanted {
-            case 1: return L("高い声のまま、まっすぐ伸ばしましょう")
-            case 2: return L("低めから始めて、最後を一気に上げましょう")
-            case 3: return L("いちばん低い声まで下げて、低いまま終わりましょう")
-            default: return L("高い所から、短く一気に落としましょう")
-            }
+            return Self.sayHint(slip.wanted)
+        }
+    }
+
+    /// How to move the voice for a tone (the next step when the cause is the voice, and the voice practice's hint).
+    static func sayHint(_ tone: Int) -> String {
+        switch tone {
+        case 1: L("高い声のまま、まっすぐ伸ばしましょう")
+        case 2: L("低めから始めて、最後を一気に上げましょう")
+        case 3: L("いちばん低い声まで下げて、低いまま終わりましょう")
+        default: L("高い所から、短く一気に落としましょう")
         }
     }
 

@@ -36,6 +36,9 @@ struct DailyPracticeView: View {
     @State private var earPair: [Int] = []
     /// The rule (3声＋3声, 一, 不) to practise (`ToneRuleDrill.rulesToTrain`; nil: none), read the same way.
     @State private var sandhiRule: ToneRuleDrill.Rule?
+    /// The pair of tones to practise saying (`ToneSayDrill.targetsToTrain`; nil: none), with the slip's word, read the
+    /// same way.
+    @State private var sayPick: ToneSayDrill.Pick?
 
     var body: some View {
         NavigationStack {
@@ -73,6 +76,7 @@ struct DailyPracticeView: View {
             loadRecall()
             loadEarPair()
             loadSandhiRule()
+            loadSayPick()
         }
         .onDisappear {
             recorder.cancel()
@@ -82,6 +86,20 @@ struct DailyPracticeView: View {
 
     private func loadSandhiRule() {
         sandhiRule = ToneRuleDrill.rulesToTrain(findings: ToneTriageRecords.all, recent: ToneRuleRecords.all).first
+    }
+
+    /// The slips' words are rebuilt from the learner's words (the dex and the word books) to find each pair of tones.
+    private func loadSayPick() {
+        let findings = ToneTriageRecords.all
+        let heads = Set(findings.map(\.slip.headword))
+        var tones: [WordTones] = []
+        var seen: Set<String> = []
+        for s in dex.stickers + Array(dex.bookStickers.values) {
+            guard let w = s.word, heads.contains(w.headword), seen.insert(w.headword).inserted,
+                  let t = WordTones.make(headword: w.headword, zhuyin: w.readingZhuyin, pinyin: w.pinyin) else { continue }
+            tones.append(t)
+        }
+        sayPick = ToneSayDrill.targetsToTrain(findings: findings, words: tones, recent: ToneSayRecords.all).first
     }
 
     private func loadEarPair() {
@@ -136,6 +154,9 @@ struct DailyPracticeView: View {
             if !recall.isEmpty { ToneRecallCard(words: recall) }
             if earPair.count == 2 { TonePairCard(pair: (earPair[0], earPair[1])) { loadEarPair() } }
             if let sandhiRule { ToneRuleCard(rule: sandhiRule) { loadSandhiRule() } }
+            if let sayPick {
+                ToneSayCard(target: sayPick.target, word: sayPick.word, syllable: sayPick.syllable) { loadSayPick() }
+            }
             understoodCard
             todayCard(todays, hard: hard)
             pairTable(pairs, words: byPair)
