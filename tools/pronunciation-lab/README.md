@@ -830,7 +830,11 @@ YIN の高さを使い、声の出始め・終わりは YIN がなめらかに�
 - 線を厳しく（緑 0.8 以上・赤 0.5 未満）すると、台湾の人の第3声の 7 割以上と、正しく言えた人の 1 割近くが黄になる。ゆるく
   （0.6・0.25）すると、半分間違える人の 15〜22% が緑になる。
 
-    python -I checkup_lines.py <cv gate cache.pkl>          # checkup_lines.json
+- **教科書の第3声の決まり（下の節、`ToneJudge.withDip`）を入れて数え直した**（`checkup_lines.json` は決まりあり。
+  `--no-dip` で前の数）: 台湾の人のマスの色はほぼ同じ（第2声・短い文 73/27/0 → 72/28/0、第3声 60/40/0 → 60/39/0、赤は 0〜1% のまま）。
+  教科書どおりに下がって上がる第3声で言う人（全字庫の2人の声の点の割合から）の第3声のマスは、**緑 23% → 96%**（前は 77% が黄）。
+
+    python -I checkup_lines.py <cv gate cache.pkl> [--no-dip]   # checkup_lines.json
 
 ## 声色を替えても声調は残るか（`voice_changer_check.py`、2026-12-07）
 

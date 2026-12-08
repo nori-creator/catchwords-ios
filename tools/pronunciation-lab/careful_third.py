@@ -71,6 +71,21 @@ RULES = [(1.6, 1.0, 0.5), (1.8, 1.0, 0.5), (1.6, 0.8, 0.5), (1.4, 1.0, 0.5), (1.
          (1.6, 1.0, 0.5, 0.3), (1.8, 1.0, 0.5, 0.3)]
 
 
+#: The app's two lines (`ToneDip.creditsThird`, `ToneDip.stopsSecond`).
+CREDIT_THIRD, STOP_SECOND = (1.6, 1.0, 0.5), (1.4, 1.2, 0.5)
+
+
+def with_dip(p: float, levels, said: int) -> float:
+    """The app's chance of the wanted tone after the dip rule (`ToneJudge.withDip`): a clear dip where a 3rd is wanted
+    counts as one (at least 0.5); a deep dip where a 2nd is wanted is heard as a 3rd (0.01)."""
+    s = shape(list(levels))
+    if said == 3 and dip(s, *CREDIT_THIRD):
+        return max(p, 0.5)
+    if said == 2 and dip(s, *STOP_SECOND):
+        return min(p, 0.01)
+    return p
+
+
 def collect(deep: Path, cns: Path, cvw: Path, judge: AppJudge):
     batch = Batch(judge)
     i3 = judge.tones.index(3)

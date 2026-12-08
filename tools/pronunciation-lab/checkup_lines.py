@@ -37,11 +37,14 @@ import engine as E  # noqa: E402
 from citation_eval import AppJudge  # noqa: E402
 from cv_tone_judge import features, judged_syllables  # noqa: E402
 from range_sensitivity import APP, Batch  # noqa: E402
+from careful_third import with_dip  # noqa: E402
 
 LINE, SURE = 0.05, 0.5
 CELL = 4                       # syllables per tone in the check
 RULES = [(0.75, 0.4), (0.7, 0.35), (0.65, 0.3), (0.8, 0.5), (0.6, 0.25)]   # (green at or over, red under)
 DRAWS = 20000
+#: With the app's dip rule (`ToneJudge.withDip`, 2026-12-08; `--no-dip` for the network alone).
+DIP = "--no-dip" not in sys.argv
 
 
 def credit(p: float) -> float:
@@ -69,14 +72,15 @@ def syllable_chances(records, ranges, judge: AppJudge):
                 where.append((i, name, j))
     P = batch.chances(np.array(feats, float))
     out = defaultdict(lambda: defaultdict(list))
-    for (i, name, j), row in zip(where, P):
+    for k, ((i, name, j), row) in enumerate(zip(where, P)):
         rec = records[i]
         said = E.surface(rec["tones"])
         if name in ("word_wrong", "word_near") and rec.get("at") != j:
             continue        # only the syllable the WORLD version moved
         if name == "native":
             name = f"native_{rec.get('pos', 'alone')}"
-        out[name][said[j]].append((rec["spk"], float(row[idx[said[j]]]) if said[j] in idx else 0.0))
+        p = float(row[idx[said[j]]]) if said[j] in idx else 0.0
+        out[name][said[j]].append((rec["spk"], with_dip(p, feats[k][:10], said[j]) if DIP else p))
     return out
 
 
@@ -88,14 +92,15 @@ def colours(pool: list[float], rule, rng, draws=DRAWS) -> tuple[float, float, fl
 
 
 def main():
-    cache = Path(sys.argv[1])
-    judge = AppJudge(Path(sys.argv[2]) if len(sys.argv) > 2 else APP)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    cache = Path(args[0])
+    judge = AppJudge(Path(args[1]) if len(args) > 1 else APP)
     data = pickle.loads(cache.read_bytes())
     ranges = data["ranges"]
     records = [r for r in data["records"] if r["spk"] in ranges and (r["pos"] == "alone" or r["n"] == 2)]
     print(f"{len(records)} records", flush=True)
     ch = syllable_chances(records, ranges, judge)
-    result = dict(line=LINE, sure=SURE, cell=CELL, populations={}, rules={})
+    result = dict(line=LINE, sure=SURE, cell=CELL, dip_rule=DIP, populations={}, rules={})
     print("\nper syllable: share p ≥ 0.5 / 0.05 ≤ p < 0.5 / p < 0.05 (n)")
     credits = {}
     for name in sorted(ch):
