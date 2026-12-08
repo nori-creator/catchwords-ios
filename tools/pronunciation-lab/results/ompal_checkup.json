@@ -1,0 +1,47 @@
+{
+ "learner_cells": 184,
+ "native_cells": 12,
+ "lines": {
+  "green": 0.7,
+  "red": 0.35
+ },
+ "spearman_all_syllables": -0.526,
+ "by_tone": {
+  "1": -0.664,
+  "2": -0.6,
+  "3": -0.402,
+  "4": -0.794
+ },
+ "teachers_error_by_colour": {
+  "yellow": {
+   "mean": 16.1,
+   "cells": 96
+  },
+  "green": {
+   "mean": 10.2,
+   "cells": 70
+  },
+  "red": {
+   "mean": 22.9,
+   "cells": 17
+  }
+ },
+ "weak_cells_painted": {
+  "green": 19.8,
+  "yellow": 58.9,
+  "red": 21.3,
+  "n": 18
+ },
+ "strong_cells_painted": {
+  "green": 57.2,
+  "yellow": 39.4,
+  "red": 3.4,
+  "n": 47
+ },
+ "native_cells_painted": {
+  "green": 50.8,
+  "yellow": 45.8,
+  "red": 3.3,
+  "n": 12
+ }
+}
