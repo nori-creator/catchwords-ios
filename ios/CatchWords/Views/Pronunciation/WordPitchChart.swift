@@ -103,11 +103,12 @@ private struct Plan {
         var points: [CGPoint] = []
         if let aim = chart.aim, let s = chart.band?.syllables[safe: aim.syllable], let t = chart.take[safe: aim.syllable],
            let end = aimEnd, s.levels.count > 1 {
-            let n = s.levels.count
+            // Plain copies: a closure may not read the plan's own values before they are all set.
+            let n = s.levels.count, l = left, r = right, yTop = top, yBottom = bottom
             points = s.levels.enumerated().map { k, level in
                 let time = t.start + (end - t.start) * Double(k) / Double(n - 1)
-                return CGPoint(x: Self.x(time, left: left, right: right, tEnd: tEnd),
-                               y: Self.y(level, top: top, bottom: bottom))
+                return CGPoint(x: Self.x(time, left: l, right: r, tEnd: tEnd),
+                               y: Self.y(level, top: yTop, bottom: yBottom))
             }
         }
         aimPoints = points
