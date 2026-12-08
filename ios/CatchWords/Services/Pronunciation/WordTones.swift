@@ -43,8 +43,13 @@ nonisolated struct WordTones: Sendable, Equatable {
             if tones == nil { tones = cut.map(tone(ofPinyin:)) }
             if spelled?.count != n { spelled = cut }
         }
-        guard let tones, tones.count == n else { return nil }
-        let marks = (spelled?.count == n ? spelled : nil) ?? Array(repeating: "", count: n)
+        guard var tones, tones.count == n else { return nil }
+        var marks = (spelled?.count == n ? spelled : nil) ?? Array(repeating: "", count: n)
+        // 跑得很快・高興地笑: the light 得 / 地 a reading wrote dé / dì (`LightParticle`).
+        for k in LightParticle.places(chars.map { Character($0) }, tones: tones) {
+            tones[k] = 5
+            if !marks[k].isEmpty { marks[k] = "de" } // l10n-ignore
+        }
         return WordTones(headword: headword, syllables: (0..<n).map {
             Syllable(char: chars[$0], pinyin: marks[$0], tone: tones[$0])
         })

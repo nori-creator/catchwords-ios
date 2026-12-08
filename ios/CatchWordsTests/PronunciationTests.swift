@@ -593,6 +593,40 @@ final class PronunciationTests: XCTestCase {
 
     // MARK: 変調
 
+    /// 跑得很快・高興地笑: a light 得 / 地 a reading wrote dé / dì is read light (the gate then does not ask for a 2nd / 4th);
+    /// a 得 / 地 in a word keeps its tone (the same cases as the server's `tw-reading.taiwan.test.ts`).
+    func testALightDeAfterAVerbOrMannerWordIsReadLight() {
+        func tones(_ w: String, _ py: String) -> [Int]? {
+            WordTones.make(headword: w, zhuyin: nil, pinyin: py)?.syllables.map(\.tone)
+        }
+        XCTAssertEqual(tones("跑得很快", "pǎo dé hěn kuài"), [3, 5, 3, 4])
+        XCTAssertEqual(WordTones.make(headword: "跑得很快", zhuyin: nil, pinyin: "pǎo dé hěn kuài")?.syllables[1].pinyin, "de")
+        XCTAssertEqual(tones("說得對", "shuō dé duì"), [1, 5, 4])
+        XCTAssertEqual(tones("看得到", "kàn dé dào"), [4, 5, 4])
+        XCTAssertEqual(tones("看得出來", "kàn dé chū lái"), [4, 5, 1, 2])
+        XCTAssertEqual(tones("高興地笑", "gāo xìng dì xiào"), [1, 4, 5, 4])
+        XCTAssertEqual(tones("慢慢地走", "màn màn dì zǒu"), [4, 4, 5, 3])
+        XCTAssertEqual(WordTones.make(headword: "看得見", zhuyin: "ㄎㄢˋ ㄉㄜˊ ㄐㄧㄢˋ", pinyin: nil)?.syllables.map(\.tone),
+                       [4, 5, 4])
+        // Words keep 得 dé / 地 dì.
+        XCTAssertEqual(tones("值得", "zhí dé"), [2, 2])
+        XCTAssertEqual(tones("得到", "dé dào"), [2, 4])
+        XCTAssertEqual(tones("會得到", "huì dé dào"), [4, 2, 4])
+        XCTAssertEqual(tones("恭喜得獎", "gōng xǐ dé jiǎng"), [1, 3, 2, 3])
+        XCTAssertEqual(tones("不可多得", "bù kě duō dé"), [4, 3, 1, 2])
+        XCTAssertEqual(tones("我得走", "wǒ děi zǒu"), [3, 3, 3])
+        XCTAssertEqual(tones("草地", "cǎo dì"), [3, 4])
+        XCTAssertEqual(tones("在草地上", "zài cǎo dì shàng"), [4, 3, 4, 4])
+        XCTAssertEqual(tones("一般地鐵", "yī bān dì tiě"), [1, 1, 4, 3])
+        // The gate no longer asks for a 2nd at the light de.
+        let run = WordTones.make(headword: "跑得很快", zhuyin: nil, pinyin: "pǎo dé hěn kuài")!
+        let heardLight = (0..<4).map { k in
+            ToneJudge.Syllable(wanted: k == 1 ? 0.01 : 0.9, heard: k == 1 ? 5 : run.syllables[k].tone,
+                               heardChance: k == 1 ? 0.8 : 0.9)
+        }
+        XCTAssertNil(SpeakGate.toneMiss(heardLight, surface: ToneSandhi.surface(run), line: 0.05))
+    }
+
     func testToneSandhiForThirdTonesYiAndBu() {
         func said(_ w: String, _ t: [Int]) -> [Int] { ToneSandhi.saidTones(w, tones: t) }
         XCTAssertEqual(said("水餃", [3, 3]), [2, 3])

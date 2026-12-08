@@ -90,6 +90,34 @@ describe("例文の読みの直し（点検 S10・S5・M35、決定 10B）", () 
     ["了解", "liǎo jiě"],
   ];
   for (const [s, want] of CASES) it(s, () => expect(p(s)).toBe(want));
+
+  // 2026-12-08: 動詞・形容詞の後の「得」、副詞の後の「地」は de（教育部 ˙ㄉㄜ）。辞書は dé・dì と読んでいた。
+  const LIGHT_DE: Array<[string, string]> = [
+    ["他跑得很快", "tā pǎo de hěn kuài"],
+    ["你說得對", "nǐ shuō de duì"],
+    ["看得見", "kàn de jiàn"],
+    ["我看得到", "wǒ kàn de dào"],
+    ["你看得出來嗎", "nǐ kàn de chū lái ma"],
+    ["他寫得很好", "tā xiě de hěn hǎo"],
+    ["她高興地笑了", "tā gāo xìng de xiào le"],
+    ["他很認真地聽", "tā hěn rèn zhēn de tīng"],
+  ];
+  for (const [s, want] of LIGHT_DE) it(s, () => expect(p(s)).toBe(want));
+  it("語の「得」「地」は dé・dì のまま", () => {
+    expect(p("他得到獎")).toBe("tā dé dào jiǎng");
+    expect(p("你會得到")).toBe("nǐ huì dé dào");
+    expect(p("大家得到")).toContain("dé dào");
+    expect(p("取得資格")).toContain("dé");
+    expect(p("很值得")).toBe("hěn zhí dé");
+    expect(p("不得不說")).toContain("bù dé bù");
+    expect(p("恭喜得獎")).toContain("dé jiǎng");
+    expect(p("不可多得")).toContain("duō dé");
+    expect(p("那得要多少錢")).toContain("děi");
+    expect(p("在草地上")).toContain("dì");
+    expect(p("一般地鐵")).toContain("dì");
+    expect(p("安全地帶")).toContain("dì");
+    expect(p("自由地區")).toContain("dì");
+  });
   it("1字の見出しの読みを、読みが複数ある字には当てない", () => {
     expect(p("我還沒吃", [{ text: "還", pinyin: "huán" }])).toBe("wǒ hái méi chī");
     expect(p("了解", [{ text: "了", pinyin: "le" }])).toBe("liǎo jiě");
