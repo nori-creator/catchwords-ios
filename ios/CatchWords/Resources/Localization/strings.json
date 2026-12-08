@@ -22392,5 +22392,194 @@
   "es": "mantén la altura recta",
   "ko": "높이를 곧게 유지하기",
   "vi": "giữ cao độ thẳng"
+ },
+ "{1} 秒 止まった": {
+  "en": "Stopped {1}s",
+  "zh-TW": "停了 {1} 秒",
+  "es": "Pausa de {1} s",
+  "ko": "{1}초 멈춤",
+  "vi": "Dừng {1} giây"
+ },
+ "「{1}」と「{2}」をはっきり言う": {
+  "en": "Say “{1}” and “{2}” clearly",
+  "zh-TW": "把「{1}」和「{2}」說清楚",
+  "es": "Di “{1}” y “{2}” con claridad",
+  "ko": "‘{1}’와 ‘{2}’를 또렷하게",
+  "vi": "Nói rõ “{1}” và “{2}”"
+ },
+ "「{1}」をはっきり言う": {
+  "en": "Say “{1}” clearly",
+  "zh-TW": "把「{1}」說清楚",
+  "es": "Di “{1}” con claridad",
+  "ko": "‘{1}’를 또렷하게",
+  "vi": "Nói rõ “{1}”"
+ },
+ "「直したあなた」を聞いて、その速さで読みます。": {
+  "en": "Listen to “You, corrected” and read at that speed.",
+  "zh-TW": "聽「修正後的你」，用那個速度讀。",
+  "es": "Escucha “Tú, corregido” y lee a esa velocidad.",
+  "ko": "‘고친 나’를 듣고 그 속도로 읽어요.",
+  "vi": "Nghe “Bạn, đã chỉnh” rồi đọc với tốc độ đó."
+ },
+ "「，」では軽く息をつぐだけにして、すぐ続けます。": {
+  "en": "At a comma, just take a quick breath and go on.",
+  "zh-TW": "在「，」只輕輕換口氣，馬上接下去。",
+  "es": "En la coma, toma aire un momento y sigue enseguida.",
+  "ko": "쉼표에서는 가볍게 숨만 쉬고 바로 이어 가요.",
+  "vi": "Ở dấu phẩy, chỉ lấy hơi nhẹ rồi đọc tiếp ngay."
+ },
+ "「，」の所の間が多めです": {
+  "en": "The pauses at the commas are a little long",
+  "zh-TW": "「，」的停頓有點多",
+  "es": "Las pausas en las comas son algo largas",
+  "ko": "쉼표에서 쉬는 시간이 조금 길어요",
+  "vi": "Chỗ ngắt ở dấu phẩy hơi dài"
+ },
+ "「，」の間は短く": {
+  "en": "Keep comma pauses short",
+  "zh-TW": "「，」的停頓短一點",
+  "es": "Pausas cortas en las comas",
+  "ko": "쉼표에서는 짧게 쉬기",
+  "vi": "Ngắt ngắn ở dấu phẩy"
+ },
+ "ここで止まらない": {
+  "en": "Don’t stop here",
+  "zh-TW": "這裡不要停",
+  "es": "No pares aquí",
+  "ko": "여기서 멈추지 않기",
+  "vi": "Đừng dừng ở đây"
+ },
+ "ほぼ伝わりました": {
+  "en": "Mostly understood",
+  "zh-TW": "大致聽得懂",
+  "es": "Se entendió casi todo",
+  "ko": "거의 전달됐어요",
+  "vi": "Gần như được hiểu"
+ },
+ "もう少し速く": {
+  "en": "A little faster",
+  "zh-TW": "再快一點",
+  "es": "Un poco más rápido",
+  "ko": "조금 더 빠르게",
+  "vi": "Nhanh hơn một chút"
+ },
+ "伝わりにくい所がありました": {
+  "en": "Some parts were hard to understand",
+  "zh-TW": "有些地方不容易聽懂",
+  "es": "Algunas partes costó entenderlas",
+  "ko": "전달이 어려운 부분이 있었어요",
+  "vi": "Có chỗ khó hiểu"
+ },
+ "区切り": {
+  "en": "Pauses",
+  "zh-TW": "停頓",
+  "es": "Pausas",
+  "ko": "끊어 읽기",
+  "vi": "Ngắt nghỉ"
+ },
+ "台湾の人より ゆっくりです": {
+  "en": "Slower than Taiwanese speakers",
+  "zh-TW": "比台灣人慢",
+  "es": "Más lento que los taiwaneses",
+  "ko": "대만 사람보다 느려요",
+  "vi": "Chậm hơn người Đài Loan"
+ },
+ "意味のまとまりごとに、ひと息で続けて読みます。": {
+  "en": "Read each meaningful chunk in one breath, without stopping.",
+  "zh-TW": "按意思分段，一口氣接著讀。",
+  "es": "Lee cada bloque de sentido de un tirón, sin parar.",
+  "ko": "의미 덩어리마다 한 호흡으로 이어 읽어요.",
+  "vi": "Đọc liền từng cụm nghĩa trong một hơi."
+ },
+ "意味のまとまりごとに続けて読み、間は「，」の所だけで取ります。": {
+  "en": "Read each meaningful chunk without stopping, and pause only at commas.",
+  "zh-TW": "按意思分段接著讀，只在「，」停頓。",
+  "es": "Lee cada bloque de sentido sin parar y haz pausa solo en las comas.",
+  "ko": "의미 덩어리마다 이어 읽고, 쉼표에서만 쉬어요.",
+  "vi": "Đọc liền từng cụm nghĩa, chỉ ngắt ở dấu phẩy."
+ },
+ "手本の後について、同じ速さで読みます。": {
+  "en": "Read right after the model, at the same speed.",
+  "zh-TW": "跟著示範，用一樣的速度讀。",
+  "es": "Lee justo después del modelo, a la misma velocidad.",
+  "ko": "본보기를 따라 같은 속도로 읽어요.",
+  "vi": "Đọc theo mẫu với cùng tốc độ."
+ },
+ "手本を聞いて、「{1}」だけを何回か言ってから、文で読みます。": {
+  "en": "Listen to the model, say “{1}” on its own a few times, then read the sentence.",
+  "zh-TW": "聽示範，先單獨說幾次「{1}」，再讀整句。",
+  "es": "Escucha el modelo, di “{1}” sola varias veces y luego lee la frase.",
+  "ko": "본보기를 듣고 ‘{1}’만 몇 번 말한 뒤 문장으로 읽어요.",
+  "vi": "Nghe mẫu, nói riêng “{1}” vài lần rồi đọc cả câu."
+ },
+ "手本（AI 音声）": {
+  "en": "Model (AI voice)",
+  "zh-TW": "示範（AI 語音）",
+  "es": "Modelo (voz de IA)",
+  "ko": "본보기(AI 음성)",
+  "vi": "Mẫu (giọng AI)"
+ },
+ "文の声の高さと間のグラフ": {
+  "en": "Chart of the sentence’s pitch and pauses",
+  "zh-TW": "句子音高與停頓的圖",
+  "es": "Gráfico del tono y las pausas de la frase",
+  "ko": "문장의 음 높이와 쉼 그래프",
+  "vi": "Biểu đồ cao độ và chỗ ngắt của câu"
+ },
+ "文の途中で {1} 回止まっています": {
+  "en": "You stopped {1} times mid-sentence",
+  "zh-TW": "句子中間停了 {1} 次",
+  "es": "Paraste {1} veces a mitad de la frase",
+  "ko": "문장 중간에 {1}번 멈췄어요",
+  "vi": "Bạn dừng {1} lần giữa câu"
+ },
+ "文の途中で止まらない": {
+  "en": "Don’t stop mid-sentence",
+  "zh-TW": "句子中間不要停",
+  "es": "No pares a mitad de la frase",
+  "ko": "문장 중간에 멈추지 않기",
+  "vi": "Đừng dừng giữa câu"
+ },
+ "止まった所": {
+  "en": "Where you stopped",
+  "zh-TW": "停下的地方",
+  "es": "Donde paraste",
+  "ko": "멈춘 곳",
+  "vi": "Chỗ đã dừng"
+ },
+ "絵のみ": {
+  "en": "Chart only",
+  "zh-TW": "只看圖",
+  "es": "Solo gráfico",
+  "ko": "그림만",
+  "vi": "Chỉ xem hình"
+ },
+ "聞き取った文: {1}": {
+  "en": "What it heard: {1}",
+  "zh-TW": "聽到的句子：{1}",
+  "es": "Lo que oyó: {1}",
+  "ko": "알아들은 문장: {1}",
+  "vi": "Câu nghe được: {1}"
+ },
+ "聞き取れず": {
+  "en": "Not heard",
+  "zh-TW": "沒聽到",
+  "es": "No se oyó",
+  "ko": "못 알아들음",
+  "vi": "Không nghe được"
+ },
+ "語ごとの結果": {
+  "en": "Word by word",
+  "zh-TW": "逐詞結果",
+  "es": "Palabra por palabra",
+  "ko": "단어별 결과",
+  "vi": "Kết quả từng từ"
+ },
+ "速さと区切りは、台湾の人と同じくらいです": {
+  "en": "Your speed and pauses are like Taiwanese speakers’",
+  "zh-TW": "速度和停頓跟台灣人差不多",
+  "es": "Tu velocidad y tus pausas son como las de los taiwaneses",
+  "ko": "속도와 끊어 읽기가 대만 사람과 비슷해요",
+  "vi": "Tốc độ và chỗ ngắt giống người Đài Loan"
  }
 }

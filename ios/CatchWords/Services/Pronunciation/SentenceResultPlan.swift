@@ -1,0 +1,233 @@
+import Foundation
+import NaturalLanguage
+
+/// What the result of reading a sentence shows (第6版, 2026-12-08), from what the phone can measure honestly:
+///
+/// - 通じる度: the share of the sentence's syllables the phone's recognizer heard, in order (`SentenceReading.understood`);
+/// - 区切り and 速さ: the pauses and the speed next to Taiwanese natives' (`SentenceNorms`);
+/// - each word heard or not (the sentence cut into words on the phone, `NLTokenizer`; a word is heard when all its
+///   characters are in the longest run the recognizer heard in order);
+/// - the pauses in seconds, and whether each falls where the sentence has a comma.
+///
+/// Not shown: which word a pause cut (that needs each syllable's time, and the phone's cut of a sentence agrees with the
+/// natives' syllable times for only about half of them — the lab, 2026-12-07), the tones inside the sentence (words are
+/// where tones are judged), and the rhythm (準備中).
+nonisolated enum SentenceResultPlan {
+    /// 0–100 each; `understood` nil when the phone could not recognize speech.
+    struct Elements: Sendable, Equatable {
+        var understood: Int?
+        var pauses: Int
+        var speed: Int
+    }
+
+    static func elements(_ p: SentenceProsody, share: Double?) -> Elements {
+        let scores = SentenceNorms.results(p)
+        let pauses = scores.first { $0.element == .pauses }?.score ?? 100
+        let speed = scores.first { $0.element == .speed }?.score ?? 100
+        return Elements(understood: share.map { Int((min(max($0, 0), 1) * 100).rounded()) }, pauses: pauses, speed: speed)
+    }
+
+    /// The sentence's one number: the mean of what was measured (understood, pauses, speed).
+    static func total(_ e: Elements) -> Int {
+        let parts = [e.understood, e.pauses, e.speed].compactMap { $0 }
+        return Int((Double(parts.reduce(0, +)) / Double(max(parts.count, 1))).rounded())
+    }
+
+    // MARK: - Words heard
+
+    struct Word: Sendable, Equatable {
+        var text: String
+        var heard: Bool
+    }
+
+    /// For each character of the sentence: heard (in the longest run of syllables the recognizer heard in order) or not.
+    /// Characters that are not read (punctuation) count as heard.
+    static func heardMask(sentence: String, heard: String) -> [Bool] {
+        let chars = Array(sentence)
+        // The sentence's syllables and the character each comes from.
+        var want: [String] = [], from: [Int] = []
+        for (i, ch) in chars.enumerated() {
+            if let s = DrillJudge.syllables(String(ch)).first {
+                want.append(s)
+                from.append(i)
+            }
+        }
+        let got = DrillJudge.syllables(heard)
+        var mask = [Bool](repeating: true, count: chars.count)
+        for i in from { mask[i] = false }
+        guard !want.isEmpty, !got.isEmpty else { return mask }
+        // Longest common subsequence, then walk back to mark the matched syllables.
+        let n = want.count, m = got.count
+        var table = [[Int]](repeating: [Int](repeating: 0, count: m + 1), count: n + 1)
+        for a in 0..<n {
+            for b in 0..<m {
+                table[a + 1][b + 1] = want[a] == got[b] ? table[a][b] + 1 : max(table[a][b + 1], table[a + 1][b])
+            }
+        }
+        var a = n, b = m
+        while a > 0, b > 0 {
+            if want[a - 1] == got[b - 1] {
+                mask[from[a - 1]] = true
+                a -= 1
+                b -= 1
+            } else if table[a - 1][b] >= table[a][b - 1] {
+                a -= 1
+            } else {
+                b -= 1
+            }
+        }
+        return mask
+    }
+
+    /// The sentence's words (cut on the phone), each heard or not. Empty without what the recognizer heard.
+    static func words(sentence: String, heard: String?) -> [Word] {
+        guard let heard else { return [] }
+        let mask = heardMask(sentence: sentence, heard: heard)
+        let tokenizer = NLTokenizer(unit: .word)
+        tokenizer.setLanguage(.traditionalChinese)
+        tokenizer.string = sentence
+        var out: [Word] = []
+        tokenizer.enumerateTokens(in: sentence.startIndex..<sentence.endIndex) { range, _ in
+            let text = String(sentence[range])
+            guard !DrillJudge.syllables(text).isEmpty else { return true }
+            let start = sentence.distance(from: sentence.startIndex, to: range.lowerBound)
+            let count = text.count
+            let heardAll = (start..<(start + count)).allSatisfy { mask.indices.contains($0) ? mask[$0] : true }
+            out.append(Word(text: text, heard: heardAll))
+            return true
+        }
+        return out
+    }
+
+    // MARK: - Time
+
+    /// Where the voice sounds: from the start to the end of the speech without the pauses (seconds of the recording).
+    static func segments(_ p: SentenceProsody) -> [ClosedRange<Double>] {
+        var out: [ClosedRange<Double>] = []
+        var a = p.start
+        for span in p.pauseSpans.sorted(by: { $0.lowerBound < $1.lowerBound })
+        where span.lowerBound >= a && span.upperBound <= p.end {
+            if span.lowerBound > a { out.append(a...span.lowerBound) }
+            a = span.upperBound
+        }
+        if p.end > a { out.append(a...p.end) }
+        return out
+    }
+
+    static func sounding(_ segments: [ClosedRange<Double>]) -> Double {
+        segments.reduce(0) { $0 + ($1.upperBound - $1.lowerBound) }
+    }
+
+    /// How long the voice has sounded by time `t`.
+    static func sounding(before t: Double, _ segments: [ClosedRange<Double>]) -> Double {
+        segments.reduce(0) { $0 + max(0, min(t, $1.upperBound) - $1.lowerBound) }
+    }
+
+    /// The time at which the voice has sounded for `s` seconds.
+    static func time(atSounding s: Double, _ segments: [ClosedRange<Double>]) -> Double {
+        var left = max(0, s)
+        for seg in segments {
+            let length = seg.upperBound - seg.lowerBound
+            if left <= length { return seg.lowerBound + left }
+            left -= length
+        }
+        return segments.last?.upperBound ?? 0
+    }
+
+    // MARK: - Commas and pauses
+
+    /// Where each comma falls, as the share of the sentence's syllables read before it (0…1). A comma at the end is
+    /// left out.
+    static func commaShares(_ sentence: String) -> [Double] {
+        let total = DrillJudge.syllables(sentence).count
+        guard total > 0 else { return [] }
+        var before = 0, out: [Double] = []
+        for ch in sentence {
+            if "，,、；;：:".contains(ch) {  // l10n-ignore
+                if before > 0 && before < total { out.append(Double(before) / Double(total)) }
+            } else {
+                before += DrillJudge.syllables(String(ch)).count
+            }
+        }
+        return out
+    }
+
+    /// A pause of the reading: seconds from the start of the speech, and whether it falls at a comma (within about one
+    /// and a half syllables of where the comma is, read at the learner's own pace).
+    struct Pause: Sendable, Equatable {
+        var start: Double
+        var end: Double
+        var atComma: Bool
+        var length: Double { end - start }
+    }
+
+    static func pauses(_ p: SentenceProsody, sentence: String) -> [Pause] {
+        let segs = segments(p), total = sounding(segs)
+        let commas = commaShares(sentence)
+        let slack = 1.5 / Double(max(p.syllables, 1))
+        return p.pauseSpans.sorted { $0.lowerBound < $1.lowerBound }.map { span in
+            let at = total > 0 ? sounding(before: span.lowerBound, segs) / total : 0
+            let near = commas.contains { abs($0 - at) <= slack }
+            return Pause(start: span.lowerBound - p.start, end: span.upperBound - p.start, atComma: near)
+        }
+    }
+
+    /// Where a comma is likely read (seconds from the start of the speech): in the middle of the pause at it, else at
+    /// its share of the learner's sounding time.
+    static func commaTimes(_ p: SentenceProsody, sentence: String) -> [(time: Double, paused: Bool)] {
+        let segs = segments(p), total = sounding(segs)
+        guard total > 0 else { return [] }
+        let found = pauses(p, sentence: sentence)
+        let slack = 1.5 / Double(max(p.syllables, 1))
+        return commaShares(sentence).map { share in
+            if let pause = found.first(where: { pause in
+                let at = sounding(before: pause.start + p.start, segs) / total
+                return abs(share - at) <= slack
+            }) {
+                return (time: (pause.start + pause.end) / 2, paused: true)
+            }
+            return (time: time(atSounding: share * total, segs) - p.start, paused: false)
+        }
+    }
+
+    // MARK: - The model's melody on the learner's time
+
+    /// The model's melody (`points` levels over its speech, `SentenceReading.line`) put on the learner's time: the
+    /// share of sounding time the model has reached becomes the same share of the learner's sounding time, so the two
+    /// voices line up where they speak and the learner's pauses stay empty. Without the model's own timing, the whole
+    /// line is stretched over the learner's speech. Returned as runs of (seconds from the learner's start, level).
+    static func modelOnLearner(_ model: [Double?], model mp: SentenceProsody?, learner lp: SentenceProsody)
+        -> [[(t: Double, level: Double)]] {
+        let n = model.count
+        guard n > 1 else { return [] }
+        let lSegs = segments(lp), lTotal = sounding(lSegs)
+        let mSegs = mp.map(segments) ?? [], mTotal = sounding(mSegs)
+        // A jump longer than this between two neighbours is a learner's pause: the line breaks there.
+        let gapLimit = max(0.12, 2.5 * (lp.end - lp.start) / Double(n))
+        var runs: [[(t: Double, level: Double)]] = [], run: [(t: Double, level: Double)] = []
+        for (i, v) in model.enumerated() {
+            let share = (Double(i) + 0.5) / Double(n)
+            var t: Double?
+            if let mp, mTotal > 0, lTotal > 0 {
+                let tm = mp.start + share * (mp.end - mp.start)
+                if mSegs.contains(where: { $0.contains(tm) }) {
+                    t = time(atSounding: sounding(before: tm, mSegs) / mTotal * lTotal, lSegs) - lp.start
+                }
+            } else {
+                t = share * (lp.end - lp.start)
+            }
+            guard let v, let t else {
+                if run.count > 1 { runs.append(run) }
+                run = []
+                continue
+            }
+            if let last = run.last, t - last.t > gapLimit {
+                if run.count > 1 { runs.append(run) }
+                run = []
+            }
+            run.append((t: t, level: v))
+        }
+        if run.count > 1 { runs.append(run) }
+        return runs
+    }
+}

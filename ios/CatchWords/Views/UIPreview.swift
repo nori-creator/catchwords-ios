@@ -3262,13 +3262,19 @@ struct SentenceReadingPreview: View {
             let t = Double(i) / 119
             return 3.3 + 1.2 * sin(t * 17 + 0.4) - 0.9 * t
         }
+        // Seconds of the recording: the speech from 0.2 to 4.6, the two pauses at the parts above.
+        let spans = pauses.map { (0.2 + 4.4 * $0.lowerBound)...(0.2 + 4.4 * $0.upperBound) }
+        let heard = "我每天早上都喝一杯"  // l10n-ignore
         let reading = SentenceReadingView.Reading(
-            prosody: SentenceProsody(rate: 3.2, pauses: 2, syllables: 11, range: 5.2, start: 0.2, end: 4.6),
-            understood: .almost, heardText: "我每天早上都喝一杯咖啡",  // l10n-ignore
-            mine: mine, pauses: pauses, samples: [], fixed: [])
+            prosody: SentenceProsody(rate: 3.2, pauses: 2, syllables: 11, range: 5.2, start: 0.2, end: 4.6, pauseSpans: spans),
+            understood: .almost, heardText: heard,
+            mine: mine, pauses: pauses, samples: [], fixed: [],
+            share: SentenceReading.understood(heard: heard, sentence: text).share,
+            words: SentenceResultPlan.words(sentence: text, heard: heard))
         return SentenceReadingView(preview: SentenceReadingView.Fixed(
             sentences: [SentenceReading.Sentence(text: text, translation: translations[L10n.lang] ?? "", headword: "咖啡")],  // l10n-ignore
-            units: [text: units], reading: result ? reading : nil, modelLine: model))
+            units: [text: units], reading: result ? reading : nil, modelLine: model,
+            modelProsody: SentenceProsody(rate: 4.4, pauses: 0, syllables: 11, range: 7.4, start: 0.1, end: 2.6)))
     }
 }
 

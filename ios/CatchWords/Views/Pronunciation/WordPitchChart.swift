@@ -114,11 +114,8 @@ private struct Plan {
 
         // The note: under the line where the target is high, over it where low; the side with fewer marks under it.
         if let aim = chart.aim, let target = points.last {
-            let big = UIFont.Weight.heavy, small = UIFont.Weight.semibold
-            let w0 = ChartText.width(aim.lines.first ?? "", size: 13, weight: big)
-            let w1 = aim.lines.count > 1 ? ChartText.width(aim.lines[1], size: 11, weight: small) : 0
-            let h: CGFloat = aim.lines.count > 1 ? 44 : 32
-            let bw = min(max(w0, w1) + 46, right - left - 4)
+            let h = ChartNote.height(lines: aim.lines.count)
+            let bw = min(ChartNote.width(aim.lines), right - left - 4)
             let bx = min(max(target.x - bw * 0.65, left + 2), right - bw - 2)
             let below = CGRect(x: bx, y: bottom - h - 6, width: bw, height: h)
             let above = CGRect(x: bx, y: top + 4, width: bw, height: h)
@@ -401,27 +398,6 @@ private struct Plan {
     }
 
     private func drawNote(_ ctx: inout GraphicsContext, _ note: Note) {
-        let box = note.box, t = note.target
-        let above = box.maxY < t.y
-        var stem = Path()
-        stem.move(to: CGPoint(x: t.x, y: above ? box.maxY : box.minY))
-        stem.addLine(to: CGPoint(x: t.x, y: t.y + (above ? -7 : 7)))
-        ctx.stroke(stem, with: .color(ResultStyle.accent), lineWidth: 1.6)
-        let ring = Path(ellipseIn: CGRect(x: t.x - 5.5, y: t.y - 5.5, width: 11, height: 11))
-        ctx.fill(ring, with: .color(Theme.card))
-        ctx.stroke(ring, with: .color(ResultStyle.accent), lineWidth: 2.4)
-        ctx.fill(Path(roundedRect: box, cornerRadius: box.height / 2, style: .continuous), with: .color(ResultStyle.accent))
-        let badge = Path(ellipseIn: CGRect(x: box.minX + 8, y: box.minY + 7, width: 18, height: 18))
-        ctx.fill(badge, with: .color(.white))
-        text(&ctx, "\(note.number)", size: 11.5, weight: .heavy, color: ResultStyle.accent,
-             at: CGPoint(x: box.minX + 17, y: box.minY + 16), anchor: .center)
-        if let first = note.lines.first {
-            text(&ctx, first, size: 13, weight: .heavy, color: .white, at: CGPoint(x: box.minX + 33, y: box.minY + 16),
-                 anchor: .leading)
-        }
-        if note.lines.count > 1 {
-            text(&ctx, note.lines[1], size: 11, weight: .semibold, color: .white.opacity(0.9),
-                 at: CGPoint(x: box.minX + 33, y: box.minY + 32), anchor: .leading)
-        }
+        ChartNote.draw(&ctx, number: note.number, lines: note.lines, target: note.target, box: note.box)
     }
 }

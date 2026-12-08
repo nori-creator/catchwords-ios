@@ -530,3 +530,40 @@ enum ChartText {
         ceil((s as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: weight)]).width)
     }
 }
+
+/// A note on a chart, numbered as the fix below it (word and sentence charts alike): a filled blue pill with the number
+/// in a white dot, one or two lines, and a stem with a ring to the point it is about.
+enum ChartNote {
+    static func height(lines: Int) -> CGFloat { lines > 1 ? 44 : 32 }
+
+    /// The pill's width for its lines (number, gap and text).
+    static func width(_ lines: [String]) -> CGFloat {
+        let w0 = ChartText.width(lines.first ?? "", size: 13, weight: .heavy)
+        let w1 = lines.count > 1 ? ChartText.width(lines[1], size: 11, weight: .semibold) : 0
+        return max(w0, w1) + 46
+    }
+
+    static func draw(_ ctx: inout GraphicsContext, number: Int, lines: [String], target t: CGPoint, box: CGRect) {
+        let above = box.maxY < t.y
+        var stem = Path()
+        stem.move(to: CGPoint(x: t.x, y: above ? box.maxY : box.minY))
+        stem.addLine(to: CGPoint(x: t.x, y: t.y + (above ? -7 : 7)))
+        ctx.stroke(stem, with: .color(ResultStyle.accent), lineWidth: 1.6)
+        let ring = Path(ellipseIn: CGRect(x: t.x - 5.5, y: t.y - 5.5, width: 11, height: 11))
+        ctx.fill(ring, with: .color(Theme.card))
+        ctx.stroke(ring, with: .color(ResultStyle.accent), lineWidth: 2.4)
+        ctx.fill(Path(roundedRect: box, cornerRadius: box.height / 2, style: .continuous), with: .color(ResultStyle.accent))
+        let badge = Path(ellipseIn: CGRect(x: box.minX + 8, y: box.minY + 7, width: 18, height: 18))
+        ctx.fill(badge, with: .color(.white))
+        ctx.draw(ChartText.make("\(number)", size: 11.5, weight: .heavy, color: ResultStyle.accent),
+                 at: CGPoint(x: box.minX + 17, y: box.minY + 16), anchor: .center)
+        if let first = lines.first {
+            ctx.draw(ChartText.make(first, size: 13, weight: .heavy, color: .white),
+                     at: CGPoint(x: box.minX + 33, y: box.minY + 16), anchor: .leading)
+        }
+        if lines.count > 1 {
+            ctx.draw(ChartText.make(lines[1], size: 11, weight: .semibold, color: .white.opacity(0.9)),
+                     at: CGPoint(x: box.minX + 33, y: box.minY + 32), anchor: .leading)
+        }
+    }
+}

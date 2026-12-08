@@ -16,6 +16,7 @@ struct SentenceReadingView: View {
         var units: [String: [SentenceUnit]] = [:]
         var reading: Reading? = nil
         var modelLine: [Double?] = []
+        var modelProsody: SentenceProsody? = nil
     }
 
     /// One reading's results.
@@ -30,6 +31,10 @@ struct SentenceReadingView: View {
         var samples: [Float] = []
         /// 「直したあなた」 (nil: nothing to change, or it could not be made).
         var fixed: [Float]? = nil
+        /// The share of the sentence's syllables the recognizer heard in order (nil: nothing heard).
+        var share: Double? = nil
+        /// Each word of the sentence, heard or not (`SentenceResultPlan.words`).
+        var words: [SentenceResultPlan.Word] = []
     }
 
     @Environment(\.dismiss) private var dismiss
@@ -45,42 +50,59 @@ struct SentenceReadingView: View {
     @State private var player = LabPlayer()
     @State private var audio: [String: Data] = [:]
     @State private var modelLines: [String: [Double?]] = [:]
+    @State private var modelProsodies: [String: SentenceProsody] = [:]
+    /// The total of this sentence's reading before 「もう一度読む」 (「前回 → 今回」).
+    @State private var previousTotal: Int?
     @State private var recorder = VoiceRecorder()
     @State private var judging = false
     @State private var micProblem: String?
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if finished {
-                        summary
-                    } else if empty {
-                        Text(L("読む文がまだありません。例文のある単語を図鑑か単語帳に入れると、ここで練習できます。"))
-                            .scaledFont(size: 14)
-                            .foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .coachCard()
-                    } else if sentences.indices.contains(index) {
-                        sentenceView(sentences[index])
-                    } else {
-                        ProgressView().frame(maxWidth: .infinity, minHeight: 120)
+        ZStack {
+            if !finished, let reading, let s = sentences[safe: index] {
+                SentenceResultPage(sentence: s, reading: reading, modelLine: modelLines[s.text] ?? [],
+                                   modelProsody: modelProsodies[s.text], count: "\(index + 1) / \(sentences.count)",
+                                   previous: previousTotal, isLast: index + 1 >= sentences.count, modelAudio: audio[s.text],
+                                   player: player, onClose: { dismiss() }, onNext: next,
+                                   onAgain: {
+                                       again()
+                                       if preview == nil { toggleMic(s) }
+                                   })
+                    .transition(.opacity)
+            } else {
+                NavigationStack {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            if finished {
+                                summary
+                            } else if empty {
+                                Text(L("読む文がまだありません。例文のある単語を図鑑か単語帳に入れると、ここで練習できます。"))
+                                    .scaledFont(size: 14)
+                                    .foregroundStyle(Theme.muted)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .coachCard()
+                            } else if sentences.indices.contains(index) {
+                                sentenceView(sentences[index])
+                            } else {
+                                ProgressView().frame(maxWidth: .infinity, minHeight: 120)
+                            }
+                        }
+                        .padding(16)
+                    }
+                    .background(Theme.background.ignoresSafeArea())
+                    .navigationTitle(L("文を読む"))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button(L("閉じる")) { dismiss() }
+                        }
                     }
                 }
-                .padding(16)
             }
-            .background(Theme.background.ignoresSafeArea())
-            .navigationTitle(L("文を読む"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(L("閉じる")) { dismiss() }
-                }
-            }
-            .onDisappear {
-                recorder.cancel()
-                player.stop()
-            }
+        }
+        .onDisappear {
+            recorder.cancel()
+            player.stop()
         }
         .task {
             guard sentences.isEmpty else { return }
@@ -89,7 +111,10 @@ struct SentenceReadingView: View {
                 units = preview.units
                 reading = preview.reading
                 tries = preview.reading == nil ? 0 : 1
-                if let first = preview.sentences.first { modelLines[first.text] = preview.modelLine }
+                if let first = preview.sentences.first {
+                    modelLines[first.text] = preview.modelLine
+                    if let mp = preview.modelProsody { modelProsodies[first.text] = mp }
+                }
             } else {
                 await begin()
             }
@@ -133,9 +158,6 @@ struct SentenceReadingView: View {
                 micButton(s)
             }
             statusLine
-            if let reading {
-                resultView(s, reading)
-            }
         }
         .task(id: s.text) { await loadModel(s) }
     }
@@ -193,191 +215,6 @@ struct SentenceReadingView: View {
             .foregroundStyle(micProblem == nil ? Theme.muted : Theme.destructive)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    // MARK: - The result
-
-    private func resultView(_ s: SentenceReading.Sentence, _ r: Reading) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            understoodCard(r)
-            ForEach(SentenceReading.scores(r.prosody), id: \.element) { score in
-                scoreRow(score, r.prosody)
-            }
-            melodyCard(s, r)
-            listenRow(s, r)
-            HStack(spacing: 12) {
-                Button { again() } label: {
-                    Text(L("もう一度読む"))
-                        .scaledFont(size: 15, weight: .bold)
-                        .foregroundStyle(Theme.primaryInk)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Theme.primary.opacity(0.12), in: Capsule())
-                }
-                .buttonStyle(PressableStyle())
-                .disabled(judging || recorder.phase == .recording)
-                Button(action: next) {
-                    Text(index + 1 < sentences.count ? L("次へ") : L("結果を見る"))
-                        .scaledFont(size: 15, weight: .bold)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Theme.primary, in: Capsule())
-                }
-                .buttonStyle(PressableStyle())
-                .disabled(judging || recorder.phase == .recording)
-                .accessibilityIdentifier("sentenceReading.next")
-            }
-        }
-        .accessibilityIdentifier("sentenceReading.result")
-    }
-
-    private func understoodCard(_ r: Reading) -> some View {
-        let style: (title: String, icon: String, tint: Color)
-        switch r.understood {
-        case .yes: style = (L("通じました"), "checkmark.circle.fill", Theme.ok)
-        case .almost: style = (L("だいたい通じました"), "checkmark.circle", Color(hex: 0x8A5300))
-        case .hard: style = (L("通じにくい所がありました"), "exclamationmark.circle.fill", Theme.destructive)
-        case nil: style = (L("聞き取りの結果がありませんでした（この端末で使えないか、言葉として聞き取れませんでした）。速さと間だけを見ます"),
-                           "info.circle", Theme.muted)
-        }
-        return VStack(alignment: .leading, spacing: 8) {
-            Label(style.title, systemImage: style.icon)
-                .scaledFont(size: 17, weight: .heavy)
-                .foregroundStyle(style.tint)
-                .fixedSize(horizontal: false, vertical: true)
-            if r.understood != nil {
-                Text(L("聞き取った文"))
-                    .scaledFont(size: 12, weight: .bold)
-                    .foregroundStyle(Theme.muted)
-                Text(verbatim: (r.heardText?.isEmpty == false ? r.heardText : nil) ?? "—")
-                    .scaledFont(size: 18, weight: .semibold)
-                    .foregroundStyle(Theme.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(L("端末の音声認識が聞き取った文です。前後から推測して聞くので、声調の小さな違いはここでは分かりません。"))
-                    .scaledFont(size: 12)
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .coachCard()
-        .accessibilityIdentifier("sentenceReading.understood")
-    }
-
-    private func scoreRow(_ score: SentenceNorms.ElementScore, _ p: SentenceProsody) -> some View {
-        let tint: Color = score.score >= 100 ? Theme.ok : (score.score >= 70 ? Color(hex: 0xC98A00) : Theme.destructive)
-        let name: String, value: String, usual: String, advice: String?
-        switch score.element {
-        case .speed:
-            name = L("速さ")
-            value = L("\(Self.decimal(p.rate)) 音節/秒")
-            usual = L("台湾の人はふつう \(Self.decimal(SentenceReading.usualRate.lowerBound))〜\(Self.decimal(SentenceReading.usualRate.upperBound)) 音節/秒")
-            advice = score.score < 100
-                ? L("1字ずつ区切らず、意味のまとまり（2〜4字）ごとに続けて読みましょう。手本の後について、同じ速さで。") : nil
-        case .pauses:
-            name = L("文の途中の間")
-            value = L("\(p.pauses) 回")
-            usual = L("台湾の人はこの長さの文で \(SentenceReading.usualPauses(syllables: p.syllables)) 回まで")
-            advice = score.score < 100
-                ? L("文の途中で止まらないように。読む前に一度、頭の中で文全体を言ってから読み始めましょう。") : nil
-        case .range:
-            name = ""
-            value = ""
-            usual = ""
-            advice = nil
-        }
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(name)
-                    .scaledFont(size: 15, weight: .bold)
-                    .foregroundStyle(Theme.foreground)
-                Spacer()
-                Text(value)
-                    .scaledFont(size: 17, weight: .heavy, monospacedDigit: true)
-                    .foregroundStyle(tint)
-            }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.secondary)
-                    Capsule().fill(tint)
-                        .frame(width: max(8, geo.size.width * CGFloat(score.score) / 100))
-                }
-            }
-            .frame(height: 8)
-            Text(usual)
-                .scaledFont(size: 12)
-                .foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-            if let advice {
-                Text(advice)
-                    .scaledFont(size: 13, weight: .semibold)
-                    .foregroundStyle(Theme.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .coachCard()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("sentenceReading.score.\(score.element.rawValue)")
-    }
-
-    /// The melody: the learner's next to the model's, stretched to the same length, the pauses shaded.
-    private func melodyCard(_ s: SentenceReading.Sentence, _ r: Reading) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(L("抑揚"))
-                .scaledFont(size: 15, weight: .bold)
-                .foregroundStyle(Theme.foreground)
-            MelodyChart(mine: r.mine, model: modelLines[s.text] ?? [], pauses: r.pauses)
-                .frame(height: 140)
-            HStack(spacing: 12) {
-                legend(Theme.primary.opacity(0.5), L("手本"))
-                legend(Theme.primaryInk, L("あなた"))
-                legend(Theme.destructive.opacity(0.25), L("間"))
-            }
-            Text(L("長さをそろえて重ねています。上が高い声、下が低い声です。抑揚の幅は点数に入れていません。"))
-                .scaledFont(size: 12)
-                .foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .coachCard()
-        .accessibilityIdentifier("sentenceReading.melody")
-    }
-
-    private func legend(_ colour: Color, _ text: String) -> some View {
-        HStack(spacing: 4) {
-            Capsule().fill(colour).frame(width: 14, height: 4)
-            Text(text).scaledFont(size: 11).foregroundStyle(Theme.muted)
-        }
-    }
-
-    private func listenRow(_ s: SentenceReading.Sentence, _ r: Reading) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(L("聞き比べ"))
-                .scaledFont(size: 15, weight: .bold)
-                .foregroundStyle(Theme.foreground)
-            FlowRow(spacing: 10, alignment: .center) {
-                listenButton(L("あなた"), icon: "person.wave.2.fill", id: "sentenceReading.mine") {
-                    if !r.samples.isEmpty { player.play(samples: r.samples) }
-                }
-                if let fixed = r.fixed {
-                    listenButton(L("直したあなた"), icon: "wand.and.stars", id: "sentenceReading.fixed") {
-                        player.play(samples: fixed)
-                    }
-                }
-                listenButton(L("手本 → あなた"), icon: "arrow.left.arrow.right", id: "sentenceReading.compare") {
-                    var clips: [Data] = []
-                    if let data = audio[s.text] { clips.append(data) }
-                    if !r.samples.isEmpty { clips.append(AudioSamples.wav(r.samples)) }
-                    if let fixed = r.fixed { clips.append(AudioSamples.wav(fixed)) }
-                    if !clips.isEmpty { player.play(clips, gap: 0.5) }
-                }
-            }
-            Text(r.fixed == nil && preview == nil
-                 ? L("速さと間は、台湾の人と同じくらいでした。")
-                 : L("「直したあなた」は、あなたの録音の速さ・間・抑揚の幅だけを台湾の人に近づけた声です。声調と音は変えていません。"))
-                .scaledFont(size: 12)
-                .foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .coachCard()
     }
 
     static func decimal(_ x: Double) -> String { String(format: "%.1f", x) }
@@ -457,6 +294,7 @@ struct SentenceReadingView: View {
         recorder.cancel()
         player.stop()
         reading = nil
+        previousTotal = nil
         tries = 0
         micProblem = nil
         judging = false
@@ -464,7 +302,10 @@ struct SentenceReadingView: View {
 
     private func again() {
         player.stop()
-        reading = nil
+        if let reading {
+            previousTotal = SentenceResultPlan.total(SentenceResultPlan.elements(reading.prosody, share: reading.share))
+        }
+        withAnimation(.easeOut(duration: 0.2)) { reading = nil }
         micProblem = nil
     }
 
@@ -484,15 +325,16 @@ struct SentenceReadingView: View {
         guard let data = await SoundService.shared.pronunciationAudio(for: s.text) else { return }
         audio[s.text] = data
         let n = SentenceReading.syllables(s.text)
-        let line = await Task.detached(priority: .utility) { () -> [Double?] in
-            guard let samples = AudioSamples.decode(data) else { return [] }
+        let made = await Task.detached(priority: .utility) { () -> (line: [Double?], prosody: SentenceProsody?) in
+            guard let samples = AudioSamples.decode(data) else { return ([], nil) }
             let frames = PitchTracker.frames(samples)
             let pitch = ProsodyAnalyzer.track(frames)
             guard let p = SentenceProsody.measure(frames: frames, pitch: pitch, syllables: n),
-                  let range = SentenceReading.ownRange(pitch) else { return [] }
-            return SentenceReading.line(pitch: pitch, times: frames.map(\.time), start: p.start, end: p.end, range: range)
+                  let range = SentenceReading.ownRange(pitch) else { return ([], nil) }
+            return (SentenceReading.line(pitch: pitch, times: frames.map(\.time), start: p.start, end: p.end, range: range), p)
         }.value
-        modelLines[s.text] = line
+        modelLines[s.text] = made.line
+        if let p = made.prosody { modelProsodies[s.text] = p }
     }
 
     private func toggleMic(_ s: SentenceReading.Sentence) {
@@ -542,7 +384,8 @@ struct SentenceReadingView: View {
                 Haptics.warning()
                 return
             }
-            let understood = heard.map { SentenceReading.understood(heard: $0, sentence: s.text).0 }
+            let check = heard.map { SentenceReading.understood(heard: $0, sentence: s.text) }
+            let understood = check?.0
             if tries == 0 {
                 let result = SentenceReading.result(measured.prosody, understood: understood)
                 results.append(result)
@@ -552,7 +395,8 @@ struct SentenceReadingView: View {
             withAnimation(.easeOut(duration: 0.25)) {
                 reading = Reading(prosody: measured.prosody, understood: understood, heardText: heard,
                                   mine: measured.mine, pauses: SentenceReading.pauseParts(measured.prosody),
-                                  samples: samples, fixed: measured.fixed)
+                                  samples: samples, fixed: measured.fixed, share: check?.share,
+                                  words: SentenceResultPlan.words(sentence: s.text, heard: heard))
             }
             if understood == .yes || understood == nil { Haptics.success() } else { Haptics.warning() }
         }
@@ -566,62 +410,6 @@ struct SentenceReadingView: View {
         defer { try? FileManager.default.removeItem(at: url) }
         guard (try? AudioSamples.wav(samples).write(to: url)) != nil else { return nil }
         return await WordRecognizer.recognize(url)?.text
-    }
-}
-
-/// The melody picture: the model's line (dashed, light) and the learner's (solid), levels 1–5 bottom to top, both across
-/// the full width; the learner's pauses shaded.
-struct MelodyChart: View {
-    let mine: [Double?]
-    let model: [Double?]
-    let pauses: [ClosedRange<Double>]
-
-    var body: some View {
-        GeometryReader { geo in
-            let size = geo.size
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.secondary.opacity(0.5))
-                ForEach(Array(pauses.enumerated()), id: \.offset) { _, part in
-                    Rectangle()
-                        .fill(Theme.destructive.opacity(0.14))
-                        .frame(width: max(2, size.width * CGFloat(part.upperBound - part.lowerBound)), height: size.height)
-                        .position(x: size.width * CGFloat((part.lowerBound + part.upperBound) / 2), y: size.height / 2)
-                }
-                Path { p in
-                    for level in [1.0, 3.0, 5.0] {
-                        let y = Self.y(level, size.height)
-                        p.move(to: CGPoint(x: 6, y: y))
-                        p.addLine(to: CGPoint(x: size.width - 6, y: y))
-                    }
-                }
-                .stroke(Theme.border, style: StrokeStyle(lineWidth: 1, dash: [3, 5]))
-                Self.path(model, size: size)
-                    .stroke(Theme.primary.opacity(0.5), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round,
-                                                                          dash: [6, 5]))
-                Self.path(mine, size: size)
-                    .stroke(Theme.primaryInk, style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        }
-        .accessibilityHidden(true)
-    }
-
-    static func y(_ level: Double, _ height: CGFloat) -> CGFloat {
-        let inset: CGFloat = 12
-        return inset + (height - 2 * inset) * CGFloat((5.5 - level) / 5)
-    }
-
-    /// A line broken where there is no voice.
-    static func path(_ line: [Double?], size: CGSize) -> Path {
-        Path { p in
-            guard line.count > 1 else { return }
-            var drawing = false
-            for (i, v) in line.enumerated() {
-                guard let v else { drawing = false; continue }
-                let pt = CGPoint(x: size.width * CGFloat(i) / CGFloat(line.count - 1), y: y(v, size.height))
-                if drawing { p.addLine(to: pt) } else { p.move(to: pt); drawing = true }
-            }
-        }
     }
 }
 
