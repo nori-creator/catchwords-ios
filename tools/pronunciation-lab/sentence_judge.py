@@ -20,6 +20,7 @@ Each speaker's range is from their own sentences' voiced frames, as `sentence_to
     python -I sentence_judge.py export <rows.pkl> <out.json> [word rows.pkl]   # weights in the app's ToneJudge format
     python -I sentence_judge.py held <cv dir> <aligned.jsonl> <held takes.pkl> [workers]   # the held-out test, made once
     python -I sentence_judge.py compare <held takes.pkl> <out.json> <judge.json>…   # every judge on the same takes
+    SENT_ALL=1 …extract / word-rows: every speaker (the app's weights, once the comparison is done)
 """
 from __future__ import annotations
 
@@ -116,8 +117,14 @@ def speaker_pass(args):
     return spk, rng, out
 
 
+def held_out(aligned: Path) -> set[str]:
+    """The test speakers kept out of training — none with `SENT_ALL=1` (the app's weights, after the comparison)."""
+    import os
+    return set() if os.environ.get("SENT_ALL") == "1" else set(held_sentences(aligned))
+
+
 def extract(cv: Path, aligned: Path, cache: Path, workers: int, per: int):
-    held = set(held_sentences(aligned))
+    held = held_out(aligned)
     groups = defaultdict(list)
     for line in aligned.open():
         u = json.loads(line)
@@ -323,7 +330,7 @@ def word_rows(cache: Path, aligned: Path, out: Path):
     """The review judge's own training rows (`TONE_AUGMENT` as set), to learn words and sentences in one judge —
     without the held-out sentence speakers (the app's judge has them; this one must not, to compare fairly)."""
     import cv_tone_judge as J
-    held = set(held_sentences(aligned))
+    held = held_out(aligned)
     data = pickle.loads(cache.read_bytes())
     ranges = data["ranges"]
     records = [x for x in data["records"] if x["spk"] in ranges and x["spk"] not in held]
