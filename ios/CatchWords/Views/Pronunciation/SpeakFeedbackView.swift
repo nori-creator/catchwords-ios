@@ -127,10 +127,11 @@ struct SpeakFeedbackView: View {
     /// pass, and with them the try does).
     private var takenBack: Bool {
         guard !verdict.alternatives.isEmpty else { return false }
-        let alone = SpeakGate.decide(heard: verdict.heard, take: verdict.take, word: word, score: verdict.score).reason
+        let alone = SpeakGate.decide(heard: verdict.heard, take: verdict.take, word: word, score: verdict.score,
+                                     ear: verdict.earTones).reason
         guard alone != .passed else { return false }
         return SpeakGate.decide(heard: verdict.heard, alternatives: verdict.alternatives, take: verdict.take, word: word,
-                                score: verdict.score).reason == .passed
+                                score: verdict.score, ear: verdict.earTones).reason == .passed
     }
 
     // MARK: - Elements

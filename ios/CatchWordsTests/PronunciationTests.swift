@@ -1213,6 +1213,23 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(some.leniency.rightKept.all, 1, "the right reading heard as the word (not the silent one)")
     }
 
+    /// The AI ear's columns of the pass-line table: empty without its tones; with tones that clearly hear another tone
+    /// on every syllable, every right reading is stopped (`ToneJudge.withEar`).
+    @MainActor
+    func testTheLabPassLineTableWithTheAIEar() throws {
+        let takes = labTakes()
+        let none = GateLab.evaluate(takes)
+        XCTAssertEqual(none.earWithout, GateLab.Column(), "no AI ear: no columns")
+        guard ToneJudge.shared != nil else { return }
+        let deaf: [Int: Double] = [1: 0.0002, 2: 0.0002, 3: 0.0002, 4: 0.0002, 5: 0.9992]
+        let ears = Dictionary(uniqueKeysWithValues: takes.map { ($0.id, [[Int: Double]?](repeating: deaf, count: 2)) })
+        let report = GateLab.evaluate(takes, ears: ears)
+        XCTAssertEqual(report.earWithout.right.all, 6)
+        XCTAssertEqual(report.earWithout.right.hit, 0, "the ear clearly hears another tone: every right reading stopped")
+        XCTAssertEqual(report.earWithout.tone, GateLab.Count(hit: 9, all: 9))
+        XCTAssertEqual(report.without, none.without, "the columns without the AI ear do not change")
+    }
+
     /// The lab's words-range rows: each recording gets a range from the same speaker's OTHER right readings (never its
     /// own, never another speaker's), only with `LearnerVoiceRange.wordsAtLeast` of them; the width ratio is per speaker.
     @MainActor

@@ -124,8 +124,9 @@ nonisolated final class ToneJudge: @unchecked Sendable {
         var heardChance: Double
     }
 
-    /// Every syllable of a try, against the tones natives say in the word.
-    func judge(_ take: [NormalizedSyllable], word: WordTones) -> [Syllable] {
+    /// Every syllable of a try, against the tones natives say in the word. `ear`: the AI ear's chance of each tone per
+    /// syllable (`PhoneEar.tones`, test builds only), taken in by `withEar`.
+    func judge(_ take: [NormalizedSyllable], word: WordTones, ear: [[Int: Double]?]? = nil) -> [Syllable] {
         guard take.count == word.syllables.count, !take.isEmpty else { return [] }
         let said = ToneSandhi.surface(word).map(\.said)
         return take.indices.map { k in
@@ -144,9 +145,46 @@ nonisolated final class ToneJudge: @unchecked Sendable {
                                        said: other, dip: dip, third: third)
                 s.wanted = max(s.wanted, alt.wanted)
             }
+            if let ear, ear.count == take.count, let chances = ear[k] {
+                let other = said[k] == written.tone ? TaiwanReading.otherTone(written.char, tone: written.tone) : nil
+                s = Self.withEar(s, said: said[k], other: other, ear: chances, line: weights.line)
+            }
             return s
         }
     }
+
+    /// The AI ear (Chinese HuBERT's layer 10 and a tone head learned on Taiwanese natives' words heard alone,
+    /// `PhoneEar.tones`) next to the pitch judge, at the review's pass line. The ear hears the voice's quality, creak
+    /// and timing as well as its height, so it catches tones the pitch judge lets through and knows right tones the
+    /// pitch judge doubts; it cannot hear a tone whose height alone is wrong, so the pitch judge still decides those.
+    /// - Stop: the ear gives the wanted tone under `earStop` (0.001) — whatever the pitch judge says.
+    /// - Let through: the pitch judge is under its line but not sure of another tone (more than `earRescueFloor`, 0.01 —
+    ///   a deep dip where a 2nd is wanted, which `withDip` sets to 0.01, stays stopped) and the ear gives the wanted tone
+    ///   `earRescue` (0.5) or more.
+    ///
+    /// OMPAL (46 learners, three teachers' marks per syllable, each word cut out and heard alone, the gate's cut) and
+    /// 全字庫 (a woman's and a man's syllables said alone; wrong ones: the height alone moved to another tone):
+    /// teacher-right syllables stopped 9.9 → 8.8 %, teacher-wrong 52.0 → 63.2 %, natives 6.8 → 4.1 %; 全字庫 right
+    /// readings stopped 0.9 → 1.1 %, height-only swaps 94.0 → 90.6 % (`tools/pronunciation-lab/tone_ear_words.py`).
+    static func withEar(_ s: Syllable, said: Int, other: Int?, ear: [Int: Double], line: Double) -> Syllable {
+        guard let right = ear[said] else { return s }
+        let e = max(right, other.flatMap { ear[$0] } ?? 0)
+        var s = s
+        if e < earStop {
+            s.wanted = min(s.wanted, e)
+            if s.heard == said || s.heard == other, let top = ear.max(by: { $0.value < $1.value }) {
+                s.heard = top.key
+                s.heardChance = top.value
+            }
+        } else if e >= earRescue, s.wanted > earRescueFloor, s.wanted < line {
+            s.wanted = line
+        }
+        return s
+    }
+
+    static let earStop = 0.001
+    static let earRescue = 0.5
+    static let earRescueFloor = 0.01
 
     /// The textbook 3rd tone (下がって上がる, 214), read from the syllable's own shape. The networks learned the low
     /// falling 3rd of Taiwanese speech and hear a careful dip as a 2nd: on the two 全字庫 voices (real, careful

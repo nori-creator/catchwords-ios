@@ -70,6 +70,10 @@ nonisolated enum GateLab {
         var widthRatios: [Double] = []
         var leniency = Leniency()
         var rescue = Rescue()
+        /// The same two columns with the AI ear's tones taken in (`ToneJudge.withEar`), as a test build's review judges;
+        /// empty when the AI's model is not on this phone.
+        var earWithRecognition = Column()
+        var earWithout = Column()
         var misses: [Miss] = []
         /// Recordings whose word could not be read (no reading in the dictionary) — left out.
         var unread = 0
@@ -109,7 +113,22 @@ nonisolated enum GateLab {
         }.sorted()
     }
 
-    static func evaluate(_ takes: [LabTake], judge: ToneJudge? = ToneJudge.shared) -> Report {
+    /// The AI ear's tones for each recording (`PhoneEar.tones`, from its audio); empty without the AI's model.
+    static func earTones(_ takes: [LabTake], ear: PhoneEar? = PhoneEar.shared,
+                         hubert: HubertEar? = HubertEar.shared) -> [UUID: [[Int: Double]?]] {
+        guard let ear, ear.toneHead != nil, let hubert else { return [:] }
+        var out: [UUID: [[Int: Double]?]] = [:]
+        for take in takes {
+            guard let data = try? Data(contentsOf: LabStore.audioURL(take.id)), let samples = AudioSamples.decode(data),
+                  let tones = ear.tones(samples: samples, take: take.take, ear: hubert) else { continue }
+            out[take.id] = tones
+        }
+        return out
+    }
+
+    /// `ears`: the AI ear's tones per recording (`earTones`), for the two columns with the AI ear.
+    static func evaluate(_ takes: [LabTake], judge: ToneJudge? = ToneJudge.shared,
+                         ears: [UUID: [[Int: Double]?]] = [:]) -> Report {
         var report = Report()
         let fromWords = wordsRanges(takes)
         report.widthRatios = widthRatios(takes)
@@ -174,6 +193,22 @@ nonisolated enum GateLab {
                     if !passed { column.tone.hit += 1 }
                 }
                 if recognition { report.withRecognition = column } else { report.without = column }
+                if let ear = ears[take.id] {
+                    let passedWithEar = SpeakGate.decide(heard: heard, alternatives: alternatives, take: measured, word: word,
+                                                         score: nil, ear: ear, judge: judge).reason == .passed
+                    var c = recognition ? report.earWithRecognition : report.earWithout
+                    if take.isCorrect {
+                        c.right.all += 1
+                        if passedWithEar { c.right.hit += 1 }
+                    } else if take.isSoundChange {
+                        c.sound.all += 1
+                        if !passedWithEar { c.sound.hit += 1 }
+                    } else {
+                        c.tone.all += 1
+                        if !passedWithEar { c.tone.hit += 1 }
+                    }
+                    if recognition { report.earWithRecognition = c } else { report.earWithout = c }
+                }
                 if recognition, heard == .word, !take.isSoundChange {
                     // Heard as the word: only the tone judge's strict line can have stopped it.
                     let stops = !passed

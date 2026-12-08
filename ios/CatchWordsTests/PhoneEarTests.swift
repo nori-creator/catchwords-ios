@@ -75,12 +75,33 @@ final class PhoneEarTests: XCTestCase {
         let (fixture, ear) = try load()
         XCTAssertFalse(fixture.syllables.isEmpty)
         for s in fixture.syllables {
-            let part = try XCTUnwrap(PhoneEar.Part(rawValue: s.head))
             let input = try XCTUnwrap(PhoneEar.floats(s.input))
-            let got = try XCTUnwrap(ear.logProbabilities(part, input: input))
+            let got: [Double]
+            if s.head == PhoneEar.toneHeadName {
+                got = try XCTUnwrap(ear.toneHead.flatMap { PhoneEar.logProbabilities($0, input: input) }, s.pinyin)
+            } else {
+                let part = try XCTUnwrap(PhoneEar.Part(rawValue: s.head))
+                got = try XCTUnwrap(ear.logProbabilities(part, input: input))
+            }
             XCTAssertEqual(got.count, s.logProbabilities.count)
             for (a, b) in zip(got, s.logProbabilities) { XCTAssertEqual(a, b, accuracy: 0.02, s.pinyin) }
         }
+    }
+
+    /// The tone head gives a chance for each tone 1–5 that adds up to 1 (the fixture has one syllable of each of the
+    /// four tones from `tone_ear_words.py export`).
+    func testToneChances() throws {
+        let (fixture, ear) = try load()
+        let tones = fixture.syllables.filter { $0.head == PhoneEar.toneHeadName }
+        XCTAssertEqual(tones.count, 4)
+        XCTAssertEqual(ear.toneHead?.classes, ["1", "2", "3", "4", "5"])
+        for s in tones {
+            let chances = try XCTUnwrap(ear.toneChances(input: try XCTUnwrap(PhoneEar.floats(s.input))))
+            XCTAssertEqual(Set(chances.keys), [1, 2, 3, 4, 5])
+            XCTAssertEqual(chances.values.reduce(0, +), 1, accuracy: 1e-6, s.pinyin)
+        }
+        let take = ProsodyTake(syllables: [], pitchPercentiles: [0, 0, 0])
+        XCTAssertNil(ear.tones(frames: fixture.frames, take: take))
     }
 
     /// A verdict names the wanted sound, how likely it is, and what it sounds most like.

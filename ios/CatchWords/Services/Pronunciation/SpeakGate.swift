@@ -107,7 +107,7 @@ enum SpeakGate {
         let issues = verdict.diagnosis?.issues ?? []
         let surface = ToneSandhi.surface(word)
         let (reason, tones) = decide(heard: verdict.heard, alternatives: verdict.alternatives, take: verdict.take,
-                                     word: word, score: score)
+                                     word: word, score: score, ear: verdict.earTones)
         switch reason {
         case .passed, .notHeard:
             return Check(reason: .passed, score: score.total)
@@ -143,13 +143,15 @@ enum SpeakGate {
 
     /// The decision alone — what `check` says before its lines, and what the lab measures on its recordings
     /// (`GateLab`). `alternatives`: the recognition's other candidates, most likely first. `tones`: the tone judge on
-    /// each syllable (empty without it). `score` is only the fallback when `ToneJudge.json` is missing; without either, a
-    /// try the recognition did not stop passes.
+    /// each syllable (empty without it), with the AI ear's tones taken in when there are some (`ear`,
+    /// `ToneJudge.withEar`). `score` is only the fallback when `ToneJudge.json` is missing; without either, a try the
+    /// recognition did not stop passes.
     nonisolated static func decide(heard: PronunciationCatch.Heard, alternatives: [String] = [],
                                    take: [NormalizedSyllable], word: WordTones,
-                                   score: ProsodyScore?, judge: ToneJudge? = ToneJudge.shared)
+                                   score: ProsodyScore?, ear: [[Int: Double]?]? = nil,
+                                   judge: ToneJudge? = ToneJudge.shared)
         -> (reason: Reason, tones: [ToneJudge.Syllable]) {
-        let tones = judge?.judge(take, word: word) ?? []
+        let tones = judge?.judge(take, word: word, ear: ear) ?? []
         let first = firstText(heard: heard, word: word, score: score, judge: judge, tones: tones)
         guard first != .passed, case .other(let text) = heard,
               rescued(alternatives, besides: text, word: word, tones: tones, judge: judge) else {

@@ -111,6 +111,48 @@ final class ToneJudgeTests: XCTestCase {
         XCTAssertNil(ToneDip([2, 1, 2]))
     }
 
+    /// The AI ear next to the pitch judge (`ToneJudge.withEar`): it stops what it clearly hears as another tone, lets
+    /// through what the pitch judge only doubts, and never undoes a tone the pitch judge is sure is another.
+    func testTheAIEarStopsAndLetsThrough() {
+        let line = 0.05
+        let ear: (Int) -> [Int: Double] = { right in
+            var e = [1: 0.01, 2: 0.01, 3: 0.01, 4: 0.01, 5: 0.01]
+            e[right] = 0.96
+            return e
+        }
+        // The pitch judge passes a 2nd; the ear hears a 4th almost surely → stopped, heard as a 4th.
+        let hearsFourth = [1: 0.0002, 2: 0.0004, 3: 0.0003, 4: 0.999, 5: 0.0001]
+        let stopped = ToneJudge.withEar(ToneJudge.Syllable(wanted: 0.6, heard: 2, heardChance: 0.6), said: 2, other: nil,
+                                        ear: hearsFourth, line: line)
+        XCTAssertLessThan(stopped.wanted, ToneJudge.earStop)
+        XCTAssertEqual(stopped.heard, 4)
+        XCTAssertEqual(stopped.heardChance, 0.999, accuracy: 1e-9)
+        // …unless the character's other Taiwanese reading is what the ear hears (下載 zǎi / zài).
+        let either = ToneJudge.withEar(ToneJudge.Syllable(wanted: 0.6, heard: 3, heardChance: 0.6), said: 3, other: 4,
+                                       ear: hearsFourth, line: line)
+        XCTAssertEqual(either.wanted, 0.6)
+
+        // The pitch judge doubts a 3rd (0.03, under its line); the ear is sure → let through at the line.
+        let doubted = ToneJudge.Syllable(wanted: 0.03, heard: 2, heardChance: 0.9)
+        let through = ToneJudge.withEar(doubted, said: 3, other: nil, ear: ear(3), line: line)
+        XCTAssertEqual(through.wanted, line)
+        XCTAssertNil(SpeakGate.toneMiss([through], surface: [], line: line))
+        // The ear unsure: nothing changes.
+        XCTAssertEqual(ToneJudge.withEar(doubted, said: 3, other: nil, ear: [1: 0.2, 2: 0.4, 3: 0.3, 4: 0.05, 5: 0.05],
+                                         line: line), doubted)
+        // The pitch judge sure of another tone (a height-only slip the ear cannot hear), or a deep dip where a 2nd is
+        // wanted (`withDip` sets 0.01): stays stopped.
+        let sure = ToneJudge.Syllable(wanted: 0.004, heard: 4, heardChance: 0.98)
+        XCTAssertEqual(ToneJudge.withEar(sure, said: 1, other: nil, ear: ear(1), line: line), sure)
+        let dipped = ToneJudge.Syllable(wanted: 0.01, heard: 3, heardChance: 0.6)
+        XCTAssertEqual(ToneJudge.withEar(dipped, said: 2, other: nil, ear: ear(2), line: line), dipped)
+        // A pass stays a pass.
+        let passed = ToneJudge.Syllable(wanted: 0.7, heard: 1, heardChance: 0.7)
+        XCTAssertEqual(ToneJudge.withEar(passed, said: 1, other: nil, ear: ear(1), line: line), passed)
+        // No chance for the wanted tone: nothing changes.
+        XCTAssertEqual(ToneJudge.withEar(doubted, said: 3, other: nil, ear: [:], line: line), doubted)
+    }
+
     /// The made-up words are said with clear tones: the judge hears each syllable as its own tone.
     func testClearTonesAreHeardAsThemselves() throws {
         let (judge, cases) = try load()

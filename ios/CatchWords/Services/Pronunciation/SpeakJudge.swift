@@ -27,6 +27,9 @@ nonisolated struct SpeakVerdict: Sendable, Equatable {
     var vowels: [Int?] = []
     /// What to fix, with the numbers (`SpeakDiagnosis`); nil when the try could not be scored.
     var diagnosis: SpeakDiagnosis? = nil
+    /// The AI ear's chance of each tone per syllable (`PhoneEar.tones`); nil without the AI's model (it is only in test
+    /// builds). The pass line reads it next to the pitch judge (`ToneJudge.withEar`).
+    var earTones: [[Int: Double]?]? = nil
 
     /// 通じる度 for this try: true = the phone heard the word, false = another word, nil = no recognition here.
     var understood: Bool? {
@@ -52,6 +55,12 @@ enum SpeakJudge {
             ProsodyAnalyzer.analyzeWithTrace(samples, syllables: n)
         }.value
         async let heardTry = listen(samples, headword: word.headword)
+        // The AI ear's frames for the tones, while the recognition listens (test builds only: the model is not in the
+        // others, and then this is nil at once).
+        async let framesTry = Task.detached(priority: .userInitiated) { () -> [[Float]]? in
+            guard PhoneEar.shared?.toneHead != nil, let ear = HubertEar.shared else { return nil }
+            return ear.frames(samples)
+        }.value
         let measured = await measuredTry
         let (heard, alternatives) = await heardTry
         guard let measured else {
@@ -64,6 +73,7 @@ enum SpeakJudge {
         let breaths = await Task.detached(priority: .userInitiated) {
             ConsonantScore.breaths(samples, take: raw, word: word)
         }.value
+        let earTones = await framesTry.flatMap { PhoneEar.shared?.tones(frames: $0, take: raw) }
         // The AI ear for consonants and vowels, once it has passed the lab (`PhoneEar.forLearners`).
         let syllables = word.syllables.map { PhoneEar.toneless($0.pinyin) }
         var phones: [[PhoneEar.Verdict]?] = []
@@ -84,7 +94,7 @@ enum SpeakJudge {
         return SpeakVerdict(score: score, heard: heard, take: take, alternatives: alternatives,
                             trace: ProsodyChartView.trace(measured.pitch, range: range, from: 0), raw: raw,
                             consonant: ConsonantScore.average(consonants), consonants: consonants, vowel: vowel,
-                            breaths: breaths, vowels: sounds.vowels, diagnosis: diagnosis)
+                            breaths: breaths, vowels: sounds.vowels, diagnosis: diagnosis, earTones: earTones)
     }
 
     /// The phone's own recognition of the try: the word, another word, or not available on this phone.

@@ -122,11 +122,16 @@ nonisolated final class PhoneEar: @unchecked Sendable {
     }
 
     let heads: [Part: Head]
+    /// Which tone (1–4, 5 = neutral) a syllable sounds like: a head on the same frames, learned on Taiwanese natives'
+    /// words cut out and heard alone, as a learner says a review word (`tools/pronunciation-lab/tone_ear_words.py`).
+    /// It helps the pitch judge at the review's pass line (`ToneJudge.withEar`); nil when `PhoneEar.json` has none.
+    let toneHead: Head?
     let frameSeconds: Double
     let frameOffset: Double
 
-    init(heads: [Part: Head], frameSeconds: Double = 0.02, frameOffset: Double = 0.0125) {
+    init(heads: [Part: Head], toneHead: Head? = nil, frameSeconds: Double = 0.02, frameOffset: Double = 0.0125) {
         self.heads = heads
+        self.toneHead = toneHead
         self.frameSeconds = frameSeconds
         self.frameOffset = frameOffset
     }
@@ -157,16 +162,24 @@ nonisolated final class PhoneEar: @unchecked Sendable {
     convenience init?(json data: Data) {
         guard let file = try? JSONDecoder().decode(FileFormat.self, from: data) else { return nil }
         var heads: [Part: Head] = [:]
+        var tone: Head?
         for (name, h) in file.heads {
-            guard let part = Part(rawValue: name), let mean = PhoneEar.floats(h.mean), let scale = PhoneEar.floats(h.scale),
+            guard let mean = PhoneEar.floats(h.mean), let scale = PhoneEar.floats(h.scale),
                   let weights = PhoneEar.floats(h.weights), mean.count == scale.count,
                   weights.count == mean.count * h.classes.count, h.bias.count == h.classes.count,
                   h.lines.count == h.classes.count else { return nil }
-            heads[part] = Head(thirds: h.thirds, classes: h.classes, mean: mean, scale: scale, weights: weights,
-                               bias: h.bias, lines: h.lines)
+            let head = Head(thirds: h.thirds, classes: h.classes, mean: mean, scale: scale, weights: weights,
+                            bias: h.bias, lines: h.lines)
+            if name == Self.toneHeadName {
+                tone = head
+            } else if let part = Part(rawValue: name) {
+                heads[part] = head
+            } else {
+                return nil
+            }
         }
         guard heads[.initial] != nil, heads[.final] != nil else { return nil }
-        self.init(heads: heads, frameSeconds: file.frameSeconds, frameOffset: file.frameOffset)
+        self.init(heads: heads, toneHead: tone, frameSeconds: file.frameSeconds, frameOffset: file.frameOffset)
     }
 
     /// float32, little-endian, base64.
@@ -344,9 +357,17 @@ nonisolated final class PhoneEar: @unchecked Sendable {
 
     // MARK: - The heads
 
+    /// The tone head's name in `PhoneEar.json`.
+    static let toneHeadName = "tone"
+
     /// log P(each sound) for a syllable's input (the first `thirds` thirds of it).
     func logProbabilities(_ part: Part, input: [Float]) -> [Double]? {
-        guard let h = heads[part], input.count >= h.inputs else { return nil }
+        heads[part].flatMap { Self.logProbabilities($0, input: input) }
+    }
+
+    /// log P(each class) of one head.
+    static func logProbabilities(_ h: Head, input: [Float]) -> [Double]? {
+        guard input.count >= h.inputs else { return nil }
         let n = h.inputs
         var z = [Double](repeating: 0, count: n)
         for k in 0..<n { z[k] = (Double(input[k]) - Double(h.mean[k])) / (h.scale[k] == 0 ? 1 : Double(h.scale[k])) }
@@ -375,6 +396,31 @@ nonisolated final class PhoneEar: @unchecked Sendable {
                                heardP: exp(lp[best])))
         }
         return out
+    }
+
+    /// The chance of each tone (1–4, 5 = neutral) for a syllable's input; nil without the tone head.
+    func toneChances(input: [Float]) -> [Int: Double]? {
+        guard let h = toneHead, let lp = Self.logProbabilities(h, input: input) else { return nil }
+        var out: [Int: Double] = [:]
+        for (name, v) in zip(h.classes, lp) {
+            if let tone = Int(name) { out[tone] = exp(v) }
+        }
+        return out
+    }
+
+    /// Every syllable of a recording: the AI ear's chance of each tone (nil for a syllable too short), cut as the
+    /// consonants and vowels are (`spans`). nil when the AI's model or the tone head is not on this phone.
+    func tones(samples: [Float], take: ProsodyTake, ear: HubertEar? = HubertEar.shared) -> [[Int: Double]?]? {
+        guard toneHead != nil, let ear, !take.syllables.isEmpty, let frames = ear.frames(samples) else { return nil }
+        return tones(frames: frames, take: take)
+    }
+
+    /// The same from frames already made (the review starts the AI ear while the recognition listens).
+    func tones(frames: [[Float]], take: ProsodyTake) -> [[Int: Double]?]? {
+        guard toneHead != nil, !take.syllables.isEmpty else { return nil }
+        return Self.spans(take).map { span in
+            thirds(frames, from: span.from, to: span.to).flatMap { toneChances(input: $0) }
+        }
     }
 
     /// Every syllable of a recording: its consonant and vowel verdicts, nil for a syllable too short to judge. nil when

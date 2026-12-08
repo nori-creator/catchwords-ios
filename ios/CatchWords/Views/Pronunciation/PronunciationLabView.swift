@@ -604,7 +604,9 @@ private struct LabAccuracyTab: View {
 
     private func evaluateGate() async {
         let takes = store.takes
-        gate = await Task.detached(priority: .userInitiated) { GateLab.evaluate(takes) }.value
+        gate = await Task.detached(priority: .userInitiated) {
+            GateLab.evaluate(takes, ears: GateLab.earTones(takes))
+        }.value
     }
 
     /// The review's pass line on these recordings — the decision a learner gets (`SpeakGate`), with this phone's
@@ -657,6 +659,32 @@ private struct LabAccuracyTab: View {
                     .padding(.top, 4)
                 metric(L("正しい読み → 合格"), g.without.right.hit, g.without.right.all, pass: LabEvaluation.correctPass)
                 metric(L("変えた声調 → もう一度"), g.without.tone.hit, g.without.tone.all, pass: LabEvaluation.detectPass)
+                // The same with the AI ear's tones, as a test build's review judges (only where the AI's model is).
+                if g.earWithout.right.all + g.earWithout.tone.all > 0 {
+                    Text(L("音声の AI も足すと（テスト版の復習と同じ）"))
+                        .scaledFont(size: 13, weight: .semibold)
+                        .padding(.top, 4)
+                    if g.earWithRecognition.right.all + g.earWithRecognition.tone.all + g.earWithRecognition.sound.all > 0 {
+                        Text(L("この iPhone の音声認識あり"))
+                            .scaledFont(size: 12, weight: .semibold)
+                        metric(L("正しい読み → 合格"), g.earWithRecognition.right.hit, g.earWithRecognition.right.all,
+                               pass: LabEvaluation.correctPass)
+                        metric(L("変えた声調 → もう一度"), g.earWithRecognition.tone.hit, g.earWithRecognition.tone.all,
+                               pass: LabEvaluation.detectPass)
+                        metric(L("変えた音 → もう一度"), g.earWithRecognition.sound.hit, g.earWithRecognition.sound.all,
+                               pass: LabEvaluation.detectPass)
+                    }
+                    Text(L("音声認識なし（声調の判定と音声の AI）"))
+                        .scaledFont(size: 12, weight: .semibold)
+                    metric(L("正しい読み → 合格"), g.earWithout.right.hit, g.earWithout.right.all,
+                           pass: LabEvaluation.correctPass)
+                    metric(L("変えた声調 → もう一度"), g.earWithout.tone.hit, g.earWithout.tone.all,
+                           pass: LabEvaluation.detectPass)
+                    Text(L("テスト版の復習では、声の高さの判定に、中国語の音声で学習した AI が聞いた声調を足して決めます。AI がはっきり別の声調と聞いた音節は止め、高さの判定が迷った音節は AI が確かなら合格にします。"))
+                        .scaledFont(size: 12)
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 // The same with each speaker's range from their other right readings, as the review now measures a
                 // learner (`LearnerVoiceRange`), instead of their glide.
                 Text(L("声の範囲を、その人のほかの正しい読みから取ると（声調の判定だけ）"))

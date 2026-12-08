@@ -21,6 +21,7 @@ and judges with the app's.
 from __future__ import annotations
 
 import json
+import os
 import pickle
 import sys
 import time
@@ -185,7 +186,12 @@ def eval_ompal(labels: dict, cut_path: Path, edges_path: Path, judge_path: Path,
     from cv_tone_judge import features, judged_syllables
     from ompal_eval import auc
     from ompal_tone_ear import ear_chances
+    import os
     cuts = pickle.loads(cut_path.read_bytes())
+    if os.environ.get("APP_SPANS") == "1":
+        cuts = {k[1:]: v for k, v in cuts.items() if k[0] == "app"}
+    else:
+        cuts = {k: v for k, v in cuts.items() if k[0] != "app"}
     ranges, tokens = pickle.loads(edges_path.read_bytes())
     judge = AppJudge(judge_path)
     hs = [(p.stem, dict(np.load(p))) for p in heads]
@@ -243,6 +249,8 @@ def rules(labels: dict, cut_path: Path, edges_path: Path, judge_path: Path, head
     cuts = pickle.loads(cut_path.read_bytes())
     if os.environ.get("APP_SPANS") == "1":
         cuts = {k[1:]: v for k, v in cuts.items() if k[0] == "app"}
+    else:
+        cuts = {k: v for k, v in cuts.items() if k[0] != "app"}
     ranges, tokens = pickle.loads(edges_path.read_bytes())
     judge = AppJudge(judge_path)
     h = dict(np.load(head_path))
@@ -389,6 +397,7 @@ def natives(root: Path, aligned: Path, hubert_dir: Path, judge_path: Path, head_
         "rescue ≥ 0.5 + or, ear < 0.001": lambda p, e: (p < 0.05 and e < 0.5) or e < 0.001,
         "rescue ≥ 0.5 when pitch ≥ 0.01 + or, ear < 0.001": lambda p, e: (p < 0.05 and not (e >= 0.5 and p >= 0.01)) or e < 0.001,
         "rescue ≥ 0.5 when pitch ≥ 0.02 + or, ear < 0.001": lambda p, e: (p < 0.05 and not (e >= 0.5 and p >= 0.02)) or e < 0.001,
+        "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.001": lambda p, e: (p < 0.05 and not (e >= 0.5 and p > 0.0101)) or e < 0.001,
     }
     out = dict(speakers=len(held), syllables=len(rows))
     for name, f in stop_rules.items():
@@ -406,7 +415,6 @@ def main():
         ompal(Path(sys.argv[2]), Path(sys.argv[3]), json.loads(Path(sys.argv[4]).read_text()), Path(sys.argv[5]),
               Path(sys.argv[6]), Path(sys.argv[7]))
     elif cmd == "head":
-        import os
         head(Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]], app=os.environ.get("APP_SPANS") == "1")
     elif cmd == "natives":
         res = natives(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]), Path(sys.argv[6]))
@@ -422,14 +430,16 @@ def main():
                     Path(sys.argv[6]), Path(os.environ["CNS_ROWS"]) if os.environ.get("CNS_ROWS") else None)
         out = HERE / "results" / "tone_ear_words.json"
         allres = json.loads(out.read_text()) if out.exists() else {}
-        allres[f"ways to add the AI ear to the gate [{Path(sys.argv[6]).stem}]"] = res
+        spans = ", the app's spans" if os.environ.get("APP_SPANS") == "1" else ""
+        allres[f"ways to add the AI ear to the gate [{Path(sys.argv[6]).stem}]{spans}"] = res
         out.write_text(json.dumps(allres, ensure_ascii=False, indent=1))
     elif cmd == "eval-ompal":
         res = eval_ompal(json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]), Path(sys.argv[4]),
                          Path(sys.argv[5]), [Path(p) for p in sys.argv[6:]])
         out = HERE / "results" / "tone_ear_words.json"
         allres = json.loads(out.read_text()) if out.exists() else {}
-        allres["OMPAL, the gate's cut, each token heard alone"] = res
+        spans = ", the app's spans" if os.environ.get("APP_SPANS") == "1" else ""
+        allres[f"OMPAL, the gate's cut, each token heard alone{spans}"] = res
         out.write_text(json.dumps(allres, ensure_ascii=False, indent=1))
 
 
