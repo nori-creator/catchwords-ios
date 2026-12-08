@@ -1,0 +1,63 @@
+{
+ "speakers": 210,
+ "words": 3970,
+ "line": 0.05,
+ "table": {
+  "sentences (as learned)": {
+   "native": 0.9168765743073048,
+   "word_right": 0.9880145909327774,
+   "word_near": 0.9708333333333333,
+   "word_wrong": 0.8846053659807241,
+   "native_wrong": 0.38834450747808147
+  },
+  "5 words": {
+   "native": 0.8984886649874055,
+   "word_right": 0.9874934861907243,
+   "word_near": 0.9518229166666666,
+   "word_wrong": 0.8387600937744204,
+   "native_wrong": 0.44971634863331617,
+   "width_ratio_median": 0.957442403310381,
+   "width_ratio_p10": 0.6708932320371126,
+   "width_ratio_p90": 1.2277992136902363,
+   "middle_shift_median": 0.05636350297781967,
+   "middle_shift_abs_p90": 2.2111968233482693
+  },
+  "10 words": {
+   "native": 0.9042821158690176,
+   "word_right": 0.9882751433038041,
+   "word_near": 0.95546875,
+   "word_wrong": 0.8536077103412347,
+   "native_wrong": 0.424703455389376,
+   "width_ratio_median": 0.9886320982072475,
+   "width_ratio_p10": 0.8122522873186061,
+   "width_ratio_p90": 1.2126757129688246,
+   "middle_shift_median": 0.06740659051303854,
+   "middle_shift_abs_p90": 1.791202682886416
+  },
+  "20 words": {
+   "native": 0.9123425692695214,
+   "word_right": 0.9880145909327774,
+   "word_near": 0.9666666666666667,
+   "word_wrong": 0.8668924199010158,
+   "native_wrong": 0.39685404847859723,
+   "width_ratio_median": 1.0036876288054069,
+   "width_ratio_p10": 0.8679463192960706,
+   "width_ratio_p90": 1.1709393952613443,
+   "middle_shift_median": 0.1059732229164645,
+   "middle_shift_abs_p90": 1.2152831578107937
+  },
+  "40 words": {
+   "native": 0.9136020151133502,
+   "word_right": 0.9882751433038041,
+   "word_near": 0.96796875,
+   "word_wrong": 0.8734045324303203,
+   "native_wrong": 0.39092315626611657,
+   "width_ratio_median": 1.0016218048050438,
+   "width_ratio_p10": 0.9114291452098815,
+   "width_ratio_p90": 1.1119718475614766,
+   "middle_shift_median": 0.06092024170857657,
+   "middle_shift_abs_p90": 0.8134643217681469
+  }
+ },
+ "widen": 1.18
+}

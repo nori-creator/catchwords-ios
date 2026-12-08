@@ -403,6 +403,7 @@ struct ToneSayDrillView: View {
                 ProsodyAnalyzer.analyzeWithTrace(samples, syllables: count)
             }.value
             judging = false
+            if let measured { LearnerVoiceRange.heard(measured.take) }
             guard isCurrent(item) else { return }
             let take = measured.map { NormalizedSyllable.make($0.take, range: range) } ?? []
             let judged = take.count == count ? judge.judge(take, word: word) : []

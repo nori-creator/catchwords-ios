@@ -211,6 +211,36 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(r?.level(r?.high ?? 0) ?? 0, 5, accuracy: 1e-9)
     }
 
+    /// The range from the learner's words is measured like the natives the tone judge learned (5th…95th percentile of the
+    /// voiced moments, widened around the middle — `range_sensitivity.py from_words`, ×1.18 for words).
+    func testRangeFromSpokenWordsIsTheJudgesMeasure() throws {
+        XCTAssertNil(SpeakerRange.fromWords([[1, 2, 3]]), "too few moments")
+        // 101 moments evenly from 0 to 10 semitones: the 5th percentile is 0.5, the 95th 9.5.
+        let words = [(0...50).map { Double($0) / 10 }, (51...100).map { Double($0) / 10 }]
+        let r = try XCTUnwrap(SpeakerRange.fromWords(words))
+        XCTAssertEqual((r.low + r.high) / 2, 5, accuracy: 1e-9)
+        XCTAssertEqual(r.high - r.low, 9 * SpeakerRange.wordsWiden, accuracy: 1e-9)
+        // A flat voice still gets the minimum span.
+        let flat = try XCTUnwrap(SpeakerRange.fromWords([Array(repeating: 4, count: 30), Array(repeating: 4.5, count: 40)]))
+        XCTAssertEqual(flat.high - flat.low, SpeakerRange.minimumSpan, accuracy: 1e-9)
+    }
+
+    func testAWordsMomentsAreThinnedAndRounded() throws {
+        let syllable = { (p: [Double]) in
+            SyllableProsody(pitch: p, loudness: p.map { _ in -10 }, duration: 0.2, meanLoudness: -10, start: 0, end: 0.2)
+        }
+        let short = ProsodyTake(syllables: [syllable([1, 2, 3])], pitchPercentiles: [1, 2, 3])
+        XCTAssertNil(LearnerVoiceRange.moments(of: short), "almost no voice")
+        let long = ProsodyTake(syllables: [syllable((0..<120).map { Double($0) * 0.0123 }),
+                                           syllable((0..<120).map { 3 + Double($0) * 0.0123 })],
+                               pitchPercentiles: [0, 1.5, 4.5])
+        let m = try XCTUnwrap(LearnerVoiceRange.moments(of: long))
+        XCTAssertLessThanOrEqual(m.count, LearnerVoiceRange.momentsPerWord)
+        XCTAssertGreaterThan(m.count, LearnerVoiceRange.momentsPerWord / 2)
+        XCTAssertEqual(m.first, 0)
+        XCTAssertTrue(m.allSatisfy { ($0 * 100).rounded() / 100 == $0 })
+    }
+
     // MARK: - Tones from the reading
 
     func testTonesFromZhuyinAndPinyin() throws {

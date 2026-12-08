@@ -59,6 +59,8 @@ enum SpeakJudge {
         }
         let take = NormalizedSyllable.make(measured.take, range: range)
         let raw = measured.take
+        // Its pitch, for the learner's own speech range from the next word on (`LearnerVoiceRange`; numbers only).
+        LearnerVoiceRange.heard(raw)
         let breaths = await Task.detached(priority: .userInitiated) {
             ConsonantScore.breaths(samples, take: raw, word: word)
         }.value
