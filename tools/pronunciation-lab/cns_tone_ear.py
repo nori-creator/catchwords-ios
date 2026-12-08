@@ -134,7 +134,6 @@ def main():
               f"{100 * out['vocoded']['passed']:.1f}%  wrong stopped {100 * (1 - out['wrong']['passed']):.1f}%  | "
               + "  ".join(f"{t}: {100 * out[f'tone{t}']['native_passed']:.0f}/{100 * out[f'tone{t}']['wrong_stopped']:.0f}"
                           for t in (1, 2, 3, 4)), flush=True)
-    import os
     import pickle
     if os.environ.get("CNS_ROWS"):      # the rows (scores only, no audio) for trying other rules
         Path(os.environ["CNS_ROWS"]).write_bytes(pickle.dumps(dict(heads=[p.stem for p in head_paths], rows=rows)))

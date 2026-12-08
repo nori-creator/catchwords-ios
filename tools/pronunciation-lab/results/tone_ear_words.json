@@ -1010,90 +1010,10 @@
    "ompal_learner_wrong_stopped": 0.6157725813846859,
    "ompal_native_stopped": 0.05572289156626506
   },
-  "rescue ≥ 0.3 when pitch > 0.002 + or, ear < 0.0005": {
-   "ompal_learner_right_stopped": 0.08869123252858958,
-   "ompal_learner_wrong_stopped": 0.5772581384685924,
-   "ompal_native_stopped": 0.045180722891566265
-  },
-  "rescue ≥ 0.3 when pitch > 0.002 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.09504447268106735,
-   "ompal_learner_wrong_stopped": 0.5951398441082072,
-   "ompal_native_stopped": 0.04969879518072289
-  },
-  "rescue ≥ 0.3 when pitch > 0.002 + or, ear < 0.002": {
-   "ompal_learner_right_stopped": 0.10427784836933503,
-   "ompal_learner_wrong_stopped": 0.6139385602934434,
-   "ompal_native_stopped": 0.05271084337349398
-  },
-  "rescue ≥ 0.5 when pitch > 0.002 + or, ear < 0.0005": {
-   "ompal_learner_right_stopped": 0.09419737399407031,
-   "ompal_learner_wrong_stopped": 0.5914718019257221,
-   "ompal_native_stopped": 0.05120481927710843
-  },
-  "rescue ≥ 0.5 when pitch > 0.002 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.10055061414654808,
-   "ompal_learner_wrong_stopped": 0.609353507565337,
-   "ompal_native_stopped": 0.05572289156626506
-  },
-  "rescue ≥ 0.5 when pitch > 0.002 + or, ear < 0.002": {
-   "ompal_learner_right_stopped": 0.10978398983481576,
-   "ompal_learner_wrong_stopped": 0.6281522237505731,
-   "ompal_native_stopped": 0.058734939759036146
-  },
-  "rescue ≥ 0.3 when pitch > 0.005 + or, ear < 0.0005": {
-   "ompal_learner_right_stopped": 0.0915713680643795,
-   "ompal_learner_wrong_stopped": 0.5804676753782668,
-   "ompal_native_stopped": 0.045180722891566265
-  },
-  "rescue ≥ 0.3 when pitch > 0.005 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.09792460821685726,
-   "ompal_learner_wrong_stopped": 0.5983493810178817,
-   "ompal_native_stopped": 0.04969879518072289
-  },
-  "rescue ≥ 0.3 when pitch > 0.005 + or, ear < 0.002": {
-   "ompal_learner_right_stopped": 0.10715798390512495,
-   "ompal_learner_wrong_stopped": 0.6171480972031178,
-   "ompal_native_stopped": 0.05271084337349398
-  },
-  "rescue ≥ 0.5 when pitch > 0.005 + or, ear < 0.0005": {
-   "ompal_learner_right_stopped": 0.096569250317662,
-   "ompal_learner_wrong_stopped": 0.5928473177441541,
-   "ompal_native_stopped": 0.05120481927710843
-  },
-  "rescue ≥ 0.5 when pitch > 0.005 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.10292249047013977,
-   "ompal_learner_wrong_stopped": 0.6107290233837689,
-   "ompal_native_stopped": 0.05572289156626506
-  },
-  "rescue ≥ 0.5 when pitch > 0.005 + or, ear < 0.002": {
-   "ompal_learner_right_stopped": 0.11215586615840746,
-   "ompal_learner_wrong_stopped": 0.6295277395690051,
-   "ompal_native_stopped": 0.058734939759036146
-  },
-  "rescue ≥ 0.3 when pitch > 0.01 + or, ear < 0.0005": {
-   "ompal_learner_right_stopped": 0.0963151207115629,
-   "ompal_learner_wrong_stopped": 0.5873452544704264,
-   "ompal_native_stopped": 0.046686746987951805
-  },
-  "rescue ≥ 0.3 when pitch > 0.01 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.10266836086404066,
-   "ompal_learner_wrong_stopped": 0.6052269601100413,
-   "ompal_native_stopped": 0.05120481927710843
-  },
-  "rescue ≥ 0.3 when pitch > 0.01 + or, ear < 0.002": {
-   "ompal_learner_right_stopped": 0.11190173655230834,
-   "ompal_learner_wrong_stopped": 0.6240256762952774,
-   "ompal_native_stopped": 0.05421686746987952
-  },
   "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.0005": {
    "ompal_learner_right_stopped": 0.10038119440914867,
    "ompal_learner_wrong_stopped": 0.597890875745071,
    "ompal_native_stopped": 0.05120481927710843
-  },
-  "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.002": {
-   "ompal_learner_right_stopped": 0.11596781024989411,
-   "ompal_learner_wrong_stopped": 0.634571297569922,
-   "ompal_native_stopped": 0.058734939759036146
   }
  },
  "ways to add the AI ear to the gate [head_spanD], spans appD": {
@@ -1202,5 +1122,16 @@
    "ompal_learner_wrong_stopped": 0.5976905311778291,
    "ompal_native_stopped": 0.06354009077155824
   }
+ },
+ "held-out Taiwanese natives, gate tokens heard alone [head_spanC_held]": {
+  "speakers": 74,
+  "syllables": 27165,
+  "gate": 0.04638321369409166,
+  "or, ear < 0.001": 0.06471562672556598,
+  "rescue ≥ 0.5 + or, ear < 0.001": 0.04295969077857537,
+  "rescue ≥ 0.5 when pitch ≥ 0.01 + or, ear < 0.001": 0.04594146880176698,
+  "rescue ≥ 0.5 when pitch ≥ 0.02 + or, ear < 0.001": 0.05050616602245536,
+  "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.001": 0.04601509295048776,
+  "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.0005": 0.041413583655438985
  }
 }
