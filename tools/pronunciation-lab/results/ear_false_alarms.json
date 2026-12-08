@@ -1,0 +1,312 @@
+{
+ "app (before)": {
+  "natives' 2-syllable words named": 0.09,
+  "natives' 2-syllable words with a 35": 0.137,
+  "initial": {
+   "natives_named": 0.0289,
+   "natives_low": 0.0456,
+   "mix_ups_named": 0.9855,
+   "close_unlisted_named": 0.9921,
+   "n_close": 23,
+   "weakest": [
+    [
+     "l<-r",
+     0.9335863377609108
+    ],
+    [
+     "r<-l",
+     0.968503937007874
+    ],
+    [
+     "l<-n",
+     0.9707112970711297
+    ],
+    [
+     "b<-p",
+     0.972972972972973
+    ],
+    [
+     "z<-c",
+     0.976027397260274
+    ]
+   ]
+  },
+  "final": {
+   "natives_named": 0.0315,
+   "natives_low": 0.0468,
+   "mix_ups_named": 0.9867,
+   "close_unlisted_named": 0.9901,
+   "n_close": 61,
+   "weakest": [
+    [
+     "uo<-o",
+     0.9333333333333333
+    ],
+    [
+     "ou<-o",
+     0.9466666666666667
+    ],
+    [
+     "vn<-in",
+     0.9702970297029703
+    ],
+    [
+     "uang<-uan",
+     0.9779951100244498
+    ],
+    [
+     "uo<-ou",
+     0.9812646370023419
+    ]
+   ]
+  }
+ },
+ "list": {
+  "natives' 2-syllable words named": 0.0218,
+  "natives' 2-syllable words with a 35": 0.0218,
+  "initial": {
+   "natives_named": 0.0086,
+   "natives_low": 0.0086,
+   "mix_ups_named": 0.9571,
+   "close_unlisted_named": 0.0016,
+   "n_close": 23,
+   "weakest": [
+    [
+     "l<-r",
+     0.9032258064516129
+    ],
+    [
+     "r<-l",
+     0.9275590551181102
+    ],
+    [
+     "b<-p",
+     0.9305019305019305
+    ],
+    [
+     "l<-n",
+     0.9372384937238494
+    ],
+    [
+     "n<-l",
+     0.9417322834645669
+    ]
+   ]
+  },
+  "final": {
+   "natives_named": 0.003,
+   "natives_low": 0.003,
+   "mix_ups_named": 0.9408,
+   "close_unlisted_named": 0.0163,
+   "n_close": 61,
+   "weakest": [
+    [
+     "ou<-o",
+     0.8
+    ],
+    [
+     "uo<-o",
+     0.8
+    ],
+    [
+     "e<-o",
+     0.8133333333333334
+    ],
+    [
+     "uan<-uang",
+     0.9029850746268657
+    ],
+    [
+     "uo<-ou",
+     0.9297423887587822
+    ]
+   ]
+  }
+ },
+ "list or sure 3": {
+  "natives' 2-syllable words named": 0.0583,
+  "natives' 2-syllable words with a 35": 0.0583,
+  "initial": {
+   "natives_named": 0.0188,
+   "natives_low": 0.0188,
+   "mix_ups_named": 0.9811,
+   "close_unlisted_named": 0.9765,
+   "n_close": 23,
+   "weakest": [
+    [
+     "l<-r",
+     0.9240986717267552
+    ],
+    [
+     "r<-l",
+     0.9622047244094488
+    ],
+    [
+     "l<-n",
+     0.9623430962343096
+    ],
+    [
+     "b<-p",
+     0.9652509652509652
+    ],
+    [
+     "z<-c",
+     0.9691780821917808
+    ]
+   ]
+  },
+  "final": {
+   "natives_named": 0.0176,
+   "natives_low": 0.0176,
+   "mix_ups_named": 0.9814,
+   "close_unlisted_named": 0.9745,
+   "n_close": 61,
+   "weakest": [
+    [
+     "ou<-o",
+     0.9066666666666666
+    ],
+    [
+     "uo<-o",
+     0.92
+    ],
+    [
+     "uo<-ou",
+     0.9695550351288056
+    ],
+    [
+     "vn<-in",
+     0.9702970297029703
+    ],
+    [
+     "e<-o",
+     0.9733333333333334
+    ]
+   ]
+  }
+ },
+ "list or sure 5 (app)": {
+  "natives' 2-syllable words named": 0.0425,
+  "natives' 2-syllable words with a 35": 0.0425,
+  "initial": {
+   "natives_named": 0.0145,
+   "natives_low": 0.0145,
+   "mix_ups_named": 0.976,
+   "close_unlisted_named": 0.9344,
+   "n_close": 23,
+   "weakest": [
+    [
+     "l<-r",
+     0.9184060721062619
+    ],
+    [
+     "b<-p",
+     0.9498069498069498
+    ],
+    [
+     "l<-n",
+     0.9518828451882845
+    ],
+    [
+     "r<-l",
+     0.9551181102362205
+    ],
+    [
+     "z<-c",
+     0.9623287671232876
+    ]
+   ]
+  },
+  "final": {
+   "natives_named": 0.0104,
+   "natives_low": 0.0104,
+   "mix_ups_named": 0.974,
+   "close_unlisted_named": 0.9186,
+   "n_close": 61,
+   "weakest": [
+    [
+     "ou<-o",
+     0.8666666666666667
+    ],
+    [
+     "uo<-o",
+     0.8933333333333333
+    ],
+    [
+     "uan<-uang",
+     0.9552238805970149
+    ],
+    [
+     "e<-o",
+     0.96
+    ],
+    [
+     "uo<-ou",
+     0.9601873536299765
+    ]
+   ]
+  }
+ },
+ "list or sure 7": {
+  "natives' 2-syllable words named": 0.0324,
+  "natives' 2-syllable words with a 35": 0.0324,
+  "initial": {
+   "natives_named": 0.0114,
+   "natives_low": 0.0114,
+   "mix_ups_named": 0.9687,
+   "close_unlisted_named": 0.8085,
+   "n_close": 23,
+   "weakest": [
+    [
+     "l<-r",
+     0.9089184060721063
+    ],
+    [
+     "b<-p",
+     0.9382239382239382
+    ],
+    [
+     "r<-l",
+     0.9409448818897638
+    ],
+    [
+     "l<-n",
+     0.9414225941422594
+    ],
+    [
+     "z<-c",
+     0.958904109589041
+    ]
+   ]
+  },
+  "final": {
+   "natives_named": 0.0069,
+   "natives_low": 0.0069,
+   "mix_ups_named": 0.9627,
+   "close_unlisted_named": 0.769,
+   "n_close": 61,
+   "weakest": [
+    [
+     "ou<-o",
+     0.8266666666666667
+    ],
+    [
+     "uo<-o",
+     0.8533333333333334
+    ],
+    [
+     "e<-o",
+     0.92
+    ],
+    [
+     "uan<-uang",
+     0.9328358208955224
+    ],
+    [
+     "uo<-ou",
+     0.9508196721311475
+    ]
+   ]
+  }
+ }
+}

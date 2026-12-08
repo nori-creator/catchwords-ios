@@ -919,9 +919,29 @@ final class PronunciationTests: XCTestCase {
         XCTAssertFalse(d.issues.contains { $0.kind == .consonantSound })
         XCTAssertFalse(d.issues.contains { $0.kind == .vowelSound }, "「i」 under the line but heard as 「i」")
         // 子音: d 100 (breath right, the ear has no line), t 35 (the lower of breath and ear). 母音: the weak 「i」
-        // still counts low (35) though it is not named; u 100.
+        // is close (70), not a mistake — natives' right sounds fall there too; u 100.
         XCTAssertEqual(d.elements[.consonant], 68)
-        XCTAssertEqual(d.elements[.vowel], 68)
+        XCTAssertEqual(d.elements[.vowel], 85)
+    }
+
+    /// Only mistakes worth naming are named: a sound learners say for it (知 heard with the 「i」 of ジ, 四 with the
+    /// 「u」 of ス, ü heard as u), or another the ear is very sure of. An unexpected sound the ear is not sure of is close.
+    func testOnlyLikelyOrSureMistakesAreNamed() {
+        func v(_ wanted: String, as heard: String, logP: Double, heardP: Double = 0.9) -> PhoneEar.Verdict {
+            PhoneEar.Verdict(part: .final, wanted: wanted, logP: logP, line: -2, heard: heard, heardP: heardP)
+        }
+        XCTAssertTrue(v("-i(zh)", as: "i", logP: -3).named, "知 said like ジ")
+        XCTAssertTrue(v("-i(z)", as: "u", logP: -3).named, "四 said like ス")
+        XCTAssertTrue(v("v", as: "u", logP: -3).named)
+        XCTAssertTrue(v("vn", as: "ing", logP: -3).named, "「in」 said for 「vn」, heard as its Taiwan twin")
+        XCTAssertTrue(v("e", as: "ei", logP: -3).named, "e like エ")
+        XCTAssertFalse(v("a", as: "e", logP: -3).named, "not a usual mix-up, and the ear is not sure")
+        XCTAssertTrue(v("a", as: "e", logP: -6).named, "not usual, but about 360 times likelier")
+        XCTAssertFalse(v("an", as: "ang", logP: -1).named, "above the line")
+        XCTAssertFalse(v("ing", as: "in", logP: -6).named, "the sounds Taiwan does not keep apart")
+        XCTAssertFalse(v("a", as: "a", logP: -6, heardP: 0.002).named, "heard as itself")
+        XCTAssertTrue(PhoneEar.mixUp("zh", "j"))
+        XCTAssertFalse(PhoneEar.mixUp("zh", "b"))
     }
 
     /// The parts of the score: the consonant is the lower of the breath and the ear; without the ear the breath alone.
@@ -929,7 +949,10 @@ final class PronunciationTests: XCTestCase {
         XCTAssertNil(PhoneEar.score(heard(.final, "a", line: nil)))
         XCTAssertEqual(PhoneEar.score(heard(.final, "a")), 100)
         XCTAssertEqual(PhoneEar.score(heard(.final, "a", as: "e")), 70, "above the line, closer to another")
-        XCTAssertEqual(PhoneEar.score(heard(.final, "a", as: "e", logP: -3)), 35)
+        XCTAssertEqual(PhoneEar.score(heard(.final, "an", as: "ang", logP: -3)), 35, "a usual mix-up")
+        XCTAssertEqual(PhoneEar.score(heard(.final, "a", as: "e", logP: -3)), 70, "unusual and not sure: close")
+        XCTAssertEqual(PhoneEar.score(heard(.final, "a", as: "e", logP: -6)), 35, "unusual but sure")
+        XCTAssertEqual(PhoneEar.score(heard(.final, "a", logP: -3)), 70, "weak but heard as itself")
         let none = PhoneEar.syllableScores([], breaths: [100, nil])
         XCTAssertEqual(none.consonants, [100, nil])
         XCTAssertTrue(none.vowels.isEmpty)

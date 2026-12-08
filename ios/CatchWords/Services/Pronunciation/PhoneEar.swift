@@ -106,6 +106,19 @@ nonisolated final class PhoneEar: @unchecked Sendable {
         var heardP: Double
         /// Under the natives' line: the wrong sound (nil: no line for this sound — not judged).
         var wrong: Bool? { line.map { logP < $0 } }
+        /// A mistake worth naming (「〜に聞こえます」 and the low step of the score): under the line and heard as another
+        /// sound — one learners say for it (`PhoneEar.mixUp`), or any other the ear is very sure of (at least e⁵ ≈ 150
+        /// times as likely as the wanted one) — but not the sound Taiwan does not keep apart from it. Under the line and
+        /// heard as itself, or as an unlisted sound the ear is not sure of, is close, not named.
+        ///
+        /// Taiwanese natives' 2-syllable words (Common Voice 台灣華語, speakers held out): any sound named 9.0 → 4.2 %,
+        /// any low step 13.7 → 4.2 %; learners' usual mix-ups (another syllable's sound) still named 97.6 % (consonant)
+        /// and 97.4 % (vowel) against 98.6 / 98.7 %, other close sounds 93.4 / 91.9 % against 99.2 / 99.0 %
+        /// (`tools/pronunciation-lab/ear_false_alarms.py`).
+        var named: Bool {
+            guard wrong == true, heard != wanted, !PhoneEar.taiwanSame(wanted, heard) else { return false }
+            return PhoneEar.mixUp(wanted, heard) || log(max(heardP, 1e-12)) - logP >= PhoneEar.sureMargin
+        }
     }
 
     let heads: [Part: Head]
@@ -219,16 +232,43 @@ nonisolated final class PhoneEar: @unchecked Sendable {
         return String(String.UnicodeScalarView(kept)).precomposedStringWithCanonicalMapping.lowercased()
     }
 
-    /// A verdict as a part of the score (the same steps as the breath's): the wanted sound heard 100, kept but
-    /// closer to another 70, under the natives' line 35; nil when not judged.
+    /// A verdict as a part of the score (the same steps as the breath's): the wanted sound heard 100, close 70 (kept
+    /// but closer to another, or under the natives' line without a mistake worth naming — `Verdict.named`), a named
+    /// mistake 35; nil when not judged.
     static func score(_ v: Verdict) -> Int? {
         guard let wrong = v.wrong else { return nil }
-        let merged = v.heard != v.wanted && taiwanSame(v.wanted, v.heard)
-        // Under the line counts 35 — heard as itself too (a weak sound) — unless it was heard as the sound Taiwan does
-        // not keep apart from it (close, 70). `taiwanSame` is true for a sound and itself, so that is checked apart.
-        if wrong { return merged ? 70 : 35 }
+        if wrong { return v.named ? 35 : 70 }
         return v.heard == v.wanted ? 100 : 70
     }
+
+    /// How much likelier than the wanted sound another must be to be named when learners do not usually say it for
+    /// that sound: log P(heard) − log P(wanted) ≥ 5 (lab: natives' words named 4.2 % at 5, 5.8 % at 3, 3.2 % at 7).
+    nonisolated static let sureMargin = 5.0
+
+    /// Whether learners say `heard` for `wanted` (or the sound Taiwan does not keep apart from one they say: a 「vn」 said
+    /// as 「in」 may be heard as 「ing」).
+    nonisolated static func mixUp(_ wanted: String, _ heard: String) -> Bool {
+        mixUps[wanted]?.contains { taiwanSame($0, heard) } ?? false
+    }
+
+    /// The sounds learners say instead (wanted → said): the mix-ups the lab tests (`phone_ai.INITIAL_PAIRS` /
+    /// `FINAL_PAIRS`: retroflex and flat, aspiration, r/l, f/h, n/l, ü/u/i, e/o/uo, -n/-ng…) and the vowels Japanese
+    /// speakers bring: 知・四 with their own シ・ス — the apical vowels pulled toward i or u, or to e / er (関西外国語大学
+    /// の舌尖母音の研究、検索の要約まで), e like エ (→ ei), ou and uo like オ (→ o).
+    nonisolated static let mixUps: [String: Set<String>] = {
+        let initials = [("zh", "z"), ("z", "zh"), ("ch", "c"), ("c", "ch"), ("sh", "s"), ("s", "sh"),
+                        ("zh", "j"), ("j", "zh"), ("ch", "q"), ("q", "ch"), ("sh", "x"), ("x", "sh"),
+                        ("r", "l"), ("l", "r"), ("f", "h"), ("h", "f"), ("n", "l"), ("l", "n"),
+                        ("p", "b"), ("b", "p"), ("t", "d"), ("d", "t"), ("k", "g"), ("g", "k"),
+                        ("q", "j"), ("j", "q"), ("ch", "zh"), ("zh", "ch"), ("c", "z"), ("z", "c")]
+        let finals = [("v", "u"), ("u", "v"), ("v", "i"), ("i", "v"), ("e", "o"), ("o", "e"), ("e", "uo"), ("uo", "e"),
+                      ("en", "eng"), ("eng", "en"), ("in", "ing"), ("ing", "in"), ("an", "ang"), ("ang", "an"),
+                      ("ian", "iang"), ("iang", "ian"), ("uan", "uang"), ("uang", "uan"), ("ou", "uo"), ("uo", "ou"),
+                      ("-i(zh)", "-i(z)"), ("-i(z)", "-i(zh)"), ("ve", "ie"), ("van", "ian"), ("vn", "in"),
+                      ("-i(zh)", "i"), ("-i(z)", "u"), ("-i(zh)", "e"), ("-i(zh)", "er"), ("e", "ei"), ("ou", "o"),
+                      ("uo", "o")]
+        return Dictionary((initials + finals).map { ($0.0, Set([$0.1])) }, uniquingKeysWith: { $0.union($1) })
+    }()
 
     /// Two sounds many people in Taiwan do not keep apart: zh/z, ch/c, sh/s (and the buzzed i after them), -eng/-en,
     /// -ing/-in. The review gate passes them (`SpeakGate.taiwanSame`, owner 2026-12-06), so the ear does not call one
