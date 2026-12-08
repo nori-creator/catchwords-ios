@@ -11,6 +11,7 @@ are kept). 一 and 不 are left out; a 3rd tone before a 3rd in the sentence is 
     python -I tone_ear_words.py cv <cv dir> <aligned.jsonl> <hubert dir> <out.npz> [utterances per speaker]
     python -I tone_ear_words.py ompal <layout dir> <aligned.jsonl> <labels.json> <edge tokens.pkl> <hubert dir> <out.pkl>
     python -I tone_ear_words.py head <out head.npz> <features.npz>…
+    python -I tone_ear_words.py eval-ompal <labels.json> <ompal cut.pkl> <edge tokens.pkl> <ToneJudge.json> <head.npz>…
 """
 from __future__ import annotations
 
@@ -122,6 +123,59 @@ def head(out: Path, paths: list[Path]):
     print("saved", out, X.shape)
 
 
+def eval_ompal(labels: dict, cut_path: Path, edges_path: Path, judge_path: Path, heads: list[Path]) -> dict:
+    """The gate's cut on OMPAL (`ompal_tone_ear.score_edges`), the AI ear hearing each token alone: today's gate at
+    0.05, and for each head the AI ear and both (the mean of the logs) at the line that stops the same share of
+    teacher-right syllables as today's gate."""
+    import engine as E
+    from careful_third import with_dip
+    from citation_eval import AppJudge
+    from cv_tone_judge import features, judged_syllables
+    from ompal_eval import auc
+    from ompal_tone_ear import ear_chances
+    cuts = pickle.loads(cut_path.read_bytes())
+    ranges, tokens = pickle.loads(edges_path.read_bytes())
+    judge = AppJudge(judge_path)
+    hs = [(p.stem, dict(np.load(p))) for p in heads]
+    rows = []
+    for t in tokens:
+        nz = E.normalize(t["take"], ranges[t["spk"]])
+        said = E.surface(t["tones"])
+        for k in judged_syllables(t["tones"], said):
+            key = (t["utt"], t["first"], len(t["tones"]), k)
+            if key not in cuts:
+                continue
+            p = judge.chances(features(nz, t["tones"], k, t["pos"]))
+            pitch = np.log(max(with_dip(p[said[k]], nz[k].levels, said[k]), 1e-6))
+            lab = labels[t["utt"]]
+            share = lab["syllables"][t["first"] + k]["tone"]
+            group = ("native" if lab["native"] else "learner_right" if share == 0
+                     else "learner_wrong" if share >= 2 / 3 else "learner_split")
+            ears = [np.log(max(ear_chances(h, cuts[key])[list(h["classes"]).index(said[k])], 1e-6)) for _, h in hs]
+            rows.append((group, pitch, ears))
+    result = {}
+    base = np.array([r[1] for r in rows if r[0] == "learner_right"])
+    gate_right = float(np.mean(base < np.log(0.05)))
+    variants = [("gate", lambda r: r[1], np.log(0.05))]
+    for i, (name, _) in enumerate(hs):
+        variants.append((f"AI ear [{name}]", lambda r, i=i: r[2][i], None))
+        variants.append((f"both [{name}]", lambda r, i=i: 0.5 * r[1] + 0.5 * r[2][i], None))
+    for name, f, line in variants:
+        arr = defaultdict(list)
+        for r in rows:
+            arr[r[0]].append(f(r))
+        arr = {k: np.array(v) for k, v in arr.items()}
+        if line is None:
+            line = float(np.quantile(arr["learner_right"], gate_right))
+        out = dict(auc=auc(-arr["learner_wrong"], -arr["learner_right"]), line=float(line),
+                   right=float(np.mean(arr["learner_right"] < line)), wrong=float(np.mean(arr["learner_wrong"] < line)),
+                   native=float(np.mean(arr["native"] < line)), n={k: len(v) for k, v in arr.items()})
+        result[name] = out
+        print(f"{name:28s} AUC {out['auc']:.3f}  right {100 * out['right']:.1f}%  wrong {100 * out['wrong']:.1f}%  "
+              f"natives {100 * out['native']:.1f}%", flush=True)
+    return result
+
+
 def main():
     cmd = sys.argv[1]
     if cmd == "cv":
@@ -132,6 +186,13 @@ def main():
               Path(sys.argv[6]), Path(sys.argv[7]))
     elif cmd == "head":
         head(Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]])
+    elif cmd == "eval-ompal":
+        res = eval_ompal(json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]), Path(sys.argv[4]),
+                         Path(sys.argv[5]), [Path(p) for p in sys.argv[6:]])
+        out = HERE / "results" / "tone_ear_words.json"
+        allres = json.loads(out.read_text()) if out.exists() else {}
+        allres["OMPAL, the gate's cut, each token heard alone"] = res
+        out.write_text(json.dumps(allres, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

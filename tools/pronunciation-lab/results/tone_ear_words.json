@@ -1,0 +1,95 @@
+{
+ "OMPAL, the gate's cut, each token heard alone": {
+  "gate": {
+   "auc": 0.8354493128343996,
+   "line": -2.995732273553991,
+   "right": 0.09944938585345192,
+   "wrong": 0.5199449793672627,
+   "native": 0.0677710843373494,
+   "n": {
+    "native": 664,
+    "learner_right": 11805,
+    "learner_wrong": 2181,
+    "learner_split": 1710
+   }
+  },
+  "AI ear [head_sentences]": {
+   "auc": 0.8560520268515913,
+   "line": -4.505030292436664,
+   "right": 0.09944938585345192,
+   "wrong": 0.5469967904630904,
+   "native": 0.07228915662650602,
+   "n": {
+    "native": 664,
+    "learner_right": 11805,
+    "learner_wrong": 2181,
+    "learner_split": 1710
+   }
+  },
+  "both [head_sentences]": {
+   "auc": 0.8803873738406526,
+   "line": -3.3484556100574214,
+   "right": 0.09944938585345192,
+   "wrong": 0.6079779917469051,
+   "native": 0.060240963855421686,
+   "n": {
+    "native": 664,
+    "learner_right": 11805,
+    "learner_wrong": 2181,
+    "learner_split": 1710
+   }
+  },
+  "AI ear [head_words]": {
+   "auc": 0.87890500939829,
+   "line": -4.577372383657325,
+   "right": 0.09944938585345192,
+   "wrong": 0.634571297569922,
+   "native": 0.0572289156626506,
+   "n": {
+    "native": 664,
+    "learner_right": 11805,
+    "learner_wrong": 2181,
+    "learner_split": 1710
+   }
+  },
+  "both [head_words]": {
+   "auc": 0.8969961787343274,
+   "line": -3.339826920815135,
+   "right": 0.09944938585345192,
+   "wrong": 0.6909674461256304,
+   "native": 0.061746987951807226,
+   "n": {
+    "native": 664,
+    "learner_right": 11805,
+    "learner_wrong": 2181,
+    "learner_split": 1710
+   }
+  },
+  "AI ear [head_both]": {
+   "auc": 0.878839020371733,
+   "line": -3.7283573118320517,
+   "right": 0.09944938585345192,
+   "wrong": 0.6414488766620816,
+   "native": 0.060240963855421686,
+   "n": {
+    "native": 664,
+    "learner_right": 11805,
+    "learner_wrong": 2181,
+    "learner_split": 1710
+   }
+  },
+  "both [head_both]": {
+   "auc": 0.8959849813791707,
+   "line": -2.981934377142329,
+   "right": 0.09944938585345192,
+   "wrong": 0.687757909215956,
+   "native": 0.060240963855421686,
+   "n": {
+    "native": 664,
+    "learner_right": 11805,
+    "learner_wrong": 2181,
+    "learner_split": 1710
+   }
+  }
+ }
+}

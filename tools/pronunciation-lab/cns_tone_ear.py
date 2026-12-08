@@ -12,7 +12,10 @@ logs). Totals: the share of right readings passed and of wrong ones stopped, at 
 judge and, for both, at the line taken from OMPAL (`results/ompal_tone_ear.json`, the same teacher-right share
 stopped as today's gate) — `results/cns_tone_ear.json`.
 
-    python -I cns_tone_ear.py <Voice.zip> <head.npz> <hubert dir>
+    python -I cns_tone_ear.py <Voice.zip> <head.npz> <hubert dir> [more heads.npz…]
+
+More heads: each is judged in the same pass, "both" at that head's line from `results/tone_ear_words.json` (OMPAL,
+the gate's cut, each token heard alone) when it is there.
 """
 from __future__ import annotations
 
@@ -57,13 +60,16 @@ def synth(w: G.World, rng, spans) -> np.ndarray | None:
 def main():
     from tone_ai import hubert_runner, thirds
     zip_path, head_path, hubert_dir = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
-    h = dict(np.load(head_path))
-    classes = list(h["classes"])
+    head_paths = [head_path] + [Path(p) for p in sys.argv[4:]]
+    heads = [dict(np.load(p)) for p in head_paths]
     judge = AppJudge(APP_JUDGE)
     run = hubert_runner(hubert_dir)
     ompal = json.loads((HERE / "results" / "ompal_tone_ear.json").read_text())
-    both_line = ompal["gate cut (sentence edges)"]["both (mean of logs)"]["line"]
-    rows = []        # (kind, voice, tone written, tone said, log pitch, log ear)
+    words = HERE / "results" / "tone_ear_words.json"
+    words = json.loads(words.read_text())["OMPAL, the gate's cut, each token heard alone"] if words.exists() else {}
+    lines = [words.get(f"both [{p.stem}]", {}).get("line", ompal["gate cut (sentence edges)"]["both (mean of logs)"]["line"])
+             for p in head_paths]
+    rows = []        # (kind, voice, tone written, tone said, log pitch, [log ear for each head])
 
     def judge_both(y, rng, tone, voice, kind, said):
         take = E.analyze_frames(I.frames(y), 1)
@@ -78,8 +84,9 @@ def main():
         sel = np.where((centers >= max(0.0, s.start - 0.1)) & (centers < s.end + 0.02))[0]
         if len(sel) < 2:
             return
-        ear = ear_chances(h, thirds(frames[sel]))[classes.index(tone)]
-        rows.append((kind, voice, tone, said, float(np.log(max(pitch, 1e-6))), float(np.log(max(ear, 1e-6)))))
+        v = thirds(frames[sel])
+        ears = [float(np.log(max(ear_chances(h, v)[list(h["classes"]).index(tone)], 1e-6))) for h in heads]
+        rows.append((kind, voice, tone, said, float(np.log(max(pitch, 1e-6))), ears))
 
     for voice, items in voices(zip_path).items():
         pitches = []
@@ -105,23 +112,25 @@ def main():
                         judge_both(y, rng, tone, voice, "wrong", t2)
             if n % 200 == 0:
                 print(voice, n, "of", len(items), len(rows), flush=True)
-    result = dict(both_line=both_line)
-    for name, w, line in (("gate (pitch judge + dip rule)", (1.0, 0.0), np.log(0.05)),
-                          ("AI ear, the same line as both", (0.0, 1.0), both_line),
-                          ("both (mean of logs)", (0.5, 0.5), both_line)):
-        out = {}
+    result = {}
+    variants = [("gate (pitch judge + dip rule)", lambda r: r[4], np.log(0.05))]
+    for i, p in enumerate(head_paths):
+        variants.append((f"AI ear [{p.stem}], the line of both", lambda r, i=i: r[5][i], lines[i]))
+        variants.append((f"both [{p.stem}]", lambda r, i=i: 0.5 * r[4] + 0.5 * r[5][i], lines[i]))
+    for name, f, line in variants:
+        out = dict(line=float(line))
         for kind in ("native", "vocoded", "wrong"):
-            v = np.array([w[0] * r[4] + w[1] * r[5] for r in rows if r[0] == kind])
+            v = np.array([f(r) for r in rows if r[0] == kind])
             out[kind] = dict(n=int(len(v)), passed=float(np.mean(v >= line)))
         for tone in (1, 2, 3, 4):
-            nat = np.array([w[0] * r[4] + w[1] * r[5] for r in rows if r[0] == "native" and r[2] == tone])
-            wr = np.array([w[0] * r[4] + w[1] * r[5] for r in rows if r[0] == "wrong" and r[2] == tone])
+            nat = np.array([f(r) for r in rows if r[0] == "native" and r[2] == tone])
+            wr = np.array([f(r) for r in rows if r[0] == "wrong" and r[2] == tone])
             out[f"tone{tone}"] = dict(native_passed=float(np.mean(nat >= line)), wrong_stopped=float(np.mean(wr < line)))
         result[name] = out
-        print(f"{name:32s} natives pass {100 * out['native']['passed']:.1f}%  vocoded pass "
+        print(f"{name:40s} natives pass {100 * out['native']['passed']:.1f}%  vocoded pass "
               f"{100 * out['vocoded']['passed']:.1f}%  wrong stopped {100 * (1 - out['wrong']['passed']):.1f}%  | "
               + "  ".join(f"{t}: {100 * out[f'tone{t}']['native_passed']:.0f}/{100 * out[f'tone{t}']['wrong_stopped']:.0f}"
-                          for t in (1, 2, 3, 4)))
+                          for t in (1, 2, 3, 4)), flush=True)
     RESULTS.parent.mkdir(exist_ok=True)
     RESULTS.write_text(json.dumps(result, ensure_ascii=False, indent=1))
 
