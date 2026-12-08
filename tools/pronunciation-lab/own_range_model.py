@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import engine as E  # noqa: E402
 import improvement as I  # noqa: E402
-import tone_ai as T  # noqa: E402
+import cv_tone_judge as T  # noqa: E402
 from citation_eval import AppJudge, padded, tone_of, voices  # noqa: E402
 
 SR = 16_000
