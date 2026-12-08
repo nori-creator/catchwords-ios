@@ -1,11 +1,16 @@
 import SwiftUI
 
-/// The result of one spoken try in 復習で発音 and the daily practice (2026-12-05, オーナー「復習問題でユーザーに発話させて、
-/// それをチェックしたり、分析、スコア、データを出して…お手本と自分の発音の音声とグラフなどの視覚的なデータで比較」):
-/// the score and whether the phone understood the word; this try's elements of the hexagon; up to three things to fix
-/// (`SpeakDiagnosis`), each on its syllable with the learner's number against the natives', a small picture of the gap,
-/// how to fix it and why (the research it rests on); the pitch chart on real time; and listening side by side — the
-/// model, the learner, both, syllable by syllable, slowed down, and the learner's own voice said right (ゴールデンボイス).
+/// The result of one spoken try (復習・予習で言う, 毎日の発音練習), in the look the owner chose on 2026-12-08 (第6版,
+/// 「おけこれですすむて」 — https://claude.ai/artifact/FwtmuSVT7sDFqtekgnChDJ), in this order:
+/// 1. the score — the app's blue, the score on the left with its tier, the white hexagon of this try's elements on the
+///    right with how each moved since the last try (the middle left empty), and one line: understood, 前回 → 今回;
+/// 2. each syllable's score (声調・子音・長さ);
+/// 3. the chart (`WordPitchChart`): the natives' range and the learner's line on real time, ✓ or what is off over each
+///    syllable, and the line to aim for with one note — as long as the natives and ending at their height;
+///    listening: 手本・あなた・交互に, 音節ごとに・ゆっくり・自分の声で正しく;
+/// 4. what to fix (`SpeakFix`): one line of what and one of how each, the model's voice beside it.
+/// One blue for every mark, nothing glows or moves, nothing opens from below (owner 12-08: 「赤とかいろんな色混ぜなくて
+/// いいし、光らせなくてもいい…詳しい分析が下から出るようにしなくていい…情報が多すぎる」).
 struct SpeakFeedbackView: View {
     let verdict: SpeakVerdict
     let word: WordTones
@@ -14,120 +19,177 @@ struct SpeakFeedbackView: View {
     /// The learner's try (16 kHz mono), only in memory.
     let samples: [Float]
     var golden: [Float]? = nil
-    /// The score of the try before on this item (「前回 n 点」).
+    /// The score and the elements of the try before (「前回 68 → 75」, ▲ / ▼ on the hexagon). Without them, the last try
+    /// of the word kept on this phone.
     var previous: Int? = nil
+    var previousElements: [PronunciationSkill: Int]? = nil
     let player: LabPlayer
-    /// The first issue's 「なぜ？」 open from the start (the screenshots).
-    var openWhyAtStart = false
+    /// A page of its own (a sheet): the blue reaches the top with 閉じる and the word. nil: inside another screen, the blue
+    /// is a card.
+    var page: Page? = nil
+    /// The page's scroll view, to bring a fix into view from its number on the chart.
+    var scroll: ScrollViewProxy? = nil
 
-    @State private var openWhy: Set<String> = []
-    @State private var openElement: PronunciationSkill?
+    struct Page {
+        /// 「3 / 8」 in a session.
+        var count: String? = nil
+        var onClose: () -> Void
+    }
+
+    /// The try before this one: its score and elements.
+    struct Before: Equatable {
+        var score: Int?
+        var elements: [PronunciationSkill: Int]?
+    }
+
     /// The syllable the pass line heard in another tone (`SpeakGate.check`), read once when the result opens.
     @State private var slip: ToneSlip?
+    @State private var before: Before?
     /// The model in the learner's range (`ToneVariants.inRange`), made the first time it is asked for.
     @State private var ownRangeModel: [Float]?
     /// Moved into the learner's range, the model's tones were no longer clear to the judge (`checkedInRange`).
     @State private var ownRangeUnclear = false
+    /// The fix whose number was tapped on the chart (outlined for a moment).
+    @State private var flash: Int?
 
-    private var score: ProsodyScore? { verdict.score }
     private var diagnosis: SpeakDiagnosis? { verdict.diagnosis }
     private var surface: [ToneSandhi.Syllable] { ToneSandhi.surface(word) }
+    private var fixes: [SpeakFix] { SpeakFix.make(diagnosis?.issues ?? []) }
+    private var elements: [PronunciationSkill: Int] { diagnosis?.elements ?? [:] }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if let score {
-                header(score)
-                if let slip { ToneHeardCard(slip: slip, word: word, player: player) }
-                elementsCard
-                issuesCard
-                if PronunciationExplain.enabled {
-                    ExplainTryCard(word: word, verdict: verdict, issues: diagnosis?.issues ?? [], slip: slip)
+        Group {
+            if let score = verdict.score {
+                if page != nil {
+                    VStack(spacing: -22) {
+                        hero(score)
+                        paper(score)
+                            .padding(.horizontal, 16)
+                            .padding(.top, 2)
+                            .padding(.bottom, 32)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(ResultStyle.paper,
+                                        in: UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26,
+                                                                   style: .continuous))
+                            .zIndex(1)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        hero(score)
+                            .clipShape(.rect(cornerRadius: 28, style: .continuous))
+                        paper(score)
+                    }
                 }
-                syllableStrip(score)
-                chartCard(score)
-                compareCard
             }
         }
         .onAppear {
-            if openWhyAtStart, let first = diagnosis?.issues.first ?? diagnosis?.polish { openWhy.insert(first.id) }
             if slip == nil { slip = SpeakGate.check(verdict, word: word).slip }
+            if before == nil {
+                before = Self.lastTry(word: word, now: verdict, previous: previous, previousElements: previousElements)
+            }
         }
     }
 
-    // MARK: - Score
+    // MARK: - 1. The score
 
-    private func header(_ score: ProsodyScore) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // The tier sits under the verdict, not beside it: beside a 3-digit score it was squeezed into two lines
-            // (「エクセレン／ト！」, CI preview 2026-12-05). One column, no fixedSize: a version with three fixedSize
-            // never finished its first layout when the tier and 前回 shared a row (CI preview 2026-12-06, blank screen).
-            HStack(alignment: .center, spacing: 12) {
-                Text(verbatim: "\(score.total)")
-                    .scaledFont(size: 46, weight: .heavy, monospacedDigit: true)
-                    .foregroundStyle(ProsodyChartView.color(score.total))
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                    .accessibilityLabel(L("\(score.total)点"))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(Self.verdictLine(score.total))
-                        .scaledFont(size: 16, weight: .bold)
-                        .foregroundStyle(Theme.foreground)
-                    if let tier = caughtTier {
-                        Text(SpeakFeedbackText.tierName(tier))
-                            .scaledFont(size: 12, weight: .heavy)
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 4)
-                            .background(Theme.ok, in: Capsule())
-                    }
-                    if let previous {
-                        Text(L("前回 \(previous) 点"))
-                            .scaledFont(size: 12)
-                            .foregroundStyle(Theme.muted)
-                    }
-                }
-                Spacer(minLength: 0)
+    private func hero(_ score: ProsodyScore) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let page {
+                ResultTopBar(title: L("発音の結果"), count: page.count, onClose: page.onClose)
+                    .padding(.top, 6)
+                wordRow
+                    .padding(.horizontal, 20)
+                    .padding(.top, 4)
             }
-            understood
+            ResultScoreBlock(cap: L("ネイティブ度"), score: score.total) {
+                ResultHexagon(values: elements, previous: before?.elements)
+                    .frame(height: 236)
+            } meta: {
+                metaRow
+                    .padding(.trailing, 12)
+            }
+            .padding(.leading, 20)
+            .padding(.trailing, 8)
+            .padding(.top, page == nil ? 16 : 4)
+            .padding(.bottom, page == nil ? 18 : 38)
         }
-        .coachCard()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ResultHeroBackground())
+        .denseTypeSizeCap()
         .accessibilityIdentifier("speakFeedback.score")
     }
 
-    private var caughtTier: PronunciationCatch.Tier? {
-        if case .caught(let tier) = verdict.outcome { return tier }
-        return nil
-    }
-
-    static func verdictLine(_ total: Int) -> String {
-        if total >= ProsodyScore.good { return L("ネイティブの範囲です") }
-        if total >= ProsodyScore.close { return L("あと少しです") }
-        return L("手本を聞いて、もう一度")
-    }
-
-    /// 通じる度: whether the phone's own recognition (on this phone, never sent) heard the word.
-    @ViewBuilder
-    private var understood: some View {
-        switch verdict.heard {
-        case .word:
-            Label(L("音声認識に「\(word.headword)」と伝わりました"), systemImage: "checkmark.bubble.fill")
-                .scaledFont(size: 13, weight: .bold)
-                .foregroundStyle(Theme.ok)
-        case .other(let text) where takenBack:
-            // The first text was another word, and one of the next candidates was the word (`SpeakGate.rescued`).
-            Label(L("音声認識は最初「\(text)」と聞きましたが、候補に「\(word.headword)」がありました"),
-                  systemImage: "checkmark.bubble.fill")
-                .scaledFont(size: 13, weight: .bold)
-                .foregroundStyle(Theme.ok)
-        case .other(let text):
-            Label(L("音声認識には「\(text)」と聞こえました"), systemImage: "questionmark.bubble.fill")
-                .scaledFont(size: 13, weight: .bold)
-                .foregroundStyle(Theme.destructive)
-        case .unavailable:
-            EmptyView()
+    /// The word, its pinyin, and the model's voice.
+    private var wordRow: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: word.headword)
+                    .scaledFont(size: 32, weight: .semibold)
+                    .kerning(1.2)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                Text(verbatim: word.syllables.map(\.pinyin).joined(separator: " "))
+                    .scaledFont(size: 14)
+                    .foregroundStyle(ResultStyle.soft)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            Button {
+                Task { if let model = await Self.modelAudio(word) { player.play(data: model) } }
+            } label: {
+                Image(systemName: "speaker.wave.2.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(.white.opacity(0.18), in: Circle())
+            }
+            .buttonStyle(PressableStyle(scale: 0.9))
+            .accessibilityLabel(L("手本を聞く"))
         }
+    }
+
+    /// 伝わりました · 前回 68 → 75 · ┅ 前回.
+    private var metaRow: some View {
+        FlowRow(spacing: 14, alignment: .center) {
+            if let heard = heardLine {
+                Label(heard.text, systemImage: heard.icon)
+            }
+            if let then = before?.score, let now = verdict.score?.total {
+                Label(L("前回 \(then) → \(now)"),
+                      systemImage: now > then ? "arrow.up" : (now < then ? "arrow.down" : "equal"))
+            }
+            if outlineShown {
+                HStack(spacing: 5) {
+                    Canvas { ctx, size in
+                        var p = Path()
+                        p.move(to: CGPoint(x: 1, y: size.height / 2))
+                        p.addLine(to: CGPoint(x: size.width - 1, y: size.height / 2))
+                        ctx.stroke(p, with: .color(.white), style: StrokeStyle(lineWidth: 1.4, dash: [2.5, 3]))
+                    }
+                    .frame(width: 16, height: 6)
+                    Text(L("前回"))
+                }
+            }
+        }
+        .scaledFont(size: 12.5, weight: .semibold)
+        .foregroundStyle(.white)
+        .labelStyle(.titleAndIcon)
+    }
+
+    private var heardLine: (text: String, icon: String)? {
+        switch verdict.heard {
+        case .word: return (L("伝わりました"), "checkmark.circle.fill")
+        case .other where takenBack: return (L("伝わりました"), "checkmark.circle.fill")
+        case .other(let text): return (L("「\(text)」に聞こえました"), "questionmark.circle.fill")
+        case .unavailable: return nil
+        }
+    }
+
+    /// The last try's outline is drawn (three corners or more in common).
+    private var outlineShown: Bool {
+        guard let then = before?.elements else { return false }
+        return then.keys.filter { elements[$0] != nil }.count >= 3
     }
 
     /// Whether the pass line took the word back from the recognition's other candidates (the first text alone did not
@@ -141,382 +203,292 @@ struct SpeakFeedbackView: View {
                                 score: verdict.score, ear: verdict.earTones).reason == .passed
     }
 
-    // MARK: - Elements
-
-    /// This try's corners of the hexagon (the word's own syllables only: a word without a stop has no 子音).
-    private var elementsCard: some View {
-        let values = diagnosis?.elements ?? [:]
-        let shown = PronunciationSkill.allCases.filter { values[$0] != nil }
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(L("要素ごとの点"))
-                .scaledFont(size: 15, weight: .bold)
-                .foregroundStyle(Theme.foreground)
-            ForEach(shown) { skill in
-                elementRow(skill, value: values[skill] ?? 0)
-            }
-            HStack(spacing: 10) {
-                Text(SkillText.name(.vowel))
-                    .scaledFont(size: 13, weight: .semibold)
-                    .foregroundStyle(Theme.muted)
-                    .frame(width: 96, alignment: .leading)
-                Text(L("準備中"))
-                    .scaledFont(size: 12, weight: .semibold)
-                    .foregroundStyle(Theme.muted)
-                Spacer()
-            }
-            .accessibilityElement(children: .combine)
+    /// The try before: the one given, else the word's last try kept on this phone (this one is the newest when it was
+    /// kept a moment ago).
+    static func lastTry(word: WordTones, now: SpeakVerdict, previous: Int?,
+                       previousElements: [PronunciationSkill: Int]?) -> Before {
+        if previous != nil || previousElements != nil { return Before(score: previous, elements: previousElements) }
+        var list = PronunciationHistory.attempts(word.headword)
+        if let last = list.last, let total = now.score?.total, last.score == total,
+           Date().timeIntervalSince(last.at) < 600 {
+            list.removeLast()
         }
-        .coachCard()
+        guard let last = list.last else { return Before(score: nil, elements: nil) }
+        let surface = ToneSandhi.surface(word)
+        var elements: [PronunciationSkill: Int]?
+        if let parts = last.parts, parts.count == surface.count {
+            elements = PronunciationSkills.elements(parts: parts, surface: surface)
+        }
+        return Before(score: last.score, elements: elements)
     }
 
-    private func elementRow(_ skill: PronunciationSkill, value: Int) -> some View {
-        let open = openElement == skill
-        return VStack(alignment: .leading, spacing: 6) {
-            Button {
-                withAnimation(.easeOut(duration: 0.2)) { openElement = open ? nil : skill }
-            } label: {
-                HStack(spacing: 10) {
-                    Text(SkillText.name(skill))
-                        .scaledFont(size: 13, weight: .semibold)
-                        .foregroundStyle(Theme.foreground)
-                        .frame(width: 96, alignment: .leading)
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Theme.secondary)
-                            Capsule().fill(ProsodyChartView.color(value))
-                                .frame(width: max(8, geo.size.width * CGFloat(value) / 100))
-                        }
-                    }
-                    .frame(height: 8)
-                    Text(verbatim: "\(value)")
-                        .scaledFont(size: 13, weight: .bold, monospacedDigit: true)
-                        .foregroundStyle(Theme.foreground)
-                        .frame(width: 32, alignment: .trailing)
-                    Image(systemName: open ? "chevron.up" : "info.circle")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                }
-                .frame(minHeight: 32)
-                .contentShape(Rectangle())
+    // MARK: - The paper
+
+    private func paper(_ score: ProsodyScore) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ResultSectionTitle(title: L("音節ごとのスコア"))
+            syllableTiles(score)
+            ResultSectionTitle(title: L("グラフで比べる"))
+            chartCard(score)
+            fixesSection
+            if let slip {
+                ToneHeardCard(slip: slip, word: word, player: player)
+                    .padding(.top, 16)
             }
-            .buttonStyle(.plain)
-            if open {
-                Text(SkillText.meaning(skill))  // lang-ok: the app's own text (L), not the server's
-                    .scaledFont(size: 12)
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+            if PronunciationExplain.enabled {
+                ExplainTryCard(word: word, verdict: verdict, issues: diagnosis?.issues ?? [], slip: slip)
+                    .padding(.top, 16)
             }
         }
-        .accessibilityElement(children: .combine)
     }
 
-    // MARK: - What to fix
+    // MARK: - 2. Each syllable
 
-    @ViewBuilder
-    private var issuesCard: some View {
-        let issues = diagnosis?.issues ?? []
-        VStack(alignment: .leading, spacing: 12) {
-            if !issues.isEmpty {
-                Text(L("直す所"))
-                    .scaledFont(size: 15, weight: .bold)
-                    .foregroundStyle(Theme.foreground)
-                ForEach(Array(issues.enumerated()), id: \.element.id) { n, issue in
-                    issueCard(issue, number: n + 1, polish: false)
-                }
-            } else if let polish = diagnosis?.polish {
-                Label(L("どの音節もネイティブの範囲です"), systemImage: "sparkles")
-                    .scaledFont(size: 15, weight: .bold)
-                    .foregroundStyle(Theme.ok)
-                Text(L("さらに近づけるなら"))
-                    .scaledFont(size: 13, weight: .bold)
-                    .foregroundStyle(Theme.foreground)
-                issueCard(polish, number: nil, polish: true)
-            } else {
-                Label(L("どの音節もネイティブの範囲に入っています。この調子！"), systemImage: "sparkles")
-                    .scaledFont(size: 15, weight: .bold)
-                    .foregroundStyle(Theme.ok)
-                    .fixedSize(horizontal: false, vertical: true)
+    private struct Bar: Identifiable {
+        var name: String
+        var value: Int
+        var id: String { name }
+    }
+
+    private func syllableTiles(_ score: ProsodyScore) -> some View {
+        let parts = PronunciationHistory.parts(score, consonants: verdict.consonants, vowels: verdict.vowels)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top),
+                            count: min(2, max(1, word.syllables.count)))
+        return LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
+            ForEach(Array(word.syllables.enumerated()), id: \.offset) { i, s in
+                tile(i, s, total: score.syllables[safe: i]?.total, part: parts[safe: i])
             }
         }
-        .coachCard()
-        .accessibilityIdentifier("speakFeedback.issues")
     }
 
-    private func issueCard(_ issue: SpeakIssue, number: Int?, polish: Bool) -> some View {
-        let tint = polish ? Theme.gold : Theme.destructive
-        let breath = issue.syllable.flatMap { verdict.breaths[safe: $0] }
-        let why = openWhy.contains(issue.id)
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 8) {
-                if let number {
-                    Text(verbatim: "\(number)")
-                        .scaledFont(size: 13, weight: .heavy, monospacedDigit: true)
-                        .foregroundStyle(.white)
-                        .frame(width: 24, height: 24)
-                        .background(tint, in: Circle())
-                }
-                if let k = issue.syllable, word.syllables.indices.contains(k) {
-                    Text(verbatim: word.label(k))
-                        .scaledFont(size: 15, weight: .heavy)
-                        .foregroundStyle(Theme.foreground)
-                    Text(SpeakText.toneLabel(surface[safe: k], written: word.syllables[k].tone))
-                        .scaledFont(size: 11, weight: .semibold)
-                        .foregroundStyle(Theme.muted)
-                } else {
-                    Text(L("言葉全体"))
-                        .scaledFont(size: 15, weight: .heavy)
-                        .foregroundStyle(Theme.foreground)
-                }
-                Spacer(minLength: 4)
-                Text(SkillText.name(issue.skill))
-                    .scaledFont(size: 11, weight: .bold)
-                    .foregroundStyle(Theme.primaryInk)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Theme.primary.opacity(0.1), in: Capsule())
-            }
-            Text(SpeakFeedbackText.topic(issue.kind))
-                .scaledFont(size: 16, weight: .bold)
-                .foregroundStyle(tint)
-            IssueGauge(issue: issue, breath: breath, tint: tint)
-            Text(SpeakFeedbackText.measure(issue, breath: breath, syllables: word.syllables.count))
-                .scaledFont(size: 12, weight: .semibold, monospacedDigit: true)
-                .foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "lightbulb.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.primaryInk)
-                Text(SpeakFeedbackText.fix(issue, word: word, breath: breath))
-                    .scaledFont(size: 14, weight: .semibold)
-                    .foregroundStyle(Theme.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(spacing: 8) {
-                smallButton(L("手本"), icon: "speaker.wave.2.fill") { await playPart(issue.syllable, model: true) }
-                smallButton(L("自分"), icon: "person.wave.2.fill") { await playPart(issue.syllable, model: false) }
-                Spacer(minLength: 0)
-                Button {
-                    withAnimation(.easeOut(duration: 0.2)) {
-                        if why { openWhy.remove(issue.id) } else { openWhy.insert(issue.id) }
-                    }
-                } label: {
-                    Label(L("なぜ？"), systemImage: why ? "chevron.up" : "chevron.down")
-                        .scaledFont(size: 12, weight: .bold)
-                        .foregroundStyle(Theme.primaryInk)
-                        .frame(minHeight: 36)
-                }
-                .buttonStyle(.plain)
-            }
-            if why {
-                Text(SpeakFeedbackText.why(issue.kind))
-                    .scaledFont(size: 12)
-                    .foregroundStyle(Theme.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.inset, in: .rect(cornerRadius: 10, style: .continuous))
-            }
+    private func tile(_ i: Int, _ s: WordTones.Syllable, total: Int?, part: PronunciationHistory.Part?) -> some View {
+        let flagged = fixes.contains { $0.syllable == i }
+        var bars: [Bar] = []
+        if let part {
+            bars.append(Bar(name: L("声調"), value: part.pitch))
+            if let c = part.consonant { bars.append(Bar(name: L("子音"), value: c)) }
+            if let v = part.vowel { bars.append(Bar(name: L("母音"), value: v)) }
+            bars.append(Bar(name: L("長さ"), value: part.length))
         }
-        .padding(12)
-        .background(tint.opacity(0.06), in: .rect(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(tint.opacity(0.3), lineWidth: 1))
-    }
-
-    // MARK: - Syllables
-
-    /// One chip per syllable: its score in the signal colour; a tap plays the model's syllable, then the learner's.
-    private func syllableStrip(_ score: ProsodyScore) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L("音節ごとの点"))
-                .scaledFont(size: 15, weight: .bold)
-                .foregroundStyle(Theme.foreground)
-            Text(L("押すと、手本 → 自分 の順にその音節だけ聞けます"))
-                .scaledFont(size: 11)
-                .foregroundStyle(Theme.muted)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(Array(word.syllables.enumerated()), id: \.offset) { i, s in
-                        syllableChip(i, s, total: score.syllables[safe: i]?.total)
-                    }
-                }
-            }
-        }
-        .coachCard()
-    }
-
-    private func syllableChip(_ i: Int, _ s: WordTones.Syllable, total: Int?) -> some View {
-        let colour = ProsodyChartView.color(total)
+        let tone = SpeakText.toneLabel(surface[safe: i], written: s.tone)
         return Button {
             Task { await playPair(i) }
         } label: {
-            VStack(spacing: 2) {
-                Text(verbatim: s.char).scaledFont(size: 24, weight: .heavy).foregroundStyle(Theme.foreground)
-                Text(verbatim: s.pinyin).scaledFont(size: 12).foregroundStyle(Theme.muted)
-                Text(SpeakText.toneLabel(surface[safe: i], written: s.tone))
-                    .scaledFont(size: 10, weight: .semibold)
-                    .foregroundStyle(surface[safe: i]?.change == nil ? Theme.muted : Theme.primaryInk)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(verbatim: s.char)
+                        .scaledFont(size: 28, weight: .semibold)
+                        .foregroundStyle(Theme.foreground)
+                    Spacer(minLength: 4)
+                    Text(verbatim: total.map { "\($0)" } ?? "–")
+                        .scaledFont(size: 24, weight: .bold, monospacedDigit: true)
+                        .foregroundStyle(Theme.foreground)
+                }
+                Text(verbatim: "\(s.pinyin) · \(tone)")
+                    .scaledFont(size: 12)
+                    .foregroundStyle(Theme.muted)
                     .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                Text(verbatim: total.map { "\($0)" } ?? "–")
-                    .scaledFont(size: 18, weight: .heavy, monospacedDigit: true)
-                    .foregroundStyle(colour)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 6)
+                ForEach(bars) { bar in barRow(bar) }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .frame(minWidth: 72)
-            .background(colour.opacity(0.08), in: .rect(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(colour.opacity(0.35), lineWidth: 1))
+            .padding(.horizontal, 14)
+            .padding(.top, 13)
+            .padding(.bottom, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card, in: .rect(cornerRadius: 20, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(ResultStyle.accent, lineWidth: flagged ? 1.5 : 0)
+            }
+            .shadow(color: Color(hex: 0x102850).opacity(0.04), radius: 1, y: 1)
         }
         .buttonStyle(PressableStyle())
         .accessibilityElement(children: .combine)
+        .accessibilityHint(L("押すと、手本 → 自分 の順にその音節だけ聞けます"))
     }
 
-    // MARK: - Chart
+    private func barRow(_ bar: Bar) -> some View {
+        HStack(spacing: 7) {
+            Text(bar.name)
+                .scaledFont(size: 12)
+                .foregroundStyle(Theme.foreground.opacity(0.8))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(width: 44, alignment: .leading)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(ResultStyle.grid)
+                    Capsule().fill(ResultStyle.accent)
+                        .frame(width: max(4, geo.size.width * CGFloat(min(max(bar.value, 0), 100)) / 100))
+                }
+            }
+            .frame(height: 5)
+            Text(verbatim: "\(bar.value)")
+                .scaledFont(size: 12.5, weight: .bold, monospacedDigit: true)
+                .foregroundStyle(Theme.foreground)
+                .frame(width: 26, alignment: .trailing)
+        }
+        .frame(height: 20)
+    }
+
+    // MARK: - 3. The chart
 
     private func chartCard(_ score: ProsodyScore) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ProsodyChartView(syllables: word.syllables, band: band, take: verdict.take,
-                             totals: score.syllables.map(\.total), trace: verdict.trace, height: 210)
-            HStack(spacing: 14) {
-                legend([Theme.primary.opacity(0.25)], text: L("ネイティブの範囲"))
-                // The line takes each syllable's colour (green / gold / red), so the key shows all three.
-                legend([ProsodyChartView.color(100), ProsodyChartView.color(ProsodyScore.close),
-                        ProsodyChartView.color(0)], text: L("あなたの声"))
+        let aim = chartAim
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(headline)
+                .scaledFont(size: 18, weight: .bold)
+                .foregroundStyle(Theme.foreground)
+                .fixedSize(horizontal: false, vertical: true)
+            FlowRow(spacing: 14, alignment: .center) {
+                ResultKey(mark: .band, text: bandName)
+                ResultKey(mark: .line, text: L("あなた"))
+                if aim != nil { ResultKey(mark: .aim, text: L("こう言う")) }
             }
-            Text(L("横は本当の時間です。声が出た瞬間をそろえて、手本とあなたの長さを比べます。"))
-                .scaledFont(size: 11)
-                .foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(L("1 はあなたの一番低い声、5 は一番高い声です。声の高さが違う人どうしも、同じ目盛りで比べます。"))
-                .scaledFont(size: 11)
-                .foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-            if let source { sourceLine(source) }
+            .padding(.top, 6)
+            .padding(.bottom, 4)
+            WordPitchChart(syllables: word.syllables, band: band, take: verdict.take, trace: verdict.trace,
+                           heads: heads(score), aim: aim) { n in bringFix(n) }
+            HStack(spacing: 8) {
+                ResultPill(title: L("手本"), icon: "play.fill", filled: true) {
+                    Task { if let model = await Self.modelAudio(word) { player.play(data: model) } }
+                }
+                ResultPill(title: L("あなた"), icon: "play.fill") {
+                    if !samples.isEmpty { player.play(samples: samples) }
+                }
+                ResultPill(title: L("交互に"), icon: "arrow.left.arrow.right") {
+                    Task {
+                        guard let model = await Self.modelAudio(word), !samples.isEmpty else { return }
+                        player.play([model, AudioSamples.wav(samples)])
+                    }
+                }
+            }
+            .padding(.top, 6)
+            HStack(spacing: 8) {
+                ForEach(tools) { tool in
+                    ResultTool(title: tool.title, icon: tool.icon) { Task { await tool.action() } }
+                }
+            }
+            .padding(.top, 10)
+            if ownRangeUnclear {
+                Text(L("この語は、高さを動かすと声調がはっきりしなくなるので、元の手本で聞いてください。"))
+                    .scaledFont(size: 12)
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+            }
         }
-        .coachCard()
+        .resultCard()
         .id("speakFeedback.chart")
     }
 
-    private func legend(_ colors: [Color], text: String) -> some View {
-        HStack(spacing: 6) {
-            HStack(spacing: 0) {
-                ForEach(colors.indices, id: \.self) { i in Rectangle().fill(colors[i]) }
+    /// The chart's one line: what is off where, or that every syllable is in the range.
+    private var headline: String {
+        let fix = fixes.first(where: \.drawn) ?? fixes.first
+        guard let fix, let issue = fix.pitch ?? fix.length ?? fix.issues.first else {
+            return L("どの音節も手本の範囲です")
+        }
+        let topic = SpeakFeedbackText.topic(issue.kind)
+        guard let k = fix.syllable, let char = word.syllables[safe: k]?.char else { return topic }
+        return L("「\(char)」: \(topic)")
+    }
+
+    /// Whose range the band is.
+    private var bandName: String {
+        if case .aiVoice? = source { return L("手本の範囲（AI 音声）") }
+        return L("手本の範囲（台湾の人）")
+    }
+
+    /// Over each syllable: the first thing to fix on it, else ✓ when it is in the range.
+    private func heads(_ score: ProsodyScore) -> [WordPitchChart.Head?] {
+        let issues = fixes.flatMap(\.issues)
+        return word.syllables.indices.map { i -> WordPitchChart.Head? in
+            if let issue = issues.first(where: { $0.syllable == i }) {
+                return WordPitchChart.Head(ok: false, text: SpeakFeedbackText.topic(issue.kind))
             }
-            .frame(width: colors.count > 1 ? 24 : 16, height: 8)
-            .clipShape(RoundedRectangle(cornerRadius: 3))
-            Text(text).scaledFont(size: 12, weight: .medium).foregroundStyle(Theme.muted)
+            if let total = score.syllables[safe: i]?.total, total >= ProsodyScore.good {
+                return WordPitchChart.Head(ok: true, text: L("手本どおり"))
+            }
+            return nil
         }
     }
 
-    private func sourceLine(_ source: ReferenceSource) -> some View {
-        HStack(alignment: .top, spacing: 6) {
-            switch source {
-            case .natives(let speakers, let recordings, true):
-                Image(systemName: "person.2.wave.2")
-                Text(L("台湾の人 \(speakers) 人の録音（\(recordings) 回）から作った範囲と比べます"))
-            case .natives(let speakers, _, false):
-                Image(systemName: "person.2.wave.2")
-                Text(L("同じ声調の単語を台湾の人 \(speakers) 人が読んだ録音から作った範囲と比べます"))
-            case .aiVoice:
-                Image(systemName: "waveform")
-                Text(L("今はアプリの AI 音声（台湾の発音）を分析した仮の範囲と比べます。ネイティブの録音が集まると置き換わります。"))
-            }
-        }
-        .scaledFont(size: 11)
-        .foregroundStyle(Theme.muted)
-        .fixedSize(horizontal: false, vertical: true)
+    /// The line to aim for: on the first fix the chart can draw (a pitch or a length on one syllable).
+    private var chartAim: WordPitchChart.Aim? {
+        guard band != nil, let n = fixes.firstIndex(where: \.drawn), let k = fixes[n].syllable else { return nil }
+        let fix = fixes[n]
+        return WordPitchChart.Aim(syllable: k, number: n + 1, lines: SpeakFixText.noteLines(fix),
+                                  long: fix.length.map { $0.kind != .syllableShort })
     }
 
-    // MARK: - Listening side by side
+    private struct Tool: Identifiable {
+        var title: String
+        var icon: String
+        var action: () async -> Void
+        var id: String { icon }
+    }
 
-    private var compareCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L("聞き比べる"))
-                .scaledFont(size: 15, weight: .bold)
-                .foregroundStyle(Theme.foreground)
-            HStack(spacing: 8) {
-                compareButton(L("手本を聞く"), icon: "speaker.wave.2.fill", index: 0) {
-                    if let model = await Self.modelAudio(word) { player.play(data: model) }
-                }
-                compareButton(L("自分の声を聞く"), icon: "person.wave.2.fill", index: 1) {
-                    if !samples.isEmpty { player.play(samples: samples) }
-                }
-            }
-            HStack(spacing: 8) {
-                compareButton(L("続けて聞き比べる"), icon: "arrow.left.arrow.right", index: nil) {
-                    guard let model = await Self.modelAudio(word), !samples.isEmpty else { return }
-                    player.play([model, AudioSamples.wav(samples)])
-                }
-                compareButton(L("ゆっくり聞く"), icon: "tortoise.fill", index: nil) {
-                    if let model = await Self.modelAudio(word) { player.play(data: model, rate: SpeakText.slowRate) }
-                }
-            }
-            if LearnerVoiceRange.current != nil {
-                compareButton(L("手本をあなたの声の高さで聞く"), icon: "arrow.up.arrow.down", index: nil) {
-                    if let made = await modelInYourRange() { player.play(samples: made) }
-                }
-                Text(ownRangeUnclear
-                     ? L("この語は、高さを動かすと声調がはっきりしなくなるので、元の手本で聞いてください。")
-                     : L("手本の声の高さだけを、あなたが話す声の高さに動かした音です。声色は手本のままです。"))
-                    .scaledFont(size: 11)
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if word.syllables.count > 1 {
-                compareButton(L("音節ごとに聞き比べる"), icon: "square.split.2x1", index: nil) {
-                    await playBySyllable()
-                }
-            }
-            if let golden {
-                VStack(alignment: .leading, spacing: 6) {
-                    compareButton(L("自分の声で正しい言い方を聞く"), icon: "wand.and.stars", index: nil) {
-                        player.play([AudioSamples.wav(golden)])
+    private var tools: [Tool] {
+        var out: [Tool] = []
+        if word.syllables.count > 1 {
+            out.append(Tool(title: L("音節ごとに"), icon: "chart.bar.fill") { await playBySyllable() })
+        }
+        out.append(Tool(title: L("ゆっくり"), icon: "tortoise.fill") {
+            if let model = await Self.modelAudio(word) { player.play(data: model, rate: SpeakText.slowRate) }
+        })
+        if let golden {
+            out.append(Tool(title: L("自分の声で正しく"), icon: "wand.and.stars") {
+                player.play([AudioSamples.wav(golden)])
+            })
+        }
+        if LearnerVoiceRange.current != nil {
+            out.append(Tool(title: L("あなたの声の高さで"), icon: "arrow.up.arrow.down") {
+                if let made = await modelInYourRange() { player.play(samples: made) }
+            })
+        }
+        return out
+    }
+
+    // MARK: - 4. What to fix
+
+    @ViewBuilder
+    private var fixesSection: some View {
+        if !fixes.isEmpty {
+            ResultSectionTitle(title: L("直す所"))
+            VStack(spacing: 10) {
+                ForEach(Array(fixes.enumerated()), id: \.element.id) { n, fix in
+                    let breath = fix.syllable.flatMap { verdict.breaths[safe: $0] }
+                    ResultFixRow(number: n + 1, title: SpeakFixText.title(fix, word: word, breath: breath),
+                                 how: SpeakFixText.how(fix, breath: breath), flash: flash == n + 1) {
+                        Task { await playPart(fix.syllable, model: true) }
                     }
-                    compareButton(L("自分 → 正しい自分 → 手本"), icon: "list.number", index: nil) {
-                        guard !samples.isEmpty else { return }
-                        var clips = [AudioSamples.wav(samples), AudioSamples.wav(golden)]
-                        if let model = await Self.modelAudio(word) { clips.append(model) }
-                        player.play(clips, gap: 0.5)
-                    }
-                    Text(L("あなたの声のまま、高さと長さだけをネイティブの範囲に動かした音です（子音・母音はそのまま）。"))
-                        .scaledFont(size: 11)
-                        .foregroundStyle(Theme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+                    .id(Self.fixID(n + 1))
                 }
-                .padding(10)
-                .background(Theme.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
             }
+            .accessibilityIdentifier("speakFeedback.issues")
+        } else if let polish = diagnosis?.polish {
+            let fix = SpeakFix(issues: [polish])
+            let breath = polish.syllable.flatMap { verdict.breaths[safe: $0] }
+            ResultSectionTitle(title: L("さらに近づけるなら"))
+            ResultFixRow(number: nil, title: SpeakFixText.title(fix, word: word, breath: breath),
+                         how: SpeakFixText.how(fix, breath: breath)) {
+                Task { await playPart(fix.syllable, model: true) }
+            }
+            .accessibilityIdentifier("speakFeedback.issues")
         }
-        .coachCard()
     }
 
-    private func compareButton(_ title: String, icon: String, index: Int?, action: @escaping () async -> Void) -> some View {
-        let active = index != nil && player.playingIndex == index
-        return Button {
-            Task { await action() }
-        } label: {
-            Label(title, systemImage: icon)
-                .scaledFont(size: 13, weight: .bold)
-                .foregroundStyle(active ? .white : Theme.primaryInk)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(active ? Theme.primary : Theme.primary.opacity(0.12), in: Capsule())
-        }
-        .buttonStyle(PressableStyle())
-    }
+    static func fixID(_ n: Int) -> String { "speakFeedback.fix.\(n)" }
 
-    private func smallButton(_ title: String, icon: String, action: @escaping () async -> Void) -> some View {
-        Button {
-            Task { await action() }
-        } label: {
-            Label(title, systemImage: icon)
-                .scaledFont(size: 12, weight: .bold)
-                .foregroundStyle(Theme.primaryInk)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 36)
-                .background(Theme.primary.opacity(0.1), in: Capsule())
+    /// From the chart's note to its fix: brought into view and outlined for a moment.
+    private func bringFix(_ n: Int) {
+        withAnimation(.easeInOut(duration: 0.35)) { scroll?.scrollTo(Self.fixID(n), anchor: .center) }
+        withAnimation(.easeOut(duration: 0.2)) { flash = n }
+        Task {
+            try? await Task.sleep(for: .seconds(1.2))
+            withAnimation(.easeOut(duration: 0.3)) { if flash == n { flash = nil } }
         }
-        .buttonStyle(PressableStyle())
     }
 
     // MARK: - Playing
@@ -544,7 +516,7 @@ struct SpeakFeedbackView: View {
         return await SoundService.shared.pronunciationAudio(for: word.headword)
     }
 
-    /// One syllable of the model or of the learner's try; the whole word for an issue of the whole word.
+    /// One syllable of the model or of the learner's try; the whole word for a fix of the whole word.
     private func playPart(_ syllable: Int?, model: Bool) async {
         guard let i = syllable else {
             if model {
@@ -582,281 +554,47 @@ struct SpeakFeedbackView: View {
     }
 }
 
-// MARK: - The picture of one gap
+/// The result as a page of its own (a sheet from 復習 and the study drills): the blue reaches the top, 閉じる on it.
+struct SpeakFeedbackPage: View {
+    let verdict: SpeakVerdict
+    let word: WordTones
+    let band: ProsodyBand?
+    var source: ReferenceSource? = nil
+    let samples: [Float]
+    var golden: [Float]? = nil
+    var previous: Int? = nil
+    var previousElements: [PronunciationSkill: Int]? = nil
+    var count: String? = nil
+    /// For the app's previews: a part to open at (`speakFeedback.chart`).
+    var startAt: String? = nil
+    let onClose: () -> Void
 
-/// The learner's number against the natives', drawn: a 1–5 scale for a height, the two movements for a rise or a fall,
-/// two bars for a length, the breath on its scale with the natives' zone, a sound heard as another.
-struct IssueGauge: View {
-    let issue: SpeakIssue
-    var breath: ConsonantScore.Breath? = nil
-    var tint: Color = Theme.destructive
-
-    var body: some View {
-        switch issue.unit {
-        case .level:
-            LevelTrack(mine: issue.mine, model: issue.model, tint: tint)
-        case .movement:
-            MovementSketch(mine: drawnSlope(issue.mine), model: drawnSlope(issue.model), tint: tint,
-                           share: SpeakDiagnosis.movementShare(issue))
-        case .share, .seconds:
-            LengthBars(mine: issue.mine, model: issue.model, tint: tint)
-        case .milliseconds:
-            BreathZone(ms: issue.mine, aspirated: breath.map { $0.kind == .aspirated } ?? (issue.kind == .breathShort),
-                       heard: breath?.vot != nil, tint: tint)
-        case .chance:
-            SoundHeard(wanted: issue.wanted ?? "", heard: issue.heard ?? "", mine: issue.mine, line: issue.model,
-                       tint: tint)
-        case .decibels:
-            EmptyView()
-        }
-    }
-
-    /// A fall is kept as a positive amount (`fallShort`); the sketch draws it going down.
-    private func drawnSlope(_ v: Double) -> Double { issue.kind == .fallShort ? -v : v }
-}
-
-/// A height on the speaker's 1–5 scale: the model's (blue) and the learner's.
-private struct LevelTrack: View {
-    let mine: Double
-    let model: Double
-    let tint: Color
+    @State private var player = LabPlayer()
 
     var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            let xMine = Self.x(mine, width: w), xModel = Self.x(model, width: w)
-            ZStack(alignment: .topLeading) {
-                Capsule().fill(Theme.secondary).frame(width: w, height: 6).position(x: w / 2, y: 24)
-                ForEach(1...5, id: \.self) { n in
-                    Text(verbatim: "\(n)")
-                        .scaledFont(size: 10, weight: .medium, monospacedDigit: true)
-                        .foregroundStyle(Theme.muted)
-                        .fixedSize()
-                        .position(x: Self.x(Double(n), width: w), y: 42)
+        ScrollViewReader { proxy in
+            ScrollView {
+                SpeakFeedbackView(verdict: verdict, word: word, band: band, source: source, samples: samples, golden: golden,
+                                  previous: previous, previousElements: previousElements, player: player,
+                                  page: SpeakFeedbackView.Page(count: count, onClose: onClose), scroll: proxy)
+                    .frame(maxWidth: 640)
+                    .frame(maxWidth: .infinity)
+            }
+            .background {
+                // Blue above (where the page is pulled down), paper below.
+                VStack(spacing: 0) {
+                    ResultHeroBackground().frame(height: 360)
+                    ResultStyle.paper
                 }
-                marker(L("手本"), color: Theme.primary).position(x: xModel, y: 8)
-                Circle().fill(Theme.primary).frame(width: 12, height: 12).position(x: xModel, y: 24)
-                ZStack {
-                    Circle().fill(tint)
-                    Circle().stroke(.white, lineWidth: 2)
-                }
-                .frame(width: 13, height: 13)
-                .position(x: xMine, y: 24)
-                marker(L("あなた"), color: tint).position(x: xMine, y: abs(xMine - xModel) < 44 ? 56 : 8)
+                .ignoresSafeArea()
+            }
+            .task {
+                guard let startAt else { return }
+                try? await Task.sleep(for: .milliseconds(150))
+                proxy.scrollTo(startAt, anchor: .top)
             }
         }
-        .frame(height: 64)
-        .padding(.horizontal, 14)
-        .accessibilityHidden(true)
-    }
-
-    static func x(_ v: Double, width: CGFloat) -> CGFloat { width * CGFloat((min(max(v, 1), 5) - 1) / 4) }
-
-    private func marker(_ text: String, color: Color) -> some View {
-        Text(text)
-            .scaledFont(size: 10, weight: .bold)
-            .foregroundStyle(color)
-            .fixedSize()
-    }
-}
-
-/// A rise or a fall over the syllable: the model's (dashed blue) and the learner's.
-private struct MovementSketch: View {
-    let mine: Double
-    let model: Double
-    let tint: Color
-    let share: Double?
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 14) {
-            Canvas { ctx, size in
-                let span = max(abs(mine), abs(model), 1)
-                let mid = size.height / 2
-                let scale = size.height * 0.42 / CGFloat(span)
-                func path(_ slope: Double) -> Path {
-                    var p = Path()
-                    let rise = CGFloat(slope) * scale
-                    p.move(to: CGPoint(x: 6, y: mid + rise / 2))
-                    p.addCurve(to: CGPoint(x: size.width - 6, y: mid - rise / 2),
-                               control1: CGPoint(x: size.width * 0.45, y: mid + rise / 2),
-                               control2: CGPoint(x: size.width * 0.55, y: mid - rise / 2))
-                    return p
-                }
-                var grid = Path()
-                grid.move(to: CGPoint(x: 0, y: mid))
-                grid.addLine(to: CGPoint(x: size.width, y: mid))
-                ctx.stroke(grid, with: .color(Theme.border), lineWidth: 1)
-                ctx.stroke(path(model), with: .color(Theme.primary), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [6, 5]))
-                ctx.stroke(path(mine), with: .color(tint), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-            }
-            .frame(width: 120, height: 56)
-            VStack(alignment: .leading, spacing: 4) {
-                key(L("手本"), color: Theme.primary, dashed: true)
-                key(L("あなた"), color: tint, dashed: false)
-                if let share {
-                    Text(L("手本の \(Int((share * 100).rounded()))%"))
-                        .scaledFont(size: 12, weight: .heavy, monospacedDigit: true)
-                        .foregroundStyle(tint)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func key(_ text: String, color: Color, dashed: Bool) -> some View {
-        HStack(spacing: 6) {
-            Capsule().fill(color.opacity(dashed ? 0.55 : 1)).frame(width: 18, height: dashed ? 3 : 4)
-            Text(text).scaledFont(size: 11, weight: .semibold).foregroundStyle(Theme.muted)
-        }
-    }
-}
-
-/// Two lengths side by side: the model's and the learner's.
-private struct LengthBars: View {
-    let mine: Double
-    let model: Double
-    let tint: Color
-
-    var body: some View {
-        let top = max(mine, model, 1e-6)
-        VStack(spacing: 6) {
-            row(L("手本"), value: model, top: top, color: Theme.primary)
-            row(L("あなた"), value: mine, top: top, color: tint)
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func row(_ title: String, value: Double, top: Double, color: Color) -> some View {
-        HStack(spacing: 8) {
-            Text(title)
-                .scaledFont(size: 11, weight: .semibold)
-                .foregroundStyle(Theme.muted)
-                .frame(width: 54, alignment: .leading)
-            GeometryReader { geo in
-                Capsule().fill(color)
-                    .frame(width: max(6, geo.size.width * CGFloat(value / top)), height: 10)
-                    .frame(maxHeight: .infinity, alignment: .center)
-            }
-            .frame(height: 14)
-        }
-    }
-}
-
-/// The breath from the burst to the voice on 0–120 ms, the natives' zone shaded: 50–90 ms for an aspirated stop,
-/// under 30 ms for an unaspirated one.
-private struct BreathZone: View {
-    let ms: Double
-    let aspirated: Bool
-    let heard: Bool
-    let tint: Color
-
-    private static let top = 120.0
-
-    static func x(_ v: Double, width: CGFloat) -> CGFloat { width * CGFloat(min(max(v, 0), top) / top) }
-
-    var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            let lo = Self.x(aspirated ? 50 : 0, width: w), hi = Self.x(aspirated ? 90 : 30, width: w)
-            ZStack(alignment: .topLeading) {
-                Capsule().fill(Theme.secondary).frame(width: w, height: 10).position(x: w / 2, y: 22)
-                Rectangle().fill(Theme.ok.opacity(0.35))
-                    .frame(width: hi - lo, height: 10)
-                    .position(x: (lo + hi) / 2, y: 22)
-                Rectangle().fill(Theme.muted.opacity(0.6)).frame(width: 1.5, height: 18)
-                    .position(x: Self.x(ConsonantMeasure.aspirationLine * 1000, width: w), y: 22)
-                Text(L("目安"))
-                    .scaledFont(size: 10, weight: .bold)
-                    .foregroundStyle(Theme.ok)
-                    .fixedSize()
-                    .position(x: (lo + hi) / 2, y: 6)
-                if heard || ms > 0 {
-                    Image(systemName: "arrowtriangle.down.fill")
-                        .font(.system(size: 12))
-                        .foregroundStyle(tint)
-                        .position(x: Self.x(ms, width: w), y: 9)
-                }
-                ForEach([0, 30, 60, 90, 120], id: \.self) { v in
-                    Text(verbatim: "\(v)")
-                        .scaledFont(size: 10, weight: .medium, monospacedDigit: true)
-                        .foregroundStyle(Theme.muted)
-                        .fixedSize()
-                        .position(x: Self.x(Double(v), width: w), y: 40)
-                }
-            }
-        }
-        .frame(height: 48)
-        .padding(.horizontal, 10)
-        .accessibilityHidden(true)
-    }
-}
-
-/// The sound the word wants and the one the AI ear heard, then how much the try sounded like the wanted one on
-/// 0–100 %, the natives' range shaded from their line up (95 % of natives' right syllables are in it).
-private struct SoundHeard: View {
-    let wanted: String
-    let heard: String
-    let mine: Double
-    let line: Double
-    let tint: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                pill(L("手本"), PhoneEar.display(wanted), color: Theme.primary)
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Theme.muted)
-                pill(L("あなた"), PhoneEar.display(heard), color: tint)
-                Spacer(minLength: 0)
-            }
-            GeometryReader { geo in
-                let w = geo.size.width
-                let lo = Self.x(line, width: w)
-                ZStack(alignment: .topLeading) {
-                    Capsule().fill(Theme.secondary).frame(width: w, height: 10).position(x: w / 2, y: 22)
-                    Rectangle().fill(Theme.ok.opacity(0.35))
-                        .frame(width: max(w - lo, 2), height: 10)
-                        .position(x: (lo + w) / 2, y: 22)
-                    Text(L("ネイティブの範囲"))
-                        .scaledFont(size: 10, weight: .bold)
-                        .foregroundStyle(Theme.ok)
-                        .fixedSize()
-                        .position(x: min(max((lo + w) / 2, 40), w - 40), y: 6)
-                    Image(systemName: "arrowtriangle.down.fill")
-                        .font(.system(size: 12))
-                        .foregroundStyle(tint)
-                        .position(x: Self.x(mine, width: w), y: 9)
-                    ForEach([0, 50, 100], id: \.self) { v in
-                        Text(verbatim: "\(v)%")
-                            .scaledFont(size: 10, weight: .medium, monospacedDigit: true)
-                            .foregroundStyle(Theme.muted)
-                            .fixedSize()
-                            .position(x: Self.x(Double(v) / 100, width: w), y: 40)
-                    }
-                }
-            }
-            .frame(height: 48)
-            .padding(.horizontal, 10)
-        }
-        .accessibilityHidden(true)
-    }
-
-    static func x(_ v: Double, width: CGFloat) -> CGFloat { width * CGFloat(min(max(v, 0), 1)) }
-
-    private func pill(_ title: String, _ sound: String, color: Color) -> some View {
-        VStack(spacing: 2) {
-            Text(title)
-                .scaledFont(size: 10, weight: .semibold)
-                .foregroundStyle(Theme.muted)
-            Text(verbatim: sound)
-                .scaledFont(size: 20, weight: .heavy)
-                .foregroundStyle(color)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 3)
-                .background(color.opacity(0.12), in: Capsule())
-        }
+        .onDisappear { player.stop() }
     }
 }
 

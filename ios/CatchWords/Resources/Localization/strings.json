@@ -21867,5 +21867,530 @@
   "es": "Solo se envían los recuentos y las puntuaciones medias de la semana; ni tu voz ni las palabras que dijiste.",
   "ko": "한 주의 횟수와 평균 점수만 보내요. 목소리와 어떤 단어를 말했는지는 보내지 않아요.",
   "vi": "Chỉ gửi số lần và điểm trung bình của tuần. Không gửi giọng của bạn, cũng không gửi bạn đã nói những từ nào."
+ },
+ "{1}まで あと {2}": {
+  "en": "{2} to {1}",
+  "zh-TW": "離{1}還差 {2}",
+  "es": "Faltan {2} para {1}",
+  "ko": "{1}까지 {2}점",
+  "vi": "Còn {2} để đạt {1}"
+ },
+ "「{1}」の {2} は息を出さずに": {
+  "en": "No breath on the {2} of “{1}”",
+  "zh-TW": "「{1}」的 {2} 不要送氣",
+  "es": "Sin aire en la {2} de “{1}”",
+  "ko": "‘{1}’의 {2}는 숨을 내지 않고",
+  "vi": "Không bật hơi ở {2} của “{1}”"
+ },
+ "「{1}」の {2} は息を強く": {
+  "en": "A strong breath on the {2} of “{1}”",
+  "zh-TW": "「{1}」的 {2} 要用力送氣",
+  "es": "Aire fuerte en la {2} de “{1}”",
+  "ko": "‘{1}’의 {2}는 숨을 세게",
+  "vi": "Bật hơi mạnh ở {2} của “{1}”"
+ },
+ "「{1}」の子音を「{2}」に": {
+  "en": "Make the consonant of “{1}” a “{2}”",
+  "zh-TW": "把「{1}」的聲母發成「{2}」",
+  "es": "Haz la consonante de “{1}” como “{2}”",
+  "ko": "‘{1}’의 자음을 ‘{2}’로",
+  "vi": "Đọc phụ âm của “{1}” thành “{2}”"
+ },
+ "「{1}」の母音を「{2}」に": {
+  "en": "Make the vowel of “{1}” a “{2}”",
+  "zh-TW": "把「{1}」的韻母發成「{2}」",
+  "es": "Haz la vocal de “{1}” como “{2}”",
+  "ko": "‘{1}’의 모음을 ‘{2}’로",
+  "vi": "Đọc vần của “{1}” thành “{2}”"
+ },
+ "「{1}」は{2}": {
+  "en": "“{1}”: {2}",
+  "zh-TW": "「{1}」要{2}",
+  "es": "“{1}”: {2}",
+  "ko": "‘{1}’은 {2}",
+  "vi": "“{1}”: {2}"
+ },
+ "「{1}」をもう少し強く": {
+  "en": "Say “{1}” a little stronger",
+  "zh-TW": "「{1}」再說得用力一點",
+  "es": "Di “{1}” un poco más fuerte",
+  "ko": "‘{1}’을 조금 더 세게",
+  "vi": "Nói “{1}” mạnh hơn một chút"
+ },
+ "「{1}」を軽く弱めに": {
+  "en": "Say “{1}” lighter and softer",
+  "zh-TW": "「{1}」說得輕一點、弱一點",
+  "es": "Di “{1}” más ligero y suave",
+  "ko": "‘{1}’을 가볍고 약하게",
+  "vi": "Nói “{1}” nhẹ và khẽ hơn"
+ },
+ "「えっ？」と聞き返すように、下から上へ。": {
+  "en": "Go from low to high, like asking “Huh?”",
+  "zh-TW": "像反問「嗯？」那樣，從低往高。",
+  "es": "De abajo hacia arriba, como al preguntar “¿Eh?”",
+  "ko": "“네?” 하고 되묻듯이, 아래에서 위로.",
+  "vi": "Từ thấp lên cao, như khi hỏi lại “Hả?”"
+ },
+ "あなたの声の高さで": {
+  "en": "At your pitch",
+  "zh-TW": "用你的音高",
+  "es": "En tu tono",
+  "ko": "내 목소리 높이로",
+  "vi": "Ở cao độ của bạn"
+ },
+ "お腹から、はっきり言います。": {
+  "en": "Say it clearly, from your belly.",
+  "zh-TW": "用丹田的力氣，清楚地說。",
+  "es": "Dilo con claridad, desde el abdomen.",
+  "ko": "배에서 소리를 내 또렷하게 말해요.",
+  "vi": "Nói rõ ràng, lấy hơi từ bụng."
+ },
+ "こう言う": {
+  "en": "Say it like this",
+  "zh-TW": "這樣說",
+  "es": "Dilo así",
+  "ko": "이렇게 말하기",
+  "vi": "Nói như thế này"
+ },
+ "どの音節も手本の範囲です": {
+  "en": "Every syllable is within the model range",
+  "zh-TW": "每個音節都在示範的範圍內",
+  "es": "Todas las sílabas están dentro del rango del modelo",
+  "ko": "모든 음절이 본보기 범위 안에 있어요",
+  "vi": "Mọi âm tiết đều nằm trong khoảng mẫu"
+ },
+ "ひと息で言います（手本は約 {1} 秒）。": {
+  "en": "Say it in one breath (the model takes about {1} s).",
+  "zh-TW": "一口氣說完（示範約 {1} 秒）。",
+  "es": "Dilo de un solo aliento (el modelo dura unos {1} s).",
+  "ko": "한숨에 말해요(본보기는 약 {1}초).",
+  "vi": "Nói một hơi (mẫu dài khoảng {1} giây)."
+ },
+ "もっと低い声で言う": {
+  "en": "say it in a lower voice",
+  "zh-TW": "用更低的聲音說",
+  "es": "dilo con voz más grave",
+  "ko": "더 낮은 목소리로 말하기",
+  "vi": "nói giọng thấp hơn"
+ },
+ "もっと高い声で言う": {
+  "en": "say it in a higher voice",
+  "zh-TW": "用更高的聲音說",
+  "es": "dilo con voz más aguda",
+  "ko": "더 높은 목소리로 말하기",
+  "vi": "nói giọng cao hơn"
+ },
+ "もっと高い所から下げ始めます。": {
+  "en": "Start the fall from higher up.",
+  "zh-TW": "從更高的地方開始往下降。",
+  "es": "Empieza a bajar desde más arriba.",
+  "ko": "더 높은 곳에서 내리기 시작해요.",
+  "vi": "Bắt đầu hạ giọng từ chỗ cao hơn."
+ },
+ "エクセレント": {
+  "en": "Excellent",
+  "zh-TW": "非常棒",
+  "es": "Excelente",
+  "ko": "엑설런트",
+  "vi": "Xuất sắc"
+ },
+ "グラフで比べる": {
+  "en": "Compare on the chart",
+  "zh-TW": "用圖表比較",
+  "es": "Comparar en el gráfico",
+  "ko": "그래프로 비교",
+  "vi": "So sánh trên biểu đồ"
+ },
+ "グレート": {
+  "en": "Great",
+  "zh-TW": "很棒",
+  "es": "Genial",
+  "ko": "그레이트",
+  "vi": "Tuyệt"
+ },
+ "ナイス": {
+  "en": "Nice",
+  "zh-TW": "不錯",
+  "es": "Bien",
+  "ko": "나이스",
+  "vi": "Tốt"
+ },
+ "一気に下げる": {
+  "en": "drop all the way down",
+  "zh-TW": "一口氣降下來",
+  "es": "baja de golpe",
+  "ko": "단숨에 내리기",
+  "vi": "hạ giọng một mạch"
+ },
+ "一番高い所から、きっぱり下まで落とします。": {
+  "en": "From your highest point, drop firmly to the bottom.",
+  "zh-TW": "從最高的地方，乾脆地降到底。",
+  "es": "Desde lo más alto, baja con decisión hasta abajo.",
+  "ko": "가장 높은 곳에서 아래까지 단호하게 떨어뜨려요.",
+  "vi": "Từ điểm cao nhất, hạ dứt khoát xuống tận cùng."
+ },
+ "上げ切ったら、のばさずに止めます。": {
+  "en": "Once it's all the way up, stop instead of stretching it.",
+  "zh-TW": "升到頂之後就停，不要拉長。",
+  "es": "Cuando llegues arriba, para sin alargarla.",
+  "ko": "끝까지 올렸으면 늘이지 말고 멈춰요.",
+  "vi": "Lên hết rồi thì dừng, đừng kéo dài."
+ },
+ "下げずに上げる": {
+  "en": "rise instead of falling",
+  "zh-TW": "不要往下，要往上升",
+  "es": "sube en vez de bajar",
+  "ko": "내리지 말고 올리기",
+  "vi": "lên giọng thay vì xuống"
+ },
+ "交互に": {
+  "en": "Alternate",
+  "zh-TW": "輪流聽",
+  "es": "Alternar",
+  "ko": "번갈아",
+  "vi": "Xen kẽ"
+ },
+ "今は「{1}」に聞こえます。": {
+  "en": "Right now it sounds like “{1}”.",
+  "zh-TW": "現在聽起來像「{1}」。",
+  "es": "Ahora suena como “{1}”.",
+  "ko": "지금은 ‘{1}’처럼 들려요.",
+  "vi": "Hiện nghe giống “{1}”."
+ },
+ "伝わりました": {
+  "en": "Understood",
+  "zh-TW": "聽得懂",
+  "es": "Se entendió",
+  "ko": "전달됐어요",
+  "vi": "Đã được hiểu"
+ },
+ "低い": {
+  "en": "Low",
+  "zh-TW": "低",
+  "es": "Grave",
+  "ko": "낮음",
+  "vi": "Thấp"
+ },
+ "低いまま、上げずに終えます。": {
+  "en": "Stay low and end without rising.",
+  "zh-TW": "保持低音，不要往上收尾。",
+  "es": "Quédate abajo y termina sin subir.",
+  "ko": "낮은 채로, 올리지 말고 끝내요.",
+  "vi": "Giữ giọng thấp, kết thúc mà không lên."
+ },
+ "低く下げる": {
+  "en": "go down low",
+  "zh-TW": "降到低處",
+  "es": "baja hasta abajo",
+  "ko": "낮게 내리기",
+  "vi": "hạ thấp xuống"
+ },
+ "低めから「えっ？」と聞き返すように上げます。": {
+  "en": "Start low and rise, like asking “Huh?”",
+  "zh-TW": "從偏低的地方開始，像反問「嗯？」那樣往上升。",
+  "es": "Empieza abajo y sube, como al preguntar “¿Eh?”",
+  "ko": "낮게 시작해서 “네?” 하고 되묻듯이 올려요.",
+  "vi": "Bắt đầu thấp rồi lên, như khi hỏi lại “Hả?”"
+ },
+ "全体をもう少しゆっくり": {
+  "en": "Slow the whole word down a little",
+  "zh-TW": "整體再慢一點",
+  "es": "Di toda la palabra un poco más despacio",
+  "ko": "전체를 조금 더 천천히",
+  "vi": "Nói cả từ chậm hơn một chút"
+ },
+ "全体をもう少し速く": {
+  "en": "Say the whole word a little faster",
+  "zh-TW": "整體再快一點",
+  "es": "Di toda la palabra un poco más rápido",
+  "ko": "전체를 조금 더 빠르게",
+  "vi": "Nói cả từ nhanh hơn một chút"
+ },
+ "前の音節の半分ほどで、軽く添えます。": {
+  "en": "Add it lightly, about half as long as the syllable before.",
+  "zh-TW": "輕輕帶過，長度大約是前一個音節的一半。",
+  "es": "Añádela suave, la mitad de larga que la sílaba anterior.",
+  "ko": "앞 음절의 절반 정도 길이로 가볍게 붙여요.",
+  "vi": "Thêm vào nhẹ nhàng, dài khoảng một nửa âm tiết trước."
+ },
+ "前回 {1} → {2}": {
+  "en": "Last time {1} → {2}",
+  "zh-TW": "上次 {1} → {2}",
+  "es": "Antes {1} → {2}",
+  "ko": "지난번 {1} → {2}",
+  "vi": "Lần trước {1} → {2}"
+ },
+ "前回": {
+  "en": "Last time",
+  "zh-TW": "上次",
+  "es": "Antes",
+  "ko": "지난번",
+  "vi": "Lần trước"
+ },
+ "力を抜いて、軽く言います。": {
+  "en": "Relax and say it lightly.",
+  "zh-TW": "放鬆，輕輕地說。",
+  "es": "Relájate y dilo con suavidad.",
+  "ko": "힘을 빼고 가볍게 말해요.",
+  "vi": "Thả lỏng và nói nhẹ nhàng."
+ },
+ "口の前に紙を持って、紙がゆれるくらい「ハッ」と息を出します。": {
+  "en": "Hold a sheet of paper in front of your mouth and breathe out “ha” hard enough to make it flutter.",
+  "zh-TW": "在嘴前拿一張紙，用力「哈」一聲送氣，讓紙晃動。",
+  "es": "Pon una hoja frente a la boca y suelta un “ja” con tanta fuerza que la hoja se mueva.",
+  "ko": "입 앞에 종이를 들고, 종이가 흔들릴 만큼 ‘하’ 하고 숨을 내요.",
+  "vi": "Cầm tờ giấy trước miệng và bật hơi “ha” đủ mạnh để giấy rung."
+ },
+ "声の一番低い所まで下げます。最後は上げません。": {
+  "en": "Go down to the lowest part of your voice. Don't rise at the end.",
+  "zh-TW": "降到聲音最低的地方，最後不要往上。",
+  "es": "Baja hasta lo más grave de tu voz. No subas al final.",
+  "ko": "목소리의 가장 낮은 곳까지 내려요. 끝은 올리지 않아요.",
+  "vi": "Hạ xuống chỗ thấp nhất của giọng. Cuối không lên."
+ },
+ "急がずに、手本と同じ長さまで伸ばします。": {
+  "en": "Don't rush; hold it as long as the model.",
+  "zh-TW": "不要急，拉到跟示範一樣長。",
+  "es": "Sin prisa, alárgala tanto como el modelo.",
+  "ko": "서두르지 말고 본보기만큼 길게 늘여요.",
+  "vi": "Đừng vội, kéo dài bằng mẫu."
+ },
+ "急がずに言います（手本は約 {1} 秒）。": {
+  "en": "Don't rush (the model takes about {1} s).",
+  "zh-TW": "不要急（示範約 {1} 秒）。",
+  "es": "Sin prisa (el modelo dura unos {1} s).",
+  "ko": "서두르지 말고 말해요(본보기는 약 {1}초).",
+  "vi": "Đừng vội (mẫu dài khoảng {1} giây)."
+ },
+ "息をためずに、声と同時に出します。": {
+  "en": "Don't hold your breath; let it out with your voice.",
+  "zh-TW": "不要憋氣，跟聲音同時發出來。",
+  "es": "No retengas el aire; suéltalo junto con la voz.",
+  "ko": "숨을 모으지 말고 소리와 동시에 내요.",
+  "vi": "Đừng nén hơi, bật ra cùng lúc với giọng."
+ },
+ "手本と同じ長さで、のばさずに止めます。": {
+  "en": "Keep it as long as the model, then stop instead of stretching it.",
+  "zh-TW": "跟示範一樣長，不要拉長，就停下來。",
+  "es": "Igual de larga que el modelo; para sin alargarla.",
+  "ko": "본보기와 같은 길이로, 늘이지 말고 멈춰요.",
+  "vi": "Dài bằng mẫu, dừng lại đừng kéo dài."
+ },
+ "手本どおり": {
+  "en": "Like the model",
+  "zh-TW": "跟示範一樣",
+  "es": "Como el modelo",
+  "ko": "본보기대로",
+  "vi": "Đúng như mẫu"
+ },
+ "手本の形に合わせる": {
+  "en": "follow the model's shape",
+  "zh-TW": "跟著示範的形狀",
+  "es": "sigue la forma del modelo",
+  "ko": "본보기의 모양에 맞추기",
+  "vi": "theo hình dạng của mẫu"
+ },
+ "手本の範囲の高さまで、声を上げて言います。": {
+  "en": "Raise your voice up to the height of the model range.",
+  "zh-TW": "把聲音提高到示範範圍的高度。",
+  "es": "Sube la voz hasta la altura del rango del modelo.",
+  "ko": "본보기 범위의 높이까지 목소리를 올려요.",
+  "vi": "Nâng giọng lên tới độ cao của khoảng mẫu."
+ },
+ "手本の範囲の高さまで、声を下げて言います。": {
+  "en": "Lower your voice to the height of the model range.",
+  "zh-TW": "把聲音降到示範範圍的高度。",
+  "es": "Baja la voz hasta la altura del rango del modelo.",
+  "ko": "본보기 범위의 높이까지 목소리를 내려요.",
+  "vi": "Hạ giọng xuống tới độ cao của khoảng mẫu."
+ },
+ "手本の範囲（AI 音声）": {
+  "en": "Model range (AI voice)",
+  "zh-TW": "示範的範圍（AI 語音）",
+  "es": "Rango del modelo (voz de IA)",
+  "ko": "본보기 범위(AI 음성)",
+  "vi": "Khoảng mẫu (giọng AI)"
+ },
+ "手本の範囲（台湾の人）": {
+  "en": "Model range (Taiwanese speakers)",
+  "zh-TW": "示範的範圍（台灣人）",
+  "es": "Rango del modelo (hablantes taiwaneses)",
+  "ko": "본보기 범위(대만 사람)",
+  "vi": "Khoảng mẫu (người Đài Loan)"
+ },
+ "手本を聞いて、上がり下がりの形をまねします。": {
+  "en": "Listen to the model and copy how it rises and falls.",
+  "zh-TW": "聽示範，模仿它高低起伏的形狀。",
+  "es": "Escucha el modelo e imita cómo sube y baja.",
+  "ko": "본보기를 듣고 오르내리는 모양을 따라 해요.",
+  "vi": "Nghe mẫu và bắt chước cách lên xuống."
+ },
+ "最後まで上げる": {
+  "en": "rise all the way",
+  "zh-TW": "一路升到最後",
+  "es": "sube hasta el final",
+  "ko": "끝까지 올리기",
+  "vi": "lên giọng đến hết"
+ },
+ "最後を上げない": {
+  "en": "don't rise at the end",
+  "zh-TW": "結尾不要上揚",
+  "es": "no subas al final",
+  "ko": "끝을 올리지 않기",
+  "vi": "đừng lên giọng ở cuối"
+ },
+ "次も第3声なので、上げて言います（nǐ hǎo → ní hǎo）。": {
+  "en": "The next one is also a 3rd tone, so make this one rise (nǐ hǎo → ní hǎo).",
+  "zh-TW": "後面也是第三聲，所以這個要往上升（nǐ hǎo → ní hǎo）。",
+  "es": "La siguiente también es 3.er tono, así que esta sube (nǐ hǎo → ní hǎo).",
+  "ko": "다음도 3성이라서 올려서 말해요(nǐ hǎo → ní hǎo).",
+  "vi": "Âm sau cũng là thanh 3, nên âm này lên giọng (nǐ hǎo → ní hǎo)."
+ },
+ "発音の6つの要素": {
+  "en": "Six parts of pronunciation",
+  "zh-TW": "發音的六個要素",
+  "es": "Seis elementos de la pronunciación",
+  "ko": "발음의 6가지 요소",
+  "vi": "Sáu yếu tố phát âm"
+ },
+ "発音の結果": {
+  "en": "Pronunciation result",
+  "zh-TW": "發音結果",
+  "es": "Resultado de pronunciación",
+  "ko": "발음 결과",
+  "vi": "Kết quả phát âm"
+ },
+ "直す所 {1} へ": {
+  "en": "Go to fix {1}",
+  "zh-TW": "前往要改的地方 {1}",
+  "es": "Ir a la corrección {1}",
+  "ko": "고칠 점 {1}로",
+  "vi": "Đến điểm cần sửa {1}"
+ },
+ "短い": {
+  "en": "Short",
+  "zh-TW": "太短",
+  "es": "Corta",
+  "ko": "짧음",
+  "vi": "Ngắn"
+ },
+ "短く": {
+  "en": "keep it short",
+  "zh-TW": "短一點",
+  "es": "más corta",
+  "ko": "짧게",
+  "vi": "ngắn lại"
+ },
+ "短く言う": {
+  "en": "keep it short",
+  "zh-TW": "說短一點",
+  "es": "dila más corta",
+  "ko": "짧게 말하기",
+  "vi": "nói ngắn lại"
+ },
+ "第2声のように上げる": {
+  "en": "rise like a 2nd tone",
+  "zh-TW": "像第二聲一樣往上升",
+  "es": "sube como un 2.º tono",
+  "ko": "2성처럼 올리기",
+  "vi": "lên giọng như thanh 2"
+ },
+ "自分の声で正しく": {
+  "en": "Your voice, said right",
+  "zh-TW": "用自己的聲音正確地說",
+  "es": "Tu voz, bien dicha",
+  "ko": "내 목소리로 바르게",
+  "vi": "Giọng bạn, nói đúng"
+ },
+ "言い切ったら、のばさずに止めます。": {
+  "en": "Once you've said it, stop instead of stretching it.",
+  "zh-TW": "說完就停，不要拉長。",
+  "es": "Cuando la digas, para sin alargarla.",
+  "ko": "다 말했으면 늘이지 말고 멈춰요.",
+  "vi": "Nói xong thì dừng, đừng kéo dài."
+ },
+ "軽く短く": {
+  "en": "keep it light and short",
+  "zh-TW": "輕而短",
+  "es": "ligera y corta",
+  "ko": "가볍고 짧게",
+  "vi": "nhẹ và ngắn"
+ },
+ "軽く短く言う": {
+  "en": "say it light and short",
+  "zh-TW": "說得輕而短",
+  "es": "dila ligera y corta",
+  "ko": "가볍고 짧게 말하기",
+  "vi": "nói nhẹ và ngắn"
+ },
+ "軽声です。前の音節の半分ほどで、軽く添えます。": {
+  "en": "It's a neutral tone. Add it lightly, about half as long as the syllable before.",
+  "zh-TW": "這是輕聲。輕輕帶過，長度大約是前一個音節的一半。",
+  "es": "Es tono neutro. Añádela suave, la mitad de larga que la sílaba anterior.",
+  "ko": "경성이에요. 앞 음절의 절반 정도 길이로 가볍게 붙여요.",
+  "vi": "Đây là thanh nhẹ. Thêm vào nhẹ nhàng, dài khoảng một nửa âm tiết trước."
+ },
+ "長い": {
+  "en": "Long",
+  "zh-TW": "太長",
+  "es": "Larga",
+  "ko": "긺",
+  "vi": "Dài"
+ },
+ "長めに": {
+  "en": "hold it longer",
+  "zh-TW": "長一點",
+  "es": "más larga",
+  "ko": "길게",
+  "vi": "dài hơn"
+ },
+ "長めに言う": {
+  "en": "hold it longer",
+  "zh-TW": "說長一點",
+  "es": "dila más larga",
+  "ko": "길게 말하기",
+  "vi": "nói dài hơn"
+ },
+ "音節ごとに": {
+  "en": "By syllable",
+  "zh-TW": "逐個音節",
+  "es": "Por sílaba",
+  "ko": "음절별로",
+  "vi": "Từng âm tiết"
+ },
+ "音節ごとのスコア": {
+  "en": "Score by syllable",
+  "zh-TW": "每個音節的分數",
+  "es": "Puntuación por sílaba",
+  "ko": "음절별 점수",
+  "vi": "Điểm theo từng âm tiết"
+ },
+ "高い": {
+  "en": "High",
+  "zh-TW": "高",
+  "es": "Agudo",
+  "ko": "높음",
+  "vi": "Cao"
+ },
+ "高い所から下げる": {
+  "en": "start the fall from high",
+  "zh-TW": "從高處往下降",
+  "es": "baja desde arriba",
+  "ko": "높은 곳에서 내리기",
+  "vi": "hạ từ chỗ cao"
+ },
+ "高い所で、高さを変えずに伸ばします。": {
+  "en": "Stay high and hold the same pitch.",
+  "zh-TW": "在高的地方，保持同樣的高度拉長。",
+  "es": "Quédate arriba y mantén la misma altura.",
+  "ko": "높은 곳에서 높이를 바꾸지 말고 늘여요.",
+  "vi": "Giữ ở chỗ cao, kéo dài mà không đổi độ cao."
+ },
+ "高さをまっすぐ保つ": {
+  "en": "keep the pitch level",
+  "zh-TW": "保持音高平穩",
+  "es": "mantén la altura recta",
+  "ko": "높이를 곧게 유지하기",
+  "vi": "giữ cao độ thẳng"
  }
 }

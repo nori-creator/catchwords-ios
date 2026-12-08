@@ -48,35 +48,18 @@ struct SpokenGateLine: View {
     }
 }
 
-/// The pronunciation work's full feedback on the last try (`SpeakFeedbackView`: the elements' scores, what to fix with
-/// the numbers, each syllable, the chart in real time, and the learner's voice against the model).
+/// The pronunciation work's full feedback on the last try, as a page of its own (`SpeakFeedbackPage`: the score and the
+/// hexagon on the blue, each syllable, the chart with the line to aim for, what to fix).
 struct SpokenDetailsSheet: View {
     let turn: SpokenTurn
     @Environment(\.dismiss) private var dismiss
-    @State private var player = LabPlayer()
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                if let verdict = turn.verdict, let tones = turn.tones {
-                    SpeakFeedbackView(verdict: verdict, word: tones, band: turn.reference?.band,
-                                      source: turn.reference?.source, samples: turn.lastTake, golden: turn.golden,
-                                      previous: turn.previous, player: player)
-                        .padding(16)
-                        .frame(maxWidth: 640)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .background(Theme.background.ignoresSafeArea())
-            .navigationTitle(L("発音の詳しい結果"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(L("閉じる")) { dismiss() }
-                }
-            }
+        if let verdict = turn.verdict, let tones = turn.tones {
+            SpeakFeedbackPage(verdict: verdict, word: tones, band: turn.reference?.band, source: turn.reference?.source,
+                              samples: turn.lastTake, golden: turn.golden, previous: turn.previous,
+                              previousElements: turn.previousElements) { dismiss() }
         }
-        .onDisappear { player.stop() }
     }
 }
 

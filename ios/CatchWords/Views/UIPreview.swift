@@ -2954,7 +2954,6 @@ struct Word25Preview: View {
 struct SpeakFeedbackPreview: View {
     var good = false
     var scrollTo: String? = nil
-    @State private var player = LabPlayer()
 
     static let word = WordTones(headword: "地圖", syllables: [
         WordTones.Syllable(char: "地", pinyin: "dì", tone: 4),
@@ -3014,23 +3013,17 @@ struct SpeakFeedbackPreview: View {
                             breaths: breaths, diagnosis: diagnosis)
     }
 
+    /// The try before (the hexagon's ▲ / ▼, 「前回 68 → 75」).
+    static func before(good: Bool) -> [PronunciationSkill: Int] {
+        good ? [.tone: 84, .consonant: 92, .stress: 90, .rhythm: 86] : [.tone: 50, .consonant: 76, .stress: 86, .rhythm: 80]
+    }
+
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if let verdict = Self.verdict(good: good) {
-                        SpeakFeedbackView(verdict: verdict, word: Self.word, band: Self.band,
-                                          source: .natives(speakers: 3, recordings: 9, sameWord: true),
-                                          samples: [], previous: good ? 78 : nil, player: player,
-                                          openWhyAtStart: true)
-                    }
-                }
-                .padding(16)
-            }
-            .background(Theme.background.ignoresSafeArea())
-            .onAppear {
-                if let scrollTo { proxy.scrollTo(scrollTo, anchor: .top) }
-            }
+        if let verdict = Self.verdict(good: good) {
+            SpeakFeedbackPage(verdict: verdict, word: Self.word, band: Self.band,
+                              source: .natives(speakers: 3, recordings: 9, sameWord: true),
+                              samples: [], previous: good ? 88 : 68, previousElements: Self.before(good: good),
+                              count: "3 / 8", startAt: scrollTo) {}
         }
     }
 }

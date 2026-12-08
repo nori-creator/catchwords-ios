@@ -51,6 +51,8 @@ final class SpokenTurn {
     private(set) var misses = 0
     /// The score of the try before the last one (「前回 n 点」 in the details).
     private(set) var previous: Int?
+    /// That try's elements (▲ / ▼ on the result's hexagon).
+    private(set) var previousElements: [PronunciationSkill: Int]?
     /// The target as the pronunciation work cuts it (nil: not gated).
     private(set) var tones: WordTones?
     private(set) var reference: NativeReference?
@@ -115,6 +117,7 @@ final class SpokenTurn {
         check = nil
         verdict = nil
         previous = nil
+        previousElements = nil
         golden = nil
         used = 0
         misses = 0
@@ -199,6 +202,7 @@ final class SpokenTurn {
                 }
                 if v.score != nil {
                     self.previous = self.verdict?.score?.total
+                    self.previousElements = self.verdict?.diagnosis?.elements
                     self.verdict = v
                     PronunciationHistory.add(tones, verdict: v, source: self.source, gate: c)
                 }

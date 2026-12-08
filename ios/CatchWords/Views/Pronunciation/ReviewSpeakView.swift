@@ -237,6 +237,7 @@ struct ReviewSpeakItem: View {
     @State private var best: SpeakVerdict?
     /// The score of the try before the one shown (「前回 n 点」).
     @State private var previous: Int?
+    @State private var previousElements: [PronunciationSkill: Int]?
     @State private var judging = false
     @State private var hint = false
     @State private var problem: String?
@@ -272,16 +273,10 @@ struct ReviewSpeakItem: View {
             controls
         }
         .sheet(isPresented: $details) {
-            NavigationStack {
-                ScrollView {
-                    if let verdict, let tones { feedback(verdict, tones).padding(16) }
-                }
-                .background(Theme.background.ignoresSafeArea())
-                .navigationTitle(L("発音の詳しい結果"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) { Button(L("閉じる")) { details = false } }
-                }
+            if let verdict, let tones {
+                SpeakFeedbackPage(verdict: verdict, word: tones, band: reference?.band, source: reference?.source,
+                                  samples: lastTake, golden: Self.passed(verdict) ? nil : golden, previous: previous,
+                                  previousElements: previousElements) { details = false }
             }
         }
         .task {
@@ -355,7 +350,7 @@ struct ReviewSpeakItem: View {
     private func feedback(_ verdict: SpeakVerdict, _ tones: WordTones) -> some View {
         SpeakFeedbackView(verdict: verdict, word: tones, band: reference?.band, source: reference?.source,
                           samples: lastTake, golden: Self.passed(verdict) ? nil : golden, previous: previous,
-                          player: player)
+                          previousElements: previousElements, player: player)
     }
 
     // MARK: Result
@@ -472,6 +467,7 @@ struct ReviewSpeakItem: View {
             if let check, check.countsAsTry { used += 1 }
             PronunciationHistory.add(tones, verdict: v, source: gated ? .review : .daily, gate: check)
             previous = verdict?.score?.total
+            previousElements = verdict?.diagnosis?.elements
             withAnimation(.easeOut(duration: 0.3)) { verdict = v }
             if let check {
                 if (best?.score?.total ?? -1) < score.total || check.passed { best = v }
