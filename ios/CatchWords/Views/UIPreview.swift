@@ -230,6 +230,9 @@ struct UIPreviewRoot: View {
             case "tonecontrast": ToneContrastPreview()
             case "tonecontrast-heard": ToneContrastPreview(share: 0.18)
             case "tonecontrast-card": ToneContrastCardPreview()
+            case "tonetrace": ToneTracePreview(stage: .watch)
+            case "tonetrace-result": ToneTracePreview(stage: .result)
+            case "tonetrace-card": ToneTraceCardPreview()
             case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
@@ -3213,6 +3216,36 @@ struct ToneContrastPreview: View {
         let items = [ToneContrastDrill.Item(id: "mai-b", pair: pair, saysA: false),
                      ToneContrastDrill.Item(id: "mai-a", pair: pair, saysA: true)]
         return ToneContrastView(preview: ToneContrastView.Fixed(items: items, share: share))
+    }
+}
+
+/// 指でなぞって言う: 學校 (2nd + 4th) watched, or after a try whose 2nd was drawn right and whose 4th was drawn level.
+struct ToneTracePreview: View {
+    var stage: ToneTraceView.Stage
+
+    var body: some View {
+        let words = [("學校", "xué xiào"), ("水餃", "shuǐ jiǎo"), ("咖啡", "kā fēi")]  // l10n-ignore
+            .compactMap { WordTones.make(headword: $0.0, zhuyin: nil, pinyin: $0.1) }
+        // the pad on an iPhone: 361 × 190 points, two columns
+        let w: CGFloat = 361, h: CGFloat = 190
+        func point(_ x: CGFloat, _ level: Double) -> CGPoint { CGPoint(x: x, y: ToneTraceView.y(level, h)) }
+        let rise = (0...12).map { i in point(w * 0.08 + w * 0.36 * CGFloat(i) / 12, 2.7 + 1.8 * Double(i) / 12) }
+        let flat = (0...12).map { i in point(w * 0.56 + w * 0.36 * CGFloat(i) / 12, 3.6 - 0.2 * Double(i) / 12) }
+        let voice: [[Double]] = [[2.8, 2.7, 2.9, 3.5, 4.2, 4.5], [4.6, 4.2, 3.4, 2.5, 1.8, 1.5]]
+        return ToneTraceView(preview: ToneTraceView.Fixed(
+            words: words, stage: stage,
+            stroke: stage == .result ? rise + flat : [],
+            outcome: stage == .result ? ToneTrace.Outcome(drawn: [true, false], said: [true, true]) : nil,
+            voice: stage == .result ? voice : []))
+    }
+}
+
+struct ToneTraceCardPreview: View {
+    var body: some View {
+        ScrollView {
+            ToneTraceCard().padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 

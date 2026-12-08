@@ -179,6 +179,7 @@ struct DailyPracticeView: View {
                 ToneSayCard(target: sayPick.target, word: sayPick.word, syllable: sayPick.syllable) { loadSayPick() }
             }
             ToneContrastCard()
+            ToneTraceCard()
             understoodCard
             todayCard(todays, hard: hard)
             pairTable(pairs, words: byPair)
