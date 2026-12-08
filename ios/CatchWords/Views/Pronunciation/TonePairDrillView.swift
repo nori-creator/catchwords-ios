@@ -238,6 +238,9 @@ struct TonePairDrillView: View {
                 .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("tonePair.next")
             }
+            if case .reference = q.voice {
+                ReferenceVoiceCredit()
+            }
         }
         .coachCard()
     }
@@ -331,17 +334,26 @@ struct TonePairDrillView: View {
         guard var clip = clips[q.id] else { return }
         if clip.other == nil, case .set(_, _, let other) = q.kind {
             // A fixed word's other tone is fetched when it is first asked for (the question itself plays sooner).
-            clip.other = await SoundService.shared.pronunciationAudio(for: other.text)
+            clip.other = await Self.audio(other, voice: q.voice)
             clips[q.id] = clip
         }
         guard let other = clip.other else { return }
         player.play(q.tone == a ? [clip.played, other] : [other, clip.played], gap: 0.5)
     }
 
+    /// A fixed word in the question's voice: 全字庫's recording when it is bundled, else the AI voice.
+    private static func audio(_ c: ListeningDrill.Choice, voice: ListeningDrill.Voice) async -> Data? {
+        if case .reference(let speaker) = voice, let url = ReferenceVoices.url(c, speaker: speaker),
+           let data = try? Data(contentsOf: url) {
+            return data
+        }
+        return await SoundService.shared.pronunciationAudio(for: c.text)
+    }
+
     private func load(_ q: TonePairDrill.Question) async -> Clips? {
         switch q.kind {
         case .set(_, let played, _):
-            guard let data = await SoundService.shared.pronunciationAudio(for: played.text) else { return nil }
+            guard let data = await Self.audio(played, voice: q.voice) else { return nil }
             return Clips(played: data, other: nil)
         case .own(let word, let k, let moved):
             guard let clip = await ModelVoice.load(word), let range = ToneVariants.range(of: clip.take) else { return nil }

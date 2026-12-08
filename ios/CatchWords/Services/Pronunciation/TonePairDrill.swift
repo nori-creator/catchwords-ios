@@ -12,8 +12,8 @@ import Foundation
 ///   natives say it or moved to the other tone (`ToneVariants` — the same recording, only that syllable's melody).
 ///
 /// Read from abstracts and reviews. Ten questions, the four own words and where they come in the session are this
-/// app's choice. The voices are the app's AI voice and the model recording of each word: one or two voices, not the
-/// many that train best — more voices are the next step.
+/// app's choice. The voices: the fixed words in the app's AI voice and 全字庫's woman and man in turn (`ReferenceVoices`,
+/// real Taiwanese voices, 2026-12-08), the learner's own words in the model recording.
 ///
 /// Pure: the questions. Playing and the learner's counts are the screen's job (`TonePairDrillView`).
 nonisolated enum TonePairDrill {
@@ -25,7 +25,7 @@ nonisolated enum TonePairDrill {
 
     nonisolated struct Question: Sendable, Equatable, Identifiable {
         nonisolated enum Kind: Sendable, Equatable {
-            /// A real one-syllable word in the AI voice; `other` is the same set's word in the pair's other tone.
+            /// A real one-syllable word (in `Question.voice`); `other` is the same set's word in the pair's other tone.
             case set(id: String, played: ListeningDrill.Choice, other: ListeningDrill.Choice)
             /// One of the learner's words in the model voice: `syllable` as natives say it, or (`moved`) moved to the
             /// pair's other tone.
@@ -37,6 +37,8 @@ nonisolated enum TonePairDrill {
         /// The tone played (the answer) and the pair's other tone.
         var tone: Int
         var other: Int
+        /// A fixed word's voice: the AI voice, or 全字庫's woman or man (`ReferenceVoices`), in turn.
+        var voice: ListeningDrill.Voice = .ai
     }
 
     /// The fixed sets with a one-syllable word in each of the two tones.
@@ -63,7 +65,10 @@ nonisolated enum TonePairDrill {
     /// then the others, each once) come second, fourth, seventh and ninth of ten; the rest are the fixed sets' words,
     /// never the same set twice in a row.
     static func session<G: RandomNumberGenerator>(pair: (Int, Int), first: WordTones? = nil, words: [WordTones],
-                                                  count: Int = length, using rng: inout G) -> [Question] {
+                                                  count: Int = length, using rng: inout G,
+                                                  recorded: (ListeningDrill.Choice, String) -> Bool = {
+                                                      ReferenceVoices.url($0, speaker: $1) != nil
+                                                  }) -> [Question] {
         let (a, b) = pair
         guard a != b, (1...4).contains(a), (1...4).contains(b), count > 0 else { return [] }
         let fixed = sets(a, b)
@@ -86,6 +91,7 @@ nonisolated enum TonePairDrill {
         var out: [Question] = []
         var lastSet = ""
         var nextOwn = 0
+        var fixedAsked = 0
         for (i, tone) in answers.enumerated() {
             let other = tone == a ? b : a
             if ownAt.contains(i), nextOwn < own.count {
@@ -100,9 +106,12 @@ nonisolated enum TonePairDrill {
             let fresh = fixed.filter { $0.id != lastSet }
             guard let set = (fresh.isEmpty ? fixed : fresh).randomElement(using: &rng) else { continue }
             lastSet = set.id
+            let played = tone == a ? set.a : set.b
             out.append(Question(id: "set-\(i)-\(set.id)",
-                                kind: .set(id: set.id, played: tone == a ? set.a : set.b, other: tone == a ? set.b : set.a),
-                                tone: tone, other: other))
+                                kind: .set(id: set.id, played: played, other: tone == a ? set.b : set.a),
+                                tone: tone, other: other,
+                                voice: ReferenceVoices.turn(fixedAsked, for: played, has: recorded)))
+            fixedAsked += 1
         }
         return out
     }

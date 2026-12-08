@@ -127,6 +127,9 @@ struct ListeningDrillView: View {
             if let chosen {
                 feedback(q, chosen)
             }
+            if case .reference = q.voice {
+                ReferenceVoiceCredit()
+            }
         }
         .task(id: q.id) {
             await play(q)
@@ -294,6 +297,7 @@ struct ListeningDrillView: View {
         switch voice {
         case .ai: L("AI 音声")
         case .native(_, let speaker): L("ネイティブ（\(speaker)）")
+        case .reference(let speaker): speaker == "F" ? L("録音（女性）") : L("録音（男性）")
         }
     }
 }
@@ -315,6 +319,14 @@ final class ListeningAudio {
             let data = await SoundService.shared.pronunciationAudio(for: c.text)
             if let data { clips[key] = data }
             return data
+        case .reference(let speaker):
+            // The same voice for every reading of the set; the AI voice where a reading is not bundled.
+            if let url = ReferenceVoices.url(c, speaker: speaker), let data = try? Data(contentsOf: url) { return data }
+            let key = "ai:\(c.text)"
+            if let hit = clips[key] { return hit }
+            let data = await SoundService.shared.pronunciationAudio(for: c.text)
+            if let data { clips[key] = data }
+            return data
         case .native(let id, let speaker):
             let takeId: UUID?
             if choice == q.answer {
@@ -326,5 +338,21 @@ final class ListeningAudio {
             guard let takeId else { return nil }
             return try? Data(contentsOf: LabStore.audioURL(takeId))
         }
+    }
+}
+
+/// The source of 全字庫's recordings, as the licence asks (政府資料開放授權條款－第1版: name the source where it is used).
+struct ReferenceVoiceCredit: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(L("録音の出典"))
+                .scaledFont(size: 11, weight: .semibold)
+            Text(verbatim: "數位發展部，CNS11643中文標準交換碼全字庫網站，https://www.cns11643.gov.tw（政府資料開放授權條款－第1版）")  // l10n-ignore lang-ok: the source named as its licence asks
+                .scaledFont(size: 11)
+                .textSelection(.enabled)
+        }
+        .foregroundStyle(Theme.muted)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

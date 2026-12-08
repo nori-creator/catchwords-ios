@@ -20614,5 +20614,26 @@
   "es": "Cuando alguien ha respondido 10 palabras en voz alta, el repaso juzga los tonos con el rango de esas palabras (antes, con el del “aaa”): la misma medida con la que el juez aprendió de las voces taiwanesas.",
   "ko": "복습에서 소리 내어 답한 단어가 10개 모이면 그 단어들의 음역으로 성조를 판정해요(그전에는 ‘아—’ 음역). 판정이 대만 사람의 목소리를 배울 때와 같은 측정 방식이에요.",
   "vi": "Khi đã trả lời to 10 từ, phần ôn tập sẽ chấm thanh điệu theo quãng giọng của các từ đó (trước đó dùng quãng của “a…”), đúng cách đo mà bộ chấm đã dùng khi học giọng người Đài Loan."
+ },
+ "録音（女性）": {
+  "en": "Recording (woman)",
+  "zh-TW": "錄音（女聲）",
+  "es": "Grabación (mujer)",
+  "ko": "녹음 (여성)",
+  "vi": "Bản ghi âm (nữ)"
+ },
+ "録音（男性）": {
+  "en": "Recording (man)",
+  "zh-TW": "錄音（男聲）",
+  "es": "Grabación (hombre)",
+  "ko": "녹음 (남성)",
+  "vi": "Bản ghi âm (nam)"
+ },
+ "録音の出典": {
+  "en": "Recording source",
+  "zh-TW": "錄音來源",
+  "es": "Fuente de la grabación",
+  "ko": "녹음 출처",
+  "vi": "Nguồn bản ghi âm"
  }
 }

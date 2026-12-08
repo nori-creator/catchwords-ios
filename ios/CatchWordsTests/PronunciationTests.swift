@@ -357,18 +357,53 @@ final class PronunciationTests: XCTestCase {
 
     func testListeningSessionMixesVoicesAndNeverRepeatsASetInARow() {
         var rng = SplitMix(seed: 3)
-        let aiOnly = ListeningDrill.session(count: 12, natives: [], stats: ListeningStats(), using: &rng)
-        XCTAssertEqual(aiOnly.count, 12)
-        XCTAssertTrue(aiOnly.allSatisfy { $0.voice == .ai })
-        for (a, b) in zip(aiOnly, aiOnly.dropFirst()) { XCTAssertNotEqual(a.setId, b.setId) }
+        let turns: [ListeningDrill.Voice] = [.ai, .reference("F"), .reference("M")]
+        let fixed = ListeningDrill.session(count: 12, natives: [], stats: ListeningStats(), using: &rng,
+                                           recorded: { _, _ in true })
+        XCTAssertEqual(fixed.count, 12)
+        XCTAssertEqual(fixed.map(\.voice), (0..<12).map { turns[$0 % 3] }, "the AI voice, the woman, the man in turn")
+        for (a, b) in zip(fixed, fixed.dropFirst()) { XCTAssertNotEqual(a.setId, b.setId) }
+        let unrecorded = ListeningDrill.session(count: 6, natives: [], stats: ListeningStats(), using: &rng,
+                                                recorded: { _, _ in false })
+        XCTAssertTrue(unrecorded.allSatisfy { $0.voice == .ai }, "the AI voice where no recording is bundled")
 
         let natives = labTakes()
         XCTAssertEqual(ListeningDrill.nativeSets(natives).first?.set.choices.count, 4, "學校: 2-4, 4-4, 3-4, 2-1")
-        let mixed = ListeningDrill.session(count: 12, natives: natives, stats: ListeningStats(), using: &rng)
-        XCTAssertEqual(mixed.filter { if case .native = $0.voice { return true } else { return false } }.count, 6)
-        for q in mixed where q.voice != .ai {
+        let mixed = ListeningDrill.session(count: 12, natives: natives, stats: ListeningStats(), using: &rng,
+                                           recorded: { _, _ in true })
+        let isNative: (ListeningDrill.Question) -> Bool = { if case .native = $0.voice { true } else { false } }
+        XCTAssertEqual(mixed.filter(isNative).count, 6)
+        for q in mixed where isNative(q) {
             XCTAssertEqual(q.choices[q.answer].text, "學校")
         }
+        XCTAssertEqual(mixed.filter { !isNative($0) }.map(\.voice), (0..<6).map { turns[$0 % 3] })
+    }
+
+    /// 全字庫's woman and man for every one-syllable word of the sets (but the woman's 溫), under 全字庫's names.
+    func testTheRealVoicesCoverTheOneSyllableSets() throws {
+        let bundle = Bundle(for: ToneJudge.self)
+        let one = ListeningDrill.sets.flatMap(\.choices).filter { $0.tones.count == 1 }
+        XCTAssertEqual(one.count, 39)
+        XCTAssertEqual(one.prefix(4).compactMap(ReferenceVoices.syllable), ["ma", "ma2", "ma3", "ma4"])
+        for c in one {
+            for speaker in ReferenceVoices.speakers {
+                let has = ReferenceVoices.url(c, speaker: speaker, bundle: bundle) != nil
+                XCTAssertEqual(has, !(speaker == "F" && c.text == "溫"), "\(speaker) \(c.text) \(c.pinyin)")
+            }
+        }
+        let two = try XCTUnwrap(ListeningDrill.sets.flatMap(\.choices).first { $0.tones.count == 2 })
+        XCTAssertNil(ReferenceVoices.syllable(two), "words of two syllables stay in the AI voice")
+        XCTAssertEqual(ReferenceVoices.plain("lǜ"), "lv")
+        XCTAssertEqual(ReferenceVoices.plain("Táng"), "tang")
+        let wen = try XCTUnwrap(one.first { $0.text == "溫" })
+        let has: (ListeningDrill.Choice, String) -> Bool = { ReferenceVoices.url($0, speaker: $1, bundle: bundle) != nil }
+        XCTAssertEqual(ReferenceVoices.turn(0, for: wen, has: has), .ai)
+        XCTAssertEqual(ReferenceVoices.turn(1, for: wen, has: has), .ai, "the woman's 溫 is left out")
+        XCTAssertEqual(ReferenceVoices.turn(2, for: wen, has: has), .reference("M"))
+
+        var rng = SplitMix(seed: 5)
+        let pair = TonePairDrill.session(pair: (2, 3), words: [], using: &rng, recorded: { _, _ in true })
+        XCTAssertEqual(pair.map(\.voice), (0..<10).map { [ListeningDrill.Voice.ai, .reference("F"), .reference("M")][$0 % 3] })
     }
 
     func testListeningStatsSteerTowardMisses() {

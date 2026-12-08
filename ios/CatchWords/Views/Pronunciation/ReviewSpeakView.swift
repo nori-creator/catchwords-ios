@@ -545,6 +545,9 @@ private struct ReviewListenItem: View {
                 }
                 .buttonStyle(PressableStyle())
             }
+            if case .reference = question.voice {
+                ReferenceVoiceCredit()
+            }
         }
         .coachCard()
         .task { await play(question.answer) }
