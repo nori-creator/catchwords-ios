@@ -272,14 +272,17 @@ def training_rows(data, r, jitter):
 def export(cache: Path, out: Path, word_rows: Path | None):
     """Weights in `ToneJudge.json`'s format, for `sentence_tones.py errors` (and later the app). `word_rows`: a pickle of
     (X, y) from the review judge's training (`cv_tone_judge.rows_of`) to learn both."""
-    data = pickle.loads(cache.read_bytes())
+    words_only = str(cache) == "-"     # the baseline: the review judge's own rows, without the held-out speakers
+    data = {"ranges": {}} if words_only else pickle.loads(cache.read_bytes())
     r = np.random.default_rng(5)
-    X1, y1 = training_rows(data, r, False)
-    X2, y2 = training_rows(data, r, True)
-    X, y = np.vstack([X1, X2]), np.concatenate([y1, y2])
+    X, y = np.zeros((0, 0)), np.zeros(0, int)
+    if not words_only:
+        X1, y1 = training_rows(data, r, False)
+        X2, y2 = training_rows(data, r, True)
+        X, y = np.vstack([X1, X2]), np.concatenate([y1, y2])
     if word_rows:
         Xw, yw = pickle.loads(word_rows.read_bytes())
-        X, y = np.vstack([X, Xw]), np.concatenate([y, yw])
+        X, y = (Xw, yw) if words_only else (np.vstack([X, Xw]), np.concatenate([y, yw]))
     print("rows", len(y), {int(t): int((y == t).sum()) for t in TONES}, flush=True)
     model = make_model().fit(X, y)
     scaler, vote = model.steps[0][1], model.steps[1][1]

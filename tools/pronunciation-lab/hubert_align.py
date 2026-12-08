@@ -19,7 +19,8 @@ Writes totals only (`hubert_align.json`); the frames and times stay in the lab.
 
     python -I hubert_align.py <cv dir> <aligned.jsonl> <sentence_score cache dir> <hubert dir> <work dir>
     AUG=1 python -I hubert_align.py …   (also trains on slower / more even readings: ears and times with "_aug")
-    python -I hubert_align.py report <work dir> <sentence_score cache dir> [times file name]
+    python -I hubert_align.py report <work dir> <sentence_score cache dir> [times file name] [out json]
+    SNAP=0.02 python -I hubert_align.py report …   (inner boundaries moved to the quietest frame within ±20 ms)
 """
 from __future__ import annotations
 
@@ -348,13 +349,37 @@ def shifted(got: list[float] | None, off: tuple[float, float]) -> list[float] | 
     return [g - off[0] for g in got[:-1]] + [got[-1] - off[1]]
 
 
-def report(T, ranged, held, held_spk, range_spk):
+def snapped(raw: dict, got: list[float], window: float) -> list[float]:
+    """Each inner boundary moved to the quietest 10 ms frame within ±`window` of it (the gap between two syllables is
+    usually a loudness dip; the ear only knows its 20 ms frames). The first start and the last end stay."""
+    t, db = raw["times"].astype(float), raw["db"].astype(float)
+    out = list(got)
+    for i in range(1, len(got) - 1):
+        k = np.where((t >= got[i] - window - 1e-9) & (t <= got[i] + window + 1e-9))[0]
+        if len(k) >= 3:
+            out[i] = float(t[k[np.argmin(db[k])]])
+    for i in range(1, len(out)):
+        out[i] = max(out[i], out[i - 1] + 0.03)
+    return out
+
+
+def report(T, ranged, held, held_spk, range_spk, out_path: Path | None = None):
     out = {}
     off = offsets(T, ranged, range_spk)
     out["frame_offset_ms"] = dict(starts=1000 * off[0], last_end=1000 * off[1])
     print(f"frame convention: starts {1000 * off[0]:+.1f} ms, last end {1000 * off[1]:+.1f} ms (taken off)")
     T = {k: [shifted(v, off) if k[0] == "range" else {ver: shifted(g, off) for ver, g in v.items()} for v in rows]
          for k, rows in T.items()}
+    snap = float(os.environ.get("SNAP", "0"))
+    if snap:
+        out["snap_ms"] = 1000 * snap
+        print(f"inner boundaries snapped to the quietest frame within ±{1000 * snap:.0f} ms")
+        for spk in range_spk:
+            T[("range", spk)] = [None if g is None else snapped(s["raw"], g, snap)
+                                 for s, g in zip(ranged.get(spk, []), T.get(("range", spk), []))]
+        for spk in held_spk:
+            T[("held", spk)] = [{ver: None if g is None else snapped(row[ver]["raw"], g, snap) for ver, g in got_row.items()}
+                                for got_row, row in zip(T.get(("held", spk), []), held.get(spk, []))]
     errs = defaultdict(list)
     for spk in range_spk:
         for s, got in zip(ranged.get(spk, []), T.get(("range", spk), [])):
@@ -422,7 +447,7 @@ def report(T, ranged, held, held_spk, range_spk):
                     fl["[rhythm]"].append(any(f.values()))
         out["rhythm_flagged"][version] = {k: dict(share=float(np.mean(v)), n=len(v)) for k, v in fl.items()}
         print(f"  {version:10s} " + "  ".join(f"{k} {100 * np.mean(v):5.1f}% ({len(v)})" for k, v in fl.items()))
-    Path(__file__).with_name("hubert_align.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
+    (out_path or Path(__file__).with_name("hubert_align.json")).write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
 
 
 if __name__ == "__main__":
@@ -431,6 +456,7 @@ if __name__ == "__main__":
         T = pickle.loads((work / (sys.argv[4] if len(sys.argv) > 4 else "times.pkl")).read_bytes())
         ranged = pickle.loads((cache / "range.pkl").read_bytes())
         held = pickle.loads((cache / "held.pkl").read_bytes())
-        report(T, ranged, held, [k[1] for k in T if k[0] == "held"], [k[1] for k in T if k[0] == "range"])
+        report(T, ranged, held, [k[1] for k in T if k[0] == "held"], [k[1] for k in T if k[0] == "range"],
+               Path(sys.argv[5]) if len(sys.argv) > 5 else None)
     else:
         main()
