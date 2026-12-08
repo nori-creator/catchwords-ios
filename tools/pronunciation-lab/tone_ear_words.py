@@ -14,6 +14,7 @@ and judges with the app's.
     python -I tone_ear_words.py ompal <layout dir> <aligned.jsonl> <labels.json> <edge tokens.pkl> <hubert dir> <out.pkl>
     python -I tone_ear_words.py head <out head.npz> <features.npz>…
     CNS_ROWS=<cns rows.pkl> python -I tone_ear_words.py rules <labels.json> <ompal cut.pkl> <edge tokens.pkl> <ToneJudge.json> <head.npz>
+    GATE_TAKES=… python -I tone_ear_words.py natives <cv dir> <aligned.jsonl> <hubert dir> <ToneJudge.json> <head.npz>
     python -I tone_ear_words.py export <head.npz> <PhoneEar.json> <PhoneEarFixture.json> <features.npz>
     python -I tone_ear_words.py eval-ompal <labels.json> <ompal cut.pkl> <edge tokens.pkl> <ToneJudge.json> <head.npz>…
 """
@@ -31,6 +32,12 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from cv_gate_eval import PAD, SKIP, cut, load, tone_of, windows  # noqa: E402
+
+
+def held_speaker(spk: str, every: int = 5) -> bool:
+    """The Taiwanese speakers kept out for checks — the same set whichever files list them."""
+    import hashlib
+    return int(hashlib.md5(spk.encode()).hexdigest(), 16) % every == 0
 
 
 def cut_thirds(run, thirds, x, window, next_tone_after, take=None):
@@ -155,11 +162,15 @@ def head(out: Path, paths: list[Path], app: bool = False):
     X, y, spk = np.concatenate(X), np.concatenate(y), np.concatenate(spk)
     mean, scale = X.mean(0), X.std(0) + 1e-6
     Z = (X - mean) / scale
-    speakers = sorted(set(spk))
-    test = np.isin(spk, speakers[::5])
+    test = np.array([held_speaker(str(x)) for x in spk])
     m = LogisticRegression(C=0.05, max_iter=2000).fit(Z[~test], y[~test])
     print(f"held-out natives: top tone right {np.mean(m.predict(Z[test]) == y[test]):.3f} ({test.sum()} syllables)")
-    m = LogisticRegression(C=0.05, max_iter=2000).fit(Z, y)
+    import os
+    if os.environ.get("HOLD_OUT") == "1":     # for `natives`: the held-out speakers stay out of the saved head too
+        mean, scale = X[~test].mean(0), X[~test].std(0) + 1e-6
+        m = LogisticRegression(C=0.05, max_iter=2000).fit((X[~test] - mean) / scale, y[~test])
+    else:
+        m = LogisticRegression(C=0.05, max_iter=2000).fit(Z, y)
     np.savez(out, mean=mean, scale=scale, coef=m.coef_, intercept=m.intercept_, classes=m.classes_)
     print("saved", out, X.shape)
 
@@ -319,6 +330,70 @@ def export(head_path: Path, ear_json: Path, fixture_json: Path, features: Path):
     print("tone head written; fixture syllables:", len(fx["syllables"]))
 
 
+def natives(root: Path, aligned: Path, hubert_dir: Path, judge_path: Path, head_path: Path, every: int = 5):
+    """Taiwanese natives the head did not learn from (every `every`-th speaker, as `head` holds them out): each gate
+    token (`GATE_TAKES`, the cut heard alone, the app's spans) under today's gate and the rules of `rules` — how many
+    natives' right syllables each stops."""
+    import os
+    import engine as E
+    from careful_third import with_dip
+    from citation_eval import AppJudge
+    from cv_tone_judge import features, judged_syllables
+    from ompal_tone_ear import ear_chances
+    from tone_ai import hubert_runner, thirds
+    run = hubert_runner(hubert_dir)
+    judge = AppJudge(judge_path)
+    h = dict(np.load(head_path))
+    classes = list(h["classes"])
+    data = [pickle.loads(Path(p).read_bytes()) for p in os.environ["GATE_TAKES"].split(",")]
+    ranges = {}
+    for d in data:
+        ranges.update(d["ranges"])
+    utts = {}
+    for line in aligned.open():
+        u = json.loads(line)
+        utts[u["utt"]] = u
+    held = {u["spk"] for u in utts.values() if held_speaker(u["spk"], every)}
+    rows = []
+    seen = set()
+    for d in data:
+        for r in d["records"]:
+            key = (r["utt"], r["pos"], r["n"])
+            if r["spk"] not in held or r["take"] is None or key in seen or r["utt"] not in utts or r["spk"] not in ranges:
+                continue
+            seen.add(key)
+            u = utts[r["utt"]]
+            syl = u["syllables"]
+            window = syl[:r["n"]] if r["pos"] == "first" else syl[-r["n"]:] if r["pos"] == "last" else syl
+            if len(window) != r["n"] or [tone_of(s["pinyin"]) for s in window] != list(r["tones"]):
+                continue
+            end = syl.index(window[-1])
+            after = tone_of(syl[end + 1]["pinyin"]) if end + 1 < len(syl) else 0
+            x = load(root / "test" / "wav" / r["spk"] / r["utt"])
+            cut_v = {k: va for k, _, va in cut_thirds(run, thirds, x, window, after, r["take"]) if va is not None}
+            nz = E.normalize(r["take"], ranges[r["spk"]])
+            said = E.surface(r["tones"])
+            for k in judged_syllables(r["tones"], said):
+                if k not in cut_v:
+                    continue
+                p = judge.chances(features(nz, r["tones"], k, r["pos"]))
+                rows.append((with_dip(p[said[k]], nz[k].levels, said[k]),
+                             ear_chances(h, cut_v[k])[classes.index(said[k])]))
+        print(len(rows), "syllables so far", flush=True)
+    stop_rules = {
+        "gate": lambda p, e: p < 0.05,
+        "or, ear < 0.001": lambda p, e: p < 0.05 or e < 0.001,
+        "rescue ≥ 0.5 + or, ear < 0.001": lambda p, e: (p < 0.05 and e < 0.5) or e < 0.001,
+        "rescue ≥ 0.5 when pitch ≥ 0.01 + or, ear < 0.001": lambda p, e: (p < 0.05 and not (e >= 0.5 and p >= 0.01)) or e < 0.001,
+        "rescue ≥ 0.5 when pitch ≥ 0.02 + or, ear < 0.001": lambda p, e: (p < 0.05 and not (e >= 0.5 and p >= 0.02)) or e < 0.001,
+    }
+    out = dict(speakers=len(held), syllables=len(rows))
+    for name, f in stop_rules.items():
+        out[name] = float(np.mean([f(p, e) for p, e in rows]))
+        print(f"{name:48s} natives' right syllables stopped {100 * out[name]:.2f}%")
+    return out
+
+
 def main():
     cmd = sys.argv[1]
     if cmd == "cv":
@@ -330,6 +405,12 @@ def main():
     elif cmd == "head":
         import os
         head(Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]], app=os.environ.get("APP_SPANS") == "1")
+    elif cmd == "natives":
+        res = natives(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]), Path(sys.argv[6]))
+        out = HERE / "results" / "tone_ear_words.json"
+        allres = json.loads(out.read_text()) if out.exists() else {}
+        allres[f"held-out Taiwanese natives, gate tokens heard alone [{Path(sys.argv[6]).stem}]"] = res
+        out.write_text(json.dumps(allres, ensure_ascii=False, indent=1))
     elif cmd == "export":
         export(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]))
     elif cmd == "rules":
