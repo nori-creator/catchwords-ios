@@ -225,6 +225,11 @@ struct UIPreviewRoot: View {
             case "checkup-say": CheckupPreview(part: .say)
             case "checkup-recall": CheckupPreview(part: .recall)
             case "checkup-card": CheckupCardPreview()
+            // 「言い分け」 (ToneContrastDrill, 2026-12-08): 買 / 賣 with 賣 asked, before a try; after a try taken for 買;
+            // the card on the daily page.
+            case "tonecontrast": ToneContrastPreview()
+            case "tonecontrast-heard": ToneContrastPreview(share: 0.18)
+            case "tonecontrast-card": ToneContrastCardPreview()
             case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
@@ -3197,6 +3202,26 @@ struct CheckupPreview: View {
                 CheckupView(preview: .item(PronunciationCheckup.Item(id: "recall-0", kind: .recall(word)), index: 23, of: 27))
             }
         }
+    }
+}
+
+struct ToneContrastPreview: View {
+    var share: Double? = nil
+
+    var body: some View {
+        let pair = ToneContrastDrill.pairs[0]
+        let items = [ToneContrastDrill.Item(id: "mai-b", pair: pair, saysA: false),
+                     ToneContrastDrill.Item(id: "mai-a", pair: pair, saysA: true)]
+        return ToneContrastView(preview: ToneContrastView.Fixed(items: items, share: share))
+    }
+}
+
+struct ToneContrastCardPreview: View {
+    var body: some View {
+        ScrollView {
+            ToneContrastCard().padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 

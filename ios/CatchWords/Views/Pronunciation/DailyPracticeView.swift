@@ -178,6 +178,7 @@ struct DailyPracticeView: View {
             if let sayPick {
                 ToneSayCard(target: sayPick.target, word: sayPick.word, syllable: sayPick.syllable) { loadSayPick() }
             }
+            ToneContrastCard()
             understoodCard
             todayCard(todays, hard: hard)
             pairTable(pairs, words: byPair)

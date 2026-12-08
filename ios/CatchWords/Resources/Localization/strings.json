@@ -21013,5 +21013,285 @@
   "es": "Mantuviste el tono del diccionario. Practica qué tono usar en esta palabra.",
   "ko": "사전의 성조 그대로 말했어요. 이 단어 안에서 몇 성으로 말하는지 연습해요.",
   "vi": "Bạn đã giữ thanh theo từ điển. Hãy luyện xem trong từ này nói thanh mấy."
+ },
+ "{1} / {2} 語 1回目で言い分けられました": {
+  "en": "{1} / {2} words said apart on the first try",
+  "zh-TW": "{1} / {2} 個詞第一次就說出了區別",
+  "es": "{1} / {2} palabras bien diferenciadas al primer intento",
+  "ko": "{1} / {2}단어를 첫 번째에 구별해서 말했어요",
+  "vi": "{1} / {2} từ nói phân biệt được ngay lần đầu"
+ },
+ "「{1}」寄りですが、もう少しはっきり言い分けましょう": {
+  "en": "Closer to “{1}”, but make the difference a little clearer",
+  "zh-TW": "比較像「{1}」，但再說得更有區別一點吧",
+  "es": "Se parece más a «{1}», pero marca la diferencia un poco más",
+  "ko": "「{1}」에 가깝지만, 조금 더 분명하게 구별해서 말해요",
+  "vi": "Gần với “{1}” hơn, nhưng hãy nói phân biệt rõ hơn một chút"
+ },
+ "「{1}」（{2}）に聞こえました": {
+  "en": "Sounded like “{1}” ({2})",
+  "zh-TW": "聽起來像「{1}」（{2}）",
+  "es": "Sonó como «{1}» ({2})",
+  "ko": "「{1}」({2})로 들렸어요",
+  "vi": "Nghe như “{1}” ({2})"
+ },
+ "これを言う": {
+  "en": "Say this",
+  "zh-TW": "說這個",
+  "es": "Di esta",
+  "ko": "이걸 말해요",
+  "vi": "Nói từ này"
+ },
+ "まだ揺れがあります": {
+  "en": "Still a little unsteady",
+  "zh-TW": "還不太穩定",
+  "es": "Todavía varía un poco",
+  "ko": "아직 흔들림이 있어요",
+  "vi": "Vẫn còn chưa ổn định"
+ },
+ "声調だけが違う2語": {
+  "en": "Two words, only the tone differs",
+  "zh-TW": "只有聲調不同的兩個詞",
+  "es": "Dos palabras que solo cambian de tono",
+  "ko": "성조만 다른 두 단어",
+  "vi": "Hai từ chỉ khác thanh điệu"
+ },
+ "言い分け": {
+  "en": "Say them apart",
+  "zh-TW": "說出區別",
+  "es": "Diferenciar al hablar",
+  "ko": "구별해서 말하기",
+  "vi": "Nói phân biệt"
+ },
+ "言い分けられています": {
+  "en": "You say them apart",
+  "zh-TW": "已經能說出區別",
+  "es": "Ya los diferencias",
+  "ko": "구별해서 말할 수 있어요",
+  "vi": "Đã nói phân biệt được"
+ },
+ "記録を集めています": {
+  "en": "Collecting your tries",
+  "zh-TW": "正在累積紀錄",
+  "es": "Reuniendo tus intentos",
+  "ko": "기록을 모으고 있어요",
+  "vi": "Đang thu thập kết quả"
+ },
+ "青い枠の語を言ってみましょう。手本は、言った後に聞いても大丈夫です。": {
+  "en": "Say the word in the blue frame. You can hear the model after you try.",
+  "zh-TW": "說說看藍框裡的詞。說完之後再聽示範也可以。",
+  "es": "Di la palabra del recuadro azul. Puedes escuchar el modelo después de intentarlo.",
+  "ko": "파란 테두리의 단어를 말해 보세요. 본보기는 말한 뒤에 들어도 괜찮아요.",
+  "vi": "Hãy nói từ trong khung xanh. Bạn có thể nghe mẫu sau khi nói."
+ },
+ "買う": {
+  "en": "buy",
+  "zh-TW": "購買",
+  "es": "comprar",
+  "ko": "사다",
+  "vi": "mua"
+ },
+ "売る": {
+  "en": "sell",
+  "zh-TW": "販售",
+  "es": "vender",
+  "ko": "팔다",
+  "vi": "bán"
+ },
+ "スープ": {
+  "en": "soup",
+  "zh-TW": "湯品",
+  "es": "sopa",
+  "ko": "국",
+  "vi": "canh"
+ },
+ "砂糖": {
+  "en": "sugar",
+  "zh-TW": "糖",
+  "es": "azúcar",
+  "ko": "설탕",
+  "vi": "đường"
+ },
+ "（やけどするほど）熱い": {
+  "en": "scalding hot",
+  "zh-TW": "很燙",
+  "es": "muy caliente (quema)",
+  "ko": "(델 만큼) 뜨겁다",
+  "vi": "nóng bỏng"
+ },
+ "お母さん": {
+  "en": "mom",
+  "zh-TW": "媽媽",
+  "es": "mamá",
+  "ko": "엄마",
+  "vi": "mẹ"
+ },
+ "叱る": {
+  "en": "scold",
+  "zh-TW": "責罵",
+  "es": "regañar",
+  "ko": "꾸짖다",
+  "vi": "mắng"
+ },
+ "数字の8": {
+  "en": "eight",
+  "zh-TW": "數字 8",
+  "es": "ocho",
+  "ko": "숫자 8",
+  "vi": "số tám"
+ },
+ "お父さん": {
+  "en": "dad",
+  "zh-TW": "爸爸",
+  "es": "papá",
+  "ko": "아빠",
+  "vi": "bố"
+ },
+ "数字の7": {
+  "en": "seven",
+  "zh-TW": "數字 7",
+  "es": "siete",
+  "ko": "숫자 7",
+  "vi": "số bảy"
+ },
+ "（自転車・バイクに）乗る": {
+  "en": "ride (a bike)",
+  "zh-TW": "騎（腳踏車、機車）",
+  "es": "montar (bici, moto)",
+  "ko": "(자전거, 오토바이를) 타다",
+  "vi": "đi (xe đạp, xe máy)"
+ },
+ "ニワトリ": {
+  "en": "chicken",
+  "zh-TW": "雞",
+  "es": "gallina",
+  "ko": "닭",
+  "vi": "con gà"
+ },
+ "郵送する": {
+  "en": "mail",
+  "zh-TW": "郵寄",
+  "es": "enviar por correo",
+  "ko": "부치다",
+  "vi": "gửi qua bưu điện"
+ },
+ "煙": {
+  "en": "smoke",
+  "zh-TW": "煙霧",
+  "es": "humo",
+  "ko": "연기",
+  "vi": "khói"
+ },
+ "目": {
+  "en": "eye",
+  "zh-TW": "眼睛",
+  "es": "ojo",
+  "ko": "눈",
+  "vi": "mắt"
+ },
+ "塩": {
+  "en": "salt",
+  "zh-TW": "鹽巴",
+  "es": "sal",
+  "ko": "소금",
+  "vi": "muối"
+ },
+ "検査する": {
+  "en": "test, check",
+  "zh-TW": "檢驗",
+  "es": "examinar",
+  "ko": "검사하다",
+  "vi": "kiểm tra"
+ },
+ "温かい": {
+  "en": "warm",
+  "zh-TW": "溫暖",
+  "es": "templado",
+  "ko": "따뜻하다",
+  "vi": "ấm"
+ },
+ "尋ねる": {
+  "en": "ask",
+  "zh-TW": "詢問",
+  "es": "preguntar",
+  "ko": "묻다",
+  "vi": "hỏi"
+ },
+ "車": {
+  "en": "car",
+  "zh-TW": "汽車",
+  "es": "coche",
+  "ko": "자동차",
+  "vi": "xe hơi"
+ },
+ "自転車・バイクに乗る": {
+  "en": "ride a bike or scooter",
+  "zh-TW": "騎腳踏車或機車",
+  "es": "andar en bici o moto",
+  "ko": "자전거나 오토바이를 타다",
+  "vi": "đi xe đạp hoặc xe máy"
+ },
+ "教室": {
+  "en": "classroom",
+  "zh-TW": "上課的地方",
+  "es": "aula",
+  "ko": "교실",
+  "vi": "lớp học"
+ },
+ "教師": {
+  "en": "teacher",
+  "zh-TW": "教師（較正式）",
+  "es": "docente",
+  "ko": "교사",
+  "vi": "giáo viên"
+ },
+ "持ち主": {
+  "en": "owner",
+  "zh-TW": "擁有者",
+  "es": "dueño",
+  "ko": "주인",
+  "vi": "chủ"
+ },
+ "主任": {
+  "en": "chief, head",
+  "zh-TW": "部門負責人",
+  "es": "jefe",
+  "ko": "주임",
+  "vi": "trưởng phòng"
+ },
+ "先生": {
+  "en": "teacher",
+  "zh-TW": "老師",
+  "es": "profesor",
+  "ko": "선생님",
+  "vi": "thầy cô"
+ },
+ "いつも": {
+  "en": "always",
+  "zh-TW": "總是",
+  "es": "siempre",
+  "ko": "늘",
+  "vi": "lúc nào cũng"
+ },
+ "水餃子": {
+  "en": "boiled dumplings",
+  "zh-TW": "水煮的餃子",
+  "es": "empanadillas hervidas",
+  "ko": "물만두",
+  "vi": "sủi cảo luộc"
+ },
+ "寝る": {
+  "en": "sleep",
+  "zh-TW": "睡覺",
+  "es": "dormir",
+  "ko": "자다",
+  "vi": "ngủ"
+ },
+ "{1}（{2}）と {3}（{4}）のように、声調だけが違う2語を続けて言い分けます。台湾の人にどちらに聞こえるかが、すぐ分かります（8語・約2分）。": {
+  "en": "Like {1} ({2}) and {3} ({4}), say two words that differ only in tone, one after the other. You'll see right away which one a Taiwanese listener would hear (8 words, about 2 min).",
+  "zh-TW": "像 {1}（{2}）和 {3}（{4}）這樣只有聲調不同的兩個詞，連續說出區別。馬上就知道台灣人會聽成哪一個（8 個詞，約 2 分鐘）。",
+  "es": "Como {1} ({2}) y {3} ({4}), di seguidas dos palabras que solo cambian de tono. Verás al instante cuál entendería alguien de Taiwán (8 palabras, unos 2 min).",
+  "ko": "{1}({2})와 {3}({4})처럼 성조만 다른 두 단어를 이어서 구별해 말해요. 대만 사람에게 어느 쪽으로 들리는지 바로 알 수 있어요(8단어, 약 2분).",
+  "vi": "Như {1} ({2}) và {3} ({4}), hãy nói liền hai từ chỉ khác thanh điệu. Bạn sẽ biết ngay người Đài Loan nghe thành từ nào (8 từ, khoảng 2 phút)."
  }
 }
