@@ -17,6 +17,7 @@ and how well the judge's chance ranks wrong above right (AUC). Totals only (`res
 
     python -I ompal_eval.py tones <layout dir> <aligned.jsonl> <labels.json> [workers]
     python -I ompal_eval.py phones <layout dir> <aligned.jsonl> <labels.json> <hubert dir>
+    OMPAL_MID=<cache.pkl> python -I ompal_eval.py tones-mid <layout dir> <aligned.jsonl> <labels.json> <workers> <judge.json>…
 """
 from __future__ import annotations
 
@@ -156,6 +157,144 @@ def tones(root: Path, aligned: Path, labels_path: Path, workers: int):
     save("tones (sentence edges, gate line 0.05, dip rule)", out)
 
 
+# MARK: - tones in whole sentences (the sentence-reading practice's cut)
+
+def mid_tokens(args):
+    """Every sentence cut into stretches of three at the aligner's times (`sentence_tones.stretches`), as the
+    sentence-reading practice would judge it; a stretch with 一 or 不 is left out."""
+    from sentence_tones import stretches
+    spk, utts, root = args
+    out = []
+    for u in utts:
+        x = load(root / "test" / "wav" / spk / u["utt"])
+        syl = u["syllables"]
+        tones = [tone_of(s["pinyin"]) for s in syl]
+        for i, j in stretches(len(syl)):
+            if any(s["char"] in SKIP for s in syl[i:j]):
+                continue
+            take = E.analyze_frames(I.frames(cut(x, syl[i]["start"], syl[j - 1]["end"])), j - i)
+            if take is None or len(take.syllables) != j - i:
+                continue
+            out.append(dict(spk=spk, utt=u["utt"][:-4], first=i, length=len(syl), tones=tones[i:j],
+                            after=tones[j] if j < len(syl) else 0, take=take))
+    return out
+
+
+def tones_mid(root: Path, aligned: Path, labels_path: Path, workers: int, judges: list[Path]):
+    """Each judge (the app's `ToneJudge.json`, the sentence judges of `sentence_judge.py`) on every syllable of the
+    sentences, against the teachers' marks: the shares stopped at each line, AUC (teachers' wrong over right), the
+    lines at which the same share of teacher-right syllables / native sentences gets a mark, and what is caught
+    there. A 3rd tone at a stretch's end before a 3rd outside it is left out (its tone depends on the cut)."""
+    import os
+    import pickle
+    labels = json.loads(labels_path.read_text())
+    cache = Path(os.environ.get("OMPAL_MID", ""))
+    if cache.name and cache.exists():
+        ranges, tokens = pickle.loads(cache.read_bytes())
+    else:
+        by = defaultdict(list)
+        for u in (json.loads(l) for l in aligned.open()):
+            lab = labels.get(u["utt"][:-4])
+            if lab and len(lab["syllables"]) == len(u["syllables"]):
+                by[u["spk"]].append(u)
+        with ProcessPoolExecutor(workers) as ex:
+            ranges = {s: rg for s, rg, _ in ex.map(speaker_pass, [(s, us, root) for s, us in by.items()]) if rg}
+            tokens = [t for ts in ex.map(mid_tokens, [(s, by[s], root) for s in sorted(ranges)]) for t in ts]
+        if cache.name:
+            cache.write_bytes(pickle.dumps((ranges, tokens)))
+    result = dict(tokens=len(tokens), speakers=len(ranges))
+    plain = {}             # judge → its rows without the dip rule, for the paired speaker bootstrap below
+    for path in judges:
+        judge = AppJudge(path)
+        for dip in (False, True):
+            rows = []          # (group, utt, chance of the right tone, top tone is right)
+            for t in tokens:
+                lab = labels[t["utt"]]
+                nz = E.normalize(t["take"], ranges[t["spk"]])
+                said = E.surface(t["tones"])
+                for k in judged_syllables(t["tones"], said):
+                    if k == len(said) - 1 and said[k] == 3 and t["after"] == 3:
+                        continue
+                    p = judge.chances(features(nz, t["tones"], k))
+                    want = with_dip(p[said[k]], nz[k].levels, said[k]) if dip else p[said[k]]
+                    share = lab["syllables"][t["first"] + k]["tone"]
+                    group = ("native" if lab["native"] else "learner_right" if share == 0
+                             else "learner_wrong" if share >= 2 / 3 else "learner_split")
+                    rows.append((group, t["utt"], want, max(p, key=p.get) == said[k], t["spk"]))
+            g = defaultdict(list)
+            for group, utt, want, top, _ in rows:
+                g[group].append(want)
+            arr = {k: np.array(v) for k, v in g.items()}
+            per_native = defaultdict(lambda: 1.0)
+            for group, utt, want, _, _ in rows:
+                if group == "native":
+                    per_native[utt] = min(per_native[utt], want)
+            lowest = np.array(list(per_native.values()))
+            out = dict(n={k: len(v) for k, v in arr.items()},
+                       auc=auc(-np.log(np.maximum(arr["learner_wrong"], 1e-9)),
+                               -np.log(np.maximum(arr["learner_right"], 1e-9))),
+                       natives_top_right=float(np.mean([top for group, _, _, top, _ in rows if group == "native"])))
+            out["at_lines"] = {str(line): {k: float(np.mean(v < line)) for k, v in arr.items()} |
+                               dict(native_sentences=float(np.mean(lowest < line)))
+                               for line in OTHER_LINES}
+            out["same_right_rate"] = {}
+            for rate in (0.03, 0.05, 0.1):
+                line = float(np.quantile(arr["learner_right"], rate))
+                out["same_right_rate"][str(rate)] = dict(line=line,
+                                                         wrong=float(np.mean(arr["learner_wrong"] < line)),
+                                                         split=float(np.mean(arr["learner_split"] < line)),
+                                                         native=float(np.mean(arr["native"] < line)),
+                                                         native_sentences=float(np.mean(lowest < line)))
+            name = f"{path.stem}{' + dip' if dip else ''}"
+            result[name] = out
+            if not dip:
+                plain[path.stem] = rows
+            print(f"\n== {name}  AUC {out['auc']:.3f}  natives' top tone right {100 * out['natives_top_right']:.1f}%"
+                  f"  n {out['n']}", flush=True)
+            for line in (0.02, 0.05, 0.08):
+                a = out["at_lines"][str(line)]
+                print(f"  line {line}: right {100 * a['learner_right']:5.1f}%  wrong {100 * a['learner_wrong']:5.1f}%"
+                      f"  natives {100 * a['native']:5.1f}%  native sentences {100 * a['native_sentences']:5.1f}%")
+            for rate, a in out["same_right_rate"].items():
+                print(f"  teacher-right stopped {100 * float(rate):3.0f}% → line {a['line']:.4f}: wrong {100 * a['wrong']:5.1f}%"
+                      f"  natives {100 * a['native']:5.1f}%  native sentences {100 * a['native_sentences']:5.1f}%")
+    result["paired speaker bootstrap against the first judge (300 draws, 95 %)"] = paired_boot(plain)
+    save("tones in whole sentences (stretches of three)", result)
+
+
+def paired_boot(plain: dict, draws: int = 300) -> dict:
+    """Learners drawn with replacement (the same draws for every judge): each judge's AUC and the share of
+    teacher-wrong tones stopped at the line that stops 3 % of teacher-right ones, minus the first judge's."""
+    names = list(plain)
+    by = defaultdict(list)                         # speaker → (wrong?, chance per judge)
+    for i, (group, _, _, _, spk) in enumerate(plain[names[0]]):
+        if group in ("learner_right", "learner_wrong"):
+            by[spk].append((group == "learner_wrong", [plain[n][i][2] for n in names]))
+    spks = sorted(by)
+
+    def stats(sample):
+        rs = [r for s in sample for r in by[s]]
+        out = []
+        for j in range(len(names)):
+            w = np.array([-np.log(max(c[j], 1e-9)) for wrong, c in rs if wrong])
+            r = np.array([-np.log(max(c[j], 1e-9)) for wrong, c in rs if not wrong])
+            line = np.quantile(-r, 0.03)
+            out.append((auc(w, r), float(np.mean(-w < line))))
+        return out
+    base = stats(spks)
+    rng = np.random.default_rng(7)
+    d = np.array([[(a - b[0][0], c - b[0][1]) for a, c in b] for b in
+                  (stats(rng.choice(spks, len(spks), replace=True)) for _ in range(draws))])
+    out = {}
+    for j, n in enumerate(names[1:], 1):
+        out[n] = dict(auc_diff=base[j][0] - base[0][0], auc_ci=np.quantile(d[:, j, 0], [0.025, 0.975]).tolist(),
+                      caught_at_3pct_diff=base[j][1] - base[0][1],
+                      caught_ci=np.quantile(d[:, j, 1], [0.025, 0.975]).tolist())
+        print(f"{n} − {names[0]}: AUC {out[n]['auc_diff']:+.4f} {np.round(out[n]['auc_ci'], 4)}"
+              f"  caught at 3 % {100 * out[n]['caught_at_3pct_diff']:+.1f} pt {np.round(100 * np.array(out[n]['caught_ci']), 1)}")
+    return out
+
+
 # MARK: - consonants and vowels
 
 class AppEar:
@@ -253,5 +392,8 @@ def phones(root: Path, aligned: Path, labels_path: Path, hubert_dir: Path):
 if __name__ == "__main__":
     if sys.argv[1] == "tones":
         tones(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), int(sys.argv[5]) if len(sys.argv) > 5 else 4)
+    elif sys.argv[1] == "tones-mid":
+        tones_mid(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), int(sys.argv[5]),
+                  [Path(a) for a in sys.argv[6:]])
     elif sys.argv[1] == "phones":
         phones(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]))
