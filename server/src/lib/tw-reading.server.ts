@@ -59,6 +59,11 @@ export const TW_WORDS: Readonly<Record<string, string>> = {
   睡不著: "shuì bù zháo",
   找不著: "zhǎo bù zháo",
   睡著: "shuì zháo",
+  // 2026-12-08 追加（台湾の人の声の判定で見つけ、教育部《重編國語辭典修訂本》で確かめた）。
+  人質: "rén zhì", // 「質」は ㄓˊ が普通（物質・氣質）。人質・質押だけ ㄓˋ（下の TW_INSTEAD）
+  質押: "zhì yā",
+  標識: "biāo zhì", // 「識」は ㄕˋ が普通。標識だけ ㄓˋ
+  價差: "jià chā",
 };
 
 /**
@@ -96,7 +101,31 @@ export const TW_CHARS: Readonly<Record<string, string>> = {
   蝸: "guā", // 蝸牛 guā niú
   卓: "zhuō",
   髮: "fǎ", // 頭髮・洗髮精
+  // 2026-12-08 追加（台湾の人の声の判定で見つけ、教育部《重編國語辭典修訂本》で確かめた）。
+  築: "zhú", // 建築 jiàn zhú
+  柵: "zhà", // 木柵 mù zhà（又音 ㄕㄢˋ。語はどれも ㄓㄚˋ）
 };
+
+/**
+ * **大陸だけの読み → 台湾の読み**（字）。台湾にも別の読みが残る字は `TW_CHARS` に置けないので、大陸だけの読みが
+ * 来た時だけ替える: 「識」は教育部に shí が無い（ㄕˋ 認識・共識、ㄓˋ 標識 — 語の表が先）、「質」は ㄓˊ が普通で ㄓˋ は 人質・質押
+ * だけ（語の表が先）。2026-12-08、Common Voice の台湾の人の声を判定に通すと、共識の「識」の 77 % を第4声、物質の
+ * 「質」の 60 % を第2声に聞いた（辞書は第2声・第4声と書いていた）。
+ */
+export const TW_INSTEAD: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  識: { "shí": "shì" },
+  質: { "zhì": "zhí" },
+};
+
+/** その字に大陸だけの読みが来ていたら台湾の読み（`TW_INSTEAD`）。 */
+export function taiwanInstead(char: string, current: Syllable | null): Syllable | null {
+  if (!current) return current;
+  for (const [mainland, taiwan] of Object.entries(TW_INSTEAD[char] ?? {})) {
+    const m = one(mainland);
+    if (m && m.base === current.base && m.tone === current.tone) return one(taiwan) ?? current;
+  }
+  return current;
+}
 
 /**
  * **台湾でも使う別の読み**（決め打ちにはしない。AI がこの読みを書いても誤りとしない）。
@@ -116,6 +145,9 @@ export const OWN_READINGS: Readonly<Record<string, readonly string[]>> = {
   乾: ["gān", "qián"],
   幹: ["gàn"],
   隻: ["zhī"],
+  // 「只」（だけ）は ㄓˇ。簡体字では「隻」（量詞 zhī）と同じ字になり、辞書が「他只接受」「只剩下」を zhī と読んでいた
+  // （2026-12-08、CV の文の「只」の 24 %。教育部 ㄓˇ、ほかに古い語気の ㄓ だけ）。
+  只: ["zhǐ"],
 };
 
 /** 字の読みが `OWN_READINGS` の外なら、その字の最初の読みに直す（外でなければそのまま）。 */
@@ -190,8 +222,12 @@ export function taiwanFixes(chars: readonly string[]): Map<number, { syllable: S
   return fixed;
 }
 
-function applyTaiwan(list: Syllable[], fixed: Map<number, { syllable: Syllable; word: boolean }>): Syllable[] {
-  return list.map((s, i) => taiwanAt(s, fixed.get(i), i) ?? s);
+function applyTaiwan(
+  list: Syllable[],
+  fixed: Map<number, { syllable: Syllable; word: boolean }>,
+  chars: readonly string[],
+): Syllable[] {
+  return list.map((s, i) => taiwanAt(taiwanInstead(chars[i], s), fixed.get(i), i) ?? s);
 }
 
 /**
@@ -216,7 +252,7 @@ function dictionaryReading(chars: readonly string[], simp: readonly string[]): S
   const list = raw.map(one);
   if (list.some((s) => s === null)) return null;
   const own = (list as Syllable[]).map((s, i) => ownReading(chars[i], s));
-  return applyTaiwan(own, taiwanFixes(chars));
+  return applyTaiwan(own, taiwanFixes(chars), chars);
 }
 
 /** AI の読みが字ごとにありうるか。 */
@@ -285,7 +321,7 @@ export function checkTaiwanReading(
   }
   if (!final) return untouched;
 
-  const taiwan = applyTaiwan(final, fixed);
+  const taiwan = applyTaiwan(final, fixed, chars);
   const pinyinKept = fromPinyin !== null && sameSyllables(taiwan, fromPinyin);
   if (pinyinKept) {
     reason = undefined;

@@ -45,10 +45,16 @@ nonisolated struct WordTones: Sendable, Equatable {
         }
         guard var tones, tones.count == n else { return nil }
         var marks = (spelled?.count == n ? spelled : nil) ?? Array(repeating: "", count: n)
+        let letters = chars.map { Character($0) }
         // 跑得很快・高興地笑: the light 得 / 地 a reading wrote dé / dì (`LightParticle`).
-        for k in LightParticle.places(chars.map { Character($0) }, tones: tones) {
+        for k in LightParticle.places(letters, tones: tones) {
             tones[k] = 5
             if !marks[k].isEmpty { marks[k] = "de" } // l10n-ignore
+        }
+        // 共識・物質・建築: a reading saved before the server's Taiwan tables knew them (`TaiwanReading`).
+        for (k, tone, mark) in TaiwanReading.fixes(letters, tones: tones) {
+            tones[k] = tone
+            if !marks[k].isEmpty { marks[k] = mark }
         }
         return WordTones(headword: headword, syllables: (0..<n).map {
             Syllable(char: chars[$0], pinyin: marks[$0], tone: tones[$0])

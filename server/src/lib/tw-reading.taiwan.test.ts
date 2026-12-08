@@ -138,3 +138,39 @@ describe("注音は台湾の書き方で（第1声に印を付けない）", () 
     expect(checkTaiwanReading("面膜", "miàn mó", "ㄇㄧㄢˋ　ㄇㄛˊ").zhuyin).toBe("ㄇㄧㄢˋ ㄇㄛˊ");
   });
 });
+
+describe("台湾の人の声で見つけた読み（2026-12-08、教育部《重編國語辭典修訂本》で確かめた）", () => {
+  const p = (s: string, known?: Array<{ text: string; pinyin: string }>) =>
+    readSentence(s, known).map((u) => u.pinyin ?? "·").join(" ");
+  it("建築 zhú・木柵 zhà", () => {
+    expect(p("這棟建築")).toContain("jiàn zhú");
+    expect(p("我住木柵")).toContain("mù zhà");
+  });
+  it("識 は shì（大陸の shí は無い）、標識 は zhì のまま", () => {
+    expect(p("我們有共識")).toContain("gòng shì");
+    expect(p("這是常識")).toContain("cháng shì");
+    expect(p("路上的標識")).toContain("biāo zhì");
+  });
+  it("質 は zhí、人質・質押 は zhì", () => {
+    expect(p("物質生活")).toContain("wù zhí");
+    expect(p("她很有氣質")).toContain("qì zhí");
+    expect(p("救出人質")).toContain("rén zhì");
+  });
+  it("只 は zhǐ（隻 は zhī）", () => {
+    expect(p("他只接受現金")).toContain("tā zhǐ");
+    expect(p("只剩下一個")).toContain("zhǐ shèng");
+    expect(p("一隻貓")).toContain("zhī");
+  });
+  it("價差 は chā", () => {
+    expect(p("價差很大")).toContain("jià chā");
+  });
+  it("カードの古い読み（共識 gòng shí）も台湾の読みに", () => {
+    expect(p("我們有共識", [{ text: "共識", pinyin: "gòng shí" }])).toContain("gòng shì");
+    expect(p("救出人質", [{ text: "人質", pinyin: "rén zhì" }])).toContain("rén zhì");
+  });
+  it("カードの読みの検めも台湾の読みに直す", () => {
+    expect(checkTaiwanReading("共識", "gòng shí", "ㄍㄨㄥˋ ㄕˊ").pinyin).toBe("gòng shì");
+    expect(checkTaiwanReading("建築", "jiàn zhù", "ㄐㄧㄢˋ ㄓㄨˋ").pinyin).toBe("jiàn zhú");
+    expect(checkTaiwanReading("物質", "wù zhì", "ㄨˋ ㄓˋ").zhuyin).toBe("ㄨˋ ㄓˊ");
+  });
+});

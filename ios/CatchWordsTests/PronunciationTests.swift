@@ -627,6 +627,23 @@ final class PronunciationTests: XCTestCase {
         XCTAssertNil(SpeakGate.toneMiss(heardLight, surface: ToneSandhi.surface(run), line: 0.05))
     }
 
+    /// A card's reading saved with a mainland tone (共識 gòng shí) is checked against the Taiwan one (MOE ㄍㄨㄥˋ ㄕˋ).
+    func testASavedMainlandReadingIsCheckedTheTaiwanWay() {
+        func word(_ w: String, _ py: String) -> WordTones? { WordTones.make(headword: w, zhuyin: nil, pinyin: py) }
+        XCTAssertEqual(word("共識", "gòng shí")?.syllables.map(\.tone), [4, 4])
+        XCTAssertEqual(word("共識", "gòng shí")?.syllables[1].pinyin, "shì")
+        XCTAssertEqual(word("標識", "biāo shí")?.syllables[1].pinyin, "zhì")
+        XCTAssertEqual(word("建築", "jiàn zhù")?.syllables.map(\.tone), [4, 2])
+        XCTAssertEqual(word("木柵", "mù shān")?.syllables[1].pinyin, "zhà")
+        XCTAssertEqual(word("物質", "wù zhì")?.syllables.map(\.tone), [4, 2])
+        XCTAssertEqual(word("人質", "rén zhì")?.syllables.map(\.tone), [2, 4])
+        XCTAssertEqual(word("價差", "jià chà")?.syllables.map(\.tone), [4, 1])
+        XCTAssertEqual(word("差不多", "chà bù duō")?.syllables.map(\.tone), [4, 4, 1])
+        XCTAssertEqual(word("只剩", "zhī shèng")?.syllables.map(\.tone), [3, 4])
+        XCTAssertEqual(word("一隻", "yī zhī")?.syllables.map(\.tone), [1, 1])
+        XCTAssertEqual(WordTones.make(headword: "共識", zhuyin: "ㄍㄨㄥˋ ㄕˊ", pinyin: nil)?.syllables.map(\.tone), [4, 4])
+    }
+
     func testToneSandhiForThirdTonesYiAndBu() {
         func said(_ w: String, _ t: [Int]) -> [Int] { ToneSandhi.saidTones(w, tones: t) }
         XCTAssertEqual(said("水餃", [3, 3]), [2, 3])

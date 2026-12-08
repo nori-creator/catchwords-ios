@@ -1,7 +1,7 @@
 import { pinyin } from "pinyin-pro";
 import { Converter } from "opencc-js/t2cn";
 import { formatPinyin, parsePinyin, syllableToZhuyin, type Syllable } from "./pinyin-zhuyin";
-import { ownReading, taiwanAt, taiwanFixes } from "./tw-reading.server";
+import { ownReading, taiwanAt, taiwanFixes, taiwanInstead } from "./tw-reading.server";
 
 /**
  * **例文の漢字すべてに読み（拼音・注音）を付ける**（2026-10-22 オーナー「例文の漢字にピンインまたは注音をすべて
@@ -144,8 +144,10 @@ export function readSentence(
   // 辞書の読み分けで外れる所（2026-11-03 点検 S10・S5）。台湾の語の表より先（幹嘛 の 嘛 は語の読み）。
   fixContext(chars, list);
 
-  // 台湾の読み。
-  for (const [i, f] of taiwanFixes(chars)) if (HAN.test(chars[i])) list[i] = taiwanAt(list[i], f, i);
+  // 台湾の読み（大陸だけの読みを替えてから、語・字の表）。
+  chars.forEach((c, i) => (list[i] = taiwanInstead(c, list[i])));
+  const taiwan = taiwanFixes(chars);
+  for (const [i, f] of taiwan) if (HAN.test(chars[i])) list[i] = taiwanAt(list[i], f, i);
 
   // その単語のカードが持つ読み（見出し・型の札）。短い語から当てて、長い語で上書きする（長い語の読みが勝つ）。
   // 1字の見出しは、その字に読みが1つしか無い時だけ（「還 huán」のカードの例文の「還沒」を huán にしない — 点検 M35）。
@@ -162,7 +164,11 @@ export function readSentence(
     let from = text.indexOf(word);
     while (from >= 0) {
       const start = [...text.slice(0, from)].length;
-      syls.forEach((s, k) => (list[start + k] = s));
+      // A card read before the Taiwan tables knew a character (共識 gòng shí) is read the Taiwan way here too.
+      syls.forEach((s, k) => {
+        const t = taiwan.get(start + k);
+        list[start + k] = t?.word ? s : (taiwanAt(taiwanInstead(chars[start + k], s), t, start + k) ?? s);
+      });
       from = text.indexOf(word, from + word.length);
     }
   }

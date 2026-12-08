@@ -1,0 +1,404 @@
+{
+ "syllables": 98647,
+ "stopped": 5.3,
+ "candidates": [
+  {
+   "char": "筑",
+   "tone": 4,
+   "n": 9,
+   "speakers": 6,
+   "stopped": 88.9,
+   "heard_most": 2,
+   "heard_most_share": 77.8
+  },
+  {
+   "char": "识",
+   "tone": 2,
+   "n": 26,
+   "speakers": 9,
+   "stopped": 69.2,
+   "heard_most": 4,
+   "heard_most_share": 76.9
+  },
+  {
+   "char": "供",
+   "tone": 4,
+   "n": 12,
+   "speakers": 4,
+   "stopped": 66.7,
+   "heard_most": 1,
+   "heard_most_share": 75.0
+  },
+  {
+   "char": "栅",
+   "tone": 1,
+   "n": 9,
+   "speakers": 4,
+   "stopped": 66.7,
+   "heard_most": 4,
+   "heard_most_share": 100.0
+  },
+  {
+   "char": "崴",
+   "tone": 3,
+   "n": 8,
+   "speakers": 4,
+   "stopped": 62.5,
+   "heard_most": 1,
+   "heard_most_share": 87.5
+  },
+  {
+   "char": "质",
+   "tone": 4,
+   "n": 43,
+   "speakers": 18,
+   "stopped": 58.1,
+   "heard_most": 2,
+   "heard_most_share": 60.5
+  },
+  {
+   "char": "衡",
+   "tone": 2,
+   "n": 11,
+   "speakers": 4,
+   "stopped": 54.5,
+   "heard_most": 3,
+   "heard_most_share": 63.6
+  },
+  {
+   "char": "只",
+   "tone": 1,
+   "n": 81,
+   "speakers": 31,
+   "stopped": 54.3,
+   "heard_most": 2,
+   "heard_most_share": 40.7
+  },
+  {
+   "char": "梁",
+   "tone": 2,
+   "n": 18,
+   "speakers": 5,
+   "stopped": 44.4,
+   "heard_most": 3,
+   "heard_most_share": 55.6
+  },
+  {
+   "char": "姆",
+   "tone": 3,
+   "n": 9,
+   "speakers": 4,
+   "stopped": 44.4,
+   "heard_most": 4,
+   "heard_most_share": 77.8
+  },
+  {
+   "char": "播",
+   "tone": 4,
+   "n": 48,
+   "speakers": 20,
+   "stopped": 39.6,
+   "heard_most": 1,
+   "heard_most_share": 41.7
+  },
+  {
+   "char": "载",
+   "tone": 4,
+   "n": 30,
+   "speakers": 10,
+   "stopped": 33.3,
+   "heard_most": 3,
+   "heard_most_share": 50.0
+  },
+  {
+   "char": "尽",
+   "tone": 3,
+   "n": 6,
+   "speakers": 6,
+   "stopped": 33.3,
+   "heard_most": 4,
+   "heard_most_share": 33.3
+  },
+  {
+   "char": "亦",
+   "tone": 4,
+   "n": 18,
+   "speakers": 6,
+   "stopped": 33.3,
+   "heard_most": 4,
+   "heard_most_share": 66.7
+  },
+  {
+   "char": "迹",
+   "tone": 1,
+   "n": 15,
+   "speakers": 5,
+   "stopped": 33.3,
+   "heard_most": 2,
+   "heard_most_share": 60.0
+  },
+  {
+   "char": "综",
+   "tone": 4,
+   "n": 9,
+   "speakers": 4,
+   "stopped": 33.3,
+   "heard_most": 4,
+   "heard_most_share": 55.6
+  },
+  {
+   "char": "丘",
+   "tone": 1,
+   "n": 9,
+   "speakers": 4,
+   "stopped": 33.3,
+   "heard_most": 1,
+   "heard_most_share": 44.4
+  },
+  {
+   "char": "喔",
+   "tone": 1,
+   "n": 94,
+   "speakers": 24,
+   "stopped": 33.0,
+   "heard_most": 2,
+   "heard_most_share": 38.3
+  },
+  {
+   "char": "糕",
+   "tone": 1,
+   "n": 31,
+   "speakers": 11,
+   "stopped": 32.3,
+   "heard_most": 3,
+   "heard_most_share": 35.5
+  },
+  {
+   "char": "当",
+   "tone": 4,
+   "n": 19,
+   "speakers": 10,
+   "stopped": 31.6,
+   "heard_most": 4,
+   "heard_most_share": 36.8
+  },
+  {
+   "char": "量",
+   "tone": 2,
+   "n": 29,
+   "speakers": 10,
+   "stopped": 31.0,
+   "heard_most": 2,
+   "heard_most_share": 48.3
+  },
+  {
+   "char": "庭",
+   "tone": 2,
+   "n": 13,
+   "speakers": 5,
+   "stopped": 30.8,
+   "heard_most": 3,
+   "heard_most_share": 38.5
+  },
+  {
+   "char": "母",
+   "tone": 3,
+   "n": 31,
+   "speakers": 15,
+   "stopped": 29.0,
+   "heard_most": 3,
+   "heard_most_share": 48.4
+  },
+  {
+   "char": "掌",
+   "tone": 3,
+   "n": 7,
+   "speakers": 4,
+   "stopped": 28.6,
+   "heard_most": 1,
+   "heard_most_share": 42.9
+  },
+  {
+   "char": "鲁",
+   "tone": 3,
+   "n": 11,
+   "speakers": 8,
+   "stopped": 27.3,
+   "heard_most": 2,
+   "heard_most_share": 36.4
+  },
+  {
+   "char": "拟",
+   "tone": 3,
+   "n": 11,
+   "speakers": 5,
+   "stopped": 27.3,
+   "heard_most": 4,
+   "heard_most_share": 45.5
+  },
+  {
+   "char": "突",
+   "tone": 2,
+   "n": 49,
+   "speakers": 16,
+   "stopped": 26.5,
+   "heard_most": 2,
+   "heard_most_share": 42.9
+  },
+  {
+   "char": "所",
+   "tone": 3,
+   "n": 193,
+   "speakers": 78,
+   "stopped": 26.4,
+   "heard_most": 2,
+   "heard_most_share": 38.9
+  },
+  {
+   "char": "应",
+   "tone": 4,
+   "n": 76,
+   "speakers": 27,
+   "stopped": 26.3,
+   "heard_most": 4,
+   "heard_most_share": 43.4
+  },
+  {
+   "char": "差",
+   "tone": 4,
+   "n": 19,
+   "speakers": 9,
+   "stopped": 26.3,
+   "heard_most": 1,
+   "heard_most_share": 78.9
+  },
+  {
+   "char": "暖",
+   "tone": 3,
+   "n": 19,
+   "speakers": 8,
+   "stopped": 26.3,
+   "heard_most": 4,
+   "heard_most_share": 36.8
+  },
+  {
+   "char": "和",
+   "tone": 2,
+   "n": 143,
+   "speakers": 54,
+   "stopped": 25.2,
+   "heard_most": 2,
+   "heard_most_share": 58.7
+  },
+  {
+   "char": "舍",
+   "tone": 4,
+   "n": 8,
+   "speakers": 5,
+   "stopped": 25.0,
+   "heard_most": 4,
+   "heard_most_share": 62.5
+  },
+  {
+   "char": "币",
+   "tone": 4,
+   "n": 16,
+   "speakers": 5,
+   "stopped": 25.0,
+   "heard_most": 4,
+   "heard_most_share": 43.8
+  },
+  {
+   "char": "炸",
+   "tone": 4,
+   "n": 16,
+   "speakers": 10,
+   "stopped": 25.0,
+   "heard_most": 4,
+   "heard_most_share": 68.8
+  },
+  {
+   "char": "敢",
+   "tone": 3,
+   "n": 8,
+   "speakers": 5,
+   "stopped": 25.0,
+   "heard_most": 3,
+   "heard_most_share": 50.0
+  },
+  {
+   "char": "某",
+   "tone": 3,
+   "n": 33,
+   "speakers": 14,
+   "stopped": 24.2,
+   "heard_most": 2,
+   "heard_most_share": 45.5
+  },
+  {
+   "char": "倒",
+   "tone": 3,
+   "n": 34,
+   "speakers": 15,
+   "stopped": 23.5,
+   "heard_most": 3,
+   "heard_most_share": 41.2
+  },
+  {
+   "char": "斗",
+   "tone": 4,
+   "n": 13,
+   "speakers": 5,
+   "stopped": 23.1,
+   "heard_most": 4,
+   "heard_most_share": 46.2
+  },
+  {
+   "char": "萨",
+   "tone": 4,
+   "n": 26,
+   "speakers": 9,
+   "stopped": 23.1,
+   "heard_most": 4,
+   "heard_most_share": 57.7
+  }
+ ],
+ "fixes": {
+  "只1→3": {
+   "n": 71,
+   "speakers": 26,
+   "before": 62.0,
+   "after": 16.9
+  },
+  "差4→1": {
+   "n": 1,
+   "speakers": 1,
+   "before": 0.0,
+   "after": 0.0
+  },
+  "栅1→4": {
+   "n": 9,
+   "speakers": 4,
+   "before": 66.7,
+   "after": 0.0
+  },
+  "筑4→2": {
+   "n": 9,
+   "speakers": 6,
+   "before": 88.9,
+   "after": 0.0
+  },
+  "识2→4": {
+   "n": 26,
+   "speakers": 9,
+   "before": 69.2,
+   "after": 3.8
+  },
+  "质4→2": {
+   "n": 43,
+   "speakers": 18,
+   "before": 58.1,
+   "after": 2.3
+  }
+ }
+}
