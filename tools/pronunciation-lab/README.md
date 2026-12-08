@@ -445,11 +445,58 @@ YIN の高さを使い、声の出始め・終わりは YIN がなめらかに�
   高さだけを替えた間違いは、声の質やきしみが元のままなので、AI の耳には見つけにくい（前の `tone_ai_morph.py` と同じ）。
 - → 復習（1 語）に使うなら、**1 語だけを切り出した声で頭を学び直す**（`tone_ear_words.py`）。
 
+**1 語だけを切り出して聞かせた頭**（`tone_ear_words.py`、Common Voice の台湾の人の文から合格ラインと同じ切り方で語を切り、その
+語の声だけを AI の耳に聞かせて 10 層目を3つに分けた平均。台湾の人を 5 人に 1 人外す分け方は話し手の名前のハッシュ）。
+頭は3つ: 文で学んだ物（上）・語だけで学んだ物（words）・両方を混ぜた物（both）。OMPAL も 1 語ずつ切って聞かせた
+（先生が正 11,805・先生が誤 2,181・ネイティブ 664 音節）。線は先生が正を止める割合を今の合格ライン（9.9 %）にそろえた:
+
+| 判定 | 見分け（AUC） | 先生が誤を止める | ネイティブの音節を止める |
+|---|---|---|---|
+| 今の合格ライン | 0.835 | 52.0 % | 6.8 % |
+| 両方（文で学んだ頭） | 0.880 | 60.8 % | 6.0 % |
+| 両方（語だけで学んだ頭） | **0.897** | **69.1 %** | 6.2 % |
+| 両方（混ぜた頭） | 0.896 | 68.8 % | 6.0 % |
+
+全字庫の 1 音節では、語で学ぶとネイティブを止めすぎる問題はほぼ消えたが、**高さだけを替えた間違いを見逃すようになった**
+（AI の耳は声の質を聞くので、高さだけの違いは高さの判定にしか聞こえない）:
+
+| 判定 | 正しい読みが通る | WORLD を通しただけ | 別の声調に替えた読みを止める |
+|---|---|---|---|
+| 今の合格ライン | 99.1 % | 98.8 % | 94.0 % |
+| 両方（文で学んだ頭） | 95.9 % | 95.1 % | 88.9 % |
+| 両方（混ぜた頭） | 98.2 % | 97.4 % | 82.5 % |
+| 両方（語だけで学んだ頭） | 98.0 % | 96.6 % | 75.7 % |
+
+→ 平均で混ぜるのをやめ、**今の合格ラインはそのままに、AI の耳を2つの場面だけで使う決まり**を比べた（混ぜた頭）:
+- **救う**: 高さの判定が線（0.05）の下でも、AI の耳がその声調を 0.5 以上と聞き、**高さの判定も 0.01 以上**なら通す
+  （高さの判定がはっきり別の声調と聞いた時は救わない — 高さだけの間違いを通さないため）。
+- **止める**: 高さの判定が通しても、AI の耳がその声調を 0.001 未満と聞いたら止める。
+
+| 決まり | OMPAL 先生が正を止める | 先生が誤を止める | ネイティブ | 全字庫 正しい読みを止める | WORLD だけ | 替えた読みを止める |
+|---|---|---|---|---|---|---|
+| 今の合格ライン | 9.9 % | 52.0 % | 6.8 % | 0.9 % | 1.2 % | 94.0 % |
+| 平均（両方） | 9.9 % | 68.8 % | 6.0 % | 1.8 % | 2.6 % | 82.5 % |
+| 止めるだけ（0.001） | 12.0 % | 66.6 % | 7.4 % | 1.5 % | 1.7 % | 94.7 % |
+| 救う（高さの条件なし）＋止める | 7.9 % | 61.9 % | 3.6 % | 1.0 % | 1.3 % | 80.4 % |
+| **救う（高さ 0.01 以上）＋止める** | **8.8 %** | **63.1 %** | **4.1 %** | 1.1 % | 1.3 % | 90.6 % |
+| 救う（高さ 0.02 以上）＋止める | 9.6 % | 64.3 % | 4.8 % | 1.3 % | 1.5 % | 93.0 % |
+
+- 太字の決まりは、学習者の間違いを 11 ポイント多く止め、先生が正とした音節とネイティブを止める数は**減る**。代わりに高さだけを
+  替えた読みの見逃しが 6.0 → 9.4 %。表の線は2つの組を見ながら選んだので、**別の台湾の人の声（Common Voice の外した話し手）**と、
+  **アプリと同じ切り方の頭**（音節の時刻をアプリの `PhoneEar.spans` と同じに）で確かめてからアプリに入れる。
+
     python -I ompal_tone_ear.py head <cvtw_features.npz> <head.npz>
     OMPAL_TONE_EAR=<cache.pkl> python -I ompal_tone_ear.py ear <layout dir> <aligned.jsonl> <labels.json> <hubert dir>
     OMPAL_TONE_EAR=<cache.pkl> OMPAL_MID=<mid tokens.pkl> python -I ompal_tone_ear.py score <labels.json> <head.npz> <sentence judge.json>
     OMPAL_TONE_EAR=<cache.pkl> OMPAL_EDGES=<edge tokens.pkl> python -I ompal_tone_ear.py score-edges <labels.json> <head.npz> <ToneJudge.json>
-    python -I cns_tone_ear.py <Voice.zip> <head.npz> <hubert dir>          # results/cns_tone_ear.json
+    python -I cns_tone_ear.py <Voice.zip> <head.npz> <hubert dir> [more heads…]   # results/cns_tone_ear.json
+    GATE_TAKES=<cvgate3.pkl,…> python -I tone_ear_words.py cv <cvtw dir> <aligned.jsonl> <hubert dir> <words.npz> [per speaker]
+    python -I tone_ear_words.py ompal <layout dir> <aligned.jsonl> <labels.json> <edge tokens.pkl> <hubert dir> <words.pkl>
+    [APP_SPANS=1] [HOLD_OUT=1] python -I tone_ear_words.py head <head.npz> <words.npz>…
+    python -I tone_ear_words.py eval-ompal <labels.json> <words.pkl> <edge tokens.pkl> <ToneJudge.json> <head.npz>…
+    [CNS_ROWS=<cns_rows.pkl>] python -I tone_ear_words.py rules <labels.json> <words.pkl> <edge tokens.pkl> <ToneJudge.json> <head.npz>
+    GATE_TAKES=… python -I tone_ear_words.py natives <cvtw dir> <aligned.jsonl> <hubert dir> <ToneJudge.json> <held-out head.npz>
+    python -I tone_ear_words.py export <head.npz> <PhoneEar.json> <PhoneEarFixture.json> <features>   # results/tone_ear_words.json
 
 ### 判定の上に「先生の耳」を学ばせる（`ompal_teacher_ear.py`、2026-12-08）
 
