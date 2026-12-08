@@ -261,5 +261,219 @@
    "cns_vocoded_stopped": 0.01347040056717476,
    "cns_wrong_stopped": 0.906320141760189
   }
+ },
+ "ways to add the AI ear to the gate [head_app], the app's spans": {
+  "gate": {
+   "ompal_learner_right_stopped": 0.09944938585345192,
+   "ompal_learner_wrong_stopped": 0.5199449793672627,
+   "ompal_native_stopped": 0.0677710843373494
+  },
+  "mean of logs": {
+   "ompal_learner_right_stopped": 0.09944938585345192,
+   "ompal_learner_wrong_stopped": 0.6033929390187988,
+   "ompal_native_stopped": 0.05271084337349398
+  },
+  "or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.13172384582803898,
+   "ompal_learner_wrong_stopped": 0.6364053186611646,
+   "ompal_native_stopped": 0.08283132530120482
+  },
+  "rescue ≥ 0.5 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.09783989834815757,
+   "ompal_learner_wrong_stopped": 0.5900962861072903,
+   "ompal_native_stopped": 0.05572289156626506
+  },
+  "rescue ≥ 0.8 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.10766624311732317,
+   "ompal_learner_wrong_stopped": 0.6061439706556625,
+   "ompal_native_stopped": 0.060240963855421686
+  },
+  "or, ear < 0.003": {
+   "ompal_learner_right_stopped": 0.1441761965268954,
+   "ompal_learner_wrong_stopped": 0.6762952773956901,
+   "ompal_native_stopped": 0.0963855421686747
+  },
+  "rescue ≥ 0.5 + or, ear < 0.003": {
+   "ompal_learner_right_stopped": 0.11029224904701397,
+   "ompal_learner_wrong_stopped": 0.6299862448418156,
+   "ompal_native_stopped": 0.06927710843373494
+  },
+  "rescue ≥ 0.8 + or, ear < 0.003": {
+   "ompal_learner_right_stopped": 0.12011859381617959,
+   "ompal_learner_wrong_stopped": 0.646033929390188,
+   "ompal_native_stopped": 0.07379518072289157
+  },
+  "or, ear < 0.01": {
+   "ompal_learner_right_stopped": 0.16552308343922068,
+   "ompal_learner_wrong_stopped": 0.7253553415864282,
+   "ompal_native_stopped": 0.11144578313253012
+  },
+  "rescue ≥ 0.5 + or, ear < 0.01": {
+   "ompal_learner_right_stopped": 0.13163913595933927,
+   "ompal_learner_wrong_stopped": 0.6790463090325539,
+   "ompal_native_stopped": 0.08433734939759036
+  },
+  "rescue ≥ 0.8 + or, ear < 0.01": {
+   "ompal_learner_right_stopped": 0.14146548072850487,
+   "ompal_learner_wrong_stopped": 0.6950939935809262,
+   "ompal_native_stopped": 0.08885542168674698
+  },
+  "or, ear < 0.03": {
+   "ompal_learner_right_stopped": 0.19457856840321897,
+   "ompal_learner_wrong_stopped": 0.7707473635946813,
+   "ompal_native_stopped": 0.14457831325301204
+  },
+  "rescue ≥ 0.5 + or, ear < 0.03": {
+   "ompal_learner_right_stopped": 0.16069462092333756,
+   "ompal_learner_wrong_stopped": 0.724438331040807,
+   "ompal_native_stopped": 0.11746987951807229
+  },
+  "rescue ≥ 0.8 + or, ear < 0.03": {
+   "ompal_learner_right_stopped": 0.1705209656925032,
+   "ompal_learner_wrong_stopped": 0.7404860155891793,
+   "ompal_native_stopped": 0.12198795180722892
+  },
+  "rescue ≥ 0.5 when pitch ≥ 0.005 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.10165184243964422,
+   "ompal_learner_wrong_stopped": 0.5969738651994498,
+   "ompal_native_stopped": 0.0572289156626506
+  },
+  "rescue ≥ 0.8 when pitch ≥ 0.005 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.11063108852181279,
+   "ompal_learner_wrong_stopped": 0.6088950022925264,
+   "ompal_native_stopped": 0.061746987951807226
+  },
+  "rescue ≥ 0.5 when pitch ≥ 0.01 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.10571791613722999,
+   "ompal_learner_wrong_stopped": 0.6033929390187988,
+   "ompal_native_stopped": 0.058734939759036146
+  },
+  "rescue ≥ 0.8 when pitch ≥ 0.01 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.1130029648454045,
+   "ompal_learner_wrong_stopped": 0.6139385602934434,
+   "ompal_native_stopped": 0.06325301204819277
+  },
+  "rescue ≥ 0.5 when pitch ≥ 0.02 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.11232528589580686,
+   "ompal_learner_wrong_stopped": 0.6125630444750114,
+   "ompal_native_stopped": 0.06325301204819277
+  },
+  "rescue ≥ 0.8 when pitch ≥ 0.02 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.11749258788648878,
+   "ompal_learner_wrong_stopped": 0.6203576341127923,
+   "ompal_native_stopped": 0.06626506024096386
+  },
+  "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.10639559508682761,
+   "ompal_learner_wrong_stopped": 0.6033929390187988,
+   "ompal_native_stopped": 0.058734939759036146
+  }
+ },
+ "ways to add the AI ear to the gate [head_both], the app's spans": {
+  "gate": {
+   "ompal_learner_right_stopped": 0.09944938585345192,
+   "ompal_learner_wrong_stopped": 0.5199449793672627,
+   "ompal_native_stopped": 0.0677710843373494
+  },
+  "mean of logs": {
+   "ompal_learner_right_stopped": 0.09944938585345192,
+   "ompal_learner_wrong_stopped": 0.42274186153140764,
+   "ompal_native_stopped": 0.12048192771084337
+  },
+  "or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.19161372299872936,
+   "ompal_learner_wrong_stopped": 0.656121045392022,
+   "ompal_native_stopped": 0.2003012048192771
+  },
+  "rescue ≥ 0.5 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.16476069462092333,
+   "ompal_learner_wrong_stopped": 0.5974323704722604,
+   "ompal_native_stopped": 0.18373493975903615
+  },
+  "rescue ≥ 0.8 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.1709445150360017,
+   "ompal_learner_wrong_stopped": 0.619440623567171,
+   "ompal_native_stopped": 0.18825301204819278
+  },
+  "or, ear < 0.003": {
+   "ompal_learner_right_stopped": 0.22337992376111818,
+   "ompal_learner_wrong_stopped": 0.7056396148555708,
+   "ompal_native_stopped": 0.24096385542168675
+  },
+  "rescue ≥ 0.5 + or, ear < 0.003": {
+   "ompal_learner_right_stopped": 0.19652689538331217,
+   "ompal_learner_wrong_stopped": 0.6469509399358092,
+   "ompal_native_stopped": 0.22439759036144577
+  },
+  "rescue ≥ 0.8 + or, ear < 0.003": {
+   "ompal_learner_right_stopped": 0.2027107157983905,
+   "ompal_learner_wrong_stopped": 0.6689591930307198,
+   "ompal_native_stopped": 0.2289156626506024
+  },
+  "or, ear < 0.01": {
+   "ompal_learner_right_stopped": 0.2698009318085557,
+   "ompal_learner_wrong_stopped": 0.7455295735900963,
+   "ompal_native_stopped": 0.3072289156626506
+  },
+  "rescue ≥ 0.5 + or, ear < 0.01": {
+   "ompal_learner_right_stopped": 0.24294790343074968,
+   "ompal_learner_wrong_stopped": 0.6868408986703347,
+   "ompal_native_stopped": 0.29066265060240964
+  },
+  "rescue ≥ 0.8 + or, ear < 0.01": {
+   "ompal_learner_right_stopped": 0.24913172384582805,
+   "ompal_learner_wrong_stopped": 0.7088491517652453,
+   "ompal_native_stopped": 0.29518072289156627
+  },
+  "or, ear < 0.03": {
+   "ompal_learner_right_stopped": 0.32147395171537485,
+   "ompal_learner_wrong_stopped": 0.7808344795965153,
+   "ompal_native_stopped": 0.3629518072289157
+  },
+  "rescue ≥ 0.5 + or, ear < 0.03": {
+   "ompal_learner_right_stopped": 0.29462092333756884,
+   "ompal_learner_wrong_stopped": 0.7221458046767538,
+   "ompal_native_stopped": 0.3463855421686747
+  },
+  "rescue ≥ 0.8 + or, ear < 0.03": {
+   "ompal_learner_right_stopped": 0.3008047437526472,
+   "ompal_learner_wrong_stopped": 0.7441540577716643,
+   "ompal_native_stopped": 0.3509036144578313
+  },
+  "rescue ≥ 0.5 when pitch ≥ 0.005 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.16933502753070734,
+   "ompal_learner_wrong_stopped": 0.6084364970197157,
+   "ompal_native_stopped": 0.18373493975903615
+  },
+  "rescue ≥ 0.8 when pitch ≥ 0.005 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.17450232952138925,
+   "ompal_learner_wrong_stopped": 0.6258596973865199,
+   "ompal_native_stopped": 0.18825301204819278
+  },
+  "rescue ≥ 0.5 when pitch ≥ 0.01 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.17280813214739518,
+   "ompal_learner_wrong_stopped": 0.6212746446584135,
+   "ompal_native_stopped": 0.18373493975903615
+  },
+  "rescue ≥ 0.8 when pitch ≥ 0.01 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.17712833545108006,
+   "ompal_learner_wrong_stopped": 0.6341127922971114,
+   "ompal_native_stopped": 0.18825301204819278
+  },
+  "rescue ≥ 0.5 when pitch ≥ 0.02 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.17789072426937738,
+   "ompal_learner_wrong_stopped": 0.634571297569922,
+   "ompal_native_stopped": 0.1852409638554217
+  },
+  "rescue ≥ 0.8 when pitch ≥ 0.02 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.180855569673867,
+   "ompal_learner_wrong_stopped": 0.6432828977533241,
+   "ompal_native_stopped": 0.1897590361445783
+  },
+  "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.1733163913595934,
+   "ompal_learner_wrong_stopped": 0.6212746446584135,
+   "ompal_native_stopped": 0.18373493975903615
+  }
  }
 }
