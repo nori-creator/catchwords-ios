@@ -39,6 +39,10 @@ struct DailyPracticeView: View {
     /// The pair of tones to practise saying (`ToneSayDrill.targetsToTrain`; nil: none), with the slip's word, read the
     /// same way.
     @State private var sayPick: ToneSayDrill.Pick?
+    /// 発音の健康診断: due (never taken, or a month since the last), and the last result; read when the page opens and
+    /// after the check closes.
+    @State private var checkupDue = false
+    @State private var lastCheckup: PronunciationCheckup.Result?
 
     var body: some View {
         NavigationStack {
@@ -77,11 +81,27 @@ struct DailyPracticeView: View {
             loadEarPair()
             loadSandhiRule()
             loadSayPick()
+            loadCheckup()
         }
         .onDisappear {
             recorder.cancel()
             player.stop()
         }
+    }
+
+    private func loadCheckup() {
+        checkupDue = CheckupRecords.isDue()
+        lastCheckup = CheckupRecords.latest
+    }
+
+    /// After the check, the practices it may have changed are read again too.
+    private func checkupClosed() {
+        loadCheckup()
+        history = PronunciationHistory.everything()
+        loadRecall()
+        loadEarPair()
+        loadSandhiRule()
+        loadSayPick()
     }
 
     private func loadSandhiRule() {
@@ -149,6 +169,7 @@ struct DailyPracticeView: View {
         let hard = DailyPractice.hardPairs(pairs, own: own)
         let todays = DailyPractice.todaysWords(all, tones: tonesByWord, history: history, hard: hard)
         return VStack(alignment: .leading, spacing: 16) {
+            if checkupDue { CheckupCard(due: true, latest: lastCheckup) { checkupClosed() } }
             SkillRadarCard(report: PronunciationSkills.report(history), history: history)
             WeaknessCard(report: PronunciationWeakness.report(history)) { mistake in practise(mistake, from: all) }
             if !recall.isEmpty { ToneRecallCard(words: recall) }
@@ -163,6 +184,7 @@ struct DailyPracticeView: View {
             toneCard(tones, own: own)
             growthCard
             if !grown.isEmpty { grownCard }
+            if !checkupDue, lastCheckup != nil { CheckupCard(due: false, latest: lastCheckup) { checkupClosed() } }
         }
     }
 

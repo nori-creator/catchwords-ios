@@ -218,6 +218,13 @@ struct UIPreviewRoot: View {
             case "tonesay": ToneSayPreview()
             case "tonesay-heard": ToneSayPreview(heard: true)
             case "tonesay-card": ToneSayCardPreview()
+            // 「発音の健康診断」 (PronunciationCheckup, 2026-12-08): the result as the colour map (a learner whose 3rd tone
+            // is neither heard nor said, compared with a month before), a question of each part, the daily page's card.
+            case "checkup": CheckupPreview()
+            case "checkup-listen": CheckupPreview(part: .listen)
+            case "checkup-say": CheckupPreview(part: .say)
+            case "checkup-recall": CheckupPreview(part: .recall)
+            case "checkup-card": CheckupCardPreview()
             case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
@@ -3139,6 +3146,70 @@ struct ToneSayPreview: View {
         let last = heard ? ToneSayDrillView.Try(outcome: .miss, heard: 3, levels: [2.6, 2.3, 2.0, 1.8, 1.7, 1.8, 2.0]) : nil
         return ToneSayDrillView(target: target, preview: ToneSayDrillView.Fixed(items: Array(items), last: last,
                                                                                 tries: heard ? 1 : 0))
+    }
+}
+
+/// 「発音の健康診断」 without sound or microphone: the result of a made-up learner (the 3rd tone heard and said as a
+/// 2nd, the 2nd a little unsure, 不 not changed), or one question of a part.
+struct CheckupPreview: View {
+    var part: PronunciationCheckup.Facet? = nil
+
+    static func spoken(_ head: String, _ tone: Int, _ wanted: [Double], heard: Int? = nil) -> [PronunciationCheckup.Result.Spoken] {
+        wanted.map { PronunciationCheckup.Result.Spoken(headword: head, tone: tone, neighbour: nil, before: false,
+                                                        wanted: $0, heard: $0 >= 0.05 ? tone : (heard ?? tone)) }
+    }
+
+    static var sample: PronunciationCheckup.Result {
+        var r = PronunciationCheckup.Result(at: Date(timeIntervalSince1970: 1_796_688_000))
+        r.heard = ["1": [1, 1, 1], "2": [2, 3, 2], "3": [2, 2, 3], "4": [4, 4, 4]]
+        r.said = spoken("中文", 1, [0.8, 0.9, 0.7, 0.6]) + spoken("時間", 2, [0.6, 0.2, 0.03, 0.3], heard: 3)
+            + spoken("老師", 3, [0.02, 0.01, 0.2, 0.03], heard: 2) + spoken("問題", 4, [0.8, 0.7, 0.9, 0.6])
+        r.changes = ["third": true, "bu": false]
+        r.recalled = ["1": [1, 1], "2": [2, 2], "3": [3, 2], "4": [4, 4]]
+        return r
+    }
+
+    static var monthBefore: PronunciationCheckup.Result {
+        var r = sample
+        r.at = r.at.addingTimeInterval(-30 * 86_400)
+        r.heard["2"] = [3, 3, 2]
+        r.recalled["3"] = [2, 2]
+        return r
+    }
+
+    var body: some View {
+        switch part {
+        case nil:
+            CheckupView(preview: .result(Self.sample, previous: Self.monthBefore))
+        case .listen?:
+            if let set = PronunciationCheckup.fullSets.first,
+               let played = set.choices.first(where: { $0.tones == [3] }) {
+                let choices = set.choices.filter { $0.tones.count == 1 }.sorted { $0.tones[0] < $1.tones[0] }
+                CheckupView(preview: .item(PronunciationCheckup.Item(id: "listen-0", kind: .listen(setId: set.id, played: played, choices: choices)),
+                                           index: 4, of: 27))
+            }
+        case .say?:
+            if let word = PronunciationCheckup.sayWords.first(where: { $0.headword == "蘋果" }) {
+                CheckupView(preview: .item(PronunciationCheckup.Item(id: "say-0", kind: .say(word)), index: 15, of: 27))
+            }
+        case .recall?:
+            if let word = WordTones.make(headword: "學校", zhuyin: nil, pinyin: "xué xiào") {
+                CheckupView(preview: .item(PronunciationCheckup.Item(id: "recall-0", kind: .recall(word)), index: 23, of: 27))
+            }
+        }
+    }
+}
+
+struct CheckupCardPreview: View {
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                CheckupCard(due: true, latest: nil)
+                CheckupCard(due: false, latest: CheckupPreview.sample)
+            }
+            .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 
