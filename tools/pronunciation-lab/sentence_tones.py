@@ -21,7 +21,7 @@ words the judge learned from. Per line: how many changed syllables are stopped, 
 same sentences are stopped anyway, and how often a whole native sentence (only through the vocoder) has one stopped.
 
     python -I sentence_tones.py <sentence_score cache dir> [ToneJudge.json]
-    python -I sentence_tones.py errors <cv dir> <aligned.jsonl> <sentence_score cache dir> [workers]
+    python -I sentence_tones.py errors <cv dir> <aligned.jsonl> <sentence_score cache dir> [workers] [judge.json]
 """
 from __future__ import annotations
 
@@ -259,7 +259,7 @@ def main():
     if sys.argv[1] == "errors":
         cv, aligned, cache = Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
         workers = int(sys.argv[5]) if len(sys.argv) > 5 else 3
-        errors(cv, aligned, cache, workers, APP_JUDGE)
+        errors(cv, aligned, cache, workers, Path(sys.argv[6]) if len(sys.argv) > 6 else APP_JUDGE)
         return
     cache = Path(sys.argv[1])
     judge = AppJudge(Path(sys.argv[2]) if len(sys.argv) > 2 else APP_JUDGE)
