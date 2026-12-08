@@ -30,4 +30,18 @@ nonisolated enum TaiwanReading {
         }
         return out
     }
+
+    /// The other tone many Taiwanese say for a character the reading writes with `tone`, which the pass line also
+    /// takes: 下載 zǎi, 直播・廣播 bō, 突然・衝突 tū. The MOE dictionary writes zài / bò / tú, and natives say both — the
+    /// gate stopped 43.5 % / 39.6 % / 26.5 % of Common Voice's Taiwanese speakers on these (23 / 48 / 49 syllables,
+    /// 9 / 20 / 16 speakers) and 0 / 12.5 / 4.1 % when it takes either tone (`reading_variants.py`). The readings
+    /// shown stay the dictionary's.
+    static func otherTone(_ char: String, tone: Int) -> Int? {
+        switch (char, tone) {
+        case ("載", 4): 3 // l10n-ignore
+        case ("播", 4): 1 // l10n-ignore
+        case ("突", 2): 1 // l10n-ignore
+        default: nil
+        }
+    }
 }

@@ -644,6 +644,24 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(WordTones.make(headword: "共識", zhuyin: "ㄍㄨㄥˋ ㄕˊ", pinyin: nil)?.syllables.map(\.tone), [4, 4])
     }
 
+    /// 下載 zǎi, 直播 bō, 突然 tū: natives say these two ways, so the judge takes either tone (`reading_variants.py`).
+    @MainActor
+    func testACharacterNativesSayTwoWaysTakesEitherTone() throws {
+        XCTAssertEqual(TaiwanReading.otherTone("載", tone: 4), 3) // l10n-ignore
+        XCTAssertEqual(TaiwanReading.otherTone("播", tone: 4), 1) // l10n-ignore
+        XCTAssertEqual(TaiwanReading.otherTone("突", tone: 2), 1) // l10n-ignore
+        XCTAssertNil(TaiwanReading.otherTone("載", tone: 3), "記載 zǎi: only the written tone") // l10n-ignore
+        XCTAssertNil(TaiwanReading.otherTone("徒", tone: 2)) // l10n-ignore
+        let judge = try XCTUnwrap(ToneJudge.shared)
+        let take = try XCTUnwrap(learner([1, 2]))
+        let two = tones("突然", [("tú", 2), ("rán", 2)]) // l10n-ignore
+        let plain = tones("徒然", [("tú", 2), ("rán", 2)]) // l10n-ignore
+        let either = try XCTUnwrap(judge.judge(take, word: two).first)
+        let one = try XCTUnwrap(judge.judge(take, word: plain).first)
+        XCTAssertGreaterThanOrEqual(either.wanted, one.wanted, "突 said in the 1st: at least as good as the 2nd alone")
+        XCTAssertEqual(either.heard, one.heard)
+    }
+
     func testToneSandhiForThirdTonesYiAndBu() {
         func said(_ w: String, _ t: [Int]) -> [Int] { ToneSandhi.saidTones(w, tones: t) }
         XCTAssertEqual(said("水餃", [3, 3]), [2, 3])

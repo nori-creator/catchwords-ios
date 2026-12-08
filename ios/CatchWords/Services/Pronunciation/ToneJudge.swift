@@ -134,7 +134,17 @@ nonisolated final class ToneJudge: @unchecked Sendable {
             let wanted = weights.tones.firstIndex(of: said[k]).map { p[$0] } ?? 0
             let plain = Syllable(wanted: wanted, heard: weights.tones[index], heardChance: p[index])
             let third = weights.tones.firstIndex(of: 3).map { p[$0] } ?? 0
-            return Self.withDip(plain, said: said[k], dip: ToneDip(take[k].levels), third: third)
+            let dip = ToneDip(take[k].levels)
+            var s = Self.withDip(plain, said: said[k], dip: dip, third: third)
+            // A character natives say two ways (下載 zǎi, 直播 bō, 突然 tū): either tone is the word.
+            let written = word.syllables[k]
+            if said[k] == written.tone, let other = TaiwanReading.otherTone(written.char, tone: written.tone),
+               let i = weights.tones.firstIndex(of: other) {
+                let alt = Self.withDip(Syllable(wanted: p[i], heard: plain.heard, heardChance: plain.heardChance),
+                                       said: other, dip: dip, third: third)
+                s.wanted = max(s.wanted, alt.wanted)
+            }
+            return s
         }
     }
 

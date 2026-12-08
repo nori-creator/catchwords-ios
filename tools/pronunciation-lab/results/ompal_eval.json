@@ -1,0 +1,243 @@
+{
+ "tones (sentence edges, gate line 0.05, dip rule)": {
+  "n1": {
+   "native": {
+    "n": 111,
+    "flagged": 0.1081
+   },
+   "learner_right": {
+    "n": 2164,
+    "flagged": 0.11
+   },
+   "learner_wrong": {
+    "n": 293,
+    "flagged": 0.5358
+   },
+   "learner_split": {
+    "n": 298,
+    "flagged": 0.3758
+   },
+   "auc": 0.8321620308744393
+  },
+  "all": {
+   "native": {
+    "n": 678,
+    "flagged": 0.0737
+   },
+   "learner_right": {
+    "n": 12037,
+    "flagged": 0.1027
+   },
+   "learner_wrong": {
+    "n": 2214,
+    "flagged": 0.5194
+   },
+   "learner_split": {
+    "n": 1760,
+    "flagged": 0.3705
+   },
+   "auc": 0.8308230441834755
+  },
+  "n2": {
+   "native": {
+    "n": 224,
+    "flagged": 0.0536
+   },
+   "learner_right": {
+    "n": 3930,
+    "flagged": 0.0931
+   },
+   "learner_wrong": {
+    "n": 757,
+    "flagged": 0.5654
+   },
+   "learner_split": {
+    "n": 585,
+    "flagged": 0.3744
+   },
+   "auc": 0.8503951247222699
+  },
+  "n3": {
+   "native": {
+    "n": 333,
+    "flagged": 0.0781
+   },
+   "learner_right": {
+    "n": 5809,
+    "flagged": 0.1064
+   },
+   "learner_split": {
+    "n": 851,
+    "flagged": 0.3737
+   },
+   "learner_wrong": {
+    "n": 1116,
+    "flagged": 0.4875
+   },
+   "auc": 0.8214404048593488
+  },
+  "n5": {
+   "native": {
+    "n": 10,
+    "flagged": 0.0
+   },
+   "learner_right": {
+    "n": 134,
+    "flagged": 0.1045
+   },
+   "learner_split": {
+    "n": 26,
+    "flagged": 0.1154
+   },
+   "learner_wrong": {
+    "n": 48,
+    "flagged": 0.4375
+   },
+   "auc": 0.7565298507462687
+  },
+  "learners' wrong tones (1–2 syllables): wanted → the judge's top tone": {
+   "1": {
+    "1": 15,
+    "2": 71,
+    "3": 40,
+    "4": 83,
+    "5": 3
+   },
+   "2": {
+    "1": 36,
+    "2": 25,
+    "3": 31,
+    "4": 89,
+    "5": 2
+   },
+   "3": {
+    "1": 50,
+    "2": 101,
+    "3": 25,
+    "4": 101,
+    "5": 1
+   },
+   "4": {
+    "1": 82,
+    "2": 149,
+    "3": 80,
+    "4": 60,
+    "5": 6
+   }
+  },
+  "tokens": 9833,
+  "speakers": 49
+ },
+ "consonants and vowels (AI ear)": {
+  "consonant (before)": {
+   "native": {
+    "n": 797,
+    "flagged": 0.0201
+   },
+   "learner_right": {
+    "n": 17631,
+    "flagged": 0.0812
+   },
+   "learner_split": {
+    "n": 505,
+    "flagged": 0.4396
+   },
+   "learner_wrong": {
+    "n": 328,
+    "flagged": 0.7866
+   },
+   "auc": 0.9197595421589744
+  },
+  "consonant (app)": {
+   "native": {
+    "n": 797,
+    "flagged": 0.0063
+   },
+   "learner_right": {
+    "n": 17631,
+    "flagged": 0.0322
+   },
+   "learner_split": {
+    "n": 505,
+    "flagged": 0.301
+   },
+   "learner_wrong": {
+    "n": 328,
+    "flagged": 0.6402
+   },
+   "auc": 0.9197595421589744
+  },
+  "consonant: teachers wrong and named as": {
+   "d->t": 16,
+   "j->q": 13,
+   "t->j": 9,
+   "p->b": 8,
+   "zh->ch": 6,
+   "q->j": 6,
+   "x->sh": 5,
+   "t->d": 5,
+   "h->∅": 5,
+   "b->p": 5,
+   "ch->zh": 4,
+   "d->j": 4,
+   "q->x": 4,
+   "x->j": 4,
+   "r->zh": 3
+  },
+  "vowel (before)": {
+   "native": {
+    "n": 797,
+    "flagged": 0.0251
+   },
+   "learner_right": {
+    "n": 17748,
+    "flagged": 0.0988
+   },
+   "learner_split": {
+    "n": 417,
+    "flagged": 0.47
+   },
+   "learner_wrong": {
+    "n": 299,
+    "flagged": 0.786
+   },
+   "auc": 0.9236196381447286
+  },
+  "vowel (app)": {
+   "native": {
+    "n": 797,
+    "flagged": 0.01
+   },
+   "learner_right": {
+    "n": 17748,
+    "flagged": 0.0318
+   },
+   "learner_split": {
+    "n": 417,
+    "flagged": 0.2902
+   },
+   "learner_wrong": {
+    "n": 299,
+    "flagged": 0.5786
+   },
+   "auc": 0.9236196381447286
+  },
+  "vowel: teachers wrong and named as": {
+   "e->-i(zh)": 12,
+   "ang->eng": 9,
+   "van->uan": 9,
+   "-i(zh)->e": 9,
+   "ou->e": 3,
+   "uang->uan": 3,
+   "ian->iang": 3,
+   "e->i": 3,
+   "ou->uo": 2,
+   "iou->-i(zh)": 2,
+   "ai->e": 2,
+   "in->v": 2,
+   "u->e": 2,
+   "iou->an": 2,
+   "ian->en": 2
+  }
+ }
+}
