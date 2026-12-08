@@ -252,6 +252,14 @@
    "cns_native_stopped": 0.013819985825655563,
    "cns_vocoded_stopped": 0.015951790145338533,
    "cns_wrong_stopped": 0.9371529828706439
+  },
+  "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.08818297331639136,
+   "ompal_learner_wrong_stopped": 0.6318202659330582,
+   "ompal_native_stopped": 0.04066265060240964,
+   "cns_native_stopped": 0.011339475549255847,
+   "cns_vocoded_stopped": 0.01347040056717476,
+   "cns_wrong_stopped": 0.906320141760189
   }
  }
 }

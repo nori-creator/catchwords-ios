@@ -281,6 +281,9 @@ def rules(labels: dict, cut_path: Path, edges_path: Path, judge_path: Path, head
         for R in (0.5, 0.8):
             rs.append((f"rescue ≥ {R} when pitch ≥ {F} + or, ear < 0.001",
                        lambda p, e, F=F, R=R: (p < 0.05 and not (e >= R and p >= F)) or e < 0.001))
+    # the same, but a deep dip where a 2nd is wanted (`with_dip` sets 0.01) stays stopped
+    rs.append(("rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.001",
+               lambda p, e: (p < 0.05 and not (e >= 0.5 and p > 0.0101)) or e < 0.001))
     out = {}
     for name, stop in rs:
         res = {}
