@@ -13,6 +13,7 @@ README: 42–80 %); on real learners that shows as a lower AUC, not a higher one
     python -I ompal_tone_ear.py head <cvtw_features.npz> <head.npz>
     OMPAL_TONE_EAR=<cache.pkl> python -I ompal_tone_ear.py ear <layout dir> <aligned.jsonl> <labels.json> <hubert dir>
     OMPAL_TONE_EAR=<cache.pkl> OMPAL_MID=<mid tokens.pkl> python -I ompal_tone_ear.py score <labels.json> <head.npz> <sentence judge.json>
+    OMPAL_TONE_EAR=<cache.pkl> OMPAL_EDGES=<edge tokens.pkl> python -I ompal_tone_ear.py score-edges <labels.json> <head.npz> <ToneJudge.json>
 """
 from __future__ import annotations
 
@@ -117,17 +118,41 @@ def score(labels: dict, head_path: Path, judge_path: Path):
         group = ("native" if lab["native"] else "learner_right" if share == 0
                  else "learner_wrong" if share >= 2 / 3 else "learner_split")
         p_ear = ear_chances(h, thirds_by[key])[classes.index(said_of[key])]
-        rows.append((group, lab["speaker"], float(np.mean(lps)), float(np.log(max(p_ear, 1e-6)))))
+        seg = lab["syllables"][key[1]]
+        rows.append((group, lab["speaker"], float(np.mean(lps)), float(np.log(max(p_ear, 1e-6))),
+                     seg["consonant"] == 0 and seg["vowel"] == 0, said_of[key]))
     print("syllables:", {g: sum(r[0] == g for r in rows) for g in ("learner_right", "learner_wrong", "learner_split", "native")})
     result = {}
     variants = {"pitch judge": (1.0, 0.0), "AI ear": (0.0, 1.0), "both (mean of logs)": (0.5, 0.5),
                 "both, pitch 0.75": (0.75, 0.25), "both, pitch 0.25": (0.25, 0.75)}
 
-    def arrays(w):
+    def arrays(w, only=lambda r: True):
         g = defaultdict(list)
-        for group, _, a, b in rows:
-            g[group].append(w[0] * a + w[1] * b)
+        for r in rows:
+            if only(r):
+                g[r[0]].append(w[0] * r[2] + w[1] * r[3])
         return {k: np.array(v) for k, v in g.items()}
+    # the AI ear also reacts to a wrong consonant or vowel: the same, on syllables whose consonant and vowel the
+    # teachers all marked right (natives kept whole)
+    result["segments_right_only"] = {}
+    for name, w in variants.items():
+        arr = arrays(w, lambda r: r[4] or r[0] == "native")
+        out = dict(n={k: len(v) for k, v in arr.items()}, auc=auc(-arr["learner_wrong"], -arr["learner_right"]),
+                   at_right_3=catch_at(arr, 0.03))
+        result["segments_right_only"][name] = out
+        print(f"[consonant+vowel right] {name:22s} AUC {out['auc']:.3f}  teacher-right 3%: wrong "
+              f"{100 * out['at_right_3']['wrong']:.1f}% natives {100 * out['at_right_3']['native']:.1f}%  n {out['n']}")
+    # by the tone that should be said
+    result["by_tone"] = {}
+    for tone in TONES:
+        result["by_tone"][tone] = {}
+        for name in ("pitch judge", "AI ear", "both (mean of logs)"):
+            arr = arrays(variants[name], lambda r: r[5] == tone)
+            if len(arr.get("learner_wrong", [])) < 30:
+                continue
+            result["by_tone"][tone][name] = dict(auc=auc(-arr["learner_wrong"], -arr["learner_right"]),
+                                                 wrong=len(arr["learner_wrong"]))
+        print("tone", tone, {k: round(v["auc"], 3) for k, v in result["by_tone"][tone].items()})
     for name, w in variants.items():
         arr = arrays(w)
         out = dict(auc=auc(-arr["learner_wrong"], -arr["learner_right"]),
@@ -160,6 +185,53 @@ def score(labels: dict, head_path: Path, judge_path: Path):
     RESULTS.write_text(json.dumps(result, ensure_ascii=False, indent=1))
 
 
+def score_edges(labels: dict, head_path: Path, judge_path: Path):
+    """The review gate's cut (`ompal_eval.tones`): the first and last 1–3 syllables of each sentence, the app's word
+    judge with its place and the dip rule — at the gate's line 0.05 — next to both (the mean of the logs) at the line
+    that stops the same share of teacher-right syllables."""
+    from careful_third import with_dip
+    thirds_by = pickle.loads(Path(os.environ["OMPAL_TONE_EAR"]).read_bytes())
+    ranges, tokens = pickle.loads(Path(os.environ["OMPAL_EDGES"]).read_bytes())
+    h = dict(np.load(head_path))
+    classes = list(h["classes"])
+    judge = AppJudge(judge_path)
+    rows = []
+    for t in tokens:
+        nz = E.normalize(t["take"], ranges[t["spk"]])
+        said = E.surface(t["tones"])
+        for k in judged_syllables(t["tones"], said):
+            key = (t["utt"], t["first"] + k)
+            if key not in thirds_by or said[k] not in classes:
+                continue
+            p = judge.chances(features(nz, t["tones"], k, t["pos"]))
+            want = with_dip(p[said[k]], nz[k].levels, said[k])
+            lab = labels[t["utt"]]
+            share = lab["syllables"][key[1]]["tone"]
+            group = ("native" if lab["native"] else "learner_right" if share == 0
+                     else "learner_wrong" if share >= 2 / 3 else "learner_split")
+            ear_p = ear_chances(h, thirds_by[key])[classes.index(said[k])]
+            rows.append((group, np.log(max(want, 1e-6)), np.log(max(ear_p, 1e-6))))
+    result = {}
+    for name, w in (("gate (pitch judge + dip rule)", (1.0, 0.0)), ("AI ear", (0.0, 1.0)),
+                    ("both (mean of logs)", (0.5, 0.5))):
+        arr = defaultdict(list)
+        for g, a, b in rows:
+            arr[g].append(w[0] * a + w[1] * b)
+        arr = {k: np.array(v) for k, v in arr.items()}
+        out = dict(n={k: len(v) for k, v in arr.items()}, auc=auc(-arr["learner_wrong"], -arr["learner_right"]))
+        if w == (1.0, 0.0):
+            line = np.log(0.05)
+            gate_right = float(np.mean(arr["learner_right"] < line))
+        else:
+            line = float(np.quantile(arr["learner_right"], gate_right))
+        out.update(line=float(line), right=float(np.mean(arr["learner_right"] < line)),
+                   wrong=float(np.mean(arr["learner_wrong"] < line)), native=float(np.mean(arr["native"] < line)))
+        result[name] = out
+        print(f"[edges] {name:30s} AUC {out['auc']:.3f}  stops right {100 * out['right']:.1f}%  wrong "
+              f"{100 * out['wrong']:.1f}%  natives {100 * out['native']:.1f}%  n {out['n']}")
+    return result
+
+
 def main():
     cmd = sys.argv[1]
     if cmd == "head":
@@ -170,6 +242,11 @@ def main():
         Path(os.environ["OMPAL_TONE_EAR"]).write_bytes(pickle.dumps(out))
     elif cmd == "score":
         score(json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]), Path(sys.argv[4]))
+    elif cmd == "score-edges":
+        out = score_edges(json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]), Path(sys.argv[4]))
+        res = json.loads(RESULTS.read_text()) if RESULTS.exists() else {}
+        res["gate cut (sentence edges)"] = out
+        RESULTS.write_text(json.dumps(res, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":
