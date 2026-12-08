@@ -209,6 +209,8 @@ nonisolated struct ToneDip: Sendable, Equatable {
 
     /// Enough of a dip to count as a 3rd where the word wants one.
     var creditsThird: Bool { clear(low: 1.6, drop: 1.0, rise: 0.5) }
-    /// Deep enough to be a 3rd where the word wants a 2nd (stricter: stopping a native's 2nd costs more than crediting).
-    var stopsSecond: Bool { clear(low: 1.4, drop: 1.2, rise: 0.5) }
+    /// Deep enough to be a 3rd where the word wants a 2nd (stricter: stopping a native's 2nd costs more than crediting),
+    /// and back up to 2.2 at its end: a 2nd at the end of what was said often falls and comes back only a little, and
+    /// teachers hear that as a 2nd (OMPAL: the rule's stops on teacher-accepted 2nds 14 → 4, careful 3rds caught 59 → 56 %).
+    var stopsSecond: Bool { clear(low: 1.4, drop: 1.2, rise: 0.5) && end >= 2.2 }
 }

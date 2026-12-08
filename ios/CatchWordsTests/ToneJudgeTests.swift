@@ -103,6 +103,11 @@ final class ToneJudgeTests: XCTestCase {
         let shallow = ToneDip(start: 2.7, low: 1.55, end: 2.4, at: 0.5)
         XCTAssertTrue(shallow.creditsThird)
         XCTAssertFalse(shallow.stopsSecond)
+        // A 2nd at the end of what was said that falls deep and comes back only a little: teachers hear a 2nd.
+        let tail = ToneDip(start: 2.77, low: 1.33, end: 2.02, at: 0.56)
+        XCTAssertTrue(tail.creditsThird)
+        XCTAssertFalse(tail.stopsSecond)
+        XCTAssertTrue(ToneDip(start: 2.77, low: 1.33, end: 2.3, at: 0.56).stopsSecond)
         XCTAssertNil(ToneDip([2, 1, 2]))
     }
 
