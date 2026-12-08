@@ -59,6 +59,9 @@ PLACE = os.environ.get("TONE_PLACE", "") == "1"
 # tone at 一 / 不).
 YIBU = [Path(p) for p in os.environ.get("YIBU", "").split(",") if p]
 YIBU_TRAIN = os.environ.get("YIBU_TRAIN", "") == "1"
+# SENT_ROWS=<sentence_judge.py extract cache>: also learn from 3-syllable stretches cut from the middle of read sentences
+# (each fold without its judged speakers; their own rng, so the word rows stay exactly as without them)
+SENT_ROWS = os.environ.get("SENT_ROWS", "")
 
 
 def jittered(rng: E.SpeakerRange, r: np.random.Generator) -> E.SpeakerRange:
@@ -307,6 +310,14 @@ def evaluate(cache: Path, out: Path | None, more: list[Path] = (), always: list[
                 Xy, yy, _ = yibu_rows(mine, ranges, r, jitter)
                 if Xy:
                     X1, y1 = np.vstack([X1, np.array(Xy, np.float32)]), np.concatenate([y1, np.array(yy)])
+        if SENT_ROWS:
+            import sentence_judge as SJ
+            sent = pickle.loads(Path(SENT_ROWS).read_bytes())
+            mine = dict(sent, takes={s: v for s, v in sent["takes"].items() if fold.get(s) != f})
+            rs = np.random.default_rng(5 + f)
+            Xs1, ys1 = SJ.training_rows(mine, rs, False)
+            Xs2, ys2 = SJ.training_rows(mine, rs, True)
+            X1, y1 = np.vstack([X1, Xs1, Xs2]), np.concatenate([y1, ys1, ys2])
         model = make_model().fit(np.vstack([X1, X2]), np.concatenate([y1, y2]))
         for rec in (x for x in yibu if fold[x["spk"]] == f):
             yibu_rows_out += yibu_judged(model, rec, ranges)
@@ -340,7 +351,7 @@ def evaluate(cache: Path, out: Path | None, more: list[Path] = (), always: list[
     band = band_baseline(records, ranges)
     if out:
         out.write_text(json.dumps(dict(judge=table, band=band, augment=AUGMENT, yibu=yibu_table,
-                                       yibu_train=YIBU_TRAIN), ensure_ascii=False, indent=1))
+                                       yibu_train=YIBU_TRAIN, sentence_rows=bool(SENT_ROWS)), ensure_ascii=False, indent=1))
     return rows
 
 

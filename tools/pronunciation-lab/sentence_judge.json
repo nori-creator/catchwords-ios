@@ -1,0 +1,205 @@
+{
+ "test": "60 held-out speakers (sentence_tones.held_sentences), 6 sentences each, versions made once with a fixed seed per speaker: vocoded, 1-3 syllables changed to another textbook tone (wrong), 1-3 near misses (near)",
+ "judges": {
+  "app (heard the held-out speakers in words)": {
+   "0.02": {
+    "wrong_stopped": 0.5571878279118573,
+    "near_stopped": 0.008877284595300261,
+    "untouched_stopped": 0.036878850102669405,
+    "native_sentence_flagged": 0.18313953488372092
+   },
+   "0.05": {
+    "wrong_stopped": 0.7203567681007346,
+    "near_stopped": 0.027154046997389034,
+    "untouched_stopped": 0.08172484599589322,
+    "native_sentence_flagged": 0.4127906976744186
+   },
+   "0.1": {
+    "wrong_stopped": 0.8305351521511017,
+    "near_stopped": 0.0814621409921671,
+    "untouched_stopped": 0.146694045174538,
+    "native_sentence_flagged": 0.6017441860465116
+   },
+   "0.2": {
+    "wrong_stopped": 0.9081846799580273,
+    "near_stopped": 0.18224543080939948,
+    "untouched_stopped": 0.25207392197125256,
+    "native_sentence_flagged": 0.8081395348837209
+   },
+   "natives_named_right": 0.6261717285339332,
+   "same_native_rate": {
+    "0.05": {
+     "line": 0.0024067005246387546,
+     "wrong_stopped": 0.2130115424973767,
+     "near_stopped": 0.0
+    },
+    "0.1": {
+     "line": 0.009401908011266613,
+     "wrong_stopped": 0.4249737670514166,
+     "near_stopped": 0.0010443864229765013
+    },
+    "0.2": {
+     "line": 0.022035650797374146,
+     "wrong_stopped": 0.5776495278069255,
+     "near_stopped": 0.009921671018276762
+    },
+    "0.3": {
+     "line": 0.03395309816544886,
+     "wrong_stopped": 0.664218258132214,
+     "near_stopped": 0.01671018276762402
+    }
+   },
+   "wrong_vs_native_auc": 0.9283792306654218
+  },
+  "words only, without the held-out speakers": {
+   "0.02": {
+    "wrong_stopped": 0.5519412381951732,
+    "near_stopped": 0.009921671018276762,
+    "untouched_stopped": 0.04344969199178645,
+    "native_sentence_flagged": 0.22965116279069767
+   },
+   "0.05": {
+    "wrong_stopped": 0.7292759706190975,
+    "near_stopped": 0.028720626631853787,
+    "untouched_stopped": 0.09026694045174538,
+    "native_sentence_flagged": 0.436046511627907
+   },
+   "0.1": {
+    "wrong_stopped": 0.8326337880377754,
+    "near_stopped": 0.07989556135770234,
+    "untouched_stopped": 0.15301848049281314,
+    "native_sentence_flagged": 0.6104651162790697
+   },
+   "0.2": {
+    "wrong_stopped": 0.9139559286463799,
+    "near_stopped": 0.17806788511749347,
+    "untouched_stopped": 0.26529774127310063,
+    "native_sentence_flagged": 0.8226744186046512
+   },
+   "natives_named_right": 0.6216722909636295,
+   "same_native_rate": {
+    "0.05": {
+     "line": 0.0030269694949948247,
+     "wrong_stopped": 0.2334732423924449,
+     "near_stopped": 0.0
+    },
+    "0.1": {
+     "line": 0.006948935412001348,
+     "wrong_stopped": 0.372507869884575,
+     "near_stopped": 0.0005221932114882506
+    },
+    "0.2": {
+     "line": 0.016565314397316504,
+     "wrong_stopped": 0.521511017838405,
+     "near_stopped": 0.007310704960835509
+    },
+    "0.3": {
+     "line": 0.02592320841038663,
+     "wrong_stopped": 0.6075550891920252,
+     "near_stopped": 0.013577023498694517
+    }
+   },
+   "wrong_vs_native_auc": 0.9235142826454144
+  },
+  "sentence stretches only": {
+   "0.02": {
+    "wrong_stopped": 0.19202518363064008,
+    "near_stopped": 0.00835509138381201,
+    "untouched_stopped": 0.016016427104722793,
+    "native_sentence_flagged": 0.11337209302325581
+   },
+   "0.05": {
+    "wrong_stopped": 0.38352570828961174,
+    "near_stopped": 0.04751958224543081,
+    "untouched_stopped": 0.04632443531827515,
+    "native_sentence_flagged": 0.24127906976744187
+   },
+   "0.1": {
+    "wrong_stopped": 0.5828961175236097,
+    "near_stopped": 0.10391644908616188,
+    "untouched_stopped": 0.09765913757700205,
+    "native_sentence_flagged": 0.45348837209302323
+   },
+   "0.2": {
+    "wrong_stopped": 0.7848898216159497,
+    "near_stopped": 0.22193211488250653,
+    "untouched_stopped": 0.1924435318275154,
+    "native_sentence_flagged": 0.6976744186046512
+   },
+   "natives_named_right": 0.692538432695913,
+   "same_native_rate": {
+    "0.05": {
+     "line": 0.00991385482138957,
+     "wrong_stopped": 0.10703043022035677,
+     "near_stopped": 0.0020887728459530026
+    },
+    "0.1": {
+     "line": 0.018092885979796376,
+     "wrong_stopped": 0.1783840503672613,
+     "near_stopped": 0.005744125326370757
+    },
+    "0.2": {
+     "line": 0.039862835045883394,
+     "wrong_stopped": 0.3289611752360965,
+     "near_stopped": 0.03342036553524804
+    },
+    "0.3": {
+     "line": 0.06019897511658216,
+     "wrong_stopped": 0.4296956977964323,
+     "near_stopped": 0.057441253263707574
+    }
+   },
+   "wrong_vs_native_auc": 0.8888535444087328
+  },
+  "words + sentence stretches, without the held-out speakers": {
+   "0.02": {
+    "wrong_stopped": 0.45173137460650575,
+    "near_stopped": 0.005221932114882507,
+    "untouched_stopped": 0.022340862422997945,
+    "native_sentence_flagged": 0.14244186046511628
+   },
+   "0.05": {
+    "wrong_stopped": 0.646379853095488,
+    "near_stopped": 0.028198433420365536,
+    "untouched_stopped": 0.061683778234086245,
+    "native_sentence_flagged": 0.313953488372093
+   },
+   "0.1": {
+    "wrong_stopped": 0.7854144805876181,
+    "near_stopped": 0.07780678851174935,
+    "untouched_stopped": 0.11540041067761807,
+    "native_sentence_flagged": 0.49709302325581395
+   },
+   "0.2": {
+    "wrong_stopped": 0.891395592864638,
+    "near_stopped": 0.19530026109660575,
+    "untouched_stopped": 0.22299794661190966,
+    "native_sentence_flagged": 0.7441860465116279
+   },
+   "natives_named_right": 0.6572928383952006,
+   "same_native_rate": {
+    "0.05": {
+     "line": 0.00623191212558535,
+     "wrong_stopped": 0.24763903462749212,
+     "near_stopped": 0.0005221932114882506
+    },
+    "0.1": {
+     "line": 0.01554389289480415,
+     "wrong_stopped": 0.4092339979013641,
+     "near_stopped": 0.0036553524804177544
+    },
+    "0.2": {
+     "line": 0.03152839163558216,
+     "wrong_stopped": 0.5508919202518363,
+     "near_stopped": 0.012532637075718016
+    },
+    "0.3": {
+     "line": 0.0474255584019412,
+     "wrong_stopped": 0.6348373557187827,
+     "near_stopped": 0.025065274151436032
+    }
+   },
+   "wrong_vs_native_auc": 0.9280760812558451
+  }
+ }
+}
