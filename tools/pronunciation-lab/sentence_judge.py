@@ -18,8 +18,8 @@ Each speaker's range is from their own sentences' voiced frames, as `sentence_to
     python -I sentence_judge.py extract <cv dir> <aligned.jsonl> <out rows.pkl> [workers] [sentences per speaker]
     python -I sentence_judge.py word-rows <cvgate cache.pkl> <aligned.jsonl> <word rows.pkl>
     python -I sentence_judge.py export <rows.pkl> <out.json> [word rows.pkl]   # weights in the app's ToneJudge format
-Then `python -I sentence_tones.py errors <cv dir> <aligned.jsonl> <empty dir> [workers] <out.json>` judges the held-out
-sentences with it (same versions and changes as the baseline).
+    python -I sentence_judge.py held <cv dir> <aligned.jsonl> <held takes.pkl> [workers]   # the held-out test, made once
+    python -I sentence_judge.py compare <held takes.pkl> <out.json> <judge.json>…   # every judge on the same takes
 """
 from __future__ import annotations
 
@@ -137,6 +137,124 @@ def extract(cv: Path, aligned: Path, cache: Path, workers: int, per: int):
                 print(f"  {n}/{len(jobs)} speakers, {sum(len(v) for v in done['takes'].values())} stretches", flush=True)
 
 
+# MARK: - the held-out test, made once and judged by any judge
+
+def held_pass(args):
+    """`sentence_tones.error_pass` with a fixed seed per speaker and the stretch takes kept (not one judge's chances):
+    the natives through the vocoder, and 1–3 syllables said in a whole other tone (`wrong`) or as a Japanese speaker's
+    near miss of the right one (`near`)."""
+    spk, utts, cv = args
+    import zlib
+    import improvement as I
+    import synth as S
+    from cv_gate_eval import NEAR_MISS
+    from sentence_score import Sentence
+    r = np.random.default_rng(zlib.crc32(spk.encode()))
+    xs, voiced = [], []
+    for u in utts:
+        try:
+            x = load(cv / "test" / "wav" / spk / u["utt"])
+        except (OSError, ValueError, AssertionError):
+            continue
+        xs.append((u, x))
+        voiced += [p for p in E.track(I.frames(x)) if p is not None]
+    voiced.sort()
+    if len(voiced) < 100:
+        return spk, None, []
+    rng = E.SpeakerRange.from_speech(E.percentile(voiced, 0.05), E.percentile(voiced, 0.95))
+    out = []
+    for u, x in xs:
+        syl = u["syllables"]
+        tones = [tone_of(t["pinyin"]) for t in syl]
+        said = E.surface(tones)
+        can = [k for k, t in enumerate(said) if t in (1, 2, 3, 4) and syl[k]["char"] not in SKIP]
+        if len(can) < 4:
+            continue
+        try:
+            w = Sentence(x, syl)
+        except (ValueError, IndexError):
+            continue
+        plans = {"vocoded": []}
+        for n in (1, 2, 3):
+            ks = sorted(r.choice(can, size=n, replace=False).tolist())
+            plans[f"wrong{n}"] = [(k, "wrong", int(r.choice([t for t in (1, 2, 3, 4) if t != said[k]]))) for k in ks]
+            plans[f"near{n}"] = [(k, "near", said[k]) for k in ks]
+        for name, plan in plans.items():
+            y = modified(w, syl, [(k, S.TONE_SHAPES[t2] if kind == "wrong" else NEAR_MISS[t2]) for k, kind, t2 in plan],
+                         rng)
+            changed = {k: (kind, t2) for k, kind, t2 in plan}
+            parts = []
+            for i, j in stretches(len(syl)):
+                if any(t["char"] in SKIP for t in syl[i:j]):
+                    continue
+                take = E.analyze_frames(I.frames(cut(y, syl[i]["start"], syl[j - 1]["end"])), j - i)
+                if take is None or len(take.syllables) != j - i:
+                    continue
+                parts.append(dict(take=take, tones=tones[i:j],
+                                  marks=[changed.get(k, ("none", said[k])) + (said[k],) for k in range(i, j)]))
+            out.append(dict(version=name, parts=parts))
+    return spk, rng, out
+
+
+def held(cv: Path, aligned: Path, cache: Path, workers: int):
+    from sentence_tones import held_sentences as hs
+    done = pickle.loads(cache.read_bytes()) if cache.exists() else dict(ranges={}, sents={})
+    jobs = [(s, u, cv) for s, u in hs(aligned).items() if s not in done["sents"]]
+    print(f"held: {len(done['sents'])} done, {len(jobs)} to go", flush=True)
+    with ProcessPoolExecutor(workers) as ex:
+        for n, (spk, rng, sents) in enumerate(ex.map(held_pass, jobs, chunksize=1), 1):
+            if rng is not None:
+                done["ranges"][spk] = rng
+            done["sents"][spk] = sents
+            if n % 5 == 0 or n == len(jobs):
+                cache.write_bytes(pickle.dumps(done))
+                print(f"  held {n}/{len(jobs)}", flush=True)
+
+
+def compare(cache: Path, judges: list[Path]) -> dict:
+    """Each judge on the same held-out sentences: per line, wrong tones stopped, near misses stopped, untouched
+    syllables stopped, native sentences (vocoded) with a stop, and syllables named right on natives."""
+    from citation_eval import AppJudge
+    from sentence_tones import LINES
+    data = pickle.loads(cache.read_bytes())
+    result = {}
+    for path in judges:
+        judge = AppJudge(path)
+        rows = []   # (speaker, version, sentence index, kind, chance of the right tone, named)
+        for spk, sents in data["sents"].items():
+            rng = data["ranges"].get(spk)
+            if rng is None:
+                continue
+            for si, s in enumerate(sents):
+                for part in s["parts"]:
+                    nz = E.normalize(part["take"], rng)
+                    for k, (kind, t2, right) in enumerate(part["marks"]):
+                        if right == 5:
+                            continue
+                        c = judge.chances(features(nz, part["tones"], k))
+                        rows.append((spk, s["version"], si, kind, c[right], max(c, key=c.get) == right))
+        out = {}
+        print(f"\n== {path.name}")
+        print(" line   wrong stopped  near stopped  untouched stopped  native sentences with a stop  natives named right")
+        named = np.mean([n for _, v, _, kind, _, n in rows if v == "vocoded"])
+        for line in LINES:
+            wrong = np.mean([p < line for _, _, _, kind, p, _ in rows if kind == "wrong"])
+            near = np.mean([p < line for _, _, _, kind, p, _ in rows if kind == "near"])
+            clean = np.mean([p < line for _, v, _, kind, p, _ in rows if kind == "none" and v != "vocoded"])
+            per = defaultdict(bool)
+            for spk, v, si, _, p, _ in rows:
+                if v == "vocoded":
+                    per[(spk, si)] |= p < line
+            native = np.mean(list(per.values()))
+            out[str(line)] = dict(wrong_stopped=float(wrong), near_stopped=float(near), untouched_stopped=float(clean),
+                                  native_sentence_flagged=float(native))
+            print(f" {line:<5}  {100 * wrong:10.1f}%  {100 * near:10.1f}%  {100 * clean:14.1f}%  {100 * native:20.1f}%"
+                  f"  {100 * named:16.1f}%")
+        out["natives_named_right"] = float(named)
+        result[path.name] = out
+    return result
+
+
 def training_rows(data, r, jitter):
     X, y = [], []
     for spk, takes in data["takes"].items():
@@ -197,6 +315,11 @@ def main():
                 int(sys.argv[5]) if len(sys.argv) > 5 else 2, int(sys.argv[6]) if len(sys.argv) > 6 else 8)
     elif sys.argv[1] == "export":
         export(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]) if len(sys.argv) > 4 else None)
+    elif sys.argv[1] == "held":   # held <cv dir> <aligned.jsonl> <held takes.pkl> [workers]
+        held(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), int(sys.argv[5]) if len(sys.argv) > 5 else 1)
+    elif sys.argv[1] == "compare":   # compare <held takes.pkl> <out.json> <judge.json>…
+        res = compare(Path(sys.argv[2]), [Path(a) for a in sys.argv[4:]])
+        Path(sys.argv[3]).write_text(json.dumps(res, ensure_ascii=False, indent=1))
     elif sys.argv[1] == "word-rows":   # word-rows <cvgate cache.pkl> <aligned.jsonl> <out.pkl>
         word_rows(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
 
