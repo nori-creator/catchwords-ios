@@ -251,6 +251,28 @@ def compare(cache: Path, judges: list[Path]) -> dict:
             print(f" {line:<5}  {100 * wrong:10.1f}%  {100 * near:10.1f}%  {100 * clean:14.1f}%  {100 * native:20.1f}%"
                   f"  {100 * named:16.1f}%")
         out["natives_named_right"] = float(named)
+        # the fair view: each judge with its own line, set so that the same share of native sentences gets a stop
+        lowest = defaultdict(lambda: 1.0)
+        for spk, v, si, _, p, _ in rows:
+            if v == "vocoded":
+                lowest[(spk, si)] = min(lowest[(spk, si)], p)
+        lowest = np.array(list(lowest.values()))
+        wrong_p = np.array([p for _, _, _, kind, p, _ in rows if kind == "wrong"])
+        near_p = np.array([p for _, _, _, kind, p, _ in rows if kind == "near"])
+        native_p = np.array([p for _, v, _, _, p, _ in rows if v == "vocoded"])
+        out["same_native_rate"] = {}
+        print(" native sentences with a stop → its line: wrong stopped / near stopped")
+        for rate in (0.05, 0.1, 0.2, 0.3):
+            line = float(np.quantile(lowest, rate))
+            w, n = float(np.mean(wrong_p < line)), float(np.mean(near_p < line))
+            out["same_native_rate"][str(rate)] = dict(line=line, wrong_stopped=w, near_stopped=n)
+            print(f"   {100 * rate:4.0f}%  → {line:.4f}: {100 * w:5.1f}% / {100 * n:5.1f}%")
+        # how well the chance of the right tone tells a wrong syllable from a native one (1 = always, 0.5 = never)
+        both = np.concatenate([wrong_p, native_p])
+        ranks = both.argsort().argsort() + 1
+        auc = (ranks[len(wrong_p):].sum() - len(native_p) * (len(native_p) + 1) / 2) / (len(wrong_p) * len(native_p))
+        out["wrong_vs_native_auc"] = float(auc)
+        print(f"   wrong vs native syllables, AUC {auc:.3f}")
         result[path.name] = out
     return result
 
