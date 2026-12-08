@@ -514,6 +514,18 @@ OMPAL（1 語ずつ切って聞かせる、先生が正 11,805・先生が誤 2,
 外した台湾の人（Common Voice の 5 人に 1 人、頭の学習にも入れない、合格ラインと同じ切り方で 1 語ずつ）の正しい音節を止める
 割合: 今の合格ライン 4.64 % → **4.14 %**（止めるだけ 0.001 は 6.47 %）。
 
+全字庫（女性・男性の 1 音節 各 1,411、切り方 C で AI の耳にかけ直した。間違いは高さだけを別の声調に動かした声）でも、
+止める線 0.0005 は 0.001 より正しい読みを止めにくく、高さだけの間違いはほぼ同じだけ止める（2026-12-08）:
+
+| 決まり | 正しい読みを止める | 声を作り直しただけの正しい読み | 高さだけの間違いを止める |
+|---|---|---|---|
+| 今の合格ライン | 0.9 % | 1.2 % | 94.0 % |
+| 救う 0.5 ＋止める 0.001 | 0.9 % | 1.5 % | 92.6 % |
+| **救う 0.5 ＋止める 0.0005** | **0.7 %** | **1.2 %** | **92.2 %** |
+
+→ アプリの `ToneJudge.earStop` を **0.0005** にした。高さだけの間違いを止める割合が 1.8 ポイント下がるのは、AI の耳が
+声の質（作り直す前の声調の名残）も聞くため。高さの間違いは高さの判定がそのまま止める。
+
     python -I ompal_tone_ear.py head <cvtw_features.npz> <head.npz>
     OMPAL_TONE_EAR=<cache.pkl> python -I ompal_tone_ear.py ear <layout dir> <aligned.jsonl> <labels.json> <hubert dir>
     OMPAL_TONE_EAR=<cache.pkl> OMPAL_MID=<mid tokens.pkl> python -I ompal_tone_ear.py score <labels.json> <head.npz> <sentence judge.json>

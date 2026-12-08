@@ -157,15 +157,17 @@ nonisolated final class ToneJudge: @unchecked Sendable {
     /// `PhoneEar.tones`) next to the pitch judge, at the review's pass line. The ear hears the voice's quality, creak
     /// and timing as well as its height, so it catches tones the pitch judge lets through and knows right tones the
     /// pitch judge doubts; it cannot hear a tone whose height alone is wrong, so the pitch judge still decides those.
-    /// - Stop: the ear gives the wanted tone under `earStop` (0.001) — whatever the pitch judge says.
+    /// - Stop: the ear gives the wanted tone under `earStop` (0.0005) — whatever the pitch judge says.
     /// - Let through: the pitch judge is under its line but not sure of another tone (more than `earRescueFloor`, 0.01 —
     ///   a deep dip where a 2nd is wanted, which `withDip` sets to 0.01, stays stopped) and the ear gives the wanted tone
     ///   `earRescue` (0.5) or more.
     ///
-    /// OMPAL (46 learners, three teachers' marks per syllable, each word cut out and heard alone, the gate's cut) and
-    /// 全字庫 (a woman's and a man's syllables said alone; wrong ones: the height alone moved to another tone):
-    /// teacher-right syllables stopped 9.9 → 8.8 %, teacher-wrong 52.0 → 63.2 %, natives 6.8 → 4.1 %; 全字庫 right
-    /// readings stopped 0.9 → 1.1 %, height-only swaps 94.0 → 90.6 % (`tools/pronunciation-lab/tone_ear_words.py`).
+    /// OMPAL (46 learners, three teachers' marks per syllable, each word cut out and heard alone as the app cuts it —
+    /// span C) and 全字庫 (a woman's and a man's 1,411 syllables said alone; wrong ones: the height alone moved to
+    /// another tone), the pitch judge alone → with the ear (2026-12-08): teacher-right syllables stopped 9.9 → 10.0 %,
+    /// teacher-wrong 52.0 → 59.8 %, natives 6.8 → 5.1 %; 全字庫 right readings stopped 0.9 → 0.7 % (0.0005 lowered from
+    /// 0.001: 10.7 / 61.6 / 5.6 / 0.9 % — fewer right readings stopped for 1.8 points of wrong ones), height-only swaps
+    /// 94.0 → 92.2 % (`tools/pronunciation-lab/tone_ear_words.py rules`, `cns_tone_ear.py`).
     static func withEar(_ s: Syllable, said: Int, other: Int?, ear: [Int: Double], line: Double) -> Syllable {
         guard let right = ear[said] else { return s }
         let e = max(right, other.flatMap { ear[$0] } ?? 0)
@@ -182,7 +184,7 @@ nonisolated final class ToneJudge: @unchecked Sendable {
         return s
     }
 
-    static let earStop = 0.001
+    static let earStop = 0.0005
     static let earRescue = 0.5
     static let earRescueFloor = 0.01
 

@@ -96,6 +96,9 @@ export const DAILY_CAPS: Readonly<Record<string, number>> = {
   // 札の無い古いメインの例文に札だけを書く（`example-scene-label.server.ts`。速いモデルの小さな呼び出し。
   // 単語の詳細を開いた時に、札の無い語だけ1回。同じ語は 30 分呼び直さない）。
   scene_label: 200,
+  // 発音の「説明する AI」（`explainPronunciation`。1回の発音の「AI に説明してもらう」と週のまとめ。押した時だけ1回、
+  // 同じ回・同じ週は端末が覚えていて呼び直さない）。
+  pron_explain: 60,
 };
 
 /**
@@ -126,6 +129,7 @@ export const ANONYMOUS_DAILY_CAPS: Readonly<Record<string, number>> = {
   page_scan: 2,
   book_card: 2,
   scene_label: 10,
+  pron_explain: 0, // チュートリアルの匿名の人は発音の練習をしない
 };
 
 /** 呼ぶ人の種類。枠の大きさが変わる。 */

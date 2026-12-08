@@ -69,6 +69,7 @@ enum AccountCleanup {
         ToneSayRecords.removeRecords(userId: userId)
         ToneContrastRecords.removeRecords(userId: userId)
         SentenceReadingRecords.removeRecords(userId: userId)
+        PronunciationExplainRecords.removeRecords(userId: userId)
         CheckupRecords.removeRecords(userId: userId)
         CatchRecords.removeRecords(userId: userId)
         PronunciationKeeps.removeAll(userId: userId)

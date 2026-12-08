@@ -21741,5 +21741,131 @@
   "es": "Al moverla a tu altura, los tonos de esta palabra dejan de oírse claros, así que escucha el modelo original.",
   "ko": "이 단어는 높이를 옮기면 성조가 분명하지 않게 되니, 원래 본보기로 들어 주세요.",
   "vi": "Từ này khi dời cao độ thì thanh điệu không còn rõ, nên hãy nghe bản mẫu gốc."
+ },
+ "AI のことばで": {
+  "en": "In the AI's words",
+  "zh-TW": "AI 的說明",
+  "es": "En palabras de la IA",
+  "ko": "AI의 설명",
+  "vi": "AI giải thích"
+ },
+ "説明を書いています…": {
+  "en": "Writing the explanation…",
+  "zh-TW": "正在寫說明…",
+  "es": "Escribiendo la explicación…",
+  "ko": "설명을 쓰고 있어요…",
+  "vi": "Đang viết lời giải thích…"
+ },
+ "AI に説明してもらう": {
+  "en": "Ask the AI to explain",
+  "zh-TW": "請 AI 說明",
+  "es": "Pedir a la IA que lo explique",
+  "ko": "AI에게 설명 듣기",
+  "vi": "Nhờ AI giải thích"
+ },
+ "説明を作れませんでした。少ししてからもう一度押してください。": {
+  "en": "Couldn't write the explanation. Please try again in a moment.",
+  "zh-TW": "無法產生說明。請稍後再按一次。",
+  "es": "No se pudo escribir la explicación. Vuelve a intentarlo en un momento.",
+  "ko": "설명을 만들지 못했어요. 잠시 후 다시 눌러 주세요.",
+  "vi": "Không tạo được lời giải thích. Hãy bấm lại sau một lát."
+ },
+ "送るのは、この語と、端末が測った数（声調・点数・直す所）だけです。声は送りません。": {
+  "en": "Only this word and the numbers your phone measured (tones, score, what to fix) are sent. Your voice is never sent.",
+  "zh-TW": "只會傳送這個詞和手機測得的數值（聲調、分數、要改的地方），不會傳送你的聲音。",
+  "es": "Solo se envían esta palabra y los números que midió tu teléfono (tonos, puntuación, qué corregir). Tu voz nunca se envía.",
+  "ko": "이 단어와 휴대폰이 잰 수치(성조・점수・고칠 점)만 보내요. 목소리는 보내지 않아요.",
+  "vi": "Chỉ gửi từ này và các con số điện thoại đo được (thanh điệu, điểm, chỗ cần sửa). Không gửi giọng của bạn."
+ },
+ "今週のまとめ": {
+  "en": "This week's summary",
+  "zh-TW": "本週總結",
+  "es": "Resumen de la semana",
+  "ko": "이번 주 정리",
+  "vi": "Tổng kết tuần này"
+ },
+ "良くなった所": {
+  "en": "What got better",
+  "zh-TW": "進步的地方",
+  "es": "Lo que mejoró",
+  "ko": "좋아진 점",
+  "vi": "Điều đã tiến bộ"
+ },
+ "今いちばん直す所": {
+  "en": "The one thing to fix now",
+  "zh-TW": "現在最該改的地方",
+  "es": "Lo más importante que corregir ahora",
+  "ko": "지금 가장 고칠 점",
+  "vi": "Điều cần sửa nhất lúc này"
+ },
+ "なぜ": {
+  "en": "Why",
+  "zh-TW": "為什麼",
+  "es": "Por qué",
+  "ko": "이유",
+  "vi": "Vì sao"
+ },
+ "今週やる事": {
+  "en": "This week's plan",
+  "zh-TW": "本週要做的事",
+  "es": "Plan para esta semana",
+  "ko": "이번 주에 할 일",
+  "vi": "Việc cần làm tuần này"
+ },
+ "おすすめの練習: {1}": {
+  "en": "Suggested practice: {1}",
+  "zh-TW": "推薦的練習：{1}",
+  "es": "Práctica recomendada: {1}",
+  "ko": "추천 연습: {1}",
+  "vi": "Bài luyện gợi ý: {1}"
+ },
+ "{1} に作りました。1週間たつと新しく作れます。": {
+  "en": "Made on {1}. You can make a new one after a week.",
+  "zh-TW": "於 {1} 產生。一週後可以重新產生。",
+  "es": "Creado el {1}. Podrás crear uno nuevo dentro de una semana.",
+  "ko": "{1}에 만들었어요. 일주일이 지나면 새로 만들 수 있어요.",
+  "vi": "Đã tạo ngày {1}. Sau một tuần có thể tạo bản mới."
+ },
+ "この1週間はまだ発音の記録がありません。語を言ってみると、ここに1週間のまとめを作れます。": {
+  "en": "No pronunciation records yet this week. Say some words and you can make a weekly summary here.",
+  "zh-TW": "這一週還沒有發音紀錄。說說看一些詞，就能在這裡產生一週的總結。",
+  "es": "Aún no hay registros de pronunciación esta semana. Di algunas palabras y podrás crear aquí un resumen semanal.",
+  "ko": "이번 주에는 아직 발음 기록이 없어요. 단어를 말해 보면 여기서 한 주 정리를 만들 수 있어요.",
+  "vi": "Tuần này chưa có bản ghi phát âm. Hãy nói thử vài từ, rồi bạn có thể tạo bản tổng kết tuần ở đây."
+ },
+ "この1週間の数（言った回数・要素ごとの点・よくある間違い）から、良くなった所と次にやる事を AI が書きます。": {
+  "en": "From this week's numbers (how often you spoke, each element's score, your common mistakes), the AI writes what got better and what to do next.",
+  "zh-TW": "AI 會根據這一週的數值（說的次數、各項分數、常見錯誤），寫出進步的地方和接下來要做的事。",
+  "es": "A partir de los números de esta semana (cuántas veces hablaste, la puntuación de cada elemento, tus errores frecuentes), la IA escribe lo que mejoró y qué hacer a continuación.",
+  "ko": "이번 주의 수치(말한 횟수・요소별 점수・자주 하는 실수)를 바탕으로 AI가 좋아진 점과 다음에 할 일을 써 줘요.",
+  "vi": "Từ các con số của tuần này (số lần nói, điểm từng yếu tố, lỗi thường gặp), AI sẽ viết điều đã tiến bộ và việc nên làm tiếp."
+ },
+ "まとめを書いています…": {
+  "en": "Writing the summary…",
+  "zh-TW": "正在寫總結…",
+  "es": "Escribiendo el resumen…",
+  "ko": "정리를 쓰고 있어요…",
+  "vi": "Đang viết bản tổng kết…"
+ },
+ "今週のまとめを作る": {
+  "en": "Make this week's summary",
+  "zh-TW": "產生本週總結",
+  "es": "Crear el resumen de la semana",
+  "ko": "이번 주 정리 만들기",
+  "vi": "Tạo tổng kết tuần này"
+ },
+ "まとめを作れませんでした。少ししてからもう一度押してください。": {
+  "en": "Couldn't make the summary. Please try again in a moment.",
+  "zh-TW": "無法產生總結。請稍後再按一次。",
+  "es": "No se pudo crear el resumen. Vuelve a intentarlo en un momento.",
+  "ko": "정리를 만들지 못했어요. 잠시 후 다시 눌러 주세요.",
+  "vi": "Không tạo được bản tổng kết. Hãy bấm lại sau một lát."
+ },
+ "送るのは1週間の回数と点の平均だけです。声と、どの語を言ったかは送りません。": {
+  "en": "Only the week's counts and average scores are sent — not your voice, and not which words you said.",
+  "zh-TW": "只會傳送一週的次數和平均分數，不會傳送你的聲音，也不會傳送你說了哪些詞。",
+  "es": "Solo se envían los recuentos y las puntuaciones medias de la semana; ni tu voz ni las palabras que dijiste.",
+  "ko": "한 주의 횟수와 평균 점수만 보내요. 목소리와 어떤 단어를 말했는지는 보내지 않아요.",
+  "vi": "Chỉ gửi số lần và điểm trung bình của tuần. Không gửi giọng của bạn, cũng không gửi bạn đã nói những từ nào."
  }
 }

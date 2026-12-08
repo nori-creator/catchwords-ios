@@ -40,6 +40,9 @@ struct SpeakFeedbackView: View {
                 if let slip { ToneHeardCard(slip: slip, word: word, player: player) }
                 elementsCard
                 issuesCard
+                if PronunciationExplain.enabled {
+                    ExplainTryCard(word: word, verdict: verdict, issues: diagnosis?.issues ?? [], slip: slip)
+                }
                 syllableStrip(score)
                 chartCard(score)
                 compareCard

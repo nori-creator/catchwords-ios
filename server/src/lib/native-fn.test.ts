@@ -33,6 +33,11 @@ describe("native-fn allowlist", () => {
     }
   });
 
+  it("exposes the pronunciation explanation (numbers only, 2026-12-08) as a plain function", async () => {
+    expect(await NATIVE_FNS.explainPronunciation()).toBeTypeOf("function");
+    expect(NATIVE_STREAM_FNS.explainPronunciation).toBeUndefined();
+  });
+
   it("exposes the wordbook study pack (owner 2026-12-06) and resolves it to a real server function", async () => {
     expect(await NATIVE_FNS.getStudyPack()).toBeTypeOf("function");
     expect(NATIVE_STREAM_FNS.getStudyPack).toBeUndefined();

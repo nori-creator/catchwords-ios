@@ -52,6 +52,7 @@ const reports = () => import("./reports.functions");
 const sentenceReadings = () => import("./sentence-readings.functions");
 const standing = () => import("./standing.functions");
 const pronunciation = () => import("./pronunciation.functions");
+const pronExplain = () => import("./pron-explain.functions");
 const dictionary = () => import("./dictionary.functions");
 const pageWords = () => import("./page-words.functions");
 const books = () => import("./books.functions");
@@ -135,6 +136,9 @@ export const NATIVE_FNS: Record<string, Loader> = {
   // 発音コーチの「ネイティブの範囲」（台湾の人の録音を端末が分析した数値だけ。音声・名前は返さない — 2026-11-29。
   // `pronunciation.ts`）。入力 { headword, pattern?, syllables } → { word: [...], pattern: [...] }
   getNativeProsody: from(pronunciation, "getNativeProsody"),
+  // 発音の「説明する AI」（測った数だけを受け、母語で助言と週のまとめを書く。声は受けない。`pron-explain.ts`）。
+  // 入力 { kind: "try" | "week", …数 } → { ok, explanation | null, reason? }
+  explainPronunciation: from(pronExplain, "explainPronunciation"),
   // 復習
   getDueReviews: from(reviews, "getDueReviews"),
   gradeReview: from(reviews, "gradeReview"),

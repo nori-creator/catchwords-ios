@@ -171,6 +171,7 @@ struct DailyPracticeView: View {
         return VStack(alignment: .leading, spacing: 16) {
             if checkupDue { CheckupCard(due: true, latest: lastCheckup) { checkupClosed() } }
             SkillRadarCard(report: PronunciationSkills.report(history), history: history)
+            if PronunciationExplain.enabled { WeekCoachCard(history: history) }
             WeaknessCard(report: PronunciationWeakness.report(history)) { mistake in practise(mistake, from: all) }
             if !recall.isEmpty { ToneRecallCard(words: recall) }
             if earPair.count == 2 { TonePairCard(pair: (earPair[0], earPair[1])) { loadEarPair() } }

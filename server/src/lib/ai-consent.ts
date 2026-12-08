@@ -53,6 +53,8 @@ export const AI_CONSENT_FUNCTIONS = [
   "getStudyPack",
   // 4コマの字幕の訳（読む人の言語の訳がまだ無い時だけ AI を呼ぶ）
   "getWordStoryGlosses",
+  // 発音の「説明する AI」（測った数だけを送る。声は送らない）
+  "explainPronunciation",
 ] as const;
 
 /**

@@ -44,6 +44,7 @@ final class AIConsent {
         "reportAndFixSection",    // the learner's note on a wrong item
         "correctMyJournal",       // the finished diary → its correction (2026-10-25)
         "checkDiarySentence",     // each finished sentence of the diary → its check (2026-10-25)
+        "explainPronunciation",   // a spoken try's measured numbers (never the voice) → advice in words (2026-12-08)
     ]
 
     enum Status: Equatable {
