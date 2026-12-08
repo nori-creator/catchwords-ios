@@ -441,7 +441,7 @@ def main():
         ompal(Path(sys.argv[2]), Path(sys.argv[3]), json.loads(Path(sys.argv[4]).read_text()), Path(sys.argv[5]),
               Path(sys.argv[6]), Path(sys.argv[7]))
     elif cmd == "head":
-        head(Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]], app=os.environ.get("APP_SPANS") == "1")
+        head(Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]], app=span_key() != "")
     elif cmd == "natives":
         res = natives(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]), Path(sys.argv[6]))
         out = HERE / "results" / "tone_ear_words.json"
