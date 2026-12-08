@@ -4,7 +4,8 @@ right or wrong by three teachers for tone, consonant and vowel; `ompal_prepare.p
 Tones — the review gate's judge (`ToneJudge.json` with the dip rule, `careful_third.with_dip`) on the first and last
 1–3 syllables of each sentence (cut at the aligner's boundaries, the closest a read sentence comes to a word said
 alone, as in `cv_gate_eval.py`), each speaker's range from their own speech. A syllable is stopped when the chance of
-its tone is under the gate's line (0.05). 一 and 不, the first of 3 + 3 and neutral syllables are not judged.
+its tone is under the gate's line (0.05; also reported at other lines, and by the tone wanted). 一 and 不, the first of
+3 + 3 and neutral syllables are not judged.
 
 Consonants and vowels — the AI ear (`PhoneEar.json`, Chinese HuBERT layer 10 by thirds of the aligned syllable) with
 the app's rule (`PhoneEar.Verdict.named`: under the line and heard as a usual mix-up, or another sound e⁵ times as
@@ -83,7 +84,14 @@ def groups(rows, labels, part):
     for g in ("native", "learner_right", "learner_wrong", "learner_split"):
         res.setdefault(g, dict(n=0, flagged=float("nan")))
     res["auc"] = auc([s for _, s in out["learner_wrong"]], [s for _, s in out["learner_right"]])
+    if part == "tone":
+        # the same groups at other lines (a syllable is stopped when its chance is under the line)
+        res["at_lines"] = {str(line): {g: round(float(np.mean([s > -np.log(line) for _, s in v])), 4) if v else None
+                                       for g, v in out.items()} for line in OTHER_LINES}
     return res
+
+
+OTHER_LINES = (0.02, 0.03, 0.05, 0.08, 0.12, 0.2)
 
 
 # MARK: - tones
@@ -129,7 +137,7 @@ def tones(root: Path, aligned: Path, labels_path: Path, workers: int):
             want = with_dip(p[said[k]], nz[k].levels, said[k])
             stopped = want < LINE
             utt_k = (t["utt"], t["first"] + k)
-            for key in (f"n{len(t['tones'])}", "all"):
+            for key in (f"n{len(t['tones'])}", "all", f"tone{said[k]}"):
                 rows[key].append((*utt_k, stopped, -np.log(max(want, 1e-9))))
             lab = labels[t["utt"]]
             if not lab["native"] and lab["syllables"][t["first"] + k]["tone"] >= 2 / 3 and len(t["tones"]) <= 2:
@@ -139,7 +147,7 @@ def tones(root: Path, aligned: Path, labels_path: Path, workers: int):
         {str(w): dict(sorted(h.items())) for w, h in sorted(heard_as.items())}
     out["tokens"] = len(tokens)
     out["speakers"] = len(ranges)
-    for key in ("n1", "n2", "n3", "all"):
+    for key in ("n1", "n2", "n3", "all", "tone1", "tone2", "tone3", "tone4"):
         r = out.get(key)
         if r:
             print(f"{key:4s} teachers right: stopped {r['learner_right']['flagged'] * 100:5.1f}% ({r['learner_right']['n']})"
