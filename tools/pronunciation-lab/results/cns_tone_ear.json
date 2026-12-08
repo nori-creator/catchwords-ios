@@ -1,0 +1,93 @@
+{
+ "both_line": -2.749688243290689,
+ "gate (pitch judge + dip rule)": {
+  "native": {
+   "n": 2822,
+   "passed": 0.9911410347271439
+  },
+  "vocoded": {
+   "n": 2821,
+   "passed": 0.9883020205600851
+  },
+  "wrong": {
+   "n": 8465,
+   "passed": 0.060484347312463084
+  },
+  "tone1": {
+   "native_passed": 0.9985955056179775,
+   "wrong_stopped": 0.8375468164794008
+  },
+  "tone2": {
+   "native_passed": 0.9932203389830508,
+   "wrong_stopped": 1.0
+  },
+  "tone3": {
+   "native_passed": 0.9772727272727273,
+   "wrong_stopped": 0.999554367201426
+  },
+  "tone4": {
+   "native_passed": 0.9961139896373057,
+   "wrong_stopped": 0.9291576673866091
+  }
+ },
+ "AI ear, the same line as both": {
+  "native": {
+   "n": 2822,
+   "passed": 0.8926293408929837
+  },
+  "vocoded": {
+   "n": 2821,
+   "passed": 0.8677773839064161
+  },
+  "wrong": {
+   "n": 8465,
+   "passed": 0.31624335499114
+  },
+  "tone1": {
+   "native_passed": 0.9044943820224719,
+   "wrong_stopped": 0.6175093632958801
+  },
+  "tone2": {
+   "native_passed": 0.7711864406779662,
+   "wrong_stopped": 0.692090395480226
+  },
+  "tone3": {
+   "native_passed": 0.9024064171122995,
+   "wrong_stopped": 0.696969696969697
+  },
+  "tone4": {
+   "native_passed": 0.9650259067357513,
+   "wrong_stopped": 0.7257019438444925
+  }
+ },
+ "both (mean of logs)": {
+  "native": {
+   "n": 2822,
+   "passed": 0.9588944011339475
+  },
+  "vocoded": {
+   "n": 2821,
+   "passed": 0.9510811768876285
+  },
+  "wrong": {
+   "n": 8465,
+   "passed": 0.11080921441228589
+  },
+  "tone1": {
+   "native_passed": 0.973314606741573,
+   "wrong_stopped": 0.8539325842696629
+  },
+  "tone2": {
+   "native_passed": 0.888135593220339,
+   "wrong_stopped": 0.8892655367231639
+  },
+  "tone3": {
+   "native_passed": 0.9719251336898396,
+   "wrong_stopped": 0.9688057040998217
+  },
+  "tone4": {
+   "native_passed": 0.9870466321243523,
+   "wrong_stopped": 0.8444924406047516
+  }
+ }
+}

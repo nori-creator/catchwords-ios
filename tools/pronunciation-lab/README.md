@@ -427,14 +427,29 @@ YIN の高さを使い、声の出始め・終わりは YIN がなめらかに�
 | **両方** | **0.891** | 10.1 % | **70.6 %** | **4.1 %** |
 
 - **まだアプリには入れない。** 確かめる事: ① AI の耳は文の音全体を聞いて頭を学んだ。復習は 1 語だけを言うので、**1 語・1 音節
-  だけの声**（全字庫の 1 音節の録音、台湾の人の語を切り出した物）でネイティブを止めすぎないか、② 合格ラインの線を台湾の人の声で
+  だけの声**でネイティブを止めすぎないか（下の全字庫の試験 — 止めすぎた）、② 合格ラインの線を台湾の人の声で
   決め直す（今の 0.05 は高さの判定だけの線）、③ 端末での速さ（AI の耳はもう動いているので、増えるのは 2,304 × 5 の掛け算だけ）。
   AI の耳はテスト版だけ（元の AI の事前学習の条件。CLAUDE.md）。学習者はフランス語話者。
+
+**1 音節だけを言った声では逆に悪くなった**（`cns_tone_ear.py`、全字庫の女性・男性の 1 音節 各 1,411、第1〜4声。間違いは
+高さだけを WORLD で別の声調に替えた物。「両方」の線は上の OMPAL の線）:
+
+| 判定 | 正しい読みが通る | WORLD を通しただけの正しい読みが通る | 別の声調に替えた読みを止める |
+|---|---|---|---|
+| 今の合格ライン | **99.1 %** | 98.8 % | **94.0 %** |
+| AI の耳 | 89.3 % | 86.8 % | 68.4 % |
+| 両方 | 95.9 % | 95.1 % | 88.9 % |
+
+- 声調ごと（通る／止める）: 両方は第2声の正しい読みを 89 % しか通さない（今の合格ライン 99 %）。
+- 理由の見立て: AI の耳の頭は**文の中の声**で学んだので、1 音節だけをていねいに言った声（長く・はっきりした形）に慣れていない。
+  高さだけを替えた間違いは、声の質やきしみが元のままなので、AI の耳には見つけにくい（前の `tone_ai_morph.py` と同じ）。
+- → 復習（1 語）に使うなら、**1 語だけを切り出した声で頭を学び直す**（`tone_ear_words.py`）。
 
     python -I ompal_tone_ear.py head <cvtw_features.npz> <head.npz>
     OMPAL_TONE_EAR=<cache.pkl> python -I ompal_tone_ear.py ear <layout dir> <aligned.jsonl> <labels.json> <hubert dir>
     OMPAL_TONE_EAR=<cache.pkl> OMPAL_MID=<mid tokens.pkl> python -I ompal_tone_ear.py score <labels.json> <head.npz> <sentence judge.json>
     OMPAL_TONE_EAR=<cache.pkl> OMPAL_EDGES=<edge tokens.pkl> python -I ompal_tone_ear.py score-edges <labels.json> <head.npz> <ToneJudge.json>
+    python -I cns_tone_ear.py <Voice.zip> <head.npz> <hubert dir>          # results/cns_tone_ear.json
 
 ### 判定の上に「先生の耳」を学ばせる（`ompal_teacher_ear.py`、2026-12-08）
 
