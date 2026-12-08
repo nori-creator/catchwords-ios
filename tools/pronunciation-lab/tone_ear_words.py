@@ -14,6 +14,7 @@ and judges with the app's.
     python -I tone_ear_words.py ompal <layout dir> <aligned.jsonl> <labels.json> <edge tokens.pkl> <hubert dir> <out.pkl>
     python -I tone_ear_words.py head <out head.npz> <features.npz>…
     CNS_ROWS=<cns rows.pkl> python -I tone_ear_words.py rules <labels.json> <ompal cut.pkl> <edge tokens.pkl> <ToneJudge.json> <head.npz>
+    python -I tone_ear_words.py export <head.npz> <PhoneEar.json> <PhoneEarFixture.json> <features.npz>
     python -I tone_ear_words.py eval-ompal <labels.json> <ompal cut.pkl> <edge tokens.pkl> <ToneJudge.json> <head.npz>…
 """
 from __future__ import annotations
@@ -287,6 +288,37 @@ def rules(labels: dict, cut_path: Path, edges_path: Path, judge_path: Path, head
     return out
 
 
+def export(head_path: Path, ear_json: Path, fixture_json: Path, features: Path):
+    """Put the tone head into the app's `PhoneEar.json` (as `phone_heads.py` writes a head: the scaler, the weights as
+    base64 float32, no per-class lines) and four syllables' inputs and log-probabilities into `PhoneEarFixture.json`
+    for `PhoneEarTests`."""
+    from phone_heads import b64
+    h = dict(np.load(head_path))
+    ear = json.loads(ear_json.read_text())
+    ear["heads"]["tone"] = dict(thirds=3, classes=[str(int(c)) for c in h["classes"]], mean=b64(h["mean"]),
+                                scale=b64(h["scale"]), weights=b64(h["coef"]),
+                                bias=[round(float(v), 6) for v in h["intercept"]], lines=[None] * len(h["classes"]))
+    ear["toneSource"] = ("tone: Common Voice zh-TW speakers born in Taiwan (CC0), words cut out and heard alone "
+                         "(tools/pronunciation-lab/tone_ear_words.py)")
+    ear_json.write_text(json.dumps(ear, ensure_ascii=False))
+    fx = json.loads(fixture_json.read_text())
+    fx["syllables"] = [s for s in fx["syllables"] if s["head"] != "tone"]
+    d = np.load(features)
+    key = "hubert10_app" if "hubert10_app" in d.files else "hubert10"
+    rng = np.random.default_rng(5)
+    for tone in (1, 2, 3, 4):
+        idx = np.where((d["tone"] == tone) & (d["has_app"] if "has_app" in d.files else True))[0]
+        k = int(rng.choice(idx))
+        x = d[key][k].astype(np.float32)
+        z = (x - h["mean"]) / h["scale"]
+        logits = h["coef"] @ z + h["intercept"]
+        lp = logits - (np.log(np.exp(logits - logits.max()).sum()) + logits.max())
+        fx["syllables"].append(dict(head="tone", pinyin=f"tone{tone}", input=b64(x),
+                                    logProbabilities=[round(float(v), 5) for v in lp]))
+    fixture_json.write_text(json.dumps(fx, ensure_ascii=False))
+    print("tone head written; fixture syllables:", len(fx["syllables"]))
+
+
 def main():
     cmd = sys.argv[1]
     if cmd == "cv":
@@ -298,6 +330,8 @@ def main():
     elif cmd == "head":
         import os
         head(Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]], app=os.environ.get("APP_SPANS") == "1")
+    elif cmd == "export":
+        export(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]))
     elif cmd == "rules":
         import os
         res = rules(json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]),
