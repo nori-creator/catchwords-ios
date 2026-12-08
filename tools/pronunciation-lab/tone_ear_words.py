@@ -7,10 +7,13 @@ A review answer is a word said alone, so here the AI ear hears what the app hear
 (`cv_gate_eval.cut`, the gate's tokens), run through the AI ear (chinese-hubert-base cut at layer 10) on the cut alone.
 Common Voice zh-TW speakers born in Taiwan (CC0; the clips stay in the lab, only these totals and the head's weights
 are kept). 一 and 不 are left out; a 3rd tone before a 3rd in the sentence is left out (it is said as a 2nd).
+Each syllable is cut twice: at the aligner's times, and at the app's own spans (`PhoneEar.spans`) — `APP_SPANS=1` learns
+and judges with the app's.
 
-    python -I tone_ear_words.py cv <cv dir> <aligned.jsonl> <hubert dir> <out.npz> [utterances per speaker]
+    GATE_TAKES=<cvgate.pkl>,… python -I tone_ear_words.py cv <cv dir> <aligned.jsonl> <hubert dir> <out.npz> [utterances per speaker]
     python -I tone_ear_words.py ompal <layout dir> <aligned.jsonl> <labels.json> <edge tokens.pkl> <hubert dir> <out.pkl>
     python -I tone_ear_words.py head <out head.npz> <features.npz>…
+    CNS_ROWS=<cns rows.pkl> python -I tone_ear_words.py rules <labels.json> <ompal cut.pkl> <edge tokens.pkl> <ToneJudge.json> <head.npz>
     python -I tone_ear_words.py eval-ompal <labels.json> <ompal cut.pkl> <edge tokens.pkl> <ToneJudge.json> <head.npz>…
 """
 from __future__ import annotations
@@ -29,12 +32,22 @@ sys.path.insert(0, str(HERE))
 from cv_gate_eval import PAD, SKIP, cut, load, tone_of, windows  # noqa: E402
 
 
-def cut_thirds(run, thirds, x, window, next_tone_after):
-    """[(k, thirds)] for each syllable of the window, the AI ear run on the cut alone."""
+def cut_thirds(run, thirds, x, window, next_tone_after, take=None):
+    """[(k, thirds at the aligner's times, thirds at the app's spans or None)] for each syllable of the window, the AI
+    ear run on the cut alone. The app's spans (`PhoneEar.spans`): from 0.12 s before the first syllable's voice, then
+    from where the voice before ended, to where the syllable's voice ends — the app's own syllable finder on the cut."""
+    import engine as E
+    import improvement as I
     a0, b0 = window[0]["start"], window[-1]["end"]
     seg = cut(x, a0, b0)
     frames = run(seg)[4]
     centers = 0.02 * np.arange(len(frames)) + 0.0125
+    if take is None:          # the app's syllable finder on the cut (slow in Python: pass the cached take)
+        take = E.analyze_frames(I.frames(seg), len(window))
+    app = None
+    if take is not None and len(take.syllables) == len(window):
+        ss = take.syllables
+        app = [(max(0.0, ss[0].start - 0.12) if k == 0 else ss[k - 1].end, ss[k].end) for k in range(len(ss))]
     out = []
     for k, s in enumerate(window):
         nxt = tone_of(window[k + 1]["pinyin"]) if k + 1 < len(window) else next_tone_after
@@ -42,19 +55,35 @@ def cut_thirds(run, thirds, x, window, next_tone_after):
             continue
         a, b = PAD + s["start"] - a0, PAD + s["end"] - a0
         sel = np.where((centers >= a) & (centers < b))[0]
-        if len(sel) >= 2:
-            out.append((k, thirds(frames[sel]).astype(np.float16)))
+        if len(sel) < 2:
+            continue
+        v_app = None
+        if app is not None:
+            sa = np.where((centers >= app[k][0]) & (centers < app[k][1]))[0]
+            if len(sa) >= 2:
+                v_app = thirds(frames[sa]).astype(np.float16)
+        out.append((k, thirds(frames[sel]).astype(np.float16), v_app))
     return out
 
 
 def cv(root: Path, aligned: Path, hubert_dir: Path, out: Path, per: int):
+    """`GATE_TAKES`: `cv_gate_eval` caches (comma-separated) whose tokens carry the app's measures of the same cuts —
+    only their sentences are used, and their takes give the app's spans."""
+    import os
     from tone_ai import hubert_runner, thirds
     run = hubert_runner(hubert_dir)
+    takes = {}
+    for path in filter(None, os.environ.get("GATE_TAKES", "").split(",")):
+        for r in pickle.loads(Path(path).read_bytes())["records"]:
+            if r["take"] is not None:
+                takes[(r["utt"], r["pos"], r["n"])] = r["take"]
+    have = {k[0] for k in takes}
     by = defaultdict(list)
     for line in aligned.open():
         u = json.loads(line)
-        by[u["spk"]].append(u)
-    spk_, tone_, pos_, n_, hub = [], [], [], [], []
+        if not takes or u["utt"] in have:
+            by[u["spk"]].append(u)
+    spk_, tone_, pos_, n_, hub, hub_app, has_app = [], [], [], [], [], [], []
     t0 = time.time()
     for i, spk in enumerate(sorted(by)):
         for u in sorted(by[spk], key=lambda u: u["utt"])[:per]:
@@ -65,16 +94,21 @@ def cv(root: Path, aligned: Path, hubert_dir: Path, out: Path, per: int):
                     continue
                 end = syl.index(window[-1])
                 after = tone_of(syl[end + 1]["pinyin"]) if end + 1 < len(syl) else 0
-                for k, v in cut_thirds(run, thirds, x, window, after):
+                take = takes.get((u["utt"], pos, len(window))) if takes else None
+                if takes and take is None:
+                    continue
+                for k, v, va in cut_thirds(run, thirds, x, window, after, take):
                     spk_.append(spk)
                     tone_.append(tone_of(window[k]["pinyin"]))
                     pos_.append(pos)
                     n_.append(len(window))
                     hub.append(v)
+                    hub_app.append(va if va is not None else np.zeros_like(v))
+                    has_app.append(va is not None)
         if i % 20 == 0:
             print(f"{i + 1}/{len(by)} speakers, {len(hub)} syllables, {time.time() - t0:.0f} s", flush=True)
     np.savez(out, spk=np.array(spk_), tone=np.array(tone_), pos=np.array(pos_), n=np.array(n_),
-             hubert10=np.stack(hub))
+             hubert10=np.stack(hub), hubert10_app=np.stack(hub_app), has_app=np.array(has_app))
     print("saved", len(hub))
 
 
@@ -95,20 +129,26 @@ def ompal(root: Path, aligned: Path, labels: dict, edge_tokens: Path, hubert_dir
         window = syl[t["first"]:t["first"] + len(t["tones"])]
         end = t["first"] + len(window) - 1
         after = tone_of(syl[end + 1]["pinyin"]) if end + 1 < len(syl) else 0
-        for k, v in cut_thirds(run, thirds, cache[t["utt"]], window, after):
+        for k, v, va in cut_thirds(run, thirds, cache[t["utt"]], window, after, t["take"]):
             res[(t["utt"], t["first"], len(window), k)] = v
+            if va is not None:
+                res[("app", t["utt"], t["first"], len(window), k)] = va
         if i % 1000 == 0:
             print(i, "of", len(tokens), flush=True)
     out.write_bytes(pickle.dumps(res))
 
 
-def head(out: Path, paths: list[Path]):
+def head(out: Path, paths: list[Path], app: bool = False):
     from sklearn.linear_model import LogisticRegression
     X, y, spk = [], [], []
     for p in paths:
         d = np.load(p)
         keep = np.ones(len(d["tone"]), bool) if "char" not in d.files else np.array([c not in "一不" for c in d["char"]])
-        X.append(d["hubert10"][keep].astype(np.float32))
+        key = "hubert10"
+        if app and "hubert10_app" in d.files:
+            keep &= d["has_app"]
+            key = "hubert10_app"
+        X.append(d[key][keep].astype(np.float32))
         y.append(d["tone"][keep])
         spk.append(d["spk"][keep])
     X, y, spk = np.concatenate(X), np.concatenate(y), np.concatenate(spk)
@@ -176,6 +216,71 @@ def eval_ompal(labels: dict, cut_path: Path, edges_path: Path, judge_path: Path,
     return result
 
 
+def rules(labels: dict, cut_path: Path, edges_path: Path, judge_path: Path, head_path: Path, cns_rows: Path | None):
+    """Ways to add the AI ear to the gate, each on OMPAL (tokens heard alone, teachers' marks) and on 全字庫 syllables
+    said alone (`cns_tone_ear.py` rows): today's gate (pitch < 0.05); the mean of the logs at the line that stops
+    today's share of teacher-right syllables; "or": the gate, or the AI ear's chance of the right tone under E (the
+    ear alone stops what it clearly hears as another tone); "rescue + or": as "or", but a pitch stop is let through
+    when the AI ear gives the right tone R or more."""
+    import engine as E
+    from careful_third import with_dip
+    from citation_eval import AppJudge
+    from cv_tone_judge import features, judged_syllables
+    from ompal_tone_ear import ear_chances
+    import os
+    cuts = pickle.loads(cut_path.read_bytes())
+    if os.environ.get("APP_SPANS") == "1":
+        cuts = {k[1:]: v for k, v in cuts.items() if k[0] == "app"}
+    ranges, tokens = pickle.loads(edges_path.read_bytes())
+    judge = AppJudge(judge_path)
+    h = dict(np.load(head_path))
+    classes = list(h["classes"])
+    om = []                                      # (group, pitch chance, ear chance)
+    for t in tokens:
+        nz = E.normalize(t["take"], ranges[t["spk"]])
+        said = E.surface(t["tones"])
+        for k in judged_syllables(t["tones"], said):
+            key = (t["utt"], t["first"], len(t["tones"]), k)
+            if key not in cuts:
+                continue
+            p = judge.chances(features(nz, t["tones"], k, t["pos"]))
+            lab = labels[t["utt"]]
+            share = lab["syllables"][t["first"] + k]["tone"]
+            group = ("native" if lab["native"] else "learner_right" if share == 0
+                     else "learner_wrong" if share >= 2 / 3 else "learner_split")
+            om.append((group, with_dip(p[said[k]], nz[k].levels, said[k]), ear_chances(h, cuts[key])[classes.index(said[k])]))
+    cn = []
+    if cns_rows and cns_rows.exists():
+        d = pickle.loads(cns_rows.read_bytes())
+        i = d["heads"].index(head_path.stem)
+        cn = [(r[0], float(np.exp(r[4])), float(np.exp(r[5][i]))) for r in d["rows"]]
+    gate_right = np.mean([p < 0.05 for g, p, e in om if g == "learner_right"])
+    lr = np.array([np.log(max(p, 1e-6)) + np.log(max(e, 1e-6)) for g, p, e in om if g == "learner_right"]) / 2
+    mean_line = float(np.quantile(lr, gate_right))
+    rs = [("gate", lambda p, e: p < 0.05),
+          ("mean of logs", lambda p, e: (np.log(max(p, 1e-6)) + np.log(max(e, 1e-6))) / 2 < mean_line)]
+    for E_ in (0.001, 0.003, 0.01, 0.03):
+        rs.append((f"or, ear < {E_}", lambda p, e, E_=E_: p < 0.05 or e < E_))
+        for R in (0.5, 0.8):
+            rs.append((f"rescue ≥ {R} + or, ear < {E_}", lambda p, e, E_=E_, R=R: (p < 0.05 and e < R) or e < E_))
+    out = {}
+    for name, stop in rs:
+        res = {}
+        for g in ("learner_right", "learner_wrong", "native"):
+            v = [stop(p, e) for gg, p, e in om if gg == g]
+            res[f"ompal_{g}_stopped"] = float(np.mean(v))
+        for kind in ("native", "vocoded", "wrong"):
+            v = [stop(p, e) for kk, p, e in cn if kk == kind]
+            if v:
+                res[f"cns_{kind}_stopped"] = float(np.mean(v))
+        out[name] = res
+        print(f"{name:30s} OMPAL right {100 * res['ompal_learner_right_stopped']:5.1f}%  wrong "
+              f"{100 * res['ompal_learner_wrong_stopped']:5.1f}%  natives {100 * res['ompal_native_stopped']:4.1f}%"
+              + (f"  | 全字庫 natives {100 * res['cns_native_stopped']:4.1f}%  vocoded {100 * res['cns_vocoded_stopped']:4.1f}%"
+                 f"  wrong {100 * res['cns_wrong_stopped']:5.1f}%" if cn else ""), flush=True)
+    return out
+
+
 def main():
     cmd = sys.argv[1]
     if cmd == "cv":
@@ -185,7 +290,16 @@ def main():
         ompal(Path(sys.argv[2]), Path(sys.argv[3]), json.loads(Path(sys.argv[4]).read_text()), Path(sys.argv[5]),
               Path(sys.argv[6]), Path(sys.argv[7]))
     elif cmd == "head":
-        head(Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]])
+        import os
+        head(Path(sys.argv[2]), [Path(p) for p in sys.argv[3:]], app=os.environ.get("APP_SPANS") == "1")
+    elif cmd == "rules":
+        import os
+        res = rules(json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]),
+                    Path(sys.argv[6]), Path(os.environ["CNS_ROWS"]) if os.environ.get("CNS_ROWS") else None)
+        out = HERE / "results" / "tone_ear_words.json"
+        allres = json.loads(out.read_text()) if out.exists() else {}
+        allres[f"ways to add the AI ear to the gate [{Path(sys.argv[6]).stem}]"] = res
+        out.write_text(json.dumps(allres, ensure_ascii=False, indent=1))
     elif cmd == "eval-ompal":
         res = eval_ompal(json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]), Path(sys.argv[4]),
                          Path(sys.argv[5]), [Path(p) for p in sys.argv[6:]])
