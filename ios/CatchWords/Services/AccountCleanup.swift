@@ -67,6 +67,7 @@ enum AccountCleanup {
         ToneMemoryRecords.removeRecords(userId: userId)
         ToneRuleRecords.removeRecords(userId: userId)
         ToneSayRecords.removeRecords(userId: userId)
+        CheckupRecords.removeRecords(userId: userId)
         CatchRecords.removeRecords(userId: userId)
         PronunciationKeeps.removeAll(userId: userId)
         // The mouth shapes test builds measured with the Face ID camera (the feature is gone; 2026-12-06).
