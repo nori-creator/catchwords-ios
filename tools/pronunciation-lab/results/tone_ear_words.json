@@ -805,103 +805,103 @@
   },
   "mean of logs": {
    "ompal_learner_right_stopped": 0.09944938585345192,
-   "ompal_learner_wrong_stopped": 0.4713434204493352,
-   "ompal_native_stopped": 0.11295180722891567
+   "ompal_learner_wrong_stopped": 0.5868867491976157,
+   "ompal_native_stopped": 0.058734939759036146
   },
   "or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.18644642100804742,
-   "ompal_learner_wrong_stopped": 0.6850068775790922,
-   "ompal_native_stopped": 0.18373493975903615
+   "ompal_learner_right_stopped": 0.13180855569673866,
+   "ompal_learner_wrong_stopped": 0.6464924346629987,
+   "ompal_native_stopped": 0.09789156626506024
   },
   "rescue ≥ 0.5 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.16018636171113934,
-   "ompal_learner_wrong_stopped": 0.6341127922971114,
-   "ompal_native_stopped": 0.16114457831325302
+   "ompal_learner_right_stopped": 0.10072003388394749,
+   "ompal_learner_wrong_stopped": 0.5960568546538285,
+   "ompal_native_stopped": 0.06927710843373494
   },
   "rescue ≥ 0.8 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.16781024989411267,
-   "ompal_learner_wrong_stopped": 0.6464924346629987,
-   "ompal_native_stopped": 0.16716867469879518
+   "ompal_learner_right_stopped": 0.10961457009741635,
+   "ompal_learner_wrong_stopped": 0.6166895919303071,
+   "ompal_native_stopped": 0.07530120481927711
   },
   "or, ear < 0.003": {
-   "ompal_learner_right_stopped": 0.21270648030495554,
-   "ompal_learner_wrong_stopped": 0.71939477303989,
-   "ompal_native_stopped": 0.22289156626506024
+   "ompal_learner_right_stopped": 0.14587039390088946,
+   "ompal_learner_wrong_stopped": 0.6817973406694177,
+   "ompal_native_stopped": 0.10391566265060241
   },
   "rescue ≥ 0.5 + or, ear < 0.003": {
-   "ompal_learner_right_stopped": 0.18644642100804742,
-   "ompal_learner_wrong_stopped": 0.6685006877579092,
-   "ompal_native_stopped": 0.2003012048192771
+   "ompal_learner_right_stopped": 0.11478187208809826,
+   "ompal_learner_wrong_stopped": 0.6313617606602476,
+   "ompal_native_stopped": 0.07530120481927711
   },
   "rescue ≥ 0.8 + or, ear < 0.003": {
-   "ompal_learner_right_stopped": 0.19407030919102075,
-   "ompal_learner_wrong_stopped": 0.6808803301237965,
-   "ompal_native_stopped": 0.2063253012048193
+   "ompal_learner_right_stopped": 0.12367640830156713,
+   "ompal_learner_wrong_stopped": 0.6519944979367263,
+   "ompal_native_stopped": 0.08132530120481928
   },
   "or, ear < 0.01": {
-   "ompal_learner_right_stopped": 0.24913172384582805,
-   "ompal_learner_wrong_stopped": 0.759743237047226,
-   "ompal_native_stopped": 0.2756024096385542
+   "ompal_learner_right_stopped": 0.1705209656925032,
+   "ompal_learner_wrong_stopped": 0.7326914259513985,
+   "ompal_native_stopped": 0.11596385542168675
   },
   "rescue ≥ 0.5 + or, ear < 0.01": {
-   "ompal_learner_right_stopped": 0.22287166454891996,
-   "ompal_learner_wrong_stopped": 0.7088491517652453,
-   "ompal_native_stopped": 0.25301204819277107
+   "ompal_learner_right_stopped": 0.139432443879712,
+   "ompal_learner_wrong_stopped": 0.6822558459422283,
+   "ompal_native_stopped": 0.08734939759036145
   },
   "rescue ≥ 0.8 + or, ear < 0.01": {
-   "ompal_learner_right_stopped": 0.23049555273189326,
-   "ompal_learner_wrong_stopped": 0.7212287941311325,
-   "ompal_native_stopped": 0.25903614457831325
+   "ompal_learner_right_stopped": 0.14832698009318085,
+   "ompal_learner_wrong_stopped": 0.7028885832187071,
+   "ompal_native_stopped": 0.09337349397590361
   },
   "or, ear < 0.03": {
-   "ompal_learner_right_stopped": 0.29047013977128333,
-   "ompal_learner_wrong_stopped": 0.7987161852361302,
-   "ompal_native_stopped": 0.32379518072289154
+   "ompal_learner_right_stopped": 0.19906819144430327,
+   "ompal_learner_wrong_stopped": 0.7780834479596516,
+   "ompal_native_stopped": 0.14006024096385541
   },
   "rescue ≥ 0.5 + or, ear < 0.03": {
-   "ompal_learner_right_stopped": 0.2642100804743753,
-   "ompal_learner_wrong_stopped": 0.7478220999541495,
-   "ompal_native_stopped": 0.30120481927710846
+   "ompal_learner_right_stopped": 0.16797966963151206,
+   "ompal_learner_wrong_stopped": 0.7276478679504814,
+   "ompal_native_stopped": 0.11144578313253012
   },
   "rescue ≥ 0.8 + or, ear < 0.03": {
-   "ompal_learner_right_stopped": 0.2718339686573486,
-   "ompal_learner_wrong_stopped": 0.7602017423200367,
-   "ompal_native_stopped": 0.3072289156626506
+   "ompal_learner_right_stopped": 0.17687420584498095,
+   "ompal_learner_wrong_stopped": 0.7482806052269602,
+   "ompal_native_stopped": 0.11746987951807229
   },
   "rescue ≥ 0.5 when pitch ≥ 0.005 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.1634900465904278,
-   "ompal_learner_wrong_stopped": 0.6400733608436497,
-   "ompal_native_stopped": 0.16265060240963855
+   "ompal_learner_right_stopped": 0.10444726810673444,
+   "ompal_learner_wrong_stopped": 0.60430994956442,
+   "ompal_native_stopped": 0.07078313253012049
   },
   "rescue ≥ 0.8 when pitch ≥ 0.005 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.16992799661160526,
-   "ompal_learner_wrong_stopped": 0.6501604768454837,
-   "ompal_native_stopped": 0.16716867469879518
+   "ompal_learner_right_stopped": 0.11249470563320627,
+   "ompal_learner_wrong_stopped": 0.6221916552040349,
+   "ompal_native_stopped": 0.07680722891566265
   },
   "rescue ≥ 0.5 when pitch ≥ 0.01 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.16670902160101653,
-   "ompal_learner_wrong_stopped": 0.6478679504814305,
-   "ompal_native_stopped": 0.16265060240963855
+   "ompal_learner_right_stopped": 0.10783566285472257,
+   "ompal_learner_wrong_stopped": 0.6111875286565795,
+   "ompal_native_stopped": 0.07078313253012049
   },
   "rescue ≥ 0.8 when pitch ≥ 0.01 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.17246929267259636,
-   "ompal_learner_wrong_stopped": 0.6552040348464008,
-   "ompal_native_stopped": 0.16716867469879518
+   "ompal_learner_right_stopped": 0.11469716221939856,
+   "ompal_learner_wrong_stopped": 0.6258596973865199,
+   "ompal_native_stopped": 0.07680722891566265
   },
   "rescue ≥ 0.5 when pitch ≥ 0.02 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.17179161372299873,
-   "ompal_learner_wrong_stopped": 0.6629986244841816,
-   "ompal_native_stopped": 0.16716867469879518
+   "ompal_learner_right_stopped": 0.11427361287590004,
+   "ompal_learner_wrong_stopped": 0.6203576341127923,
+   "ompal_native_stopped": 0.07379518072289157
   },
   "rescue ≥ 0.8 when pitch ≥ 0.02 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.17577297755188478,
-   "ompal_learner_wrong_stopped": 0.6662081613938561,
-   "ompal_native_stopped": 0.17018072289156627
+   "ompal_learner_right_stopped": 0.1181702668360864,
+   "ompal_learner_wrong_stopped": 0.6313617606602476,
+   "ompal_native_stopped": 0.0783132530120482
   },
   "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.16721728081321474,
-   "ompal_learner_wrong_stopped": 0.6478679504814305,
-   "ompal_native_stopped": 0.16265060240963855
+   "ompal_learner_right_stopped": 0.1084286319356205,
+   "ompal_learner_wrong_stopped": 0.6111875286565795,
+   "ompal_native_stopped": 0.07078313253012049
   }
  },
  "ways to add the AI ear to the gate [head_spanC], spans appC": {
@@ -912,103 +912,188 @@
   },
   "mean of logs": {
    "ompal_learner_right_stopped": 0.09944938585345192,
-   "ompal_learner_wrong_stopped": 0.5139844108207244,
-   "ompal_native_stopped": 0.09487951807228916
+   "ompal_learner_wrong_stopped": 0.6148555708390646,
+   "ompal_native_stopped": 0.0572289156626506
   },
   "or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.17941550190597205,
-   "ompal_learner_wrong_stopped": 0.6973865199449794,
-   "ompal_native_stopped": 0.1746987951807229
+   "ompal_learner_right_stopped": 0.13172384582803898,
+   "ompal_learner_wrong_stopped": 0.6524530032095369,
+   "ompal_native_stopped": 0.08283132530120482
   },
   "rescue ≥ 0.5 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.15044472681067345,
-   "ompal_learner_wrong_stopped": 0.6483264557542412,
-   "ompal_native_stopped": 0.15512048192771086
+   "ompal_learner_right_stopped": 0.09894112664125371,
+   "ompal_learner_wrong_stopped": 0.6070609812012838,
+   "ompal_native_stopped": 0.05421686746987952
   },
   "rescue ≥ 0.8 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.15747564591274885,
-   "ompal_learner_wrong_stopped": 0.661164603392939,
-   "ompal_native_stopped": 0.16114457831325302
+   "ompal_learner_right_stopped": 0.10715798390512495,
+   "ompal_learner_wrong_stopped": 0.6221916552040349,
+   "ompal_native_stopped": 0.061746987951807226
   },
   "or, ear < 0.003": {
-   "ompal_learner_right_stopped": 0.2027107157983905,
-   "ompal_learner_wrong_stopped": 0.7226043099495644,
-   "ompal_native_stopped": 0.21385542168674698
+   "ompal_learner_right_stopped": 0.14544684455739093,
+   "ompal_learner_wrong_stopped": 0.6845483723062815,
+   "ompal_native_stopped": 0.09487951807228916
   },
   "rescue ≥ 0.5 + or, ear < 0.003": {
-   "ompal_learner_right_stopped": 0.1737399407030919,
-   "ompal_learner_wrong_stopped": 0.6735442457588262,
-   "ompal_native_stopped": 0.19427710843373494
+   "ompal_learner_right_stopped": 0.11266412537060568,
+   "ompal_learner_wrong_stopped": 0.6391563502980284,
+   "ompal_native_stopped": 0.06626506024096386
   },
   "rescue ≥ 0.8 + or, ear < 0.003": {
-   "ompal_learner_right_stopped": 0.1807708598051673,
-   "ompal_learner_wrong_stopped": 0.686382393397524,
-   "ompal_native_stopped": 0.2003012048192771
+   "ompal_learner_right_stopped": 0.12088098263447691,
+   "ompal_learner_wrong_stopped": 0.6542870243007795,
+   "ompal_native_stopped": 0.07379518072289157
   },
   "or, ear < 0.01": {
-   "ompal_learner_right_stopped": 0.23659466327827192,
-   "ompal_learner_wrong_stopped": 0.7569922054103623,
-   "ompal_native_stopped": 0.2575301204819277
+   "ompal_learner_right_stopped": 0.1658619229140195,
+   "ompal_learner_wrong_stopped": 0.7372764786795049,
+   "ompal_native_stopped": 0.1144578313253012
   },
   "rescue ≥ 0.5 + or, ear < 0.01": {
-   "ompal_learner_right_stopped": 0.2076238881829733,
-   "ompal_learner_wrong_stopped": 0.707932141219624,
-   "ompal_native_stopped": 0.23795180722891565
+   "ompal_learner_right_stopped": 0.13307920372723422,
+   "ompal_learner_wrong_stopped": 0.6918844566712518,
+   "ompal_native_stopped": 0.0858433734939759
   },
   "rescue ≥ 0.8 + or, ear < 0.01": {
-   "ompal_learner_right_stopped": 0.2146548072850487,
-   "ompal_learner_wrong_stopped": 0.7207702888583218,
-   "ompal_native_stopped": 0.24397590361445784
+   "ompal_learner_right_stopped": 0.14129606099110548,
+   "ompal_learner_wrong_stopped": 0.7070151306740028,
+   "ompal_native_stopped": 0.09337349397590361
   },
   "or, ear < 0.03": {
-   "ompal_learner_right_stopped": 0.2703091910207539,
-   "ompal_learner_wrong_stopped": 0.797799174690509,
-   "ompal_native_stopped": 0.30271084337349397
+   "ompal_learner_right_stopped": 0.19119017365523083,
+   "ompal_learner_wrong_stopped": 0.7794589637780834,
+   "ompal_native_stopped": 0.13253012048192772
   },
   "rescue ≥ 0.5 + or, ear < 0.03": {
-   "ompal_learner_right_stopped": 0.24133841592545532,
-   "ompal_learner_wrong_stopped": 0.7487391104997707,
-   "ompal_native_stopped": 0.28313253012048195
+   "ompal_learner_right_stopped": 0.15840745446844556,
+   "ompal_learner_wrong_stopped": 0.7340669417698303,
+   "ompal_native_stopped": 0.10391566265060241
   },
   "rescue ≥ 0.8 + or, ear < 0.03": {
-   "ompal_learner_right_stopped": 0.2483693350275307,
-   "ompal_learner_wrong_stopped": 0.7615772581384685,
-   "ompal_native_stopped": 0.2891566265060241
+   "ompal_learner_right_stopped": 0.16662431173231682,
+   "ompal_learner_wrong_stopped": 0.7491976157725814,
+   "ompal_native_stopped": 0.11144578313253012
   },
   "rescue ≥ 0.5 when pitch ≥ 0.005 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.1541719610334604,
-   "ompal_learner_wrong_stopped": 0.651077487391105,
-   "ompal_native_stopped": 0.1566265060240964
+   "ompal_learner_right_stopped": 0.10283778060144007,
+   "ompal_learner_wrong_stopped": 0.6107290233837689,
+   "ompal_native_stopped": 0.05572289156626506
   },
   "rescue ≥ 0.8 when pitch ≥ 0.005 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.16027107157983905,
-   "ompal_learner_wrong_stopped": 0.6629986244841816,
-   "ompal_native_stopped": 0.16114457831325302
+   "ompal_learner_right_stopped": 0.11020753917831427,
+   "ompal_learner_wrong_stopped": 0.624484181568088,
+   "ompal_native_stopped": 0.06325301204819277
   },
   "rescue ≥ 0.5 when pitch ≥ 0.01 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.15772977551884795,
-   "ompal_learner_wrong_stopped": 0.656121045392022,
-   "ompal_native_stopped": 0.1566265060240964
+   "ompal_learner_right_stopped": 0.1059720457433291,
+   "ompal_learner_wrong_stopped": 0.6157725813846859,
+   "ompal_native_stopped": 0.05572289156626506
   },
   "rescue ≥ 0.8 when pitch ≥ 0.01 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.16281236764083015,
-   "ompal_learner_wrong_stopped": 0.6671251719394773,
-   "ompal_native_stopped": 0.16114457831325302
+   "ompal_learner_right_stopped": 0.11249470563320627,
+   "ompal_learner_wrong_stopped": 0.6276937184777625,
+   "ompal_native_stopped": 0.06325301204819277
   },
   "rescue ≥ 0.5 when pitch ≥ 0.02 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.163998305802626,
-   "ompal_learner_wrong_stopped": 0.6721687299403943,
-   "ompal_native_stopped": 0.15813253012048192
+   "ompal_learner_right_stopped": 0.11274883523930537,
+   "ompal_learner_wrong_stopped": 0.6263182026593306,
+   "ompal_native_stopped": 0.060240963855421686
   },
   "rescue ≥ 0.8 when pitch ≥ 0.02 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.16789495976281238,
-   "ompal_learner_wrong_stopped": 0.6795048143053645,
-   "ompal_native_stopped": 0.16265060240963855
+   "ompal_learner_right_stopped": 0.11673019906819145,
+   "ompal_learner_wrong_stopped": 0.6341127922971114,
+   "ompal_native_stopped": 0.0677710843373494
   },
   "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.15832274459974588,
-   "ompal_learner_wrong_stopped": 0.656121045392022,
-   "ompal_native_stopped": 0.1566265060240964
+   "ompal_learner_right_stopped": 0.10673443456162643,
+   "ompal_learner_wrong_stopped": 0.6157725813846859,
+   "ompal_native_stopped": 0.05572289156626506
+  },
+  "rescue ≥ 0.3 when pitch > 0.002 + or, ear < 0.0005": {
+   "ompal_learner_right_stopped": 0.08869123252858958,
+   "ompal_learner_wrong_stopped": 0.5772581384685924,
+   "ompal_native_stopped": 0.045180722891566265
+  },
+  "rescue ≥ 0.3 when pitch > 0.002 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.09504447268106735,
+   "ompal_learner_wrong_stopped": 0.5951398441082072,
+   "ompal_native_stopped": 0.04969879518072289
+  },
+  "rescue ≥ 0.3 when pitch > 0.002 + or, ear < 0.002": {
+   "ompal_learner_right_stopped": 0.10427784836933503,
+   "ompal_learner_wrong_stopped": 0.6139385602934434,
+   "ompal_native_stopped": 0.05271084337349398
+  },
+  "rescue ≥ 0.5 when pitch > 0.002 + or, ear < 0.0005": {
+   "ompal_learner_right_stopped": 0.09419737399407031,
+   "ompal_learner_wrong_stopped": 0.5914718019257221,
+   "ompal_native_stopped": 0.05120481927710843
+  },
+  "rescue ≥ 0.5 when pitch > 0.002 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.10055061414654808,
+   "ompal_learner_wrong_stopped": 0.609353507565337,
+   "ompal_native_stopped": 0.05572289156626506
+  },
+  "rescue ≥ 0.5 when pitch > 0.002 + or, ear < 0.002": {
+   "ompal_learner_right_stopped": 0.10978398983481576,
+   "ompal_learner_wrong_stopped": 0.6281522237505731,
+   "ompal_native_stopped": 0.058734939759036146
+  },
+  "rescue ≥ 0.3 when pitch > 0.005 + or, ear < 0.0005": {
+   "ompal_learner_right_stopped": 0.0915713680643795,
+   "ompal_learner_wrong_stopped": 0.5804676753782668,
+   "ompal_native_stopped": 0.045180722891566265
+  },
+  "rescue ≥ 0.3 when pitch > 0.005 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.09792460821685726,
+   "ompal_learner_wrong_stopped": 0.5983493810178817,
+   "ompal_native_stopped": 0.04969879518072289
+  },
+  "rescue ≥ 0.3 when pitch > 0.005 + or, ear < 0.002": {
+   "ompal_learner_right_stopped": 0.10715798390512495,
+   "ompal_learner_wrong_stopped": 0.6171480972031178,
+   "ompal_native_stopped": 0.05271084337349398
+  },
+  "rescue ≥ 0.5 when pitch > 0.005 + or, ear < 0.0005": {
+   "ompal_learner_right_stopped": 0.096569250317662,
+   "ompal_learner_wrong_stopped": 0.5928473177441541,
+   "ompal_native_stopped": 0.05120481927710843
+  },
+  "rescue ≥ 0.5 when pitch > 0.005 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.10292249047013977,
+   "ompal_learner_wrong_stopped": 0.6107290233837689,
+   "ompal_native_stopped": 0.05572289156626506
+  },
+  "rescue ≥ 0.5 when pitch > 0.005 + or, ear < 0.002": {
+   "ompal_learner_right_stopped": 0.11215586615840746,
+   "ompal_learner_wrong_stopped": 0.6295277395690051,
+   "ompal_native_stopped": 0.058734939759036146
+  },
+  "rescue ≥ 0.3 when pitch > 0.01 + or, ear < 0.0005": {
+   "ompal_learner_right_stopped": 0.0963151207115629,
+   "ompal_learner_wrong_stopped": 0.5873452544704264,
+   "ompal_native_stopped": 0.046686746987951805
+  },
+  "rescue ≥ 0.3 when pitch > 0.01 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.10266836086404066,
+   "ompal_learner_wrong_stopped": 0.6052269601100413,
+   "ompal_native_stopped": 0.05120481927710843
+  },
+  "rescue ≥ 0.3 when pitch > 0.01 + or, ear < 0.002": {
+   "ompal_learner_right_stopped": 0.11190173655230834,
+   "ompal_learner_wrong_stopped": 0.6240256762952774,
+   "ompal_native_stopped": 0.05421686746987952
+  },
+  "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.0005": {
+   "ompal_learner_right_stopped": 0.10038119440914867,
+   "ompal_learner_wrong_stopped": 0.597890875745071,
+   "ompal_native_stopped": 0.05120481927710843
+  },
+  "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.002": {
+   "ompal_learner_right_stopped": 0.11596781024989411,
+   "ompal_learner_wrong_stopped": 0.634571297569922,
+   "ompal_native_stopped": 0.058734939759036146
   }
  },
  "ways to add the AI ear to the gate [head_spanD], spans appD": {
@@ -1019,103 +1104,103 @@
   },
   "mean of logs": {
    "ompal_learner_right_stopped": 0.09928534966819806,
-   "ompal_learner_wrong_stopped": 0.553810623556582,
-   "ompal_native_stopped": 0.08169440242057488
+   "ompal_learner_wrong_stopped": 0.6193995381062356,
+   "ompal_native_stopped": 0.07261724659606657
   },
   "or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.1755147183937383,
-   "ompal_learner_wrong_stopped": 0.7210161662817552,
-   "ompal_native_stopped": 0.1422087745839637
+   "ompal_learner_right_stopped": 0.12599965969031818,
+   "ompal_learner_wrong_stopped": 0.6300230946882217,
+   "ompal_native_stopped": 0.08623298033282904
   },
   "rescue ≥ 0.5 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.1417389824740514,
-   "ompal_learner_wrong_stopped": 0.669284064665127,
-   "ompal_native_stopped": 0.11649016641452345
+   "ompal_learner_right_stopped": 0.09469116896375702,
+   "ompal_learner_wrong_stopped": 0.5889145496535797,
+   "ompal_native_stopped": 0.059001512859304085
   },
   "rescue ≥ 0.8 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.14718393738301855,
-   "ompal_learner_wrong_stopped": 0.6822170900692841,
-   "ompal_native_stopped": 0.12254160363086233
+   "ompal_learner_right_stopped": 0.10285860132720775,
+   "ompal_learner_wrong_stopped": 0.6073903002309469,
+   "ompal_native_stopped": 0.0680786686838124
   },
   "or, ear < 0.003": {
-   "ompal_learner_right_stopped": 0.19635868640462822,
-   "ompal_learner_wrong_stopped": 0.753810623556582,
-   "ompal_native_stopped": 0.16187594553706505
+   "ompal_learner_right_stopped": 0.1389314275991152,
+   "ompal_learner_wrong_stopped": 0.6771362586605081,
+   "ompal_native_stopped": 0.1043872919818457
   },
   "rescue ≥ 0.5 + or, ear < 0.003": {
-   "ompal_learner_right_stopped": 0.16258295048494129,
-   "ompal_learner_wrong_stopped": 0.7020785219399538,
-   "ompal_native_stopped": 0.1361573373676248
+   "ompal_learner_right_stopped": 0.10762293687255402,
+   "ompal_learner_wrong_stopped": 0.6360277136258661,
+   "ompal_native_stopped": 0.07715582450832073
   },
   "rescue ≥ 0.8 + or, ear < 0.003": {
-   "ompal_learner_right_stopped": 0.16802790539390847,
-   "ompal_learner_wrong_stopped": 0.7150115473441109,
-   "ompal_native_stopped": 0.1422087745839637
+   "ompal_learner_right_stopped": 0.11579036923600476,
+   "ompal_learner_wrong_stopped": 0.6545034642032332,
+   "ompal_native_stopped": 0.08623298033282904
   },
   "or, ear < 0.01": {
-   "ompal_learner_right_stopped": 0.21949974476773865,
-   "ompal_learner_wrong_stopped": 0.7842956120092379,
-   "ompal_native_stopped": 0.19062027231467474
-  },
-  "rescue ≥ 0.5 + or, ear < 0.01": {
-   "ompal_learner_right_stopped": 0.18572400884805174,
-   "ompal_learner_wrong_stopped": 0.7325635103926097,
-   "ompal_native_stopped": 0.1649016641452345
-  },
-  "rescue ≥ 0.8 + or, ear < 0.01": {
-   "ompal_learner_right_stopped": 0.1911689637570189,
-   "ompal_learner_wrong_stopped": 0.7454965357967668,
-   "ompal_native_stopped": 0.17095310136157338
-  },
-  "or, ear < 0.03": {
-   "ompal_learner_right_stopped": 0.24485281606261697,
-   "ompal_learner_wrong_stopped": 0.8157043879907622,
-   "ompal_native_stopped": 0.21633888048411498
-  },
-  "rescue ≥ 0.5 + or, ear < 0.03": {
-   "ompal_learner_right_stopped": 0.21107708014293006,
-   "ompal_learner_wrong_stopped": 0.763972286374134,
-   "ompal_native_stopped": 0.19062027231467474
-  },
-  "rescue ≥ 0.8 + or, ear < 0.03": {
-   "ompal_learner_right_stopped": 0.21652203505189724,
-   "ompal_learner_wrong_stopped": 0.776905311778291,
-   "ompal_native_stopped": 0.19667170953101362
-  },
-  "rescue ≥ 0.5 when pitch ≥ 0.005 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.14599285349668198,
-   "ompal_learner_wrong_stopped": 0.6739030023094689,
-   "ompal_native_stopped": 0.11800302571860817
-  },
-  "rescue ≥ 0.8 when pitch ≥ 0.005 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.1505019567806704,
-   "ompal_learner_wrong_stopped": 0.6854503464203233,
-   "ompal_native_stopped": 0.12405446293494705
-  },
-  "rescue ≥ 0.5 when pitch ≥ 0.01 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.1497362599965969,
-   "ompal_learner_wrong_stopped": 0.6799076212471131,
-   "ompal_native_stopped": 0.11800302571860817
-  },
-  "rescue ≥ 0.8 when pitch ≥ 0.01 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.15373489875786966,
-   "ompal_learner_wrong_stopped": 0.689607390300231,
-   "ompal_native_stopped": 0.12405446293494705
-  },
-  "rescue ≥ 0.5 when pitch ≥ 0.02 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.15739322783733198,
-   "ompal_learner_wrong_stopped": 0.6965357967667436,
+   "ompal_learner_right_stopped": 0.16011570529181554,
+   "ompal_learner_wrong_stopped": 0.7293302540415705,
    "ompal_native_stopped": 0.12254160363086233
   },
+  "rescue ≥ 0.5 + or, ear < 0.01": {
+   "ompal_learner_right_stopped": 0.12880721456525437,
+   "ompal_learner_wrong_stopped": 0.6882217090069284,
+   "ompal_native_stopped": 0.09531013615733737
+  },
+  "rescue ≥ 0.8 + or, ear < 0.01": {
+   "ompal_learner_right_stopped": 0.13697464692870512,
+   "ompal_learner_wrong_stopped": 0.7066974595842956,
+   "ompal_native_stopped": 0.1043872919818457
+  },
+  "or, ear < 0.03": {
+   "ompal_learner_right_stopped": 0.18470307980262038,
+   "ompal_learner_wrong_stopped": 0.7764434180138569,
+   "ompal_native_stopped": 0.13918305597579425
+  },
+  "rescue ≥ 0.5 + or, ear < 0.03": {
+   "ompal_learner_right_stopped": 0.1533945890760592,
+   "ompal_learner_wrong_stopped": 0.7353348729792147,
+   "ompal_native_stopped": 0.11195158850226929
+  },
+  "rescue ≥ 0.8 + or, ear < 0.03": {
+   "ompal_learner_right_stopped": 0.16156202143950996,
+   "ompal_learner_wrong_stopped": 0.753810623556582,
+   "ompal_native_stopped": 0.12102874432677761
+  },
+  "rescue ≥ 0.5 when pitch ≥ 0.005 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.09860473030457717,
+   "ompal_learner_wrong_stopped": 0.5916859122401847,
+   "ompal_native_stopped": 0.060514372163388806
+  },
+  "rescue ≥ 0.8 when pitch ≥ 0.005 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.10575123362259656,
+   "ompal_learner_wrong_stopped": 0.607852193995381,
+   "ompal_native_stopped": 0.06959152798789713
+  },
+  "rescue ≥ 0.5 when pitch ≥ 0.01 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.10200782712268164,
+   "ompal_learner_wrong_stopped": 0.5976905311778291,
+   "ompal_native_stopped": 0.06354009077155824
+  },
+  "rescue ≥ 0.8 when pitch ≥ 0.01 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.10830355623617492,
+   "ompal_learner_wrong_stopped": 0.6106235565819862,
+   "ompal_native_stopped": 0.06959152798789713
+  },
+  "rescue ≥ 0.5 when pitch ≥ 0.02 + or, ear < 0.001": {
+   "ompal_learner_right_stopped": 0.10872894333843798,
+   "ompal_learner_wrong_stopped": 0.6073903002309469,
+   "ompal_native_stopped": 0.0680786686838124
+  },
   "rescue ≥ 0.8 when pitch ≥ 0.02 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.15977539561000512,
-   "ompal_learner_wrong_stopped": 0.7006928406466513,
-   "ompal_native_stopped": 0.12708018154311648
+   "ompal_learner_right_stopped": 0.11281265952016335,
+   "ompal_learner_wrong_stopped": 0.6161662817551963,
+   "ompal_native_stopped": 0.07413010590015129
   },
   "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.001": {
-   "ompal_learner_right_stopped": 0.1504168793602178,
-   "ompal_learner_wrong_stopped": 0.6799076212471131,
-   "ompal_native_stopped": 0.11800302571860817
+   "ompal_learner_right_stopped": 0.10277352390675515,
+   "ompal_learner_wrong_stopped": 0.5976905311778291,
+   "ompal_native_stopped": 0.06354009077155824
   }
  }
 }
