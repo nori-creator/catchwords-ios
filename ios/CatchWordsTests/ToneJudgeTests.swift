@@ -67,6 +67,45 @@ final class ToneJudgeTests: XCTestCase {
         }
     }
 
+    /// The textbook 3rd (下がって上がる) counts as a 3rd, and said where a 2nd is wanted it is caught; a careful 2nd that
+    /// dips a little before it rises, and the low falling 3rd of Taiwanese speech, are left to the networks.
+    func testATextbookThirdIsCreditedAndAThirdForASecondIsCaught() throws {
+        let dip = try XCTUnwrap(ToneDip([2.8, 2.5, 2.0, 1.5, 1.2, 1.1, 1.4, 2.0, 2.6, 3.0]))
+        XCTAssertEqual(dip.low, 1.1, accuracy: 1e-9)
+        XCTAssertEqual(dip.at, 5.0 / 9, accuracy: 1e-9)
+        XCTAssertTrue(dip.creditsThird)
+        XCTAssertTrue(dip.stopsSecond)
+
+        let heardAsSecond = ToneJudge.Syllable(wanted: 0.2, heard: 2, heardChance: 0.7)
+        let third = ToneJudge.withDip(heardAsSecond, said: 3, dip: dip, third: 0.2)
+        XCTAssertEqual(third.heard, 3)
+        XCTAssertGreaterThanOrEqual(third.wanted, ToneJudge.dipChance)
+        XCTAssertEqual(third.heardChance, third.wanted)
+
+        let second = ToneJudge.withDip(ToneJudge.Syllable(wanted: 0.7, heard: 2, heardChance: 0.7), said: 2, dip: dip,
+                                       third: 0.2)
+        XCTAssertEqual(second.heard, 3)
+        XCTAssertLessThan(second.wanted, 0.02)
+        XCTAssertGreaterThanOrEqual(second.heardChance, ToneJudge.dipChance)
+
+        let rising = try XCTUnwrap(ToneDip([2.6, 2.4, 2.1, 1.9, 2.0, 2.4, 2.9, 3.3, 3.6, 3.8]))
+        XCTAssertFalse(rising.creditsThird)
+        XCTAssertFalse(rising.stopsSecond)
+        let kept = ToneJudge.Syllable(wanted: 0.8, heard: 2, heardChance: 0.8)
+        XCTAssertEqual(ToneJudge.withDip(kept, said: 2, dip: rising, third: 0.1), kept)
+
+        let falling = try XCTUnwrap(ToneDip([2.4, 2.2, 1.9, 1.6, 1.4, 1.2, 1.1, 1.0, 1.0, 0.9]))
+        XCTAssertFalse(falling.creditsThird)
+        let low = ToneJudge.Syllable(wanted: 0.9, heard: 3, heardChance: 0.9)
+        XCTAssertEqual(ToneJudge.withDip(low, said: 3, dip: falling, third: 0.9), low)
+
+        // A shallow dip (the shape between): credited as a 3rd where one is wanted, not enough to stop a 2nd.
+        let shallow = ToneDip(start: 2.7, low: 1.55, end: 2.4, at: 0.5)
+        XCTAssertTrue(shallow.creditsThird)
+        XCTAssertFalse(shallow.stopsSecond)
+        XCTAssertNil(ToneDip([2, 1, 2]))
+    }
+
     /// The made-up words are said with clear tones: the judge hears each syllable as its own tone.
     func testClearTonesAreHeardAsThemselves() throws {
         let (judge, cases) = try load()

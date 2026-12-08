@@ -132,7 +132,73 @@ nonisolated final class ToneJudge: @unchecked Sendable {
             let p = chances(Self.features(take, said: said, at: k))
             let index = p.indices.max { p[$0] < p[$1] } ?? 0
             let wanted = weights.tones.firstIndex(of: said[k]).map { p[$0] } ?? 0
-            return Syllable(wanted: wanted, heard: weights.tones[index], heardChance: p[index])
+            let plain = Syllable(wanted: wanted, heard: weights.tones[index], heardChance: p[index])
+            let third = weights.tones.firstIndex(of: 3).map { p[$0] } ?? 0
+            return Self.withDip(plain, said: said[k], dip: ToneDip(take[k].levels), third: third)
         }
     }
+
+    /// The textbook 3rd tone (下がって上がる, 214), read from the syllable's own shape. The networks learned the low
+    /// falling 3rd of Taiwanese speech and hear a careful dip as a 2nd: on the two 全字庫 voices (real, careful
+    /// syllables) only 24 % of 3rds got a chance of 0.5, and a 3rd said where a 2nd was wanted passed the review's line
+    /// 92 % of the time (Japanese learners' most common slip). A larger fall before the turn is what makes listeners
+    /// hear a 3rd rather than a 2nd (Shen & Lin 1991; Moore & Jongman 1997). `tools/pronunciation-lab/careful_third.py`.
+    /// - A clear dip where a 3rd is wanted counts as a 3rd (全字庫 3rds at 0.5 or more: 24 → 84 %; a careful 2nd said
+    ///   for a 3rd credited 1.4 → 3.2 %; ordinary 1st, 2nd, 4th and near misses: unchanged).
+    /// - A deep dip where a 2nd is wanted is heard as a 3rd (全字庫 3rds said for a 2nd stopped 8 → 59 %; natives'
+    ///   2nds stopped: careful 0.2 → 0.9 %, a short utterance said whole 4.8 → 5.2 %). Both lines were set on those
+    ///   two voices; the lab's recordings of a Taiwanese helper decide them again (発音ラボ → 精度).
+    static func withDip(_ s: Syllable, said: Int, dip: ToneDip?, third: Double) -> Syllable {
+        guard let dip else { return s }
+        var s = s
+        if said == 3, dip.creditsThird {
+            s.wanted = max(s.wanted, dipChance)
+            s.heard = 3
+            s.heardChance = s.wanted
+        } else if said == 2, dip.stopsSecond {
+            s.wanted = min(s.wanted, 0.01)
+            s.heard = 3
+            s.heardChance = max(third, dipChance)
+        }
+        return s
+    }
+
+    /// What a clear dip is worth: the review's sure line (`SpeakGate.sureLine`) — full credit in the health check,
+    /// 「はっきり」 in the practice.
+    static let dipChance = 0.5
+}
+
+/// One syllable's dip on the speaker's 1…5 scale: where it starts, its lowest point and how far in, where it ends.
+nonisolated struct ToneDip: Sendable, Equatable {
+    var start: Double
+    var low: Double
+    var end: Double
+    /// The lowest point's place, 0 (the start) … 1 (the end).
+    var at: Double
+
+    init?(_ levels: [Double]) {
+        guard levels.count >= 6 else { return nil }
+        let inner = levels.indices.dropFirst().dropLast()
+        guard let i = inner.min(by: { levels[$0] < levels[$1] }) else { return nil }
+        start = (levels[0] + levels[1]) / 2
+        end = (levels[levels.count - 2] + levels[levels.count - 1]) / 2
+        low = levels[i]
+        at = Double(i) / Double(levels.count - 1)
+    }
+
+    init(start: Double, low: Double, end: Double, at: Double) {
+        self.start = start
+        self.low = low
+        self.end = end
+        self.at = at
+    }
+
+    func clear(low most: Double, drop: Double, rise: Double) -> Bool {
+        low <= most && start - low >= drop && end - low >= rise && (0.2...0.8).contains(at)
+    }
+
+    /// Enough of a dip to count as a 3rd where the word wants one.
+    var creditsThird: Bool { clear(low: 1.6, drop: 1.0, rise: 0.5) }
+    /// Deep enough to be a 3rd where the word wants a 2nd (stricter: stopping a native's 2nd costs more than crediting).
+    var stopsSecond: Bool { clear(low: 1.4, drop: 1.2, rise: 0.5) }
 }
