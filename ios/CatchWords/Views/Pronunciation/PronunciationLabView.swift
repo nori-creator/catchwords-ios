@@ -657,6 +657,24 @@ private struct LabAccuracyTab: View {
                     .padding(.top, 4)
                 metric(L("正しい読み → 合格"), g.without.right.hit, g.without.right.all, pass: LabEvaluation.correctPass)
                 metric(L("変えた声調 → もう一度"), g.without.tone.hit, g.without.tone.all, pass: LabEvaluation.detectPass)
+                // The same with each speaker's range from their other right readings, as the review now measures a
+                // learner (`LearnerVoiceRange`), instead of their glide.
+                Text(L("声の範囲を、その人のほかの正しい読みから取ると（声調の判定だけ）"))
+                    .scaledFont(size: 13, weight: .semibold)
+                    .padding(.top, 4)
+                metric(L("正しい読み → 合格"), g.wordsRange.right.hit, g.wordsRange.right.all, pass: LabEvaluation.correctPass)
+                metric(L("変えた声調 → もう一度"), g.wordsRange.tone.hit, g.wordsRange.tone.all, pass: LabEvaluation.detectPass)
+                if let first = g.widthRatios.first, let last = g.widthRatios.last {
+                    let mid = g.widthRatios[g.widthRatios.count / 2]
+                    Text(L("話した語の範囲の幅 ÷「あー」の範囲の幅：中央値 \(String(format: "%.2f", mid))（\(String(format: "%.2f", first))〜\(String(format: "%.2f", last))、\(g.widthRatios.count)人）"))
+                        .scaledFont(size: 12, monospacedDigit: true)
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(L("復習は、答えた語が10語たまると、その声の範囲で声調を判定します（それまでは「あー」の範囲）。判定が台湾の人を学んだ時と同じ測り方です。"))
+                    .scaledFont(size: 12)
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
                 let pending = store.takes.filter(\.needsRecognition).count
                 if pending > 0 {
                     Text(L("音声認識をまだ通していない録音：\(pending)回（「認識」のタブで通すと、上の段に入ります）"))

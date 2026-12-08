@@ -79,10 +79,10 @@ enum LearnerVoiceRange {
 
     /// Words kept (the newest), and how many make the words' range the one used.
     static let keep = 40
-    static let wordsNeeded = 10
+    nonisolated static let wordsNeeded = 10
     /// Without a glide, a range from this many words is still better than none (5 words: 84 % stopped, 90 % of
     /// natives passed).
-    static let wordsAtLeast = 5
+    nonisolated static let wordsAtLeast = 5
     /// Moments kept per word (evenly thinned): enough for the percentiles, small to store.
     nonisolated static let momentsPerWord = 80
 

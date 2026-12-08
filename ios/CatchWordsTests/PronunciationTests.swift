@@ -1086,6 +1086,42 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(some.leniency.rightKept.all, 1, "the right reading heard as the word (not the silent one)")
     }
 
+    /// The lab's words-range rows: each recording gets a range from the same speaker's OTHER right readings (never its
+    /// own, never another speaker's), only with `LearnerVoiceRange.wordsAtLeast` of them; the width ratio is per speaker.
+    @MainActor
+    func testTheLabTakesEachRangeFromTheSpeakersOtherRightReadings() throws {
+        var takes: [LabTake] = []
+        for v in [("A", 180.0, 360.0), ("B", 95.0, 190.0)] {
+            let range = SpeakerRange(low: ProsodyAnalyzer.semitones(v.1 * 0.9), high: ProsodyAnalyzer.semitones(v.2 * 1.1))
+            for (i, said) in ([[2, 4], [2, 4], [2, 4], [2, 4], [2, 4], [2, 4], [4, 4]] as [[Int]]).enumerated() {
+                let take = try XCTUnwrap(ProsodyAnalyzer.analyze(word(said, low: v.1, high: v.2, seed: 400 + UInt64(i)),
+                                                                 syllables: 2))
+                takes.append(LabTake(id: UUID(), at: Date(), speaker: v.0, gender: "unknown", headword: "學校",
+                                     zhuyin: "ㄒㄩㄝˊ ㄒㄧㄠˋ", correctTones: [2, 4], saidTones: said, range: range,
+                                     take: take, heard: nil, heardBy: nil))
+            }
+        }
+        let ranges = GateLab.wordsRanges(takes)
+        XCTAssertEqual(ranges.count, takes.count, "6 right readings each: 5 others for a right one, 6 for the changed one")
+        // A right reading's range leaves its own words out; the changed reading's uses all six.
+        let a = takes.filter { $0.speaker == "A" }
+        let others = a.dropFirst().filter(\.isCorrect).compactMap { LearnerVoiceRange.moments(of: $0.take) }
+        XCTAssertEqual(ranges[a[0].id], SpeakerRange.fromWords(others))
+        let all = a.filter(\.isCorrect).compactMap { LearnerVoiceRange.moments(of: $0.take) }
+        XCTAssertEqual(ranges[a[6].id], SpeakerRange.fromWords(all))
+        // The high voice's range sits about an octave above the low voice's.
+        let high = try XCTUnwrap(ranges[a[0].id]), low = try XCTUnwrap(ranges[takes[7].id])
+        XCTAssertGreaterThan((high.low + high.high) / 2, (low.low + low.high) / 2 + 6)
+        // Too few others: no range (the speaker keeps only 4 right readings).
+        let few = Array(takes.prefix(4)) + [takes[6]]
+        XCTAssertTrue(GateLab.wordsRanges(few).isEmpty)
+        XCTAssertEqual(GateLab.widthRatios(takes).count, 2)
+        XCTAssertTrue(GateLab.widthRatios(few).isEmpty)
+        let report = GateLab.evaluate(takes)
+        XCTAssertEqual(report.wordsRange.right.all, 12)
+        XCTAssertEqual(report.wordsRange.tone.all, 2)
+    }
+
     /// The recognition first wrote another word (海), and the word is among its next candidates: the tone judge takes
     /// it back when every syllable's right tone is at `rescueLine` — never without the judge, never for a candidate that
     /// is another word, and the first candidate that is the word decides.

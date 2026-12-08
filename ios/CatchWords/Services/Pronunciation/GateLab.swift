@@ -63,6 +63,11 @@ nonisolated enum GateLab {
     nonisolated struct Report: Sendable, Equatable {
         var withRecognition = Column()
         var without = Column()
+        /// The tone judge alone again, with each speaker's range taken from their other right readings
+        /// (`SpeakerRange.fromWords`, as the review does once a learner has said enough words) instead of their glide.
+        var wordsRange = Column()
+        /// Per speaker with enough right readings: the width of the range from their words ÷ the width of their glide.
+        var widthRatios: [Double] = []
         var leniency = Leniency()
         var rescue = Rescue()
         var misses: [Miss] = []
@@ -77,13 +82,53 @@ nonisolated enum GateLab {
         return WordRecognizer.matches(text, headword: take.headword) ? .word : .other(text)
     }
 
+    /// Each recording's speaker range from that speaker's other right readings (never the recording itself), keyed by
+    /// the recording; none for a speaker with fewer than `LearnerVoiceRange.wordsAtLeast` of them.
+    static func wordsRanges(_ takes: [LabTake]) -> [UUID: SpeakerRange] {
+        var moments: [UUID: [Double]] = [:]
+        for t in takes where t.isCorrect {
+            if let m = LearnerVoiceRange.moments(of: t.take) { moments[t.id] = m }
+        }
+        let bySpeaker = Dictionary(grouping: takes.filter { moments[$0.id] != nil }, by: \.speaker)
+        var out: [UUID: SpeakerRange] = [:]
+        for take in takes {
+            let words = (bySpeaker[take.speaker] ?? []).filter { $0.id != take.id }.compactMap { moments[$0.id] }
+            guard words.count >= LearnerVoiceRange.wordsAtLeast, let r = SpeakerRange.fromWords(words) else { continue }
+            out[take.id] = r
+        }
+        return out
+    }
+
+    /// Per speaker: the range from all their right readings against their glide (width ÷ width).
+    static func widthRatios(_ takes: [LabTake]) -> [Double] {
+        Dictionary(grouping: takes.filter(\.isCorrect), by: \.speaker).values.compactMap { mine in
+            let words = mine.compactMap { LearnerVoiceRange.moments(of: $0.take) }
+            guard words.count >= LearnerVoiceRange.wordsAtLeast, let glide = mine.last?.range,
+                  let r = SpeakerRange.fromWords(words) else { return nil }
+            return (r.high - r.low) / max(glide.high - glide.low, SpeakerRange.minimumSpan)
+        }.sorted()
+    }
+
     static func evaluate(_ takes: [LabTake], judge: ToneJudge? = ToneJudge.shared) -> Report {
         var report = Report()
+        let fromWords = wordsRanges(takes)
+        report.widthRatios = widthRatios(takes)
         for take in takes {
             guard let word = WordTones.make(headword: take.headword, zhuyin: take.zhuyin, pinyin: nil),
                   word.syllables.count == take.take.syllables.count else {
                 report.unread += 1
                 continue
+            }
+            if !take.isSoundChange, let range = fromWords[take.id] {
+                let passed = SpeakGate.decide(heard: .unavailable, take: NormalizedSyllable.make(take.take, range: range),
+                                              word: word, score: nil, judge: judge).reason == .passed
+                if take.isCorrect {
+                    report.wordsRange.right.all += 1
+                    if passed { report.wordsRange.right.hit += 1 }
+                } else {
+                    report.wordsRange.tone.all += 1
+                    if !passed { report.wordsRange.tone.hit += 1 }
+                }
             }
             let measured = NormalizedSyllable.make(take.take, range: take.range)
             for recognition in [true, false] {

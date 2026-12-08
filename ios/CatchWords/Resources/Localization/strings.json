@@ -20593,5 +20593,26 @@
   "es": "Seis palabras con la misma combinación de tonos: imita cada una justo después del modelo (aproximadamente 1 minuto).",
   "ko": "성조 조합이 같은 단어 6개를 본보기를 들은 직후에 따라 말해요(약 1분).",
   "vi": "6 từ có cùng tổ hợp thanh, nhại theo mẫu ngay sau khi nghe (khoảng 1 phút)."
+ },
+ "声の範囲を、その人のほかの正しい読みから取ると（声調の判定だけ）": {
+  "en": "Voice range taken from the speaker’s other right readings (tone judge only)",
+  "zh-TW": "用同一個人的其他正確讀法算出音域時（只用聲調判斷）",
+  "es": "Con el rango de voz sacado de las otras lecturas correctas de la misma persona (solo el juez de tonos)",
+  "ko": "같은 사람의 다른 바른 읽기로 음역을 잡으면(성조 판정만)",
+  "vi": "Khi lấy quãng giọng từ các cách đọc đúng khác của cùng người đó (chỉ chấm thanh điệu)"
+ },
+ "話した語の範囲の幅 ÷「あー」の範囲の幅：中央値 {1}（{2}〜{3}、{4}人）": {
+  "en": "Range width from spoken words ÷ range width from the “ahh”: median {1} ({2}–{3}, {4} speakers)",
+  "zh-TW": "說話時的音域寬度 ÷「啊——」的音域寬度：中位數 {1}（{2}～{3}，{4} 人）",
+  "es": "Ancho del rango al hablar ÷ ancho del rango del “aaa”: mediana {1} ({2}–{3}, {4} personas)",
+  "ko": "말할 때 음역 폭 ÷ ‘아—’ 음역 폭: 중앙값 {1} ({2}~{3}, {4}명)",
+  "vi": "Độ rộng quãng giọng khi nói ÷ độ rộng quãng giọng của “a…”: trung vị {1} ({2}–{3}, {4} người)"
+ },
+ "復習は、答えた語が10語たまると、その声の範囲で声調を判定します（それまでは「あー」の範囲）。判定が台湾の人を学んだ時と同じ測り方です。": {
+  "en": "Once a learner has answered 10 words aloud, reviews judge tones on the range of those words (until then, the “ahh” range) — the same way the judge measured the Taiwanese speakers it learned from.",
+  "zh-TW": "複習時答滿 10 個詞後，就用這些詞的音域判斷聲調（在那之前用「啊——」的音域）。這和判斷學習台灣人聲音時的量法相同。",
+  "es": "Cuando alguien ha respondido 10 palabras en voz alta, el repaso juzga los tonos con el rango de esas palabras (antes, con el del “aaa”): la misma medida con la que el juez aprendió de las voces taiwanesas.",
+  "ko": "복습에서 소리 내어 답한 단어가 10개 모이면 그 단어들의 음역으로 성조를 판정해요(그전에는 ‘아—’ 음역). 판정이 대만 사람의 목소리를 배울 때와 같은 측정 방식이에요.",
+  "vi": "Khi đã trả lời to 10 từ, phần ôn tập sẽ chấm thanh điệu theo quãng giọng của các từ đó (trước đó dùng quãng của “a…”), đúng cách đo mà bộ chấm đã dùng khi học giọng người Đài Loan."
  }
 }
