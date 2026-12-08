@@ -198,6 +198,8 @@ struct UIPreviewRoot: View {
             case "speakfeedback": SpeakFeedbackPreview()
             case "speakfeedback-chart": SpeakFeedbackPreview(scrollTo: "speakFeedback.chart")
             case "speakfeedback-good": SpeakFeedbackPreview(good: true)
+            case "explain": ExplainPreview(asked: true)
+            case "explain-ask": ExplainPreview(asked: false)
             case "speaksummary": SpeakSummaryPreview()
             case "speakgate": SpeakGatePreview()
             case "tonecause": ToneCausePreview()
@@ -3365,6 +3367,59 @@ struct WeaknessPreview: View {
         return ScrollView {
             WeaknessCard(report: report) { _ in }
                 .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// The explaining AI's two cards (`ExplainTryCard`, `WeekCoachCard`) with answers written in advance — the server is
+/// never called. `asked: false`: the cards before the button is pressed.
+struct ExplainPreview: View {
+    var asked = true
+
+    private static var tryAnswer: PronunciationExplain.TryExplanation {
+        switch L10n.lang {
+        case "en": .init(advice: "Start 圖 (tú) low and keep rising all the way to the end.",
+                         why: "Your rise started late, so a Taiwanese listener heard something close to a 3rd tone. A 2nd tone climbs from the start.")
+        case "zh-TW": .init(advice: "「圖（tú）」從低一點的地方開始，一路往上揚到最後。",  // l10n-ignore
+                            why: "上揚開始得比較晚，台灣人聽起來比較像第三聲。第二聲是一開始就往上走。")  // l10n-ignore
+        default: .init(advice: "「圖（tú）」は低い所から始めて、最後までしっかり上げましょう。",  // l10n-ignore
+                       why: "上がり始めが遅く、台湾の人には第3声に近く聞こえました。第2声は始めから上がっていきます。")  // l10n-ignore
+        }
+    }
+
+    private static var weekAnswer: PronunciationExplain.WeekExplanation {
+        switch L10n.lang {
+        case "en": .init(good: "Your tone score rose 6 points from last week (71 → 77).",
+                         focus: "Your 2nd tone often sounds like a 3rd (5 times).",
+                         why: "When the rise starts late, a Taiwanese listener hears the low, falling 3rd tone.",
+                         plan: "Do one round each day, starting with 2nd-tone words.", practice: "tone_say")
+        case "zh-TW": .init(good: "聲調分數比上週高了 6 分（71 → 77）。",  // l10n-ignore
+                            focus: "第二聲常常聽起來像第三聲（5 次）。",  // l10n-ignore
+                            why: "上揚開始得太晚，台灣人會聽成低降的第三聲。",  // l10n-ignore
+                            plan: "每天練習一次，從第二聲的詞開始。", practice: "tone_say")  // l10n-ignore
+        default: .init(good: "声調の点が先週より6点上がりました（71 → 77）。",  // l10n-ignore
+                       focus: "第2声が第3声に聞こえることが多いです（5回）。",  // l10n-ignore
+                       why: "上がり始めが遅いと、台湾の人には低く下がる第3声に聞こえます。",  // l10n-ignore
+                       plan: "毎日1回、第2声の語から練習しましょう。", practice: "tone_say")  // l10n-ignore
+        }
+    }
+
+    var body: some View {
+        let word = SpeakFeedbackPreview.word
+        let verdict = SpeakFeedbackPreview.verdict(good: false)
+        let facts = PronunciationExplain.weekFacts(history: [:], listening: ListeningRecords.current, sentences: [])
+        let kept = asked ? PronunciationExplainRecords.Kept(facts: facts, explanation: Self.weekAnswer,
+                                                             at: Date(timeIntervalSince1970: 1_796_947_200)) : nil
+        return ScrollView {
+            VStack(spacing: 16) {
+                if let verdict {
+                    ExplainTryCard(word: word, verdict: verdict, issues: verdict.diagnosis?.issues ?? [], slip: nil,
+                                   preset: asked ? Self.tryAnswer : nil)
+                }
+                WeekCoachCard(history: [:], preset: kept)
+            }
+            .padding(16)
         }
         .background(Theme.background.ignoresSafeArea())
     }

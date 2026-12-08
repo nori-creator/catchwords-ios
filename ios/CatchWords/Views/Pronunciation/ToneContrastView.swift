@@ -144,7 +144,7 @@ struct ToneContrastView: View {
                 }
                 .accessibilityHidden(true)
             }
-            Text(Self.meaning(word.meaning))
+            Text(Self.meaning(word.meaning))  // lang-ok: the app's own minimal-pair meanings (L), not server text
                 .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(asked ? Theme.foreground : Theme.muted)
                 .multilineTextAlignment(.center)
@@ -493,7 +493,7 @@ struct ToneContrastCard: View {
             Label(L("言い分け"), systemImage: "arrow.left.arrow.right")
                 .scaledFont(size: 15, weight: .bold)
                 .foregroundStyle(Theme.foreground)
-            Text(L("\(Self.example.a.text)（\(ToneContrastView.meaning(Self.example.a.meaning))）と \(Self.example.b.text)（\(ToneContrastView.meaning(Self.example.b.meaning))）のように、声調だけが違う2語を続けて言い分けます。台湾の人にどちらに聞こえるかが、すぐ分かります（8語・約2分）。"))
+            Text(L("\(Self.example.a.text)（\(ToneContrastView.meaning(Self.example.a.meaning))）と \(Self.example.b.text)（\(ToneContrastView.meaning(Self.example.b.meaning))）のように、声調だけが違う2語を続けて言い分けます。台湾の人にどちらに聞こえるかが、すぐ分かります（8語・約2分）。"))  // lang-ok: the app's own minimal-pair meanings (L), not server text
                 .scaledFont(size: 13)
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)

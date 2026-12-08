@@ -13,19 +13,29 @@ struct ExplainTryCard: View {
     @State private var asking = false
     @State private var failed = false
 
+    /// `preset`: an answer already in hand (the UI previews).
+    init(word: WordTones, verdict: SpeakVerdict, issues: [SpeakIssue], slip: ToneSlip?,
+         preset: PronunciationExplain.TryExplanation? = nil) {
+        self.word = word
+        self.verdict = verdict
+        self.issues = issues
+        self.slip = slip
+        _answer = State(initialValue: preset)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(L("AI のことばで"), systemImage: "text.bubble")
                 .scaledFont(size: 15, weight: .bold)
                 .foregroundStyle(Theme.foreground)
             if let answer {
-                Text(answer.advice)
+                Text(ReaderLanguage.shown(answer.advice))
                     .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.foreground)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("explain.try.advice")
-                if !answer.why.isEmpty {
-                    Text(answer.why)
+                if !ReaderLanguage.shown(answer.why).isEmpty {
+                    Text(ReaderLanguage.shown(answer.why))
                         .scaledFont(size: 14)
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -87,9 +97,15 @@ struct ExplainTryCard: View {
 struct WeekCoachCard: View {
     let history: [String: [PronunciationHistory.Attempt]]
 
-    @State private var kept = PronunciationExplainRecords.kept()
+    @State private var kept: PronunciationExplainRecords.Kept?
     @State private var asking = false
     @State private var failed = false
+
+    /// `preset`: a summary already in hand (the UI previews); otherwise the one kept on the phone this week.
+    init(history: [String: [PronunciationHistory.Attempt]], preset: PronunciationExplainRecords.Kept? = nil) {
+        self.history = history
+        _kept = State(initialValue: preset ?? PronunciationExplainRecords.kept())
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -99,7 +115,7 @@ struct WeekCoachCard: View {
             if let kept {
                 line(L("良くなった所"), kept.explanation.good, tint: Theme.ok)
                 line(L("今いちばん直す所"), kept.explanation.focus, tint: Theme.destructive)
-                if !kept.explanation.why.isEmpty { line(L("なぜ"), kept.explanation.why, tint: Theme.muted) }
+                if !ReaderLanguage.shown(kept.explanation.why).isEmpty { line(L("なぜ"), kept.explanation.why, tint: Theme.muted) }
                 line(L("今週やる事"), kept.explanation.plan, tint: Theme.primaryInk)
                 if let name = kept.explanation.practice.flatMap(Self.practiceName) {
                     Text(L("おすすめの練習: \(name)"))
@@ -163,7 +179,7 @@ struct WeekCoachCard: View {
             Text(title)
                 .scaledFont(size: 12, weight: .heavy)
                 .foregroundStyle(tint)
-            Text(text)
+            Text(ReaderLanguage.shown(text))
                 .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.foreground)
                 .fixedSize(horizontal: false, vertical: true)
