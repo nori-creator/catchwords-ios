@@ -1,0 +1,29 @@
+{
+ "line": 0.2,
+ "groups": {
+  "native": {
+   "n": 16,
+   "made": 87.5,
+   "not_made": 0.0,
+   "unclear": 12.5
+  },
+  "right": {
+   "n": 254,
+   "made": 70.1,
+   "not_made": 1.6,
+   "unclear": 28.3
+  },
+  "split": {
+   "n": 64,
+   "made": 32.8,
+   "not_made": 4.7,
+   "unclear": 62.5
+  },
+  "wrong": {
+   "n": 31,
+   "made": 19.4,
+   "not_made": 6.5,
+   "unclear": 74.2
+  }
+ }
+}
