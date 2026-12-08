@@ -21021,13 +21021,6 @@
   "ko": "{1} / {2}단어를 첫 번째에 구별해서 말했어요",
   "vi": "{1} / {2} từ nói phân biệt được ngay lần đầu"
  },
- "「{1}」寄りですが、もう少しはっきり言い分けましょう": {
-  "en": "Closer to “{1}”, but make the difference a little clearer",
-  "zh-TW": "比較像「{1}」，但再說得更有區別一點吧",
-  "es": "Se parece más a «{1}», pero marca la diferencia un poco más",
-  "ko": "「{1}」에 가깝지만, 조금 더 분명하게 구별해서 말해요",
-  "vi": "Gần với “{1}” hơn, nhưng hãy nói phân biệt rõ hơn một chút"
- },
  "「{1}」（{2}）に聞こえました": {
   "en": "Sounded like “{1}” ({2})",
   "zh-TW": "聽起來像「{1}」（{2}）",
@@ -21293,5 +21286,12 @@
   "es": "Como {1} ({2}) y {3} ({4}), di seguidas dos palabras que solo cambian de tono. Verás al instante cuál entendería alguien de Taiwán (8 palabras, unos 2 min).",
   "ko": "{1}({2})와 {3}({4})처럼 성조만 다른 두 단어를 이어서 구별해 말해요. 대만 사람에게 어느 쪽으로 들리는지 바로 알 수 있어요(8단어, 약 2분).",
   "vi": "Như {1} ({2}) và {3} ({4}), hãy nói liền hai từ chỉ khác thanh điệu. Bạn sẽ biết ngay người Đài Loan nghe thành từ nào (8 từ, khoảng 2 phút)."
+ },
+ "「{1}」寄りに聞こえました。もう少しはっきり言い分けましょう": {
+  "en": "It leaned toward “{1}”. Make the difference a little clearer",
+  "zh-TW": "聽起來偏向「{1}」。再說得更有區別一點吧",
+  "es": "Sonó más bien como «{1}». Marca la diferencia un poco más",
+  "ko": "「{1}」 쪽으로 들렸어요. 조금 더 분명하게 구별해서 말해요",
+  "vi": "Nghe hơi giống “{1}”. Hãy nói phân biệt rõ hơn một chút"
  }
 }

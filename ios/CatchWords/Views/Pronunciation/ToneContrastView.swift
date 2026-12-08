@@ -165,7 +165,7 @@ struct ToneContrastView: View {
     private func bar(_ item: ToneContrastDrill.Item, _ heard: ToneContrastDrill.Heard) -> some View {
         // the share of the left word (pair.a)
         let leftShare = item.saysA ? heard.share : 1 - heard.share
-        let tint: Color = heard.right ? (heard.clear ? Theme.ok : Theme.gold) : Theme.destructive
+        let tint: Color = !heard.clear ? Theme.gold : heard.right ? Theme.ok : Theme.destructive
         let takenFor = heard.right ? item.word : item.other
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 8) {
@@ -203,7 +203,7 @@ struct ToneContrastView: View {
             .scaledFont(size: 13, weight: .bold)
             .foregroundStyle(Theme.muted)
             .accessibilityHidden(true)
-            if !heard.right, let tones = item.word.tones,
+            if !(heard.right && heard.clear), let tones = item.word.tones,
                let k = ToneContrastDrill.differing(item.pair).first?.syllable {
                 Text(ToneHeardCard.sayHint(ToneSandhi.surface(tones)[safe: k]?.said ?? 1))
                     .scaledFont(size: 14)
@@ -219,9 +219,10 @@ struct ToneContrastView: View {
     private func line(_ item: ToneContrastDrill.Item, _ heard: ToneContrastDrill.Heard,
                       takenFor: ToneContrastDrill.Word) -> String {
         let meaning = Self.meaning(takenFor.meaning)
-        if heard.right {
-            return heard.clear ? L("「\(takenFor.text)」（\(meaning)）に聞こえました")
-                               : L("「\(takenFor.text)」寄りですが、もう少しはっきり言い分けましょう")
+        // In the bar's middle third the judge is not sure either way (on careful Taiwanese syllables, most of its
+        // misses fall here and few are clearly the other word — README 「言い分け」): say it leans, not that it was heard.
+        if !heard.clear {
+            return L("「\(takenFor.text)」寄りに聞こえました。もう少しはっきり言い分けましょう")
         }
         return L("「\(takenFor.text)」（\(meaning)）に聞こえました")
     }
