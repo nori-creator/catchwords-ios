@@ -8,11 +8,13 @@ Per sentence, from what the app can measure:
 - consonants and vowels: the AI ear (`PhoneEar.json`) — the mean log chance of the wanted initial / final, and the
   share it would name as another sound (`PhoneEar.Verdict.named`'s rule as in `ompal_eval.phones`).
 Spearman with the teachers' accuracy rating (learners only), within the same sentence text too (so the text's own
-difficulty does not carry it), and the same for the teachers' own syllable error share (the ceiling). Totals only
+difficulty does not carry it), and the same for the teachers' own syllable error share (the ceiling); the app's word
+judge for comparison; a combined number (tone, initial and final as ranks among all sentences, averaged — nothing fitted
+to the ratings), per sentence and per learner, and where natives' sentences fall on it. Totals only
 (`results/ompal_sentence_accuracy.json`).
 
     OMPAL_EAR=<ear cache.pkl> python -I ompal_sentence_accuracy.py ear <layout dir> <aligned.jsonl> <labels.json> <hubert dir>
-    OMPAL_EAR=<ear cache.pkl> OMPAL_MID=<mid tokens.pkl> python -I ompal_sentence_accuracy.py score <labels.json> <judge.json>
+    OMPAL_EAR=<ear cache.pkl> OMPAL_MID=<mid tokens.pkl> python -I ompal_sentence_accuracy.py score <labels.json> <sentence judge.json> <word judge.json>
 """
 from __future__ import annotations
 
@@ -100,9 +102,8 @@ def within(values, ratings, texts) -> float:
     return float(np.corrcoef(v, r)[0, 1])
 
 
-def score(labels: dict, judge_path: Path):
-    ears = pickle.loads(Path(os.environ["OMPAL_EAR"]).read_bytes())
-    ranges, tokens = pickle.loads(Path(os.environ["OMPAL_MID"]).read_bytes())
+def tone_means(judge_path: Path, ranges: dict, tokens: list) -> dict:
+    """utt → mean log chance of the right tone over its judged syllables (stretches of three)."""
     judge = AppJudge(judge_path)
     tone = defaultdict(list)
     for t in tokens:
@@ -113,43 +114,64 @@ def score(labels: dict, judge_path: Path):
                 continue
             p = judge.chances(features(nz, t["tones"], k))[said[k]]
             tone[t["utt"]].append(float(np.log(max(p, 1e-6))))
-    feats = defaultdict(dict)
-    for utt, lab in labels.items():
-        if utt not in tone or utt not in ears:
-            continue
-        lp_t = np.array(tone[utt])
-        ear = ears[utt]
-        ini = [lp for _, part, lp, _ in ear if part == "initial"]
-        fin = [lp for _, part, lp, _ in ear if part == "final"]
-        named = [nm for _, _, _, nm in ear]
-        f = feats[utt]
-        f["tone_mean"] = float(lp_t.mean()) if len(lp_t) else np.nan
-        f["tone_off"] = -float(np.mean(lp_t < np.log(0.02))) if len(lp_t) else np.nan
-        f["initial_mean"] = float(np.mean(ini)) if ini else np.nan
-        f["final_mean"] = float(np.mean(fin)) if fin else np.nan
-        f["named"] = -float(np.mean(named)) if named else np.nan
-        f["all"] = np.nan
-        syl = lab["syllables"]
-        f["teachers_errors"] = -float(np.mean([max(s["tone"], s["consonant"], s["vowel"]) >= 2 / 3 for s in syl]))
-    rows = [(u, f) for u, f in feats.items() if not labels[u]["native"] and labels[u].get("accuracy") is not None
-            and not any(np.isnan(v) for k, v in f.items() if k != "all")]
-    # a simple sum: each measure as a rank among learners' sentences, averaged (no fitting)
-    keys = ["tone_mean", "initial_mean", "final_mean"]
-    ranks = {k: np.argsort(np.argsort([f[k] for _, f in rows])) / len(rows) for k in keys}
-    for i, (_, f) in enumerate(rows):
-        f["all"] = float(np.mean([ranks[k][i] for k in keys]))
-    acc = np.array([labels[u]["accuracy"] for u, _ in rows])
-    texts = [labels[u]["text"] for u, _ in rows]
-    result = dict(sentences=len(rows))
-    print(f"learner sentences {len(rows)}; Spearman with the teachers' accuracy rating (all / within the same text):")
-    for k in ("tone_mean", "tone_off", "initial_mean", "final_mean", "named", "all", "teachers_errors"):
-        v = np.array([f[k] for _, f in rows])
-        result[k] = dict(spearman=spearman(v, acc), within_text=within(v, acc, texts))
-        print(f"  {k:16s} {result[k]['spearman']:+.3f} / {result[k]['within_text']:+.3f}")
-    # natives vs learners on the combined measure is not comparable (ranks are among learners); report tone_mean
-    nat = [f["tone_mean"] for u, f in feats.items() if labels[u]["native"] and not np.isnan(f["tone_mean"])]
-    lrn = [f["tone_mean"] for _, f in rows]
-    result["tone_mean_natives_vs_learners_median"] = [float(np.median(nat)), float(np.median(lrn))]
+    return {u: v for u, v in tone.items() if v}
+
+
+def score(labels: dict, judge_path: Path, word_judge_path: Path):
+    ears = pickle.loads(Path(os.environ["OMPAL_EAR"]).read_bytes())
+    ranges, tokens = pickle.loads(Path(os.environ["OMPAL_MID"]).read_bytes())
+    tone = tone_means(judge_path, ranges, tokens)
+    word_tone = tone_means(word_judge_path, ranges, tokens)
+
+    def ear(u, part):
+        v = [lp for _, p, lp, _ in ears.get(u, []) if p == part]
+        return float(np.mean(v)) if v else np.nan
+    utts = [u for u in labels if u in tone and u in word_tone and u in ears and labels[u].get("accuracy") is not None
+            and not np.isnan(ear(u, "initial")) and not np.isnan(ear(u, "final"))]
+    learners = [u for u in utts if not labels[u]["native"]]
+    natives = [u for u in utts if labels[u]["native"]]
+    everyone = learners + natives
+    acc = np.array([labels[u]["accuracy"] for u in learners])
+    texts = [labels[u]["text"] for u in learners]
+    n = len(learners)
+    measures = {
+        "tone_mean": [float(np.mean(tone[u])) for u in everyone],
+        "tone_mean_word_judge": [float(np.mean(word_tone[u])) for u in everyone],
+        "tone_off": [-float(np.mean(np.array(tone[u]) < np.log(0.02))) for u in everyone],
+        "initial_mean": [ear(u, "initial") for u in everyone],
+        "final_mean": [ear(u, "final") for u in everyone],
+        "named": [-float(np.mean([nm for *_, nm in ears[u]])) for u in everyone],
+        "teachers_errors": [-float(np.mean([max(s["tone"], s["consonant"], s["vowel"]) >= 2 / 3
+                                            for s in labels[u]["syllables"]])) for u in everyone],
+    }
+    # the combined number: each of tone / initial / final as a rank among everyone (learners and natives), averaged
+    # (no fitting to the ratings); tone counted twice as a variant, chosen here, so it is reported, not adopted
+    ranks = {k: np.argsort(np.argsort(measures[k])) / len(everyone) for k in ("tone_mean", "initial_mean", "final_mean")}
+    measures["combined"] = list((ranks["tone_mean"] + ranks["initial_mean"] + ranks["final_mean"]) / 3)
+    measures["combined_tone_twice"] = list((2 * ranks["tone_mean"] + ranks["initial_mean"] + ranks["final_mean"]) / 4)
+    result = dict(learner_sentences=n, native_sentences=len(natives), learners=len({labels[u]["speaker"] for u in learners}))
+    print(f"learner sentences {n}, native {len(natives)}; Spearman with the teachers' accuracy rating (all / same text):")
+    for k, v in measures.items():
+        v = np.array(v)
+        result[k] = dict(spearman=spearman(v[:n], acc), within_text=within(v[:n], acc, texts))
+        print(f"  {k:22s} {result[k]['spearman']:+.3f} / {result[k]['within_text']:+.3f}")
+    comb = np.array(measures["combined"])
+    by_spk, rate_spk = defaultdict(list), defaultdict(list)
+    for i, u in enumerate(learners):
+        by_spk[labels[u]["speaker"]].append(comb[i])
+        rate_spk[labels[u]["speaker"]].append(labels[u]["accuracy"])
+    ks = sorted(by_spk)
+    result["combined_per_learner_spearman"] = spearman([np.mean(by_spk[k]) for k in ks], [np.mean(rate_spk[k]) for k in ks])
+    print(f"  per learner (mean of their sentences): {result['combined_per_learner_spearman']:+.3f}")
+    p10 = float(np.percentile(comb[n:], 10))
+    result["combined_natives_median"] = float(np.median(comb[n:]))
+    result["by_rating"] = {}
+    for a in (2, 3, 4, 5):
+        m = (acc >= a - 0.5) & (acc < a + 0.5)
+        result["by_rating"][a] = dict(sentences=int(m.sum()), median=float(np.median(comb[:n][m])),
+                                      below_native_p10=float(np.mean(comb[:n][m] < p10)))
+        print(f"  rating ~{a}: {m.sum()} sentences, median {np.median(comb[:n][m]):.2f}, "
+              f"under the natives' 10th percentile {np.mean(comb[:n][m] < p10):.0%}")
     RESULTS.parent.mkdir(exist_ok=True)
     RESULTS.write_text(json.dumps(result, ensure_ascii=False, indent=1))
 
@@ -160,7 +182,7 @@ def main():
         out = ear_pass(Path(sys.argv[2]), Path(sys.argv[3]), labels, Path(sys.argv[5]))
         Path(os.environ["OMPAL_EAR"]).write_bytes(pickle.dumps(out))
     elif sys.argv[1] == "score":
-        score(json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]))
+        score(json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]), Path(sys.argv[4]))
 
 
 if __name__ == "__main__":
