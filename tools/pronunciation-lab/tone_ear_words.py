@@ -263,6 +263,12 @@ def rules(labels: dict, cut_path: Path, edges_path: Path, judge_path: Path, head
         rs.append((f"or, ear < {E_}", lambda p, e, E_=E_: p < 0.05 or e < E_))
         for R in (0.5, 0.8):
             rs.append((f"rescue ≥ {R} + or, ear < {E_}", lambda p, e, E_=E_, R=R: (p < 0.05 and e < R) or e < E_))
+    # a rescue only where the pitch judge is unsure (its chance of the right tone F or more): a whole tone said as
+    # another (a very low chance) is never let through on the AI ear's word
+    for F in (0.005, 0.01, 0.02):
+        for R in (0.5, 0.8):
+            rs.append((f"rescue ≥ {R} when pitch ≥ {F} + or, ear < 0.001",
+                       lambda p, e, F=F, R=R: (p < 0.05 and not (e >= R and p >= F)) or e < 0.001))
     out = {}
     for name, stop in rs:
         res = {}
