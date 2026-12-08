@@ -21720,5 +21720,19 @@
   "es": "Pausas",
   "ko": "쉼",
   "vi": "Chỗ ngắt"
+ },
+ "手本をあなたの声の高さで聞く": {
+  "en": "Hear the model at your pitch",
+  "zh-TW": "用你的音高聽示範",
+  "es": "Escuchar el modelo en tu tono",
+  "ko": "내 목소리 높이로 본보기 듣기",
+  "vi": "Nghe mẫu ở cao độ của bạn"
+ },
+ "手本の声の高さだけを、あなたが話す声の高さに動かした音です。声色は手本のままです。": {
+  "en": "Only the model's pitch is moved to the height you speak at. Its voice is still the model's.",
+  "zh-TW": "只把示範的音高調到你說話的音高。音色還是示範的聲音。",
+  "es": "Solo se mueve el tono del modelo a la altura a la que hablas. La voz sigue siendo la del modelo.",
+  "ko": "본보기 목소리의 높이만 내가 말하는 높이로 옮긴 소리예요. 음색은 본보기 그대로예요.",
+  "vi": "Chỉ dời cao độ của mẫu về độ cao bạn nói. Giọng vẫn là giọng mẫu."
  }
 }

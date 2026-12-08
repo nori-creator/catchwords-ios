@@ -45,6 +45,27 @@ nonisolated enum ToneVariants {
         return variants.first
     }
 
+    /// The model recording in the learner's own pitch range (the redesign's own-voice option A, 2026-12-08): every
+    /// syllable's melody moved level for level from the model's range (`from`) to the learner's (`to`), with the same
+    /// TD-PSOLA as `GoldenVoice` — the model's timbre, its tones at the height the learner speaks. Lab:
+    /// `tools/pronunciation-lab/own_range_model.py` (全字庫's woman moved into the man's range and back). nil when the
+    /// syllables were not measured.
+    static func inRange(_ samples: [Float], take: ProsodyTake, from: SpeakerRange, to: SpeakerRange,
+                        sampleRate: Double = PitchTracker.sampleRate) -> [Float]? {
+        guard !take.syllables.isEmpty else { return nil }
+        let frames = PitchTracker.frames(samples)
+        let pitch = ProsodyAnalyzer.track(frames)
+        guard let firstTime = frames.first?.time else { return nil }
+        let targets: [[Double]] = take.syllables.map { s in
+            let own = s.pitch.map { from.level($0) }
+            return own.isEmpty ? [3] : own
+        }
+        return GoldenVoice.remake(samples, pitch: pitch, firstFrameTime: firstTime, frameStep: ProsodyAnalyzer.frameSeconds,
+                                  syllables: take.syllables.map { (start: $0.start, end: $0.end) }, targets: targets,
+                                  range: to, ratios: Array(repeating: 1, count: take.syllables.count),
+                                  sampleRate: sampleRate)
+    }
+
     /// The model recording with one syllable's melody moved to `change.to`, the others kept as they are; nil when the
     /// syllables were not measured.
     static func make(_ samples: [Float], take: ProsodyTake, range: SpeakerRange, change: Change,

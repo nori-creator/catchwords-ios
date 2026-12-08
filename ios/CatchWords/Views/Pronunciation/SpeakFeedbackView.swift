@@ -24,6 +24,8 @@ struct SpeakFeedbackView: View {
     @State private var openElement: PronunciationSkill?
     /// The syllable the pass line heard in another tone (`SpeakGate.check`), read once when the result opens.
     @State private var slip: ToneSlip?
+    /// The model in the learner's range (`ToneVariants.inRange`), made the first time it is asked for.
+    @State private var ownRangeModel: [Float]?
 
     private var score: ProsodyScore? { verdict.score }
     private var diagnosis: SpeakDiagnosis? { verdict.diagnosis }
@@ -445,6 +447,15 @@ struct SpeakFeedbackView: View {
                     if let model = await Self.modelAudio(word) { player.play(data: model, rate: SpeakText.slowRate) }
                 }
             }
+            if LearnerVoiceRange.current != nil {
+                compareButton(L("手本をあなたの声の高さで聞く"), icon: "arrow.up.arrow.down", index: nil) {
+                    if let made = await modelInYourRange() { player.play(samples: made) }
+                }
+                Text(L("手本の声の高さだけを、あなたが話す声の高さに動かした音です。声色は手本のままです。"))
+                    .scaledFont(size: 11)
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if word.syllables.count > 1 {
                 compareButton(L("音節ごとに聞き比べる"), icon: "square.split.2x1", index: nil) {
                     await playBySyllable()
@@ -502,6 +513,19 @@ struct SpeakFeedbackView: View {
     }
 
     // MARK: - Playing
+
+    /// The model moved into the learner's own pitch range (own-voice option A), on the phone.
+    private func modelInYourRange() async -> [Float]? {
+        if let made = ownRangeModel { return made }
+        guard let to = LearnerVoiceRange.current, let clip = await ModelVoice.load(word),
+              let from = ToneVariants.range(of: clip.take) else { return nil }
+        let samples = clip.samples, take = clip.take
+        let made = await Task.detached(priority: .userInitiated) {
+            ToneVariants.inRange(samples, take: take, from: from, to: to)
+        }.value
+        ownRangeModel = made
+        return made
+    }
 
     /// The model to listen to: a native's recording of this word in 発音ラボ when there is one, else the AI voice.
     static func modelAudio(_ word: WordTones) async -> Data? {
