@@ -54,9 +54,18 @@ def cut_thirds(run, thirds, x, window, next_tone_after, take=None):
     if take is None:          # the app's syllable finder on the cut (slow in Python: pass the cached take)
         take = E.analyze_frames(I.frames(seg), len(window))
     app = None
+    variants = {}
     if take is not None and len(take.syllables) == len(window):
         ss = take.syllables
-        app = [(max(0.0, ss[0].start - 0.12) if k == 0 else ss[k - 1].end, ss[k].end) for k in range(len(ss))]
+        n = len(ss)
+        app = [(max(0.0, ss[0].start - 0.12) if k == 0 else ss[k - 1].end, ss[k].end) for k in range(n)]
+        if os.environ.get("SPAN_VARIANTS") == "1":
+            # B: on to where the next voice starts (the last: 0.12 s past its voice) — keeps a creaky or unvoiced tail
+            variants["B"] = [(app[k][0], ss[k + 1].start if k + 1 < n else ss[k].end + 0.12) for k in range(n)]
+            # C: the syllable's own voice with a little room on both sides
+            variants["C"] = [(max(0.0, ss[k].start - (0.12 if k == 0 else 0.06)), ss[k].end + 0.08) for k in range(n)]
+            # D: the syllable's own voice only (where the tone is)
+            variants["D"] = [(ss[k].start, ss[k].end) for k in range(n)]
     out = []
     for k, s in enumerate(window):
         nxt = tone_of(window[k + 1]["pinyin"]) if k + 1 < len(window) else next_tone_after
@@ -71,14 +80,27 @@ def cut_thirds(run, thirds, x, window, next_tone_after, take=None):
             sa = np.where((centers >= app[k][0]) & (centers < app[k][1]))[0]
             if len(sa) >= 2:
                 v_app = thirds(frames[sa]).astype(np.float16)
-        out.append((k, thirds(frames[sel]).astype(np.float16), v_app))
+        extra = {}
+        for name, spans in variants.items():
+            sv = np.where((centers >= spans[k][0]) & (centers < spans[k][1]))[0]
+            if len(sv) >= 2:
+                extra[name] = thirds(frames[sv]).astype(np.float16)
+        if os.environ.get("SPAN_VARIANTS") == "1":
+            out.append((k, thirds(frames[sel]).astype(np.float16), v_app, extra))
+        else:
+            out.append((k, thirds(frames[sel]).astype(np.float16), v_app))
     return out
+
+
+def span_key() -> str:
+    """Which cut `APP_SPANS` asks for: "" (the aligner's times), "app" (`PhoneEar.spans`), or a variant "appB"…"""
+    v = os.environ.get("APP_SPANS", "")
+    return "" if v in ("", "0") else "app" if v == "1" else "app" + v
 
 
 def cv(root: Path, aligned: Path, hubert_dir: Path, out: Path, per: int):
     """`GATE_TAKES`: `cv_gate_eval` caches (comma-separated) whose tokens carry the app's measures of the same cuts —
     only their sentences are used, and their takes give the app's spans."""
-    import os
     from tone_ai import hubert_runner, thirds
     run = hubert_runner(hubert_dir)
     takes = {}
@@ -93,6 +115,7 @@ def cv(root: Path, aligned: Path, hubert_dir: Path, out: Path, per: int):
         if not takes or u["utt"] in have:
             by[u["spk"]].append(u)
     spk_, tone_, pos_, n_, hub, hub_app, has_app = [], [], [], [], [], [], []
+    hub_var = {"B": [], "C": [], "D": []}
     t0 = time.time()
     for i, spk in enumerate(sorted(by)):
         for u in sorted(by[spk], key=lambda u: u["utt"])[:per]:
@@ -106,7 +129,13 @@ def cv(root: Path, aligned: Path, hubert_dir: Path, out: Path, per: int):
                 take = takes.get((u["utt"], pos, len(window))) if takes else None
                 if takes and take is None:
                     continue
-                for k, v, va in cut_thirds(run, thirds, x, window, after, take):
+                for k, v, va, *rest in cut_thirds(run, thirds, x, window, after, take):
+                    extra = rest[0] if rest else {}
+                    if os.environ.get("SPAN_VARIANTS") == "1":
+                        if va is None or len(extra) < 3:
+                            continue
+                        for name in hub_var:
+                            hub_var[name].append(extra[name])
                     spk_.append(spk)
                     tone_.append(tone_of(window[k]["pinyin"]))
                     pos_.append(pos)
@@ -116,8 +145,9 @@ def cv(root: Path, aligned: Path, hubert_dir: Path, out: Path, per: int):
                     has_app.append(va is not None)
         if i % 20 == 0:
             print(f"{i + 1}/{len(by)} speakers, {len(hub)} syllables, {time.time() - t0:.0f} s", flush=True)
+    more = {f"hubert10_app{name}": np.stack(v) for name, v in hub_var.items() if v}
     np.savez(out, spk=np.array(spk_), tone=np.array(tone_), pos=np.array(pos_), n=np.array(n_),
-             hubert10=np.stack(hub), hubert10_app=np.stack(hub_app), has_app=np.array(has_app))
+             hubert10=np.stack(hub), hubert10_app=np.stack(hub_app), has_app=np.array(has_app), **more)
     print("saved", len(hub))
 
 
@@ -138,10 +168,12 @@ def ompal(root: Path, aligned: Path, labels: dict, edge_tokens: Path, hubert_dir
         window = syl[t["first"]:t["first"] + len(t["tones"])]
         end = t["first"] + len(window) - 1
         after = tone_of(syl[end + 1]["pinyin"]) if end + 1 < len(syl) else 0
-        for k, v, va in cut_thirds(run, thirds, cache[t["utt"]], window, after, t["take"]):
+        for k, v, va, *rest in cut_thirds(run, thirds, cache[t["utt"]], window, after, t["take"]):
             res[(t["utt"], t["first"], len(window), k)] = v
             if va is not None:
                 res[("app", t["utt"], t["first"], len(window), k)] = va
+            for name, vv in (rest[0] if rest else {}).items():
+                res[("app" + name, t["utt"], t["first"], len(window), k)] = vv
         if i % 1000 == 0:
             print(i, "of", len(tokens), flush=True)
     out.write_bytes(pickle.dumps(res))
@@ -154,9 +186,9 @@ def head(out: Path, paths: list[Path], app: bool = False):
         d = np.load(p)
         keep = np.ones(len(d["tone"]), bool) if "char" not in d.files else np.array([c not in "一不" for c in d["char"]])
         key = "hubert10"
-        if app and "hubert10_app" in d.files:
+        if app and "hubert10_" + span_key() in d.files:
             keep &= d["has_app"]
-            key = "hubert10_app"
+            key = "hubert10_" + span_key()
         X.append(d[key][keep].astype(np.float32))
         y.append(d["tone"][keep])
         spk.append(d["spk"][keep])
@@ -166,7 +198,6 @@ def head(out: Path, paths: list[Path], app: bool = False):
     test = np.array([held_speaker(str(x)) for x in spk])
     m = LogisticRegression(C=0.05, max_iter=2000).fit(Z[~test], y[~test])
     print(f"held-out natives: top tone right {np.mean(m.predict(Z[test]) == y[test]):.3f} ({test.sum()} syllables)")
-    import os
     if os.environ.get("HOLD_OUT") == "1":     # for `natives`: the held-out speakers stay out of the saved head too
         mean, scale = X[~test].mean(0), X[~test].std(0) + 1e-6
         m = LogisticRegression(C=0.05, max_iter=2000).fit((X[~test] - mean) / scale, y[~test])
@@ -186,12 +217,10 @@ def eval_ompal(labels: dict, cut_path: Path, edges_path: Path, judge_path: Path,
     from cv_tone_judge import features, judged_syllables
     from ompal_eval import auc
     from ompal_tone_ear import ear_chances
-    import os
     cuts = pickle.loads(cut_path.read_bytes())
-    if os.environ.get("APP_SPANS") == "1":
-        cuts = {k[1:]: v for k, v in cuts.items() if k[0] == "app"}
-    else:
-        cuts = {k: v for k, v in cuts.items() if k[0] != "app"}
+    want = span_key()
+    cuts = ({k[1:]: v for k, v in cuts.items() if k[0] == want} if want
+            else {k: v for k, v in cuts.items() if not str(k[0]).startswith("app")})
     ranges, tokens = pickle.loads(edges_path.read_bytes())
     judge = AppJudge(judge_path)
     hs = [(p.stem, dict(np.load(p))) for p in heads]
@@ -245,12 +274,10 @@ def rules(labels: dict, cut_path: Path, edges_path: Path, judge_path: Path, head
     from citation_eval import AppJudge
     from cv_tone_judge import features, judged_syllables
     from ompal_tone_ear import ear_chances
-    import os
     cuts = pickle.loads(cut_path.read_bytes())
-    if os.environ.get("APP_SPANS") == "1":
-        cuts = {k[1:]: v for k, v in cuts.items() if k[0] == "app"}
-    else:
-        cuts = {k: v for k, v in cuts.items() if k[0] != "app"}
+    want = span_key()
+    cuts = ({k[1:]: v for k, v in cuts.items() if k[0] == want} if want
+            else {k: v for k, v in cuts.items() if not str(k[0]).startswith("app")})
     ranges, tokens = pickle.loads(edges_path.read_bytes())
     judge = AppJudge(judge_path)
     h = dict(np.load(head_path))
@@ -345,7 +372,6 @@ def natives(root: Path, aligned: Path, hubert_dir: Path, judge_path: Path, head_
     """Taiwanese natives the head did not learn from (every `every`-th speaker, as `head` holds them out): each gate
     token (`GATE_TAKES`, the cut heard alone, the app's spans) under today's gate and the rules of `rules` — how many
     natives' right syllables each stops."""
-    import os
     import engine as E
     from careful_third import with_dip
     from citation_eval import AppJudge
@@ -425,12 +451,11 @@ def main():
     elif cmd == "export":
         export(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]))
     elif cmd == "rules":
-        import os
         res = rules(json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]),
                     Path(sys.argv[6]), Path(os.environ["CNS_ROWS"]) if os.environ.get("CNS_ROWS") else None)
         out = HERE / "results" / "tone_ear_words.json"
         allres = json.loads(out.read_text()) if out.exists() else {}
-        spans = ", the app's spans" if os.environ.get("APP_SPANS") == "1" else ""
+        spans = f", spans {span_key()}" if span_key() else ""
         allres[f"ways to add the AI ear to the gate [{Path(sys.argv[6]).stem}]{spans}"] = res
         out.write_text(json.dumps(allres, ensure_ascii=False, indent=1))
     elif cmd == "eval-ompal":
@@ -438,7 +463,7 @@ def main():
                          Path(sys.argv[5]), [Path(p) for p in sys.argv[6:]])
         out = HERE / "results" / "tone_ear_words.json"
         allres = json.loads(out.read_text()) if out.exists() else {}
-        spans = ", the app's spans" if os.environ.get("APP_SPANS") == "1" else ""
+        spans = f", spans {span_key()}" if span_key() else ""
         allres[f"OMPAL, the gate's cut, each token heard alone{spans}"] = res
         out.write_text(json.dumps(allres, ensure_ascii=False, indent=1))
 
