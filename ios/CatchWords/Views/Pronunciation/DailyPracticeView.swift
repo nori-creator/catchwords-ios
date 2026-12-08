@@ -180,6 +180,7 @@ struct DailyPracticeView: View {
             }
             ToneContrastCard()
             ToneTraceCard()
+            SentenceReadingCard()
             understoodCard
             todayCard(todays, hard: hard)
             pairTable(pairs, words: byPair)

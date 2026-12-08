@@ -21461,5 +21461,264 @@
   "es": "4.º tono: desde arriba, baja de golpe hacia la derecha",
   "ko": "4성은 높은 곳에서 오른쪽 아래로 단숨에",
   "vi": "Thanh 4: từ chỗ cao đi thẳng xuống bên phải"
+ },
+ "1字ずつ区切らず、意味のまとまり（2〜4字）ごとに続けて読みましょう。手本の後について、同じ速さで。": {
+  "en": "Don't stop after every character: read in chunks of meaning (2–4 characters) without breaking. Follow the model at the same speed.",
+  "zh-TW": "不要一個字一個字斷開，按意思的段落（2 到 4 個字）連著讀。跟著示範，用一樣的速度讀。",
+  "es": "No hagas una pausa tras cada carácter: lee por grupos de sentido (2 a 4 caracteres) sin cortar. Sigue al modelo a la misma velocidad.",
+  "ko": "한 글자씩 끊지 말고 의미 단위(2~4글자)로 이어서 읽어요. 본보기를 따라 같은 속도로 읽어요.",
+  "vi": "Đừng ngắt từng chữ một: đọc liền theo cụm nghĩa (2–4 chữ). Đọc theo mẫu với cùng tốc độ."
+ },
+ "1文の間": {
+  "en": "Pauses per sentence",
+  "zh-TW": "每句的停頓",
+  "es": "Pausas por frase",
+  "ko": "한 문장의 쉼",
+  "vi": "Số lần ngắt mỗi câu"
+ },
+ "{1} 文を読みました": {
+  "en": "You read {1} sentences",
+  "zh-TW": "讀了 {1} 句",
+  "es": "Has leído {1} frases",
+  "ko": "{1}문장을 읽었어요",
+  "vi": "Bạn đã đọc {1} câu"
+ },
+ "{1} 音節/秒": {
+  "en": "{1} syllables/s",
+  "zh-TW": "{1} 音節/秒",
+  "es": "{1} sílabas/s",
+  "ko": "{1}음절/초",
+  "vi": "{1} âm tiết/giây"
+ },
+ "「直したあなた」は、あなたの録音の速さ・間・抑揚の幅だけを台湾の人に近づけた声です。声調と音は変えていません。": {
+  "en": "“You, corrected” is your own recording with only its speed, pauses and melody width moved toward Taiwanese speakers'. Tones and sounds are unchanged.",
+  "zh-TW": "「修正後的你」是只把你錄音的速度、停頓和抑揚幅度調整得接近台灣人的聲音。聲調和發音沒有改變。",
+  "es": "«Tú, corregido» es tu propia grabación con solo la velocidad, las pausas y la amplitud de la entonación acercadas a las de hablantes de Taiwán. Los tonos y los sonidos no cambian.",
+  "ko": "‘고친 나’는 내 녹음의 속도·쉼·억양의 폭만 대만 사람에 가깝게 바꾼 목소리예요. 성조와 소리는 바꾸지 않았어요.",
+  "vi": "“Bạn, đã chỉnh” là bản ghi của chính bạn, chỉ chỉnh tốc độ, chỗ ngắt và độ rộng ngữ điệu gần với người Đài Loan. Thanh điệu và âm không thay đổi."
+ },
+ "だいたい通じました": {
+  "en": "Mostly understood",
+  "zh-TW": "大致聽懂了",
+  "es": "Se entendió casi todo",
+  "ko": "대체로 통했어요",
+  "vi": "Gần như hiểu được"
+ },
+ "もう一度読む": {
+  "en": "Read again",
+  "zh-TW": "再讀一次",
+  "es": "Leer de nuevo",
+  "ko": "다시 읽기",
+  "vi": "Đọc lại"
+ },
+ "ゆっくり": {
+  "en": "Slower",
+  "zh-TW": "慢速",
+  "es": "Más lento",
+  "ko": "천천히",
+  "vi": "Chậm"
+ },
+ "マイクの使用が許可されていません。設定アプリで許可してください。": {
+  "en": "Microphone access is off. Allow it in the Settings app.",
+  "zh-TW": "沒有允許使用麥克風。請在「設定」App 中允許。",
+  "es": "El micrófono no está permitido. Permítelo en la app Ajustes.",
+  "ko": "마이크 사용이 허용되지 않았어요. 설정 앱에서 허용해 주세요.",
+  "vi": "Chưa cho phép dùng micrô. Hãy cho phép trong ứng dụng Cài đặt."
+ },
+ "前回の速さ {1} 音節/秒": {
+  "en": "Last time: {1} syllables/s",
+  "zh-TW": "上次的速度 {1} 音節/秒",
+  "es": "La última vez: {1} sílabas/s",
+  "ko": "지난번 속도 {1}음절/초",
+  "vi": "Lần trước: {1} âm tiết/giây"
+ },
+ "台湾の人はこの長さの文で {1} 回まで": {
+  "en": "Taiwanese speakers: up to {1} in a sentence this long",
+  "zh-TW": "台灣人讀這個長度的句子最多停 {1} 次",
+  "es": "Hablantes de Taiwán: hasta {1} en una frase así de larga",
+  "ko": "대만 사람은 이 길이의 문장에서 {1}번까지",
+  "vi": "Người Đài Loan: tối đa {1} lần với câu dài như vậy"
+ },
+ "台湾の人はふつう {1}〜{2} 音節/秒": {
+  "en": "Taiwanese speakers usually: {1}–{2} syllables/s",
+  "zh-TW": "台灣人通常是每秒 {1} 到 {2} 個音節",
+  "es": "Hablantes de Taiwán, normalmente: {1}–{2} sílabas/s",
+  "ko": "대만 사람은 보통 {1}~{2}음절/초",
+  "vi": "Người Đài Loan thường: {1}–{2} âm tiết/giây"
+ },
+ "平均 {1} 回": {
+  "en": "{1} on average",
+  "zh-TW": "平均 {1} 次",
+  "es": "{1} de media",
+  "ko": "평균 {1}번",
+  "vi": "Trung bình {1} lần"
+ },
+ "平均の速さ": {
+  "en": "Average speed",
+  "zh-TW": "平均速度",
+  "es": "Velocidad media",
+  "ko": "평균 속도",
+  "vi": "Tốc độ trung bình"
+ },
+ "手本 → あなた": {
+  "en": "Model → You",
+  "zh-TW": "示範 → 你",
+  "es": "Modelo → Tú",
+  "ko": "본보기 → 나",
+  "vi": "Mẫu → Bạn"
+ },
+ "手本を聞いて、もう一度読んでも大丈夫です。": {
+  "en": "You can listen to the model and read it again.",
+  "zh-TW": "可以聽示範後再讀一次。",
+  "es": "Puedes escuchar el modelo y volver a leer.",
+  "ko": "본보기를 듣고 다시 읽어도 돼요.",
+  "vi": "Bạn có thể nghe mẫu rồi đọc lại."
+ },
+ "手本を聞いてから、マイクを押して文を読みましょう。": {
+  "en": "Listen to the model, then press the microphone and read the sentence.",
+  "zh-TW": "先聽示範，再按麥克風讀句子。",
+  "es": "Escucha el modelo, luego pulsa el micrófono y lee la frase.",
+  "ko": "본보기를 듣고 마이크를 눌러 문장을 읽어요.",
+  "vi": "Nghe mẫu, rồi nhấn micrô và đọc câu."
+ },
+ "抑揚": {
+  "en": "Melody",
+  "zh-TW": "抑揚",
+  "es": "Entonación",
+  "ko": "억양",
+  "vi": "Ngữ điệu"
+ },
+ "文の途中で止まらないように。読む前に一度、頭の中で文全体を言ってから読み始めましょう。": {
+  "en": "Try not to stop in the middle. Before reading, say the whole sentence once in your head, then start.",
+  "zh-TW": "盡量不要在句子中間停下來。讀之前先在腦中把整句說一遍，再開始讀。",
+  "es": "Intenta no pararte a mitad de la frase. Antes de leer, dila entera una vez mentalmente y luego empieza.",
+  "ko": "문장 중간에 멈추지 않도록 해요. 읽기 전에 머릿속으로 문장 전체를 한 번 말해 보고 시작해요.",
+  "vi": "Cố gắng đừng dừng giữa câu. Trước khi đọc, hãy nói thầm cả câu một lần rồi mới bắt đầu."
+ },
+ "文の途中の間": {
+  "en": "Pauses in the sentence",
+  "zh-TW": "句中的停頓",
+  "es": "Pausas dentro de la frase",
+  "ko": "문장 중간의 쉼",
+  "vi": "Chỗ ngắt giữa câu"
+ },
+ "文は、意味のまとまりごとに続けて読むと通じやすくなります。毎日少しずつ読みましょう。": {
+  "en": "Sentences are easier to understand when read without breaks inside each chunk of meaning. Read a little every day.",
+  "zh-TW": "句子按意思的段落連著讀，會比較容易被聽懂。每天讀一點吧。",
+  "es": "Las frases se entienden mejor si lees cada grupo de sentido sin cortes. Lee un poco cada día.",
+  "ko": "문장은 의미 단위로 이어서 읽으면 잘 통해요. 매일 조금씩 읽어요.",
+  "vi": "Câu sẽ dễ hiểu hơn khi đọc liền theo từng cụm nghĩa. Mỗi ngày hãy đọc một chút."
+ },
+ "文を読む": {
+  "en": "Read sentences",
+  "zh-TW": "讀句子",
+  "es": "Leer frases",
+  "ko": "문장 읽기",
+  "vi": "Đọc câu"
+ },
+ "最後まで続けて読みましょう。読み終わって少しすると止まります": {
+  "en": "Read to the end without stopping. It stops a moment after you finish",
+  "zh-TW": "請一口氣讀到最後。讀完一下子就會停止",
+  "es": "Lee hasta el final sin parar. Se detiene un momento después de terminar",
+  "ko": "끝까지 이어서 읽어요. 다 읽고 잠시 후에 멈춰요",
+  "vi": "Đọc liền đến hết câu. Đọc xong một lúc sẽ tự dừng"
+ },
+ "直したあなた": {
+  "en": "You, corrected",
+  "zh-TW": "修正後的你",
+  "es": "Tú, corregido",
+  "ko": "고친 나",
+  "vi": "Bạn, đã chỉnh"
+ },
+ "端末の音声認識が聞き取った文です。前後から推測して聞くので、声調の小さな違いはここでは分かりません。": {
+  "en": "This is what your phone's speech recognition heard. It guesses from context, so small tone differences don't show here.",
+  "zh-TW": "這是手機的語音辨識聽到的句子。它會根據前後文推測，所以這裡看不出聲調的小差異。",
+  "es": "Es lo que oyó el reconocimiento de voz del teléfono. Adivina por el contexto, así que aquí no se ven pequeñas diferencias de tono.",
+  "ko": "휴대폰 음성 인식이 알아들은 문장이에요. 앞뒤 문맥으로 추측해서 듣기 때문에 성조의 작은 차이는 여기서 알 수 없어요.",
+  "vi": "Đây là câu mà nhận dạng giọng nói của điện thoại nghe được. Nó đoán theo ngữ cảnh, nên ở đây không thấy được khác biệt nhỏ về thanh điệu."
+ },
+ "聞き取った文": {
+  "en": "What it heard",
+  "zh-TW": "聽到的句子",
+  "es": "Lo que oyó",
+  "ko": "알아들은 문장",
+  "vi": "Câu nghe được"
+ },
+ "聞き取りの結果がありませんでした（この端末で使えないか、言葉として聞き取れませんでした）。速さと間だけを見ます": {
+  "en": "No recognition result (not available on this phone, or no words could be made out). Only speed and pauses are checked",
+  "zh-TW": "沒有聽取結果（這台手機無法使用，或沒能聽出詞語）。只看速度和停頓",
+  "es": "No hay resultado de reconocimiento (no está disponible en este teléfono o no se distinguieron palabras). Solo se miran la velocidad y las pausas",
+  "ko": "알아들은 결과가 없어요(이 기기에서 쓸 수 없거나 말을 알아듣지 못했어요). 속도와 쉼만 봐요",
+  "vi": "Không có kết quả nhận dạng (điện thoại này không hỗ trợ hoặc không nghe ra từ). Chỉ xem tốc độ và chỗ ngắt"
+ },
+ "聞き比べ": {
+  "en": "Compare",
+  "zh-TW": "聽比較",
+  "es": "Comparar",
+  "ko": "비교해 듣기",
+  "vi": "Nghe so sánh"
+ },
+ "自分の単語の例文を声に出して読み、通じたか・速さ・文の途中の間を台湾の人と比べます。速さと間を直した自分の声も聞けます（5文・約4分）。": {
+  "en": "Read the example sentences of your own words aloud, and see whether you were understood, plus your speed and pauses next to Taiwanese speakers'. You can also hear your own voice with the speed and pauses corrected (5 sentences, about 4 min).",
+  "zh-TW": "大聲讀出自己單字的例句，看看有沒有被聽懂，並把速度和句中停頓跟台灣人比較。也可以聽調整過速度和停頓的自己的聲音（5 句，約 4 分鐘）。",
+  "es": "Lee en voz alta las frases de ejemplo de tus palabras y compara con hablantes de Taiwán si se te entendió, tu velocidad y tus pausas. También puedes oír tu voz con la velocidad y las pausas corregidas (5 frases, unos 4 min).",
+  "ko": "내 단어의 예문을 소리 내어 읽고, 통했는지·속도·문장 중간의 쉼을 대만 사람과 비교해요. 속도와 쉼을 고친 내 목소리도 들을 수 있어요(5문장, 약 4분).",
+  "vi": "Đọc to câu ví dụ của từ của bạn, xem có được hiểu không, so sánh tốc độ và chỗ ngắt với người Đài Loan. Bạn cũng có thể nghe giọng mình đã chỉnh tốc độ và chỗ ngắt (5 câu, khoảng 4 phút)."
+ },
+ "読む文がまだありません。例文のある単語を図鑑か単語帳に入れると、ここで練習できます。": {
+  "en": "No sentences to read yet. Add words with example sentences to your Collection or Wordbook to practice them here.",
+  "zh-TW": "還沒有可以讀的句子。把有例句的詞加進圖鑑或單字本，就能在這裡練習。",
+  "es": "Aún no hay frases para leer. Añade palabras con frases de ejemplo a tu Colección o a tu Cuaderno de palabras para practicarlas aquí.",
+  "ko": "아직 읽을 문장이 없어요. 예문이 있는 단어를 도감이나 단어장에 넣으면 여기서 연습할 수 있어요.",
+  "vi": "Chưa có câu để đọc. Thêm từ có câu ví dụ vào Bộ sưu tập hoặc Sổ từ vựng để luyện ở đây."
+ },
+ "通じた文": {
+  "en": "Sentences understood",
+  "zh-TW": "被聽懂的句子",
+  "es": "Frases entendidas",
+  "ko": "통한 문장",
+  "vi": "Câu được hiểu"
+ },
+ "通じにくい所がありました": {
+  "en": "Some parts were hard to understand",
+  "zh-TW": "有些地方不容易聽懂",
+  "es": "Algunas partes costaron de entender",
+  "ko": "잘 통하지 않은 부분이 있었어요",
+  "vi": "Có chỗ khó hiểu"
+ },
+ "通じました": {
+  "en": "Understood",
+  "zh-TW": "聽懂了",
+  "es": "Se entendió",
+  "ko": "통했어요",
+  "vi": "Đã hiểu được"
+ },
+ "速さ": {
+  "en": "Speed",
+  "zh-TW": "速度",
+  "es": "Velocidad",
+  "ko": "속도",
+  "vi": "Tốc độ"
+ },
+ "速さと間は、台湾の人と同じくらいでした。": {
+  "en": "Your speed and pauses were about the same as Taiwanese speakers'.",
+  "zh-TW": "速度和停頓跟台灣人差不多。",
+  "es": "Tu velocidad y tus pausas fueron similares a las de hablantes de Taiwán.",
+  "ko": "속도와 쉼이 대만 사람과 비슷했어요.",
+  "vi": "Tốc độ và chỗ ngắt của bạn gần giống người Đài Loan."
+ },
+ "長さをそろえて重ねています。上が高い声、下が低い声です。抑揚の幅は点数に入れていません。": {
+  "en": "The two are stretched to the same length and laid over each other. Up is a higher pitch, down is lower. The melody's width is not scored.",
+  "zh-TW": "兩條線調成一樣長後重疊。上面是高音，下面是低音。抑揚的幅度不計分。",
+  "es": "Ambas se ajustan a la misma duración y se superponen. Arriba es más agudo y abajo más grave. La amplitud de la entonación no puntúa.",
+  "ko": "길이를 맞춰서 겹쳐 놓았어요. 위는 높은 소리, 아래는 낮은 소리예요. 억양의 폭은 점수에 넣지 않았어요.",
+  "vi": "Hai đường được kéo cùng độ dài và chồng lên nhau. Trên là giọng cao, dưới là giọng thấp. Độ rộng ngữ điệu không tính điểm."
+ },
+ "間": {
+  "en": "Pauses",
+  "zh-TW": "停頓",
+  "es": "Pausas",
+  "ko": "쉼",
+  "vi": "Chỗ ngắt"
  }
 }

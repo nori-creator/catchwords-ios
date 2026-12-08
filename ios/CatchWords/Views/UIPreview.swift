@@ -233,6 +233,9 @@ struct UIPreviewRoot: View {
             case "tonetrace": ToneTracePreview(stage: .watch)
             case "tonetrace-result": ToneTracePreview(stage: .result)
             case "tonetrace-card": ToneTraceCardPreview()
+            case "sentencereading": SentenceReadingPreview(result: false)
+            case "sentencereading-result": SentenceReadingPreview(result: true)
+            case "sentencereading-card": SentenceReadingCardPreview()
             case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
@@ -3237,6 +3240,49 @@ struct ToneTracePreview: View {
             stroke: stage == .result ? rise + flat : [],
             outcome: stage == .result ? ToneTrace.Outcome(drawn: [true, false], said: [true, true]) : nil,
             voice: stage == .result ? voice : []))
+    }
+}
+
+/// 文を読む: an example of 咖啡, before reading, or after a slow reading with two pauses that was nearly understood.
+struct SentenceReadingPreview: View {
+    var result: Bool
+
+    var body: some View {
+        let text = "我每天早上都喝一杯咖啡。"  // l10n-ignore
+        let translations = ["ja": "毎朝、コーヒーを1杯飲みます。", "en": "I drink a cup of coffee every morning.",  // l10n-ignore
+                            "zh-TW": "", "es": "Tomo una taza de café cada mañana.",
+                            "ko": "매일 아침 커피를 한 잔 마셔요.", "vi": "Sáng nào tôi cũng uống một tách cà phê."]  // l10n-ignore
+        let readings: [(String, String, String)] = [
+            ("我", "wǒ", "ㄨㄛˇ"), ("每", "měi", "ㄇㄟˇ"), ("天", "tiān", "ㄊㄧㄢ"), ("早", "zǎo", "ㄗㄠˇ"),  // l10n-ignore
+            ("上", "shàng", "ㄕㄤˋ"), ("都", "dōu", "ㄉㄡ"), ("喝", "hē", "ㄏㄜ"), ("一", "yì", "ㄧˋ"),  // l10n-ignore
+            ("杯", "bēi", "ㄅㄟ"), ("咖", "kā", "ㄎㄚ"), ("啡", "fēi", "ㄈㄟ"), ("。", "", ""),  // l10n-ignore
+        ]
+        let units = readings.map { SentenceUnit(char: $0.0, pinyin: $0.1.isEmpty ? nil : $0.1, zhuyin: $0.2.isEmpty ? nil : $0.2) }
+        let pauses: [ClosedRange<Double>] = [0.30...0.38, 0.60...0.69]
+        let mine: [Double?] = (0..<120).map { i in
+            let t = Double(i) / 119
+            return pauses.contains { $0.contains(t) } ? nil : 3.0 + 0.55 * sin(t * 15) - 0.5 * t
+        }
+        let model: [Double?] = (0..<120).map { i in
+            let t = Double(i) / 119
+            return 3.3 + 1.2 * sin(t * 17 + 0.4) - 0.9 * t
+        }
+        let reading = SentenceReadingView.Reading(
+            prosody: SentenceProsody(rate: 3.2, pauses: 2, syllables: 11, range: 5.2, start: 0.2, end: 4.6),
+            understood: .almost, heardText: "我每天早上都喝一杯咖啡",  // l10n-ignore
+            mine: mine, pauses: pauses, samples: [], fixed: [])
+        return SentenceReadingView(preview: SentenceReadingView.Fixed(
+            sentences: [SentenceReading.Sentence(text: text, translation: translations[L10n.lang] ?? "", headword: "咖啡")],  // l10n-ignore
+            units: [text: units], reading: result ? reading : nil, modelLine: model))
+    }
+}
+
+struct SentenceReadingCardPreview: View {
+    var body: some View {
+        ScrollView {
+            SentenceReadingCard().padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 
