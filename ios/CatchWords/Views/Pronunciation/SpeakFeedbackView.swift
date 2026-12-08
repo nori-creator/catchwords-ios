@@ -26,6 +26,8 @@ struct SpeakFeedbackView: View {
     @State private var slip: ToneSlip?
     /// The model in the learner's range (`ToneVariants.inRange`), made the first time it is asked for.
     @State private var ownRangeModel: [Float]?
+    /// Moved into the learner's range, the model's tones were no longer clear to the judge (`checkedInRange`).
+    @State private var ownRangeUnclear = false
 
     private var score: ProsodyScore? { verdict.score }
     private var diagnosis: SpeakDiagnosis? { verdict.diagnosis }
@@ -451,7 +453,9 @@ struct SpeakFeedbackView: View {
                 compareButton(L("手本をあなたの声の高さで聞く"), icon: "arrow.up.arrow.down", index: nil) {
                     if let made = await modelInYourRange() { player.play(samples: made) }
                 }
-                Text(L("手本の声の高さだけを、あなたが話す声の高さに動かした音です。声色は手本のままです。"))
+                Text(ownRangeUnclear
+                     ? L("この語は、高さを動かすと声調がはっきりしなくなるので、元の手本で聞いてください。")
+                     : L("手本の声の高さだけを、あなたが話す声の高さに動かした音です。声色は手本のままです。"))
                     .scaledFont(size: 11)
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -517,13 +521,14 @@ struct SpeakFeedbackView: View {
     /// The model moved into the learner's own pitch range (own-voice option A), on the phone.
     private func modelInYourRange() async -> [Float]? {
         if let made = ownRangeModel { return made }
-        guard let to = LearnerVoiceRange.current, let clip = await ModelVoice.load(word),
+        guard !ownRangeUnclear, let to = LearnerVoiceRange.current, let clip = await ModelVoice.load(word),
               let from = ToneVariants.range(of: clip.take) else { return nil }
-        let samples = clip.samples, take = clip.take
+        let samples = clip.samples, take = clip.take, word = word
         let made = await Task.detached(priority: .userInitiated) {
-            ToneVariants.inRange(samples, take: take, from: from, to: to)
+            ToneVariants.checkedInRange(samples, take: take, word: word, from: from, to: to, judge: ToneJudge.shared)
         }.value
         ownRangeModel = made
+        if made == nil { ownRangeUnclear = true }
         return made
     }
 

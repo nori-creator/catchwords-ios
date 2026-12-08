@@ -21734,5 +21734,12 @@
   "es": "Solo se mueve el tono del modelo a la altura a la que hablas. La voz sigue siendo la del modelo.",
   "ko": "본보기 목소리의 높이만 내가 말하는 높이로 옮긴 소리예요. 음색은 본보기 그대로예요.",
   "vi": "Chỉ dời cao độ của mẫu về độ cao bạn nói. Giọng vẫn là giọng mẫu."
+ },
+ "この語は、高さを動かすと声調がはっきりしなくなるので、元の手本で聞いてください。": {
+  "en": "Moved to your pitch, this word's tones become unclear, so listen to the original model instead.",
+  "zh-TW": "這個詞調整音高後聲調會變得不清楚，請聽原本的示範。",
+  "es": "Al moverla a tu altura, los tonos de esta palabra dejan de oírse claros, así que escucha el modelo original.",
+  "ko": "이 단어는 높이를 옮기면 성조가 분명하지 않게 되니, 원래 본보기로 들어 주세요.",
+  "vi": "Từ này khi dời cao độ thì thanh điệu không còn rõ, nên hãy nghe bản mẫu gốc."
  }
 }
