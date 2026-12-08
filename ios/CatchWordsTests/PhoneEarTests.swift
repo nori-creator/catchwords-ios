@@ -129,5 +129,11 @@ final class PhoneEarTests: XCTestCase {
         XCTAssertEqual(spans[1].from, 0.55, accuracy: 1e-9)
         XCTAssertEqual(spans[1].to, 0.90, accuracy: 1e-9)
         XCTAssertNil(PhoneEar.shared.flatMap { $0.judge(samples: [], take: take, syllables: ["zhi", "dao"], ear: nil) })
+        // The tones: each syllable's own voice, a little before and 0.08 s after.
+        let tones = PhoneEar.toneSpans(take)
+        XCTAssertEqual(tones[0].from, 0.18, accuracy: 1e-9)
+        XCTAssertEqual(tones[0].to, 0.63, accuracy: 1e-9)
+        XCTAssertEqual(tones[1].from, 0.56, accuracy: 1e-9)
+        XCTAssertEqual(tones[1].to, 0.98, accuracy: 1e-9)
     }
 }

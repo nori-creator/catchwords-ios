@@ -319,6 +319,14 @@ def rules(labels: dict, cut_path: Path, edges_path: Path, judge_path: Path, head
     # the same, but a deep dip where a 2nd is wanted (`with_dip` sets 0.01) stays stopped
     rs.append(("rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.001",
                lambda p, e: (p < 0.05 and not (e >= 0.5 and p > 0.0101)) or e < 0.001))
+    rs.append(("rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.0005",
+               lambda p, e: (p < 0.05 and not (e >= 0.5 and p > 0.0101)) or e < 0.0005))
+    if os.environ.get("RULE_GRID") == "1":
+        for F in (0.002, 0.005, 0.01):
+            for R in (0.3, 0.5):
+                for E_ in (0.0005, 0.001, 0.002):
+                    rs.append((f"rescue ≥ {R} when pitch > {F} + or, ear < {E_}",
+                               lambda p, e, F=F, R=R, E_=E_: (p < 0.05 and not (e >= R and p > F * 1.01)) or e < E_))
     out = {}
     for name, stop in rs:
         res = {}
@@ -353,7 +361,8 @@ def export(head_path: Path, ear_json: Path, fixture_json: Path, features: Path):
     fx = json.loads(fixture_json.read_text())
     fx["syllables"] = [s for s in fx["syllables"] if s["head"] != "tone"]
     d = np.load(features)
-    key = "hubert10_app" if "hubert10_app" in d.files else "hubert10"
+    want = "hubert10_" + (span_key() or "app")
+    key = want if want in d.files else "hubert10"
     rng = np.random.default_rng(5)
     for tone in (1, 2, 3, 4):
         idx = np.where((d["tone"] == tone) & (d["has_app"] if "has_app" in d.files else True))[0]
@@ -407,7 +416,11 @@ def natives(root: Path, aligned: Path, hubert_dir: Path, judge_path: Path, head_
             end = syl.index(window[-1])
             after = tone_of(syl[end + 1]["pinyin"]) if end + 1 < len(syl) else 0
             x = load(root / "test" / "wav" / r["spk"] / r["utt"])
-            cut_v = {k: va for k, _, va in cut_thirds(run, thirds, x, window, after, r["take"]) if va is not None}
+            cut_v = {}
+            for k, _, va, *rest in cut_thirds(run, thirds, x, window, after, r["take"]):
+                v = (rest[0] if rest else {}).get(span_key()[3:]) if span_key() not in ("", "app") else va
+                if v is not None:
+                    cut_v[k] = v
             nz = E.normalize(r["take"], ranges[r["spk"]])
             said = E.surface(r["tones"])
             for k in judged_syllables(r["tones"], said):
@@ -424,6 +437,7 @@ def natives(root: Path, aligned: Path, hubert_dir: Path, judge_path: Path, head_
         "rescue ≥ 0.5 when pitch ≥ 0.01 + or, ear < 0.001": lambda p, e: (p < 0.05 and not (e >= 0.5 and p >= 0.01)) or e < 0.001,
         "rescue ≥ 0.5 when pitch ≥ 0.02 + or, ear < 0.001": lambda p, e: (p < 0.05 and not (e >= 0.5 and p >= 0.02)) or e < 0.001,
         "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.001": lambda p, e: (p < 0.05 and not (e >= 0.5 and p > 0.0101)) or e < 0.001,
+        "rescue ≥ 0.5 when pitch > 0.01 + or, ear < 0.0005": lambda p, e: (p < 0.05 and not (e >= 0.5 and p > 0.0101)) or e < 0.0005,
     }
     out = dict(speakers=len(held), syllables=len(rows))
     for name, f in stop_rules.items():

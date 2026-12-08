@@ -20,6 +20,7 @@ the gate's cut, each token heard alone) when it is there.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -81,7 +82,9 @@ def main():
         s = take.syllables[0]
         frames = run(y)[4]
         centers = 0.02 * np.arange(len(frames)) + 0.0125
-        sel = np.where((centers >= max(0.0, s.start - 0.1)) & (centers < s.end + 0.02))[0]
+        # the app's cut for the AI ear's tones (`PhoneEar.toneSpans`, C) with CNS_SPAN=C; else the first cut
+        lead, tail = (0.12, 0.08) if os.environ.get("CNS_SPAN") == "C" else (0.1, 0.02)
+        sel = np.where((centers >= max(0.0, s.start - lead)) & (centers < s.end + tail))[0]
         if len(sel) < 2:
             return
         v = thirds(frames[sel])

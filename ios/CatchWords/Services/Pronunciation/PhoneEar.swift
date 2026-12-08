@@ -355,6 +355,16 @@ nonisolated final class PhoneEar: @unchecked Sendable {
         }
     }
 
+    /// Where each syllable's tone is listened for: its own voice, with a little before (0.12 s for the first, where the
+    /// consonant is; 0.06 s for the others) and 0.08 s after. Of four cuts on the app's own syllable times, the tone head
+    /// learned on this one did best on learners (OMPAL; `tools/pronunciation-lab/tone_ear_words.py`, span C).
+    static func toneSpans(_ take: ProsodyTake) -> [(from: Double, to: Double)] {
+        take.syllables.indices.map { k in
+            let s = take.syllables[k]
+            return (max(0, s.start - (k == 0 ? 0.12 : 0.06)), s.end + 0.08)
+        }
+    }
+
     // MARK: - The heads
 
     /// The tone head's name in `PhoneEar.json`.
@@ -408,8 +418,8 @@ nonisolated final class PhoneEar: @unchecked Sendable {
         return out
     }
 
-    /// Every syllable of a recording: the AI ear's chance of each tone (nil for a syllable too short), cut as the
-    /// consonants and vowels are (`spans`). nil when the AI's model or the tone head is not on this phone.
+    /// Every syllable of a recording: the AI ear's chance of each tone (nil for a syllable too short), each cut around
+    /// its own voice (`toneSpans`). nil when the AI's model or the tone head is not on this phone.
     func tones(samples: [Float], take: ProsodyTake, ear: HubertEar? = HubertEar.shared) -> [[Int: Double]?]? {
         guard toneHead != nil, let ear, !take.syllables.isEmpty, let frames = ear.frames(samples) else { return nil }
         return tones(frames: frames, take: take)
@@ -418,7 +428,7 @@ nonisolated final class PhoneEar: @unchecked Sendable {
     /// The same from frames already made (the review starts the AI ear while the recognition listens).
     func tones(frames: [[Float]], take: ProsodyTake) -> [[Int: Double]?]? {
         guard toneHead != nil, !take.syllables.isEmpty else { return nil }
-        return Self.spans(take).map { span in
+        return Self.toneSpans(take).map { span in
             thirds(frames, from: span.from, to: span.to).flatMap { toneChances(input: $0) }
         }
     }
