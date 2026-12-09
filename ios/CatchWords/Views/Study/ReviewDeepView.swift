@@ -113,6 +113,12 @@ struct ReviewDeepView: View {
             if !micReady { silent = true }
         }
         // The pass line readies the target's reading and native band while the question is heard.
+        speech.known = [q.headword] + q.keys
+        // What was said is corrected against the chunk's formula (owner 2026-12-09: 「必ずその指定のその学習している型を使って」).
+        speech.context = q.form.speaks
+            ? SpokenCheck.Context(formula: q.formula.isEmpty ? nil : SpokenCheck.formulaText(q.formula), keys: q.keys,
+                                  question: q.question, headword: q.headword)
+            : SpokenCheck.Context()
         speech.prepare(q.form.speaks && q.form != .ownAnswer ? q.expected : nil)
         if let question = q.question {
             turn = .question
@@ -302,12 +308,17 @@ struct ReviewDeepView: View {
                 result(q)
                     .transition(.opacity.combined(with: .offset(y: 8)))
             }
-            if q.form.speaks, answered || turn == .retry {
-                SpokenGateLine(turn: speech)
+            // A sentence heard three times without being made out is marked by the learner: its score still shows.
+            if q.form.speaks, answered || turn == .retry || turn == .mark {
+                SpokenGateLine(turn: speech, roomy: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .animation(.easeOut(duration: 0.3), value: speech.check)
+        .animation(.easeOut(duration: 0.3), value: speech.sentence != nil)
+        .animation(.easeOut(duration: 0.3), value: speech.isScoring)
+        .animation(.easeOut(duration: 0.3), value: speech.correction)
+        .animation(.easeOut(duration: 0.3), value: speech.isChecking)
     }
 
     /// What is asked: the meaning (or the sentence to say, or the question heard, or the sentence with its blank).

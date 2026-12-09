@@ -22777,5 +22777,159 @@
   "es": "Detén cuando termines",
   "ko": "다 말하면 멈추세요",
   "vi": "Nói xong thì bấm dừng"
+ },
+ "子音・母音": {
+  "en": "Consonants & vowels",
+  "zh-TW": "子音與母音",
+  "es": "Consonantes y vocales",
+  "ko": "자음·모음",
+  "vi": "Phụ âm và nguyên âm"
+ },
+ "音ごとの結果": {
+  "en": "Sound by sound",
+  "zh-TW": "每個音的結果",
+  "es": "Sonido por sonido",
+  "ko": "소리별 결과",
+  "vi": "Kết quả từng âm"
+ },
+ "音節ごとに、台湾の人にその声調・その子音と母音に聞こえるかを確かめています。印の無い音節は、そのままで大丈夫です。": {
+  "en": "Each syllable is checked for whether a Taiwanese listener would hear that tone, consonant and vowel. Syllables with no mark are fine as they are.",
+  "zh-TW": "逐一確認每個音節，台灣人聽起來是不是那個聲調、子音和母音。沒有標記的音節維持原樣就好。",
+  "es": "Se comprueba, sílaba por sílaba, si un taiwanés oiría ese tono, esa consonante y esa vocal. Las sílabas sin marca están bien así.",
+  "ko": "음절마다 대만 사람에게 그 성조와 자음·모음으로 들리는지 확인해요. 표시가 없는 음절은 그대로 괜찮아요.",
+  "vi": "Từng âm tiết được kiểm tra xem người Đài Loan có nghe ra đúng thanh điệu, phụ âm và nguyên âm đó không. Âm tiết không có dấu thì cứ giữ nguyên."
+ },
+ "「{1}」が{2}に聞こえたかもしれません": {
+  "en": "“{1}” may have sounded like {2}",
+  "zh-TW": "「{1}」聽起來可能像{2}",
+  "es": "“{1}” puede haber sonado como {2}",
+  "ko": "‘{1}’: {2}처럼 들렸을 수 있어요",
+  "vi": "“{1}” có thể đã nghe như {2}"
+ },
+ "ここは{1}です。手本を聞いて、「{2}」の前後と一緒に言い直します。": {
+  "en": "This one is {1}. Listen to the model, then say it again together with what comes before and after “{2}”.",
+  "zh-TW": "這裡是{1}。聽一下示範，再連同「{2}」的前後一起重說一次。",
+  "es": "Aquí es {1}. Escucha el modelo y repítelo junto con lo que va antes y después de “{2}”.",
+  "ko": "여기는 {1}이에요. 모범 발음을 듣고 ‘{2}’의 앞뒤와 함께 다시 말해 보세요.",
+  "vi": "Chỗ này là {1}. Nghe mẫu rồi nói lại cùng với phần trước và sau “{2}”."
+ },
+ "採点しています…": {
+  "en": "Scoring…",
+  "zh-TW": "評分中…",
+  "es": "Puntuando…",
+  "ko": "채점 중…",
+  "vi": "Đang chấm điểm…"
+ },
+ "語彙": {
+  "en": "Vocabulary",
+  "zh-TW": "詞彙",
+  "es": "Vocabulario",
+  "ko": "어휘",
+  "vi": "Từ vựng"
+ },
+ "あなたの文": {
+  "en": "What you said",
+  "zh-TW": "你說的句子",
+  "es": "Lo que dijiste",
+  "ko": "내가 말한 문장",
+  "vi": "Câu bạn nói"
+ },
+ "直した文": {
+  "en": "Corrected",
+  "zh-TW": "改過的句子",
+  "es": "Corregida",
+  "ko": "고친 문장",
+  "vi": "Câu đã sửa"
+ },
+ "型の使い方": {
+  "en": "Using the pattern",
+  "zh-TW": "句型的用法",
+  "es": "Uso de la estructura",
+  "ko": "문형 사용",
+  "vi": "Cách dùng mẫu câu"
+ },
+ "型を正しく使えています": {
+  "en": "You used the pattern correctly",
+  "zh-TW": "句型用對了",
+  "es": "Usaste bien la estructura",
+  "ko": "문형을 바르게 썼어요",
+  "vi": "Bạn đã dùng đúng mẫu câu"
+ },
+ "型の使い方が違います": {
+  "en": "The pattern isn't used correctly",
+  "zh-TW": "句型的用法不對",
+  "es": "La estructura no está bien usada",
+  "ko": "문형 사용이 맞지 않아요",
+  "vi": "Mẫu câu dùng chưa đúng"
+ },
+ "型を使っていません": {
+  "en": "You didn't use the pattern",
+  "zh-TW": "沒有用到句型",
+  "es": "No usaste la estructura",
+  "ko": "문형을 쓰지 않았어요",
+  "vi": "Bạn chưa dùng mẫu câu"
+ },
+ "もっと自然な言い方": {
+  "en": "A more natural way to say it",
+  "zh-TW": "更自然的說法",
+  "es": "Una forma más natural",
+  "ko": "더 자연스러운 표현",
+  "vi": "Cách nói tự nhiên hơn"
+ },
+ "もっと自然な言い方: {1}": {
+  "en": "More natural: {1}",
+  "zh-TW": "更自然的說法：{1}",
+  "es": "Más natural: {1}",
+  "ko": "더 자연스럽게: {1}",
+  "vi": "Tự nhiên hơn: {1}"
+ },
+ "言いたかったこと: {1}": {
+  "en": "What you meant: {1}",
+  "zh-TW": "你想說的是：{1}",
+  "es": "Lo que querías decir: {1}",
+  "ko": "하려던 말: {1}",
+  "vi": "Ý bạn muốn nói: {1}"
+ },
+ "質問の答えになっていません": {
+  "en": "This doesn't answer the question",
+  "zh-TW": "沒有回答到問題",
+  "es": "No responde a la pregunta",
+  "ko": "질문에 대한 답이 아니에요",
+  "vi": "Câu này chưa trả lời câu hỏi"
+ },
+ "添削を詳しく見る": {
+  "en": "See the corrections",
+  "zh-TW": "查看批改內容",
+  "es": "Ver las correcciones",
+  "ko": "첨삭 자세히 보기",
+  "vi": "Xem chi tiết phần sửa"
+ },
+ "ほかに{1}つ": {
+  "en": "+{1} more",
+  "zh-TW": "還有 {1} 處",
+  "es": "+{1} más",
+  "ko": "외 {1}개",
+  "vi": "+{1} chỗ khác"
+ },
+ "文法も語彙も合っています": {
+  "en": "Grammar and vocabulary are both correct",
+  "zh-TW": "文法和詞彙都正確",
+  "es": "La gramática y el vocabulario son correctos",
+  "ko": "문법과 어휘 모두 맞아요",
+  "vi": "Ngữ pháp và từ vựng đều đúng"
+ },
+ "細かい点": {
+  "en": "Minor",
+  "zh-TW": "小地方",
+  "es": "Detalle",
+  "ko": "사소한 점",
+  "vi": "Chi tiết nhỏ"
+ },
+ "AI による添削です。聞き取った文字だけを送り、声は送っていません。": {
+  "en": "Corrected by AI. Only the recognized text is sent — never your voice.",
+  "zh-TW": "由 AI 批改。只會傳送辨識出的文字，不會傳送你的聲音。",
+  "es": "Corregido por IA. Solo se envía el texto reconocido, nunca tu voz.",
+  "ko": "AI가 첨삭했어요. 인식된 글자만 보내며, 목소리는 보내지 않아요.",
+  "vi": "Do AI sửa. Chỉ gửi phần chữ đã nhận dạng, không gửi giọng nói của bạn."
  }
 }

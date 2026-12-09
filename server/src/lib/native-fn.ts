@@ -53,6 +53,7 @@ const sentenceReadings = () => import("./sentence-readings.functions");
 const standing = () => import("./standing.functions");
 const pronunciation = () => import("./pronunciation.functions");
 const pronExplain = () => import("./pron-explain.functions");
+const spokenCheck = () => import("./spoken-check.functions");
 const dictionary = () => import("./dictionary.functions");
 const pageWords = () => import("./page-words.functions");
 const books = () => import("./books.functions");
@@ -139,6 +140,10 @@ export const NATIVE_FNS: Record<string, Loader> = {
   // 発音の「説明する AI」（測った数だけを受け、母語で助言と週のまとめを書く。声は受けない。`pron-explain.ts`）。
   // 入力 { kind: "try" | "week", …数 } → { ok, explanation | null, reason? }
   explainPronunciation: from(pronExplain, "explainPronunciation"),
+  // 声に出した文の添削（端末の音声認識が書いた文字・学んでいる型・手本の文を受け、どこが違うか・文法と語彙の解説・
+  // 型を使った直した文・もっと自然な言い方を母語で書く。声は受けない。`spoken-check.ts`、オーナー 2026-12-09）。
+  // 入力 { heard, alternatives?, expected?, formula?, keys?, question?, headword? } → { ok, check | null, reason? }
+  checkSpokenSentence: from(spokenCheck, "checkSpokenSentence"),
   // 復習
   getDueReviews: from(reviews, "getDueReviews"),
   gradeReview: from(reviews, "gradeReview"),

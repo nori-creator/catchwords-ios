@@ -168,9 +168,10 @@ struct DailyPracticeView: View {
         let own = DailyPractice.ownAverage(history)
         let hard = DailyPractice.hardPairs(pairs, own: own)
         let todays = DailyPractice.todaysWords(all, tones: tonesByWord, history: history, hard: hard)
+        let said = SentenceHistory.all
         return VStack(alignment: .leading, spacing: 16) {
             if checkupDue { CheckupCard(due: true, latest: lastCheckup) { checkupClosed() } }
-            SkillRadarCard(report: PronunciationSkills.report(history), history: history)
+            SkillRadarCard(report: PronunciationSkills.report(history, sentences: said), history: history, sentences: said)
             if PronunciationExplain.enabled { WeekCoachCard(history: history) }
             WeaknessCard(report: PronunciationWeakness.report(history)) { mistake in practise(mistake, from: all) }
             if !recall.isEmpty { ToneRecallCard(words: recall) }

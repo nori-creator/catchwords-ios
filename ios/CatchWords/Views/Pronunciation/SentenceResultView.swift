@@ -9,8 +9,13 @@ import UIKit
 /// 3. the chart (`SentencePitchChart`): the learner's melody on their real time, the model's next to it, the pauses as
 ///    grey bands with their seconds, the commas, and the two lengths;
 /// 4. what to fix, at most three, one line of what and one of how.
-/// What needs each syllable's time (which word a pause cut, tones inside the sentence, the rhythm) is not shown: the
-/// phone cannot place a sentence's syllables well enough yet (`SentenceResultPlan`).
+/// In builds with the AI's model (2026-12-09), each syllable has its place, and the page also has 声調 and 子音・母音
+/// inside the sentence: their bars on the blue (the number is then ネイティブ度), each syllable with what sounded off,
+/// and the surest of those among the things to fix (`SentenceAccuracy`). Which word a pause cut and the rhythm are
+/// still not shown.
+///
+/// The learning mode opens the same page on a sentence said there (`SpokenSentenceSheet`): `onNext` and `onAgain` nil
+/// leave one 閉じる.
 struct SentenceResultPage: View {
     let sentence: SentenceReading.Sentence
     let reading: SentenceReadingView.Reading
@@ -24,13 +29,13 @@ struct SentenceResultPage: View {
     let modelAudio: Data?
     let player: LabPlayer
     let onClose: () -> Void
-    let onNext: () -> Void
-    let onAgain: () -> Void
+    var onNext: (() -> Void)? = nil
+    var onAgain: (() -> Void)? = nil
 
     @State private var flash: Int?
 
     private var elements: SentenceResultPlan.Elements {
-        SentenceResultPlan.elements(reading.prosody, share: reading.share)
+        SentenceResultPlan.elements(reading.prosody, share: reading.share, accuracy: reading.accuracy)
     }
 
     private var total: Int { SentenceResultPlan.total(elements) }
@@ -102,7 +107,7 @@ struct SentenceResultPage: View {
             .padding(.horizontal, 20)
             .padding(.top, 4)
             .padding(.bottom, 10)
-            ResultScoreBlock(cap: L("総合"), score: total) {
+            ResultScoreBlock(cap: elements.hasAccuracy ? L("ネイティブ度") : L("総合"), score: total) {
                 flowBars
             } meta: {
                 metaRow.padding(.trailing, 12)
@@ -117,14 +122,21 @@ struct SentenceResultPage: View {
         .accessibilityIdentifier("sentenceReading.score")
     }
 
-    /// 通じる度・区切り・速さ, then 抑揚 (drawn only) and リズム (準備中).
+    /// 通じる度・区切り・速さ, then 抑揚 (drawn only) and リズム (準備中). With the tones and sounds measured: 通じる度・声調・
+    /// 子音・母音・区切り・速さ. A free answer has no 通じる度 (the sentence is what the phone heard).
     private var flowBars: some View {
         VStack(spacing: 2) {
-            flowRow(L("通じる度"), value: elements.understood)
+            if !reading.free { flowRow(L("通じる度"), value: elements.understood) }
+            if elements.hasAccuracy {
+                flowRow(L("声調"), value: elements.tone)
+                flowRow(L("子音・母音"), value: elements.sound)
+            }
             flowRow(L("区切り"), value: elements.pauses)
             flowRow(L("速さ"), value: elements.speed)
-            flowRow(L("抑揚"), note: L("絵のみ"))
-            flowRow(L("リズム"), note: L("準備中"))
+            if !elements.hasAccuracy {
+                flowRow(L("抑揚"), note: L("絵のみ"))
+                flowRow(L("リズム"), note: L("準備中"))
+            }
         }
         .padding(.leading, 6)
         .padding(.trailing, 4)
@@ -191,6 +203,18 @@ struct SentenceResultPage: View {
             if reading.understood != nil, !reading.words.isEmpty {
                 ResultSectionTitle(title: L("語ごとの結果"))
                 wordChips
+            } else if reading.free, let heardText = reading.heardText, !heardText.isEmpty {
+                ResultSectionTitle(title: L("聞き取った文"))
+                Text(verbatim: heardText)
+                    .scaledFont(size: 20, weight: .semibold)
+                    .foregroundStyle(Theme.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .resultCard()
+            }
+            if let accuracy = reading.accuracy, accuracy.syllables.contains(where: { $0.toneChance != nil || !$0.sounds.isEmpty }) {
+                ResultSectionTitle(title: L("音ごとの結果"))
+                syllableChips(accuracy)
             }
             ResultSectionTitle(title: L("グラフで比べる"))
             chartCard(proxy)
@@ -237,6 +261,55 @@ struct SentenceResultPage: View {
             }
         }
         .accessibilityIdentifier("sentenceReading.words")
+    }
+
+    // MARK: - 2b. Each syllable (with the AI's model)
+
+    /// Every syllable with its reading; one that sounded off is ringed, with what it sounded like under it: the
+    /// consonant or vowel heard as another (「zh → z」), or the tone it may have been heard as (「第2声?」).
+    private func syllableChips(_ accuracy: SentenceAccuracy) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            FlowRow(spacing: 6, alignment: .center) {
+                ForEach(Array(accuracy.syllables.enumerated()), id: \.offset) { _, s in
+                    let note = Self.note(s)
+                    VStack(spacing: 1) {
+                        Text(verbatim: s.pinyin)
+                            .scaledFont(size: 11.5, weight: .medium)
+                            .foregroundStyle(Theme.muted)
+                        Text(verbatim: s.char)
+                            .scaledFont(size: 21, weight: .semibold)
+                            .foregroundStyle(Theme.foreground)
+                        Text(verbatim: note ?? " ")
+                            .scaledFont(size: 11, weight: .bold)
+                            .foregroundStyle(ResultStyle.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 6)
+                    .frame(minWidth: 44)
+                    .background(note != nil ? ResultStyle.tint : Theme.card, in: .rect(cornerRadius: 13, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .stroke(ResultStyle.accent, lineWidth: note != nil ? 1.5 : 0)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            Text(L("音節ごとに、台湾の人にその声調・その子音と母音に聞こえるかを確かめています。印の無い音節は、そのままで大丈夫です。"))
+                .scaledFont(size: 12.5)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+        }
+        .accessibilityIdentifier("sentenceReading.syllables")
+    }
+
+    /// What a syllable sounded like when it sounded off (nil: nothing to mark).
+    static func note(_ s: SentenceSyllable) -> String? {
+        if let v = s.soundOff { return "\(PhoneEar.display(v.wanted)) → \(PhoneEar.display(v.heard))" }
+        if s.toneOff, let heard = s.toneHeard, heard != s.said { return "\(ToneLabel.name(heard))?" }
+        return s.toneOff ? "?" : nil
     }
 
     // MARK: - 3. The chart
@@ -307,14 +380,21 @@ struct SentenceResultPage: View {
     // MARK: - 4. What to fix
 
     struct Fix: Equatable {
-        enum Kind { case unheard, pauses, speed }
+        enum Kind { case unheard, sound, tone, pauses, speed }
         var kind: Kind
         var title: String
         var how: String
     }
 
-    /// At most three: words the phone did not hear (the minimum is to be understood), the pauses, the speed.
-    private var fixes: [Fix] {
+    /// At most three: words the phone did not hear (the minimum is to be understood), then — with the AI's model — the
+    /// surest syllables that sounded off (a consonant or vowel heard as another sound, a tone heard as another; two of
+    /// them when every word was heard, else one), the pauses, the speed.
+    private var fixes: [Fix] { Self.fixes(reading, sentence: sentence.text) }
+
+    /// The same for any reading (the learning mode's badge shows the first one).
+    static func fixes(_ reading: SentenceReadingView.Reading, sentence: String) -> [Fix] {
+        let elements = SentenceResultPlan.elements(reading.prosody, share: reading.share, accuracy: reading.accuracy)
+        let pauses = SentenceResultPlan.pauses(reading.prosody, sentence: sentence)
         var out: [Fix] = []
         let missed = reading.words.filter { !$0.heard }.map(\.text)
         if reading.understood != nil, reading.understood != .yes, let first = missed.first {
@@ -322,8 +402,25 @@ struct SentenceResultPage: View {
             out.append(Fix(kind: .unheard, title: title,
                            how: L("手本を聞いて、「\(first)」だけを何回か言ってから、文で読みます。")))
         }
+        if let accuracy = reading.accuracy {
+            for k in accuracy.marked.prefix(out.isEmpty ? 2 : 1) {
+                let s = accuracy.syllables[k]
+                let label = "\(s.char) \(s.pinyin)"
+                if let v = s.soundOff {
+                    let heard = PhoneEar.display(v.heard)
+                    out.append(Fix(kind: .sound,
+                                   title: v.part == .initial ? L("「\(label)」の子音が「\(heard)」に聞こえます。")
+                                                             : L("「\(label)」の母音が「\(heard)」に聞こえます。"),
+                                   how: L("手本を聞いて、「\(s.char)」だけを何回か言ってから、文で読みます。")))
+                } else if let heard = s.toneHeard, heard != s.said {
+                    out.append(Fix(kind: .tone,
+                                   title: L("「\(label)」が\(ToneLabel.name(heard))に聞こえたかもしれません"),
+                                   how: L("ここは\(ToneLabel.name(s.said))です。手本を聞いて、「\(s.char)」の前後と一緒に言い直します。")))
+                }
+            }
+        }
         if elements.pauses < 100 {
-            let commas = !SentenceResultPlan.commaShares(sentence.text).isEmpty
+            let commas = !SentenceResultPlan.commaShares(sentence).isEmpty
             if pauses.contains(where: { !$0.atComma }) {
                 out.append(Fix(kind: .pauses, title: L("文の途中で止まらない"),
                                how: commas ? L("意味のまとまりごとに続けて読み、間は「，」の所だけで取ります。")
@@ -373,31 +470,47 @@ struct SentenceResultPage: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            Button(action: onNext) {
-                Text(isLast ? L("結果を見る") : L("次へ"))
-                    .scaledFont(size: 16, weight: .semibold)
-                    .foregroundStyle(Theme.foreground)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.horizontal, 22)
-                    .frame(height: 52)
-                    .background(Theme.card, in: Capsule())
-                    .shadow(color: .black.opacity(0.06), radius: 7, y: 4)
+            if let onNext {
+                Button(action: onNext) {
+                    Text(isLast ? L("結果を見る") : L("次へ"))
+                        .scaledFont(size: 16, weight: .semibold)
+                        .foregroundStyle(Theme.foreground)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 22)
+                        .frame(height: 52)
+                        .background(Theme.card, in: Capsule())
+                        .shadow(color: .black.opacity(0.06), radius: 7, y: 4)
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("sentenceReading.next")
             }
-            .buttonStyle(PressableStyle())
-            .accessibilityIdentifier("sentenceReading.next")
-            Button(action: onAgain) {
-                Label(L("もう一度読む"), systemImage: "mic.fill")
-                    .scaledFont(size: 16, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background(ResultStyle.accent, in: Capsule())
+            if let onAgain {
+                Button(action: onAgain) {
+                    Label(L("もう一度読む"), systemImage: "mic.fill")
+                        .scaledFont(size: 16, weight: .semibold)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(ResultStyle.accent, in: Capsule())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("sentenceReading.again")
             }
-            .buttonStyle(PressableStyle())
-            .accessibilityIdentifier("sentenceReading.again")
+            if onNext == nil, onAgain == nil {
+                Button(action: onClose) {
+                    Text(L("閉じる"))
+                        .scaledFont(size: 16, weight: .semibold)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(ResultStyle.accent, in: Capsule())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("sentenceReading.close")
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 16)

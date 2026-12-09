@@ -171,7 +171,7 @@ struct WeekCoachCard: View {
 
     private var facts: PronunciationExplain.WeekFacts {
         PronunciationExplain.weekFacts(history: history, listening: ListeningRecords.current,
-                                       sentences: SentenceReadingRecords.all)
+                                       sentences: SentenceReadingRecords.all, said: SentenceHistory.all)
     }
 
     private func line(_ title: String, _ text: String, tint: Color) -> some View {

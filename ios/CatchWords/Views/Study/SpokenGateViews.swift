@@ -6,15 +6,51 @@ import SwiftUI
 /// what was off and how to say it). Tapping it opens the full feedback (`SpokenDetailsSheet`).
 ///
 /// A target that could be judged but whose learner has no voice range yet gets a line to measure it once
-/// (`VoiceRangeSheet`); a turn heard only (a longer sentence, a free answer) shows nothing.
+/// (`VoiceRangeSheet`). A longer sentence or a free answer gets the pronunciation work's sentence badge
+/// (`SpokenSentenceBadge`, owner 2026-12-09: every spoken turn scored — understood or not, ネイティブ度, a tap for the
+/// details) a moment after the answer, once it is measured.
+///
+/// Under it, on a turn where the learner made the sentence, the correction of what was said (`SpokenCorrectionCard`,
+/// owner 2026-12-09: 「ユーザーがアウトプットしたものを、添削してほしい」 — 発音・文法・語彙 together): `roomy` on a screen that
+/// scrolls shows all of it in place; otherwise the corrected sentence and the first thing to fix, the rest behind the tap.
 struct SpokenGateLine: View {
     let turn: SpokenTurn
     /// Opening the details (the screen stops going on by itself while they are open).
     var onDetails: (() -> Void)? = nil
+    /// The screen scrolls: the whole correction is shown in place.
+    var roomy = false
     @State private var open = false
+    @State private var openSentence = false
+    @State private var openCorrection = false
     @State private var measuring = false
 
     var body: some View {
+        VStack(spacing: 10) {
+            pronunciation
+            if let correction = turn.correction {
+                SpokenCorrectionCard(correction: correction, pronunciation: turn.pronunciationMark,
+                                     formula: turn.context.formula, full: roomy) {
+                    SoundService.shared.pon(open: true)
+                    Haptics.selection()
+                    onDetails?()
+                    openCorrection = true
+                }
+                .frame(maxWidth: 460)
+                .sheet(isPresented: $openCorrection) {
+                    SpokenCorrectionSheet(turn: turn)
+                        .presentationDetents([.large])
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            } else if turn.isChecking {
+                SpokenCheckingLine()
+                    .transition(.opacity)
+            }
+        }
+        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+    }
+
+    @ViewBuilder
+    private var pronunciation: some View {
         Group {
             if let check = turn.check, let step = turn.gateStep {
                 SpeakGateBadge(check: check, step: step, onDetails: turn.verdict == nil || check.score == nil ? nil : {
@@ -28,6 +64,20 @@ struct SpokenGateLine: View {
                     SpokenDetailsSheet(turn: turn)
                         .presentationDetents([.large])
                 }
+            } else if let sentence = turn.sentence {
+                SpokenSentenceBadge(sentence: sentence) {
+                    SoundService.shared.pon(open: true)
+                    Haptics.selection()
+                    onDetails?()
+                    openSentence = true
+                }
+                .frame(maxWidth: 460)
+                .sheet(isPresented: $openSentence) {
+                    SpokenSentenceSheet(turn: turn)
+                        .presentationDetents([.large])
+                }
+            } else if turn.isScoring {
+                SpokenScoringLine()
             } else if turn.needsRange {
                 Button {
                     measuring = true

@@ -44,6 +44,7 @@ export const AI_TASKS = [
   // 復習・日記
   { id: "distractors", feature: "review" }, // 4択の誤答の作り置き
   { id: "pron_explain", feature: "review" }, // 発音の説明（測った数から助言と週のまとめ）
+  { id: "spoken_check", feature: "review" }, // 声に出した文の添削（文法・語彙・型の使い方・自然な言い方）
   { id: "journal_correct", feature: "journal" }, // 日記の添削（書き終えた時の全文）
   { id: "journal_sentence", feature: "journal" }, // 日記の1文ずつの添削（書いている間）
   { id: "journal_prompts", feature: "journal" }, // 日記の書き出しの質問

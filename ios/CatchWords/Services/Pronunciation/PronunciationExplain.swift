@@ -128,13 +128,13 @@ nonisolated enum PronunciationExplain {
     /// The last 7 days as counts and averages (the skill report, the marks of the history, the listening counts, the
     /// sentence readings).
     static func weekFacts(history: [String: [PronunciationHistory.Attempt]], listening: ListeningStats,
-                          sentences: [SentenceReading.Result], now: Date = Date(),
+                          sentences: [SentenceReading.Result], said: [SentenceHistory.Entry] = [], now: Date = Date(),
                           calendar: Calendar = .current) -> WeekFacts {
         let from = now.addingTimeInterval(-7 * 86_400)
         let week = history.values.flatMap { $0 }.filter { $0.at >= from && $0.at <= now }
         let days = Set(week.map { calendar.startOfDay(for: $0.at) }).count
 
-        let report = PronunciationSkills.report(history, days: 7, now: now)
+        let report = PronunciationSkills.report(history, sentences: said, days: 7, now: now)
         let skills = PronunciationSkill.allCases.compactMap { skill -> SkillWeek? in
             let a = report.values[skill], b = report.before[skill]
             return a == nil && b == nil ? nil : SkillWeek(skill: skill.rawValue, now: a, before: b)

@@ -38,6 +38,11 @@ describe("native-fn allowlist", () => {
     expect(NATIVE_STREAM_FNS.explainPronunciation).toBeUndefined();
   });
 
+  it("exposes the spoken sentence check (the recognised text only, owner 2026-12-09) as a plain function", async () => {
+    expect(await NATIVE_FNS.checkSpokenSentence()).toBeTypeOf("function");
+    expect(NATIVE_STREAM_FNS.checkSpokenSentence).toBeUndefined();
+  });
+
   it("exposes the wordbook study pack (owner 2026-12-06) and resolves it to a real server function", async () => {
     expect(await NATIVE_FNS.getStudyPack()).toBeTypeOf("function");
     expect(NATIVE_STREAM_FNS.getStudyPack).toBeUndefined();

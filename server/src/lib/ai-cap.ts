@@ -99,6 +99,9 @@ export const DAILY_CAPS: Readonly<Record<string, number>> = {
   // 発音の「説明する AI」（`explainPronunciation`。1回の発音の「AI に説明してもらう」と週のまとめ。押した時だけ1回、
   // 同じ回・同じ週は端末が覚えていて呼び直さない）。
   pron_explain: 60,
+  // 声に出した文の添削（`checkSpokenSentence`。学習で文を声に出した時、手本どおりでなかった回と自分の文の回だけ1回。
+  // 型のドリル1つで多くて 5 回ほど、1日に 30 の型でも足りる数 — Claude の案、使われ方を見て決め直す）。
+  spoken_check: 150,
 };
 
 /**
@@ -130,6 +133,7 @@ export const ANONYMOUS_DAILY_CAPS: Readonly<Record<string, number>> = {
   book_card: 2,
   scene_label: 10,
   pron_explain: 0, // チュートリアルの匿名の人は発音の練習をしない
+  spoken_check: 0, // 同じ（学習の画面は登録した人だけ）
 };
 
 /** 呼ぶ人の種類。枠の大きさが変わる。 */

@@ -75,8 +75,23 @@ nonisolated enum PronunciationSkills {
 
     /// Every syllable's numbers said in [from, to), by element. Older tries without syllable parts give their word-level
     /// numbers (声調 then holds the whole word, 変調・軽声 nothing).
-    static func samples(_ history: [String: [PronunciationHistory.Attempt]], from: Date, to: Date) -> [PronunciationSkill: [Int]] {
+    ///
+    /// `sentences`: the sentences said in the learning mode (`SentenceHistory`) — each syllable's tone, consonant and
+    /// vowel as judged inside the sentence, and the sentence's speed and pauses (their mean, once per syllable) under
+    /// リズム.
+    static func samples(_ history: [String: [PronunciationHistory.Attempt]], sentences: [SentenceHistory.Entry] = [],
+                        from: Date, to: Date) -> [PronunciationSkill: [Int]] {
         var out: [PronunciationSkill: [Int]] = [:]
+        for e in sentences where e.at >= from && e.at < to {
+            let flow = Int((Double(e.speed + e.pauses) / 2).rounded())
+            for p in e.parts {
+                if let v = p.tone { out[.tone, default: []].append(v) }
+                if let v = p.sandhi { out[.sandhi, default: []].append(v) }
+                if let v = p.consonant { out[.consonant, default: []].append(v) }
+                if let v = p.vowel { out[.vowel, default: []].append(v) }
+                out[.rhythm, default: []].append(flow)
+            }
+        }
         for (headword, list) in history {
             for a in list where a.at >= from && a.at < to {
                 if let parts = a.parts, let written = a.tones, parts.count == written.count, headword.count == written.count {
@@ -144,23 +159,28 @@ nonisolated enum PronunciationSkills {
     }
 
     /// The `days` up to `now` (this week), against the `days` before them (last week).
-    static func report(_ history: [String: [PronunciationHistory.Attempt]], days: Int = 7, now: Date = Date()) -> SkillReport {
+    static func report(_ history: [String: [PronunciationHistory.Attempt]], sentences: [SentenceHistory.Entry] = [],
+                       days: Int = 7, now: Date = Date()) -> SkillReport {
         let span = Double(days) * 86_400
-        let current = samples(history, from: now.addingTimeInterval(-span), to: now.addingTimeInterval(1))
-        let previous = samples(history, from: now.addingTimeInterval(-2 * span), to: now.addingTimeInterval(-span))
+        let current = samples(history, sentences: sentences, from: now.addingTimeInterval(-span),
+                              to: now.addingTimeInterval(1))
+        let previous = samples(history, sentences: sentences, from: now.addingTimeInterval(-2 * span),
+                               to: now.addingTimeInterval(-span))
         let values = summary(current), before = summary(previous)
         let tries = history.values.flatMap { $0 }.filter { $0.at >= now.addingTimeInterval(-span) && $0.at <= now }.count
+            + sentences.filter { $0.at >= now.addingTimeInterval(-span) && $0.at <= now }.count
         return SkillReport(values: values, before: before, counts: current.mapValues(\.count),
                            overall: native(values), overallBefore: native(before), tries: tries)
     }
 
     /// One point per week for the last `weeks` weeks with enough syllables: ネイティブ度, or one element's mean.
-    static func trend(_ history: [String: [PronunciationHistory.Attempt]], skill: PronunciationSkill? = nil,
-                      weeks: Int = 8, now: Date = Date()) -> [(day: Date, value: Int)] {
+    static func trend(_ history: [String: [PronunciationHistory.Attempt]], sentences: [SentenceHistory.Entry] = [],
+                      skill: PronunciationSkill? = nil, weeks: Int = 8, now: Date = Date()) -> [(day: Date, value: Int)] {
         var out: [(day: Date, value: Int)] = []
         for back in stride(from: weeks - 1, through: 0, by: -1) {
             let end = now.addingTimeInterval(-Double(back) * 7 * 86_400)
-            let values = summary(samples(history, from: end.addingTimeInterval(-7 * 86_400), to: end.addingTimeInterval(1)))
+            let values = summary(samples(history, sentences: sentences, from: end.addingTimeInterval(-7 * 86_400),
+                                         to: end.addingTimeInterval(1)))
             let v = skill.map { values[$0] } ?? native(values)
             if let v { out.append((end, v)) }
         }

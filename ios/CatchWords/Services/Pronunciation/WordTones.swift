@@ -29,9 +29,10 @@ nonisolated struct WordTones: Sendable, Equatable {
     }
 
     /// nil when the headword is not all Han characters or its reading does not give one syllable per character.
-    static func make(headword: String, zhuyin: String?, pinyin: String?) -> WordTones? {
+    /// `longest`: 8 for a word or a chunk; a sentence judged syllable by syllable (`SentenceEar`) passes its own.
+    static func make(headword: String, zhuyin: String?, pinyin: String?, longest: Int = 8) -> WordTones? {
         let chars = headword.filter { !$0.isWhitespace }.map { String($0) }
-        guard !chars.isEmpty, chars.count <= 8, chars.allSatisfy(isHan) else { return nil }
+        guard !chars.isEmpty, chars.count <= longest, chars.allSatisfy(isHan) else { return nil }
         let n = chars.count
         var tones: [Int]?
         var spelled: [String]?

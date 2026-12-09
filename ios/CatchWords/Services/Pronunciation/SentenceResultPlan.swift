@@ -9,28 +9,53 @@ import NaturalLanguage
 ///   characters are in the longest run the recognizer heard in order);
 /// - the pauses in seconds, and whether each falls where the sentence has a comma.
 ///
-/// Not shown: which word a pause cut (that needs each syllable's time, and the phone's cut of a sentence agrees with the
-/// natives' syllable times for only about half of them — the lab, 2026-12-07), the tones inside the sentence (words are
-/// where tones are judged), and the rhythm (準備中).
+/// With the AI's model in the build (2026-12-09), each syllable has its place (`SentenceAligner`), and the result also
+/// has 声調 and 子音・母音 inside the sentence (`SentenceAccuracy`) — the two things native listeners' ratings of learners'
+/// Mandarin followed most (tone errors: Yang, Chen, Yang & Li 2022; the sounds: Yang, Chu, Chen & Xu 2021), next to the
+/// speed and the pauses, which perceived fluency follows (Suzuki, Kormos & Uchihara 2021; abstracts and summaries read).
+///
+/// Not shown: which word a pause cut, and the rhythm (準備中: it did not follow teachers' ratings on real learners).
 nonisolated enum SentenceResultPlan {
     /// 0–100 each; `understood` nil when the phone could not recognize speech.
     struct Elements: Sendable, Equatable {
         var understood: Int?
         var pauses: Int
         var speed: Int
+        /// The tones, and the consonants and vowels, inside the sentence; nil without the AI's model.
+        var tone: Int? = nil
+        var sound: Int? = nil
+
+        var hasAccuracy: Bool { tone != nil || sound != nil }
     }
 
-    static func elements(_ p: SentenceProsody, share: Double?) -> Elements {
+    static func elements(_ p: SentenceProsody, share: Double?, accuracy: SentenceAccuracy? = nil) -> Elements {
         let scores = SentenceNorms.results(p)
         let pauses = scores.first { $0.element == .pauses }?.score ?? 100
         let speed = scores.first { $0.element == .speed }?.score ?? 100
-        return Elements(understood: share.map { Int((min(max($0, 0), 1) * 100).rounded()) }, pauses: pauses, speed: speed)
+        return Elements(understood: share.map { Int((min(max($0, 0), 1) * 100).rounded()) }, pauses: pauses, speed: speed,
+                        tone: accuracy?.tone, sound: accuracy?.sound)
     }
 
-    /// The sentence's one number: the mean of what was measured (understood, pauses, speed).
+    /// What each element weighs in ネイティブ度 when the tones and sounds are measured: how right the sentence sounds
+    /// (understood, tones, sounds) seven tenths, how fluent (speed, pauses) three. Claude's choice (2026-12-09), from
+    /// the order the research gives; the numbers themselves are to be checked against a Taiwanese listener's ratings.
+    static let weights = (understood: 0.20, tone: 0.25, sound: 0.25, speed: 0.15, pauses: 0.15)
+
+    /// The sentence's one number. With the tones and sounds measured: ネイティブ度, the weighted mean of what was
+    /// measured (`weights`). Without them (no AI model in the build): the mean of understood, pauses and speed.
     static func total(_ e: Elements) -> Int {
-        let parts = [e.understood, e.pauses, e.speed].compactMap { $0 }
-        return Int((Double(parts.reduce(0, +)) / Double(max(parts.count, 1))).rounded())
+        guard e.hasAccuracy else {
+            let parts = [e.understood, e.pauses, e.speed].compactMap { $0 }
+            return Int((Double(parts.reduce(0, +)) / Double(max(parts.count, 1))).rounded())
+        }
+        var sum = 0.0, weight = 0.0
+        for (value, w) in [(e.understood, weights.understood), (e.tone, weights.tone), (e.sound, weights.sound),
+                           (Optional(e.speed), weights.speed), (Optional(e.pauses), weights.pauses)] {
+            guard let value else { continue }
+            sum += Double(value) * w
+            weight += w
+        }
+        return Int((sum / max(weight, 1e-9)).rounded())
     }
 
     // MARK: - Words heard

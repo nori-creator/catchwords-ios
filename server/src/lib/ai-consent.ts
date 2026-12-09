@@ -55,6 +55,8 @@ export const AI_CONSENT_FUNCTIONS = [
   "getWordStoryGlosses",
   // 発音の「説明する AI」（測った数だけを送る。声は送らない）
   "explainPronunciation",
+  // 声に出した文の添削（音声認識が書いた文字を送る。声は送らない）
+  "checkSpokenSentence",
 ] as const;
 
 /**

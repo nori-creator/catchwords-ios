@@ -35,6 +35,11 @@ struct SentenceReadingView: View {
         var share: Double? = nil
         /// Each word of the sentence, heard or not (`SentenceResultPlan.words`).
         var words: [SentenceResultPlan.Word] = []
+        /// Each syllable's tone, consonant and vowel inside the sentence (`SentenceEar`); nil without the AI's model.
+        var accuracy: SentenceAccuracy? = nil
+        /// A free answer of the learning mode: the sentence is what the phone heard, so 通じる度 and the words heard
+        /// are not shown.
+        var free = false
     }
 
     @Environment(\.dismiss) private var dismiss
@@ -303,7 +308,8 @@ struct SentenceReadingView: View {
     private func again() {
         player.stop()
         if let reading {
-            previousTotal = SentenceResultPlan.total(SentenceResultPlan.elements(reading.prosody, share: reading.share))
+            previousTotal = SentenceResultPlan.total(SentenceResultPlan.elements(reading.prosody, share: reading.share,
+                                                                                 accuracy: reading.accuracy))
         }
         withAnimation(.easeOut(duration: 0.2)) { reading = nil }
         micProblem = nil
@@ -365,16 +371,21 @@ struct SentenceReadingView: View {
         judging = true
         let n = SentenceReading.syllables(s.text)
         let wordsRange = LearnerVoiceRange.current
+        // The sentence as the pronunciation work cuts it, for the tones and sounds inside it (the AI's model).
+        let han = SpokenTurn.han(s.text)
+        let word = SentenceEar.isAvailable
+            ? SpokenTurn.tones(han, units: units[s.text] ?? [], longest: SpokenTurn.sentenceLongest) : nil
         Task {
             let measured = await Task.detached(priority: .userInitiated) {
-                () -> (prosody: SentenceProsody, mine: [Double?], fixed: [Float]?)? in
+                () -> (prosody: SentenceProsody, mine: [Double?], fixed: [Float]?, accuracy: SentenceAccuracy?)? in
                 let frames = PitchTracker.frames(samples)
                 let pitch = ProsodyAnalyzer.track(frames)
                 guard let p = SentenceProsody.measure(frames: frames, pitch: pitch, syllables: n),
                       let range = wordsRange ?? SentenceReading.ownRange(pitch) else { return nil }
                 let mine = SentenceReading.line(pitch: pitch, times: frames.map(\.time), start: p.start, end: p.end,
                                                 range: range)
-                return (p, mine, SentenceGoldenVoice.make(samples, syllables: n))
+                return (p, mine, SentenceGoldenVoice.make(samples, syllables: n),
+                        word.flatMap { SentenceEar.judge(samples: samples, word: $0, range: range) })
             }.value
             let heard = await Self.recognize(samples)
             judging = false
@@ -396,7 +407,8 @@ struct SentenceReadingView: View {
                 reading = Reading(prosody: measured.prosody, understood: understood, heardText: heard,
                                   mine: measured.mine, pauses: SentenceReading.pauseParts(measured.prosody),
                                   samples: samples, fixed: measured.fixed, share: check?.share,
-                                  words: SentenceResultPlan.words(sentence: s.text, heard: heard, known: [s.headword]))
+                                  words: SentenceResultPlan.words(sentence: s.text, heard: heard, known: [s.headword]),
+                                  accuracy: measured.accuracy)
             }
             if understood == .yes || understood == nil { Haptics.success() } else { Haptics.warning() }
         }

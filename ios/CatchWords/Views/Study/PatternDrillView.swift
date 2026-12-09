@@ -106,6 +106,12 @@ struct PatternDrillView: View {
         phase = .model
         setBlue(false, for: turn)
         // The pass line readies the sentence's reading and native band while the model is heard.
+        speech.known = turn.keys
+        // What was said is corrected on the turns where the learner makes the sentence (not when a model is repeated).
+        speech.context = turn.composes
+            ? SpokenCheck.Context(formula: SpokenCheck.formulaText(drill.formula), keys: turn.keys,
+                                  question: turn.stage == .question ? turn.audio : nil)
+            : SpokenCheck.Context()
         speech.prepare(turn.speaks && !turn.freeAnswer ? turn.expected : nil)
         if let audio = turn.audio {
             try? await Task.sleep(for: .milliseconds(350))
@@ -179,6 +185,19 @@ struct PatternDrillView: View {
             if said != true { await SoundService.shared.speakAndWait(turn.expected) }
             if said == false, speech.check?.advice != nil { return }
             try? await Task.sleep(for: .milliseconds(said == true ? (gated ? 1500 : 900) : 600))
+            // A longer sentence's score comes a moment after the answer: it is waited for (not for long) and read.
+            if said != nil, !gated {
+                await speech.scored()
+                if speech.sentence != nil, index == at, ending == mine {
+                    try? await Task.sleep(for: .milliseconds(1400))
+                }
+            }
+            // The correction of what was said comes a few seconds after: it is waited for, and when there is something
+            // to fix the turn stays until 次へ, so it is read.
+            if said != nil {
+                await speech.corrected()
+                if let correction = speech.correction, !correction.isClean { return }
+            }
             // The learner may have gone on already (the button in 「次へ」), or opened the details.
             guard index == at, !finished, ending == mine else { return }
             advance()
@@ -371,6 +390,10 @@ struct PatternDrillView: View {
         }
         .frame(maxWidth: 560)
         .animation(.easeOut(duration: 0.3), value: speech.check)
+        .animation(.easeOut(duration: 0.3), value: speech.sentence != nil)
+        .animation(.easeOut(duration: 0.3), value: speech.isScoring)
+        .animation(.easeOut(duration: 0.3), value: speech.correction)
+        .animation(.easeOut(duration: 0.3), value: speech.isChecking)
     }
 
     /// 型｜the formula, small, above the sentence (12-05: 「公式は…お手本のうえに配置」). On the blue it stays a light card
@@ -570,6 +593,9 @@ struct DrillTurn: Equatable {
     let freeAnswer: Bool
 
     var showsReading: Bool { stage == .understand || stage == .imitate }
+    /// The learner makes the sentence here (型で言う・言い直す・質問だけ): what was said is corrected. わかる and まねる
+    /// repeat a model.
+    var composes: Bool { speaks && (stage == .pattern || stage == .rephrase || stage == .question) }
 
     /// わかる 3 → まねる 4 (2 whole, 2 with the pattern's words hidden) → 型で言う 3 → 言い直す 2 → 質問だけ 2.
     static func make(_ point: GrammarPoint) -> [DrillTurn] {
