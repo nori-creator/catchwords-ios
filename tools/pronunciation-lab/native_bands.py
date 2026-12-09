@@ -563,3 +563,76 @@ def totals(cache: Path, rows_pkl: Path):
 
 if __name__ == "__main__" and sys.argv[1] == "totals":
     totals(Path(sys.argv[2]), Path(sys.argv[3]))
+
+
+def ompal(edge_tokens: Path, labels_path: Path):
+    """The fix rule on real learners: OMPAL (46 French-speaking learners, every syllable marked by three teachers;
+    CC BY 4.0 — the clips stay in the lab), each sentence's first and last 1–3 syllables (`ompal_eval.py`'s cut). The
+    band before: one native's take of the same syllables (the natives read the same sentences — one careful take, as
+    the AI voice's). After: `ProsodyScore.heard`'s rule (the judge, line 0.2; the band where natives change a tone).
+    Groups as `ompal_eval.groups`: teachers right (all three), teachers wrong (two or three), natives."""
+    from careful_third import with_dip
+    from citation_eval import APP_JUDGE, AppJudge
+    from cv_tone_judge import features
+    ranges, tokens = pickle.loads(edge_tokens.read_bytes())
+    labels = json.loads(labels_path.read_text())
+    judge = AppJudge(APP_JUDGE)
+    natives = defaultdict(list)
+    text = lambda t: labels.get(t["utt"], {}).get("text")  # noqa: E731 — the sentence read (natives read the same ones)
+    for t in tokens:
+        if labels.get(t["utt"], {}).get("native"):
+            natives[(text(t), t["first"], len(t["tones"]))].append(t)
+    r = np.random.default_rng(9)
+    out = defaultdict(list)
+    for t in tokens:
+        lab = labels.get(t["utt"])
+        if lab is None:
+            continue
+        n = len(t["tones"])
+        nz = E.normalize(t["take"], ranges[t["spk"]])
+        said = E.surface(t["tones"])
+        if lab["native"]:
+            # one native read each sentence, so there is no second native's band: natives get the judge alone, on the
+            # syllables said with their own tone (the ones the rule hands to the judge)
+            for k in range(n):
+                if said[k] == 5 or t["tones"][k] == 5 or said[k] != t["tones"][k]:
+                    continue
+                p = with_dip(judge.chances(features(nz, t["tones"], k, t["pos"])).get(said[k], 0.0), nz[k].levels, said[k])
+                for line in (0.05, 0.1, 0.2, 0.3):
+                    out[(f"heard {line}", "native")].append(p < line)
+            continue
+        others = natives.get((text(t), t["first"], n), [])
+        if not others:
+            continue
+        ref = others[int(r.integers(len(others)))]
+        band = E.make_band([E.normalize(ref["take"], ranges[ref["spk"]])])
+        sc = E.score(nz, band)
+        if sc is None:
+            continue
+        parts = pitch_parts(sc)
+        for k in range(n):
+            if said[k] == 5 or t["tones"][k] == 5:
+                continue
+            share = lab["syllables"][t["first"] + k]["tone"]
+            group = "right" if share == 0 else "wrong" if share >= 2 / 3 else None
+            if group is None:
+                continue
+            p = with_dip(judge.chances(features(nz, t["tones"], k, t["pos"])).get(said[k], 0.0), nz[k].levels, said[k])
+            changed = said[k] != t["tones"][k]
+            out[("band (before)", group)].append(parts[k] < PITCH_OK)
+            for line in (0.05, 0.1, 0.2, 0.3):
+                out[(f"heard {line}", group)].append(parts[k] < PITCH_OK if changed else p < line)
+    res = {}
+    print("OMPAL, a pitch fix on …            teachers right   teachers wrong   natives")
+    for rule in ("band (before)", "heard 0.05", "heard 0.1", "heard 0.2", "heard 0.3"):
+        row = {g: (float(np.mean(out[(rule, g)])) if out[(rule, g)] else float("nan"), len(out[(rule, g)]))
+               for g in ("right", "wrong", "native")}
+        res[rule] = row
+        print(f"{rule:30s} " + "   ".join(f"{row[g][0]:6.1%} ({row[g][1]})" for g in ("right", "wrong", "native")))
+    saved = json.loads(RESULTS.read_text()) if RESULTS.exists() else {}
+    saved["ompal"] = res
+    RESULTS.write_text(json.dumps(saved, indent=1))
+
+
+if __name__ == "__main__" and sys.argv[1] == "ompal":
+    ompal(Path(sys.argv[2]), Path(sys.argv[3]))
