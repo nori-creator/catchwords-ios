@@ -226,8 +226,9 @@ def score(labels: dict, cache: Path, judge_path: Path):
           " 10th percentile:", {k: round(v["p10"], 3) for k, v in result["natives"].items()})
     for a, r in result["by_rating"].items():
         print(f"  rating ~{a} ({r['sentences']}): tone {r['tone']:.3f}  initial {r['initial']:.3f}  final {r['final']:.3f}")
-    RESULTS.parent.mkdir(exist_ok=True)
-    RESULTS.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n")
+    kept = Path(os.environ.get("OMPAL_APP_RESULTS", RESULTS))
+    kept.parent.mkdir(exist_ok=True)
+    kept.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n")
 
 
 if __name__ == "__main__":
