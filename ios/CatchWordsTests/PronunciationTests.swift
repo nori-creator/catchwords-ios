@@ -807,8 +807,14 @@ final class PronunciationTests: XCTestCase {
         XCTAssertEqual(r.values[.tone], 86, "5 × 90 and 4 × 80 over 9 syllables")
         XCTAssertEqual(r.values[.sandhi], 56, "5 × 60 and 4 × 50")
         XCTAssertEqual(r.values[.consonant], 85, "8 syllables with a stop: 4 × 100, 4 × 70")
-        XCTAssertNil(r.values[.vowel], "母音 is 準備中")
-        XCTAssertEqual(r.missing(.vowel), 0, "not measured is not 「あと n 音節」")
+        // 母音 is measured only where the AI ear's model is in the build (PhoneEar.forLearners); this history has
+        // no vowel marks either way.
+        XCTAssertNil(r.values[.vowel])
+        if PronunciationSkills.measured.contains(.vowel) {
+            XCTAssertEqual(r.missing(.vowel), PronunciationSkills.minSyllables, "measured, none yet: 「あと 8 音節」")
+        } else {
+            XCTAssertEqual(r.missing(.vowel), 0, "not measured (準備中) is not 「あと n 音節」")
+        }
         XCTAssertEqual(r.before[.tone], 70)
         XCTAssertEqual(r.mostImproved, .tone)
         XCTAssertNotNil(r.overall)
