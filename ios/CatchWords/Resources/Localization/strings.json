@@ -23022,5 +23022,216 @@
   "es": "Usa «Escanear texto» para fotografiar una página de un libro de texto o un libro, y las palabras leídas se convertirán aquí en un cuaderno.",
   "ko": "‘문자 찍기’로 교과서나 책의 페이지를 찍으면, 읽어 낸 단어가 여기서 단어장이 됩니다.",
   "vi": "Dùng “Chụp chữ” để chụp một trang giáo trình hoặc sách, các từ đọc được sẽ thành sổ từ vựng ở đây."
+ },
+ "10問 · 80%で合格": {
+  "en": "10 questions · pass at 80%",
+  "zh-TW": "10題 · 80%及格",
+  "es": "10 preguntas · se aprueba con 80 %",
+  "ko": "10문제 · 80%면 합격",
+  "vi": "10 câu · đạt từ 80%"
+ },
+ "80%で合格です。もう一度挑戦しましょう": {
+  "en": "You pass at 80%. Give it another try.",
+  "zh-TW": "80%就及格。再挑戰一次吧。",
+  "es": "Se aprueba con un 80 %. Inténtalo otra vez.",
+  "ko": "80%면 합격이에요. 한 번 더 도전해 봐요.",
+  "vi": "Đạt từ 80%. Hãy thử lại nhé."
+ },
+ "{1}/{2}問 正解": {
+  "en": "{1}/{2} correct",
+  "zh-TW": "答對 {1}/{2} 題",
+  "es": "{1}/{2} correctas",
+  "ko": "{1}/{2}문제 정답",
+  "vi": "Đúng {1}/{2} câu"
+ },
+ "この課の単語を単語帳に入れています…": {
+  "en": "Adding this lesson's words to the wordbook…",
+  "zh-TW": "正在把這一課的生詞放進單字本…",
+  "es": "Añadiendo las palabras de esta lección al cuaderno…",
+  "ko": "이 과의 단어를 단어장에 넣고 있어요…",
+  "vi": "Đang thêm từ của bài này vào sổ từ vựng…"
+ },
+ "この課を先に開けますか？": {
+  "en": "Open this lesson early?",
+  "zh-TW": "要先開啟這一課嗎？",
+  "es": "¿Abrir esta lección antes?",
+  "ko": "이 과를 먼저 열까요?",
+  "vi": "Mở bài này trước?"
+ },
+ "つづきから": {
+  "en": "Continue",
+  "zh-TW": "繼續學習",
+  "es": "Continuar",
+  "ko": "이어서 하기",
+  "vi": "Học tiếp"
+ },
+ "まだ作れませんでした。少し時間をおいて、もう一度お試しください。": {
+  "en": "It couldn't be made yet. Please try again in a little while.",
+  "zh-TW": "目前還無法建立。請稍後再試一次。",
+  "es": "Todavía no se pudo crear. Inténtalo de nuevo en un rato.",
+  "ko": "아직 만들지 못했어요. 잠시 후 다시 시도해 주세요.",
+  "vi": "Chưa tạo được. Vui lòng thử lại sau một lúc."
+ },
+ "コース": {
+  "en": "Course",
+  "zh-TW": "課程",
+  "es": "Curso",
+  "ko": "코스",
+  "vi": "Khóa học"
+ },
+ "レベル{1}": {
+  "en": "Level {1}",
+  "zh-TW": "等級 {1}",
+  "es": "Nivel {1}",
+  "ko": "레벨 {1}",
+  "vi": "Cấp {1}"
+ },
+ "今回は不正解。手本を聞いて、あとで復習しましょう。": {
+  "en": "Not this time. Listen to the model and review it later.",
+  "zh-TW": "這次答錯了。聽聽示範，之後再複習吧。",
+  "es": "Esta vez no. Escucha el modelo y repásalo luego.",
+  "ko": "이번에는 오답이에요. 본보기를 듣고 나중에 복습해요.",
+  "vi": "Lần này chưa đúng. Hãy nghe mẫu và ôn lại sau nhé."
+ },
+ "作文": {
+  "en": "Writing",
+  "zh-TW": "作文",
+  "es": "Redacción",
+  "ko": "작문",
+  "vi": "Viết"
+ },
+ "例文とドリルは、ここまでに習った言葉だけで書いています。": {
+  "en": "The examples and drills use only the words you've learned so far.",
+  "zh-TW": "例句和練習只用到目前學過的詞語。",
+  "es": "Los ejemplos y ejercicios usan solo las palabras que ya has aprendido.",
+  "ko": "예문과 연습은 지금까지 배운 말만으로 썼어요.",
+  "vi": "Ví dụ và bài luyện chỉ dùng những từ bạn đã học đến đây."
+ },
+ "先に開ける": {
+  "en": "Open early",
+  "zh-TW": "先開啟",
+  "es": "Abrir antes",
+  "ko": "먼저 열기",
+  "vi": "Mở trước"
+ },
+ "前の段の小テストに合格すると開きます": {
+  "en": "Opens when you pass the quiz before it",
+  "zh-TW": "通過前一個階段的小考就會開啟",
+  "es": "Se abre al aprobar el test anterior",
+  "ko": "앞 단계의 쪽지 시험에 합격하면 열려요",
+  "vi": "Mở khi bạn đạt bài kiểm tra trước đó"
+ },
+ "合格 · 最高 {1}%": {
+  "en": "Passed · best {1}%",
+  "zh-TW": "及格 · 最高 {1}%",
+  "es": "Aprobado · mejor {1} %",
+  "ko": "합격 · 최고 {1}%",
+  "vi": "Đạt · cao nhất {1}%"
+ },
+ "合格！次の段が開きました": {
+  "en": "Passed! The next step is open.",
+  "zh-TW": "及格！下一個階段開啟了",
+  "es": "¡Aprobado! Ya puedes pasar al siguiente paso.",
+  "ko": "합격! 다음 단계가 열렸어요",
+  "vi": "Đạt rồi! Bước tiếp theo đã mở."
+ },
+ "声に出して言ってみよう": {
+  "en": "Say it out loud",
+  "zh-TW": "大聲說說看",
+  "es": "Dilo en voz alta",
+  "ko": "소리 내어 말해 봐요",
+  "vi": "Hãy nói thành tiếng"
+ },
+ "学べます · 小テストは準備中": {
+  "en": "Open to study · its quiz is coming",
+  "zh-TW": "可以學習 · 小考準備中",
+  "es": "Puedes estudiarlo · su test llegará pronto",
+  "ko": "학습할 수 있어요 · 쪽지 시험은 준비 중",
+  "vi": "Có thể học · bài kiểm tra đang chuẩn bị"
+ },
+ "小テスト": {
+  "en": "Quiz",
+  "zh-TW": "小考",
+  "es": "Test",
+  "ko": "쪽지 시험",
+  "vi": "Bài kiểm tra"
+ },
+ "授業が先に進んだ時に。前の課のテストは、あとからでも受けられます。": {
+  "en": "For when your class has moved ahead. You can still take the earlier lesson's test later.",
+  "zh-TW": "適合課程進度比較快的時候。前一課的考試之後也能再考。",
+  "es": "Para cuando tu clase vaya más adelantada. Podrás hacer el test de la lección anterior más tarde.",
+  "ko": "수업이 먼저 나갔을 때를 위해서예요. 앞 과의 시험은 나중에 봐도 돼요.",
+  "vi": "Dành cho khi lớp đã học nhanh hơn. Bạn vẫn có thể làm bài kiểm tra của bài trước sau."
+ },
+ "最高 {1}% · 80%で合格": {
+  "en": "Best {1}% · pass at 80%",
+  "zh-TW": "最高 {1}% · 80%及格",
+  "es": "Mejor {1} % · se aprueba con 80 %",
+  "ko": "최고 {1}% · 80%면 합격",
+  "vi": "Cao nhất {1}% · đạt từ 80%"
+ },
+ "本文": {
+  "en": "Dialogue",
+  "zh-TW": "課文",
+  "es": "Diálogo",
+  "ko": "본문",
+  "vi": "Bài khóa"
+ },
+ "次はここ · 小テストに合格すると次に進めます": {
+  "en": "You're here · pass the quiz to go on",
+  "zh-TW": "從這裡開始 · 通過小考就能往下走",
+  "es": "Estás aquí · aprueba el test para seguir",
+  "ko": "여기부터 · 쪽지 시험에 합격하면 다음으로",
+  "vi": "Bạn đang ở đây · đạt bài kiểm tra để đi tiếp"
+ },
+ "第{1}課": {
+  "en": "Lesson {1}",
+  "zh-TW": "第{1}課",
+  "es": "Lección {1}",
+  "ko": "제{1}과",
+  "vi": "Bài {1}"
+ },
+ "習った言葉だけで解説を書いています…": {
+  "en": "Writing it with only the words you've learned…",
+  "zh-TW": "正在只用學過的詞語寫說明…",
+  "es": "Escribiendo con solo las palabras que has aprendido…",
+  "ko": "배운 말만으로 해설을 쓰고 있어요…",
+  "vi": "Đang viết chỉ bằng những từ bạn đã học…"
+ },
+ "聞こえた言葉はどれ？": {
+  "en": "Which word did you hear?",
+  "zh-TW": "聽到的是哪一個？",
+  "es": "¿Qué palabra has oído?",
+  "ko": "들린 말은 어느 것?",
+  "vi": "Bạn nghe thấy từ nào?"
+ },
+ "解説とドリルを作る": {
+  "en": "Make the lesson and drill",
+  "zh-TW": "建立說明和練習",
+  "es": "Crear explicación y ejercicios",
+  "ko": "해설과 연습 만들기",
+  "vi": "Tạo giải thích và bài luyện"
+ },
+ "課のテスト": {
+  "en": "Lesson test",
+  "zh-TW": "單課考試",
+  "es": "Test de la lección",
+  "ko": "과 시험",
+  "vi": "Bài kiểm tra của bài"
+ },
+ "課の段：単語": {
+  "ja": "単語",
+  "en": "Vocabulary",
+  "zh-TW": "生詞",
+  "es": "Vocabulario",
+  "ko": "단어",
+  "vi": "Từ vựng"
+ },
+ "送られた課は、すべて合格しました。次の課の頁を送ると、ここに続きが出ます。": {
+  "en": "You've passed every lesson sent so far. Send the next lesson's pages and it continues here.",
+  "zh-TW": "已送來的每一課都及格了。送出下一課的頁面後，就會在這裡繼續。",
+  "es": "Has aprobado todas las lecciones enviadas. Envía las páginas de la siguiente y seguirá aquí.",
+  "ko": "보낸 과는 모두 합격했어요. 다음 과의 페이지를 보내면 여기서 이어져요.",
+  "vi": "Bạn đã đạt mọi bài đã gửi. Gửi các trang của bài tiếp theo để học tiếp tại đây."
  }
 }

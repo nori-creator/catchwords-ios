@@ -28,6 +28,8 @@ struct StudyHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     header
+                    // つづきから and コース (the textbook, the owner's own rows; nothing shows without them).
+                    CourseSection()
                     bookSection
                     Text(L("文法"))
                         .scaledFont(size: 22, weight: .heavy)

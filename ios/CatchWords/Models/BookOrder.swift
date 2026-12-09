@@ -20,6 +20,11 @@ nonisolated enum BookOrder {
             if let n = numeral(String(s[r.upperBound...])) { return n }
             return 1
         }
+        // 當代中文課程 1–3 name the lists after the dialogues: 生詞一 (對話一's words), 生詞二.
+        if let r = s.range(of: "生詞") ?? s.range(of: "生词") ?? s.range(of: "對話") ?? s.range(of: "对话") {  // l10n-ignore
+            if let n = numeral(String(s[r.upperBound...])) { return n }
+            return 1
+        }
         return 500
     }
 

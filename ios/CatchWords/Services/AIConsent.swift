@@ -46,6 +46,7 @@ final class AIConsent {
         "checkDiarySentence",     // each finished sentence of the diary → its check (2026-10-25)
         "explainPronunciation",   // a spoken try's measured numbers (never the voice) → advice in words (2026-12-08)
         "checkSpokenSentence",    // what the phone heard of a spoken sentence (text, never the voice) → its correction (2026-12-09)
+        "makeGrammarPoint",       // a course's grammar point and the learner's known words → its page and drill (2026-12-10)
     ]
 
     enum Status: Equatable {
