@@ -87,7 +87,13 @@ enum SpeakJudge {
         // 母音 only from the AI ear: the estimate from the voice's resonances told natives to move their tongue too often
         // (68 % on AISHELL-3) and was taken out with the 3D mouth (owner 2026-12-06).
         let vowel: Int? = phones.isEmpty ? nil : ConsonantScore.average(sounds.vowels)
-        let score = ProsodyScore.score(take, against: band)
+        // The pitch part of each syllable by what a Taiwanese ear hears (`ProsodyScore.heard`): the band says where in
+        // the range, the judge whether it is the tone at all.
+        let tones = ToneJudge.shared?.judge(take, word: word, ear: earTones) ?? []
+        let surface = ToneSandhi.surface(word)
+        let score = ProsodyScore.score(take, against: band).map {
+            ProsodyScore.heard($0, tones: tones, surface: surface, nativeSeconds: band.wordDuration)
+        }
         let diagnosis = score.map {
             SpeakDiagnosis.make(take: take, band: band, score: $0, word: word, breaths: breaths, phones: phones)
         }
