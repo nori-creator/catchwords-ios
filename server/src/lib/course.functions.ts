@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { generateText } from "ai";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { betterKept, grammarCandidates, keepLearned, ledgerAt, ledgerWordsForPrompt, type KeptGrammar, type LedgerRow } from "./course";
+import { betterKept, grammarCandidates, grammarRowKey, keepLearned, ledgerAt, ledgerWordsForPrompt, type KeptGrammar, type LedgerRow } from "./course";
 import { grammarPointPrompt, grammarSegs, parseGrammarPoint, type GrammarPoint } from "./grammar-points";
 import { ZH_TW_PROFILE } from "./target-profile";
 
@@ -83,6 +83,8 @@ const GrammarInput = z.object({
   about: z.string().trim().max(400).optional(),
   /** 課の中での順番（頁の順）。 */
   position: z.number().int().min(0).max(1000).default(0),
+  /** 書いた頁を置く行（頁を受け取った時に入れた行の名前、`L1-1` など）。無ければ頁の名前の行。 */
+  key: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9_.-]+$/).optional(),
 });
 
 export type MakeGrammarResult = {
@@ -191,7 +193,7 @@ export const makeGrammarPoint = createServerFn({ method: "POST" })
         part: data.part,
         lesson: data.lesson,
         kind: "grammar",
-        key: point.id,
+        key: grammarRowKey(data.key, point.id),
         position: data.position,
         source: { pattern: data.pattern, about: data.about ?? null },
         body: point,

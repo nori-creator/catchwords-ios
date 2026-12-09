@@ -217,6 +217,15 @@ export function keepLearned(point: GrammarPoint, segs: readonly string[][], sets
 }
 
 /** 2回作った時、通った文の多い方。 */
+/**
+ * 書いた文法の頁を置く行の名前: アプリが送った行（頁を受け取った時に入れた `L1-1` など）があればそれ、
+ * 無ければ頁の名前。送られた行に書くので、入れておいた「作成待ち」の行がそのまま「できた」になり、行は増えない。
+ */
+export function grammarRowKey(given: string | null | undefined, pointId: string): string {
+  const k = (given ?? "").trim();
+  return k.length > 0 ? k : pointId;
+}
+
 export function betterKept(a: KeptGrammar, b: KeptGrammar): KeptGrammar {
   const size = (k: KeptGrammar) =>
     k.point ? 100 + k.point.examples.length + k.point.drill.items.length + k.point.drill.questions.length : 0;

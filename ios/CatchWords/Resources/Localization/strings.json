@@ -23233,5 +23233,12 @@
   "es": "Has aprobado todas las lecciones enviadas. Envía las páginas de la siguiente y seguirá aquí.",
   "ko": "보낸 과는 모두 합격했어요. 다음 과의 페이지를 보내면 여기서 이어져요.",
   "vi": "Bạn đã đạt mọi bài đã gửi. Gửi các trang của bài tiếp theo để học tiếp tại đây."
+ },
+ "順番に作ります…": {
+  "en": "Writing these in order…",
+  "zh-TW": "依序製作中…",
+  "es": "Se preparan por orden…",
+  "ko": "차례대로 만들고 있어요…",
+  "vi": "Đang lần lượt tạo…"
  }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { betterKept, grammarCandidates, keepLearned, ledgerAt, ledgerWordsForPrompt, partsOfLevel, type LedgerRow } from "./course";
+import { betterKept, grammarCandidates, grammarRowKey, keepLearned, ledgerAt, ledgerWordsForPrompt, partsOfLevel, type LedgerRow } from "./course";
 import { grammarPointPrompt, grammarSegs, parseGrammarPoint, type GrammarPoint } from "./grammar-points";
 
 const row = (headword: string, level: number | null, part: number | null, lesson: number | null, status: "known" | "unknown" = "known"): LedgerRow => ({
@@ -173,5 +173,17 @@ describe("course: a grammar page made only of learned words", () => {
     expect(text).toContain("segs");
     expect(text).toContain("教科書では次の使い方で出てくる");
     expect(text).not.toContain("吃");
+  });
+});
+
+describe("course: where a written grammar page goes", () => {
+  it("into the row the app asked for, so the waiting row becomes ready and no second row appears", () => {
+    expect(grammarRowKey("L1-1", "v-bu-v")).toBe("L1-1");
+    expect(grammarRowKey("  L5-3 ", "hui-v")).toBe("L5-3");
+  });
+  it("into the page's own row when the app named none", () => {
+    expect(grammarRowKey(undefined, "v-bu-v")).toBe("v-bu-v");
+    expect(grammarRowKey("", "v-bu-v")).toBe("v-bu-v");
+    expect(grammarRowKey(null, "v-bu-v")).toBe("v-bu-v");
   });
 });

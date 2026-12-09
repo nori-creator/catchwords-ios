@@ -439,6 +439,18 @@ struct CourseGrammarStepView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(item: $openPoint) { GrammarPageView(point: $0) }
+        .task { await writeWaiting() }
+    }
+
+    /// The lesson's pages not written yet, one after another from the top (each can take up to about a minute; one
+    /// at a time keeps the order of the lesson and the cost in view). A page that could not be written waits for
+    /// 「もう一度」.
+    private func writeWaiting() async {
+        for item in lesson?.grammar ?? [] where item.point == nil && !failed.contains(item.id) {
+            if Task.isCancelled { return }
+            guard store.lesson(place)?.grammar.first(where: { $0.id == item.id })?.point == nil else { continue }
+            await write(item)
+        }
     }
 
     @ViewBuilder private func row(_ item: CourseItem) -> some View {
@@ -490,11 +502,15 @@ struct CourseGrammarStepView: View {
                             .scaledFont(size: 13, weight: .semibold)
                             .foregroundStyle(Theme.muted)
                     }
-                } else {
+                } else if failed.contains(item.id) {
+                    Text(L("まだ作れませんでした。少し時間をおいて、もう一度お試しください。"))
+                        .scaledFont(size: 13)
+                        .foregroundStyle(Theme.destructive)
+                        .fixedSize(horizontal: false, vertical: true)
                     Button {
                         Task { await write(item) }
                     } label: {
-                        Label(L("解説とドリルを作る"), systemImage: "sparkles")
+                        Label(L("もう一度"), systemImage: "arrow.clockwise")
                             .scaledFont(size: 15, weight: .semibold)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 18)
@@ -502,12 +518,10 @@ struct CourseGrammarStepView: View {
                             .background(Theme.primary, in: Capsule())
                     }
                     .buttonStyle(PressableStyle(scale: 0.97))
-                    if failed.contains(item.id) {
-                        Text(L("まだ作れませんでした。少し時間をおいて、もう一度お試しください。"))
-                            .scaledFont(size: 13)
-                            .foregroundStyle(Theme.destructive)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                } else {
+                    Text(L("順番に作ります…"))
+                        .scaledFont(size: 13, weight: .semibold)
+                        .foregroundStyle(Theme.muted)
                 }
             }
             .padding(16)
@@ -526,7 +540,7 @@ struct CourseGrammarStepView: View {
         defer { writing.remove(item.id) }
         struct Reply: Decodable { let ok: Bool? }
         var data: [String: Any] = ["level": item.level, "part": item.part, "lesson": item.lesson, "pattern": pattern,
-                                   "position": item.position]
+                                   "position": item.position, "key": item.key]
         if let about = item.source?.about { data["about"] = about }
         let reply = try? await NativeAPI.call("makeGrammarPoint", data, as: Reply.self, timeout: 90)
         if reply?.ok == true {
