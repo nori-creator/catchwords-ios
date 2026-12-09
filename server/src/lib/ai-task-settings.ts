@@ -157,6 +157,14 @@ const TASK_TEXT: Record<string, { label: Label; description: Label }> = {
     label: L("フレーズカード", "Phrase card", "片語卡"),
     description: L("Web 版のフレーズカード", "Web phrase card", "網頁版的片語卡"),
   },
+  course_grammar: {
+    label: L("コースの文法の頁", "Course grammar page", "課程的文法頁"),
+    description: L(
+      "学習のコースで、課の文法の型の頁を習った語だけで書く（開発者だけ）",
+      "Writes a lesson's grammar page from learned words only, in the course (developers only)",
+      "在學習課程中，只用學過的詞寫出該課的文法頁（僅限開發者）",
+    ),
+  },
   section_regen: {
     label: L("項目の作り直し", "Section rewrite", "重新產生項目"),
     description: L(

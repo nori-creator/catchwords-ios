@@ -41,6 +41,8 @@ describe("native-fn allowlist", () => {
   it("exposes the spoken sentence check (the recognised text only, owner 2026-12-09) as a plain function", async () => {
     expect(await NATIVE_FNS.checkSpokenSentence()).toBeTypeOf("function");
     expect(NATIVE_STREAM_FNS.checkSpokenSentence).toBeUndefined();
+    expect(await NATIVE_FNS.makeGrammarPoint()).toBeTypeOf("function");
+    expect(NATIVE_STREAM_FNS.makeGrammarPoint).toBeUndefined();
   });
 
   it("exposes the wordbook study pack (owner 2026-12-06) and resolves it to a real server function", async () => {

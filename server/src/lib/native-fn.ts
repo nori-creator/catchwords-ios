@@ -54,6 +54,7 @@ const standing = () => import("./standing.functions");
 const pronunciation = () => import("./pronunciation.functions");
 const pronExplain = () => import("./pron-explain.functions");
 const spokenCheck = () => import("./spoken-check.functions");
+const course = () => import("./course.functions");
 const dictionary = () => import("./dictionary.functions");
 const pageWords = () => import("./page-words.functions");
 const books = () => import("./books.functions");
@@ -144,6 +145,10 @@ export const NATIVE_FNS: Record<string, Loader> = {
   // 型を使った直した文・もっと自然な言い方を母語で書く。声は受けない。`spoken-check.ts`、オーナー 2026-12-09）。
   // 入力 { heard, alternatives?, expected?, formula?, keys?, question?, headword? } → { ok, check | null, reason? }
   checkSpokenSentence: from(spokenCheck, "checkSpokenSentence"),
+  // 学習のコース: 課の文法の型1つの頁を、その課までに習った語だけで書き、全部の文をコードで確かめて本人だけの行に置く
+  // （開発者だけ。`course.ts`、オーナー 2026-12-09〜10）。入力 { level, part, lesson, pattern, about?, position? } →
+  // { ok, enabled, point | null, checked, dropped, retried, reason? }
+  makeGrammarPoint: from(course, "makeGrammarPoint"),
   // 復習
   getDueReviews: from(reviews, "getDueReviews"),
   gradeReview: from(reviews, "gradeReview"),

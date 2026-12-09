@@ -95,7 +95,7 @@ export const GRAMMAR_SENTENCE_MAX = 28;
 /** The known words written into the prompt (a level-5 learner knows thousands; the prompt stays readable). */
 export const GRAMMAR_KNOWN_WORDS_MAX = 2000;
 
-const LIMIT = {
+export const GRAMMAR_LIMITS = {
   forms: 3,
   parts: 10,
   examples: 3,
@@ -108,10 +108,21 @@ const LIMIT = {
   steps: 5,
   keys: 6,
 } as const;
+const LIMIT = GRAMMAR_LIMITS;
+/** With spare sentences asked for (`grammarPointPrompt`'s `onlyKnown`): read them all, the caller keeps what passes. */
+const SPARE: { [K in keyof typeof GRAMMAR_LIMITS]: number } = {
+  ...GRAMMAR_LIMITS,
+  examples: 6,
+  items: 16,
+  rephrase: 4,
+  questions: 4,
+};
 
 /** Below these, the point is not a page (`parseGrammarPoint` returns null and the caller may ask again). */
-const MIN_EXAMPLES = 2;
-const MIN_ITEMS = 4;
+export const GRAMMAR_MIN_EXAMPLES = 2;
+export const GRAMMAR_MIN_ITEMS = 4;
+const MIN_EXAMPLES = GRAMMAR_MIN_EXAMPLES;
+const MIN_ITEMS = GRAMMAR_MIN_ITEMS;
 
 // ── The AI's raw answer (lenient: a broken piece is dropped, not the whole answer) ─────────────────
 
@@ -198,6 +209,8 @@ export const GrammarPointReplySchema = z.object({
   contrasts: list(z.object({ pattern: text, main: flag, note: text, example: text })),
   mistakes: list(z.object({ wrong: text, right: text, why: text })),
   drill: DrillReply.catch({ items: [], rephrase: [], questions: [] }),
+  /** Each Chinese sentence with spaces between its words (`onlyKnown` only), for the code's check (`known-check.ts`). */
+  segs: list(text),
 });
 export type GrammarPointReply = z.infer<typeof GrammarPointReplySchema>;
 
@@ -218,6 +231,17 @@ export type GrammarPointInput = {
   explainLang?: string;
   /** `explanationLanguageRule(...)` from the caller (as in `buildBookDeepPrompt`). */
   langRule?: string;
+  /**
+   * The course's rule (owner 2026-12-09: 「習ったことない単語は出てこない」): the sentences use **only** `knownWords` and
+   * the pattern's own words — no "basic grammar words" beyond the list. The caller checks every sentence in code
+   * (`known-check.ts`) and drops what does not pass, so the prompt also asks for spare sentences and for each
+   * sentence's words (`segs`).
+   */
+  onlyKnown?: boolean;
+  /** The words new in the learner's lesson (a part of `knownWords`): the sentences use them where they fit. */
+  lessonWords?: string[];
+  /** What the pattern is in the learner's course, in one or two lines (its form and what it does), so the page is about that use. */
+  about?: string;
 };
 
 /** The words to write into the prompt: trimmed, once each, in the caller's order, capped. */
@@ -252,13 +276,20 @@ export function grammarPointPrompt(input: GrammarPointInput): string {
   const style = input.explainLang ? (explainLanguage(input.explainLang)?.contentStyle ?? "") : "";
   const readsChinese = (input.explainLang ?? "").trim().toLowerCase().startsWith("zh");
   const max = GRAMMAR_SENTENCE_MAX;
+  const strict = input.onlyKnown === true && known.length > 0;
+  const lessonWords = knownWordList(input.lessonWords).filter((w) => known.includes(w));
+  // Spare sentences: the caller drops the ones with an unlearned word.
+  const counts = strict
+    ? { examples: "5つ", items: "12〜14文", rephrase: "3つ", questions: "3つ" }
+    : { examples: "ちょうど3つ", items: "7〜10文", rephrase: "2つ", questions: "2つ" };
 
   const lead =
     `${targetName}の文法の型「${pattern}」の頁を書いてください。学習者は${nl}で読み、図でこの型を理解してから、` +
     `型を使った文をまねて声に出し、自分で言えるようになるまで練習します（型のドリル）。` +
     (level
       ? `この型を学ぶ学習者の級は TOCFL ${level} 級ほど。説明と文はこの級の学習者に分かるように書く。`
-      : "");
+      : "") +
+    (input.about?.trim() ? `\nこの型は、学習者の教科書では次の使い方で出てくる。この使い方の頁にする: ${input.about.trim()}` : "");
 
   const chinese = [
     `【中国語の文】`,
@@ -269,7 +300,15 @@ export function grammarPointPrompt(input: GrammarPointInput): string {
       `どの文も、台湾の人が実際によく言う自然な文で、よくある場面にする（珍しい場面・作り話めいた場面を作らない）。`,
     `- examples の zh と drill の文（items の zh・rephrase の from と to・questions の ask と answer）は、` +
       `どれも**句読点を含めて${max}字以内**。`,
-    known.length > 0
+    strict
+      ? `- **習った語だけ**: 中国語の文と句に使う語は、下の「学習者が習った語」と、この型の語（「${pattern}」）**だけ**。` +
+        `一覧に無い語は、どんなにやさしい語でも使わない（的・了・很・也・都・嗎・呢・吧 なども、一覧にある時だけ）。` +
+        `人の名前・地名も一覧の物だけ。数は一覧にある数字の組み合わせだけ。一覧の語を組み合わせて別の語を作らない` +
+        `（馬 と 上 を習っていても 馬上 は使えない）。一覧の語だけで自然に言えない文は書かず、別の文にする。` +
+        `この後、どの文もコードで確かめ、一覧に無い語のある文は捨てる。\n` +
+        `  学習者が習った語: ${known.join("、")}` +
+        (lessonWords.length > 0 ? `\n  このうち、この課で新しく習った語（合う所で使う）: ${lessonWords.join("、")}` : "")
+      : known.length > 0
       ? `- **上塗り**: 文に使う語は、下の「学習者が知っている語」と、この型の語（「${pattern}」）と、ごく基本の文法の語` +
         `（的・了・是・不・沒・很・也・都・在・嗎・呢・吧 と、代名詞・数字）だけにする。新しく出てくるのはこの型だけ` +
         `（ほかの新しい語を足さない）。知っている語だけで言えない文は書かず、別の文にする。\n` +
@@ -313,7 +352,7 @@ export function grammarPointPrompt(input: GrammarPointInput): string {
     `- diagramNote: 図の読み方（${nl}で1〜2文）。`,
     `- forms: 形 1〜3（肯定・否定・疑問・受け身・単独で など、この型でよく使う形だけ）: {label（${nl}）, ` +
       `parts（formula と同じ形）, example（その形の短い中国語。無ければ ""）}。`,
-    `- examples: 例文ちょうど3つ {zh, marks, meaning}。marks は zh の中の型の語を、zh に出る順に、zh に書いたとおりの字で` +
+    `- examples: 例文${counts.examples} {zh, marks, meaning}。marks は zh の中の型の語を、zh に出る順に、zh に書いたとおりの字で` +
       `（例: 自…至今 → ["自","至今"]）。meaning は${nl}の自然な訳。`,
     `- points: 使い方のポイント 2〜4（${nl}で1項目1文。後ろに何が来るか・使う場面・よく一緒に使う語・話す時の言い方）。` +
       `要の語句を ** で囲んでよい（1項目に1か所まで）。`,
@@ -322,14 +361,20 @@ export function grammarPointPrompt(input: GrammarPointInput): string {
     `- mistakes: 間違えやすい所 1〜3 {wrong, right, why}。wrong は学習者がよく言う間違った文、right は直した文（どちらも中国語）、` +
       `why は理由（${nl}で1文）。`,
     `- drill（型のドリル。学習者がまねて声に出す）:`,
-    `  - items: 7〜10文 {zh, cue, keys?}。それぞれ型を使った別の場面の文。cue はその文の中身を思い出す手がかりの中国語の語` +
+    `  - items: ${counts.items} {zh, cue, keys?}。それぞれ型を使った別の場面の文。cue はその文の中身を思い出す手がかりの中国語の語` +
       ` 2〜3 個を「 · 」でつないだ物（型の語は入れない。例: 1985年 · 開業 · 同一條街）。zh には formula の key の語が全部、` +
       `formula の順に入る。key と違う形で言う文だけ、keys にその文に入っている型の語を順に書く` +
       `（例: 有 の代わりに 沒有 → ["沒有","的必要"]、被…列為 → ["列為"]）。`,
-    `  - rephrase: 2つ {from, to, keys?}。from はこの型を使わない、ふだんの話し言葉の自然な文（**型の決まった語を入れない**）。` +
+    `  - rephrase: ${counts.rephrase} {from, to, keys?}。from はこの型を使わない、ふだんの話し言葉の自然な文（**型の決まった語を入れない**）。` +
       `to は同じ意味をこの型で言った文。`,
-    `  - questions: 2つ {ask, answer, keys?}。ask は台湾の人がふだんする自然な質問、answer はその答えをこの型で言った文。`,
-  ];
+    `  - questions: ${counts.questions} {ask, answer, keys?}。ask は台湾の人がふだんする自然な質問、answer はその答えをこの型で言った文。`,
+    strict
+      ? `- segs: この頁に書いた**すべての中国語の文と句**（examples の zh・forms の example・contrasts の example・mistakes の ` +
+        `wrong と right・diagram の zh・drill の zh・cue・from・to・ask・answer）を、語と語の間に半角の空白を入れて書いた物の配列` +
+        `（例: "請問 你 是 王 先生 嗎"）。句読点は入れない。空白を取ると元の文の字になるように。語は辞書の見出し語の単位` +
+        `（我們・喜歡・不客氣 は1語。習った語を割らない・つなげない）。`
+      : "",
+  ].filter((l) => l !== "");
 
   return [
     lead,
@@ -337,7 +382,8 @@ export function grammarPointPrompt(input: GrammarPointInput): string {
     chinese.join("\n"),
     explain.filter(Boolean).join("\n"),
     fields.join("\n"),
-    `**出力は JSON オブジェクト1つだけ**（前置き・コードフェンス不要。キーは下のとおり）: ${SHAPE}` +
+    `**出力は JSON オブジェクト1つだけ**（前置き・コードフェンス不要。キーは下のとおり）: ` +
+      `${strict ? SHAPE.replace(/\}$/, `,"segs":["語 語 語"]}`) : SHAPE}` +
       ` — 例の空の値は形を示すだけ。全部を内容で埋める。`,
   ]
     .filter((s) => s.trim().length > 0)
@@ -480,7 +526,7 @@ function containsAll(text: string, words: readonly string[]): boolean {
   return unique.length > 0 && unique.every((w) => text.includes(w));
 }
 
-function tidyDrill(d: GrammarPointReply["drill"], formulaKeys: string[]): GrammarDrill {
+function tidyDrill(d: GrammarPointReply["drill"], formulaKeys: string[], cap: typeof SPARE = LIMIT): GrammarDrill {
   const items: GrammarDrillItem[] = [];
   const seenItems = new Set<string>();
   for (const it of d.items) {
@@ -516,13 +562,13 @@ function tidyDrill(d: GrammarPointReply["drill"], formulaKeys: string[]): Gramma
   }
 
   return {
-    items: items.slice(0, LIMIT.items),
-    rephrase: rephrase.slice(0, LIMIT.rephrase),
-    questions: questions.slice(0, LIMIT.questions),
+    items: items.slice(0, cap.items),
+    rephrase: rephrase.slice(0, cap.rephrase),
+    questions: questions.slice(0, cap.questions),
   };
 }
 
-function tidyExamples(list: GrammarPointReply["examples"], formulaKeys: string[]): GrammarExample[] {
+function tidyExamples(list: GrammarPointReply["examples"], formulaKeys: string[], cap: typeof SPARE = LIMIT): GrammarExample[] {
   const out: GrammarExample[] = [];
   const seen = new Set<string>();
   for (const e of list) {
@@ -535,7 +581,7 @@ function tidyExamples(list: GrammarPointReply["examples"], formulaKeys: string[]
     seen.add(zh);
     out.push({ zh, marks: [...marks], meaning: plain(e.meaning) });
   }
-  return out.slice(0, LIMIT.examples);
+  return out.slice(0, cap.examples);
 }
 
 /** The pattern itself first (main), then the others; one row alone compares nothing. */
@@ -561,7 +607,8 @@ function tidyContrasts(list: GrammarPointReply["contrasts"]): GrammarContrast[] 
  * `from` already says the pattern, a diagram missing a field its kind needs → null). Returns null when the page would
  * not stand: no key in the formula, fewer than 2 examples, or fewer than 4 drill sentences.
  */
-export function parseGrammarPoint(raw: unknown, pattern: string): GrammarPoint | null {
+export function parseGrammarPoint(raw: unknown, pattern: string, opts: { spare?: boolean } = {}): GrammarPoint | null {
+  const cap = opts.spare ? SPARE : LIMIT;
   const r = GrammarPointReplySchema.safeParse(raw);
   if (!r.success) return null;
   const d = r.data;
@@ -573,10 +620,10 @@ export function parseGrammarPoint(raw: unknown, pattern: string): GrammarPoint |
   const formulaKeys = formula.filter((p) => p.kind === "key").map((p) => p.text);
   if (formulaKeys.length === 0) return null;
 
-  const examples = tidyExamples(d.examples, formulaKeys);
+  const examples = tidyExamples(d.examples, formulaKeys, cap);
   if (examples.length < MIN_EXAMPLES) return null;
 
-  const drill = tidyDrill(d.drill, formulaKeys);
+  const drill = tidyDrill(d.drill, formulaKeys, cap);
   if (drill.items.length < MIN_ITEMS) return null;
 
   const id = d.id.trim().toLowerCase();
@@ -623,4 +670,11 @@ export function parseGrammarPoint(raw: unknown, pattern: string): GrammarPoint |
     mistakes: mistakes.slice(0, LIMIT.mistakes),
     drill,
   };
+}
+
+/** The AI's word cuts (`segs`): each line's words, keyed by the line's letters (`known-check.ts` reads them). */
+export function grammarSegs(raw: unknown): string[][] {
+  const r = GrammarPointReplySchema.safeParse(raw);
+  if (!r.success) return [];
+  return r.data.segs.map((line) => line.split(/\s+/).filter(Boolean)).filter((w) => w.length > 0);
 }

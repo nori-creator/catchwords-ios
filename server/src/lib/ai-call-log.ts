@@ -39,6 +39,7 @@ export const AI_TASKS = [
   { id: "tutorial_lesson", feature: "card" }, // チュートリアルの、その人に合わせた短いレッスン
   { id: "phrase_card", feature: "card" }, // フレーズカード
   { id: "section_regen", feature: "card" }, // 項目の作り直し
+  { id: "course_grammar", feature: "card" }, // 学習のコース: 課の文法の頁を、習った語だけで（makeGrammarPoint）
   { id: "reader_meaning", feature: "card" }, // 読む人の言語での意味
   { id: "chunk_verify", feature: "card" }, // 使い方の型の点検（`AI_CHUNK_VERIFY=inline` の時だけ）
   // 復習・日記
