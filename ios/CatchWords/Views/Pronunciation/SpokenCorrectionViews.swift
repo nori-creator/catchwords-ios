@@ -4,8 +4,14 @@ import SwiftUI
 /// ほしい…どこが間違っていて、文法的な解説、語彙解説、どういうふうに言うと自然かとか解説もしてほしい。必ずその指定のその学習
 /// している型を使って…具体的に添削、わかりやすく詳しく」; 「文法面、語彙面と発音、この3つでフィードバック」): the three marks
 /// (発音・文法・語彙), what was said next to the corrected sentence with only what differs marked (the grammar page's own
-/// ✕ / ○ way: red underline on what was said, green on the fix), each mistake with its explanation, how the pattern was
-/// used, and a more natural way to say it.
+/// ✕ / ○ way: red underline on what was said, green on the fix), each mistake with its explanation, and how the pattern
+/// was used.
+///
+/// **Two versions, always** (owner 2026-12-10: 「その人の文を使った添削と、最も自然な文の添削、2つ乗っけてほしい。その人の
+/// 言いたいことを作った文をもとに少し直すものと…一からネイティブが言うようなもの」): 「あなたの文を直すと」 (the learner's
+/// own words, only what is wrong fixed) and 「ネイティブならこう言う」 (a Taiwanese speaker's own sentence, free of the
+/// pattern — with a line saying so when it does not use it). When the two are the same sentence, the second says that.
+/// In the details the corrected sentence can be said once more (`SpokenSayAgain`).
 ///
 /// `full`: everything in the card, for a screen that scrolls (復習じっくり). Otherwise the marks, the corrected sentence and
 /// the first thing to fix, the rest behind the tap (`SpokenCorrectionSheet`) — the pattern drill's screen does not scroll.
@@ -23,6 +29,22 @@ struct SpokenCorrectionCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 header
                 SpokenCorrectionBody(correction: correction, formula: formula)
+                if let onDetails, !correction.isClean {
+                    Button(action: onDetails) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "mic.fill").font(.system(size: 13, weight: .semibold))
+                            Text(L("直した文で言ってみる"))
+                                .scaledFont(size: 15, weight: .semibold)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .foregroundStyle(Theme.primaryInk)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Theme.accent, in: Capsule())
+                    }
+                    .buttonStyle(PressableStyle(scale: 0.97))
+                    .accessibilityIdentifier("spokenCheck.sayAgain.open")
+                }
             }
             .coachCard()
             .overlay(border)
@@ -82,13 +104,20 @@ struct SpokenCorrectionCard: View {
                         }
                     }
                 }
+                if let natural = correction.natural {
+                    Text(L("ネイティブなら: \(natural)"))
+                        .scaledFont(size: 14)
+                        .foregroundStyle(Theme.foreground)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
             } else if correction.isClean {
                 Text(L("文法も語彙も合っています"))
                     .scaledFont(size: 14, weight: .semibold)
                     .foregroundStyle(Theme.foreground)
                     .fixedSize(horizontal: false, vertical: true)
                 if let natural = correction.natural {
-                    Text(L("もっと自然な言い方: \(natural)"))
+                    Text(L("ネイティブなら: \(natural)"))
                         .scaledFont(size: 14)
                         .foregroundStyle(Theme.foreground)
                         .lineLimit(2)
@@ -184,9 +213,9 @@ enum SpokenCorrectionText {
     }
 }
 
-/// The whole correction: what was said → the corrected sentence, each mistake and why, the pattern's use, a more
-/// natural way. The corrected sentences can be heard, and are read (pinyin or zhuyin, as the settings say) once the
-/// server's dictionary has read them.
+/// The whole correction: what was said → the two versions (あなたの文を直すと・ネイティブならこう言う) → each mistake and
+/// why → the pattern's use. The two sentences can be heard, and are read (pinyin or zhuyin, as the settings say) once
+/// the server's dictionary has read them.
 struct SpokenCorrectionBody: View {
     let correction: SpokenCheck.Result
     var formula: String? = nil
@@ -196,6 +225,13 @@ struct SpokenCorrectionBody: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             sentences
+            naturalPart
+            if !correction.intent.isEmpty {
+                Text(L("言いたかったこと: \(correction.intent)"))
+                    .scaledFont(size: 13)
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if !correction.issues.isEmpty { issues }
             if let pattern = correction.pattern, formula != nil || pattern.use != .right { patternPart(pattern) }
             if correction.answered == false {
@@ -208,7 +244,6 @@ struct SpokenCorrectionBody: View {
                     Image(systemName: "questionmark.bubble.fill").foregroundStyle(Theme.gold)
                 }
             }
-            if let natural = correction.natural { naturalPart(natural) }
         }
         .task(id: correction.best + (correction.natural ?? "")) { await read() }
     }
@@ -258,7 +293,7 @@ struct SpokenCorrectionBody: View {
             }
             if let corrected = correction.corrected {
                 VStack(alignment: .leading, spacing: 4) {
-                    label(L("直した文"))
+                    label(L("あなたの文を直すと"))
                     HStack(alignment: .center, spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
                             if let r = reading(corrected) {
@@ -276,20 +311,17 @@ struct SpokenCorrectionBody: View {
                     }
                 }
             } else if correction.isClean {
-                Label {
-                    Text(L("文法も語彙も合っています"))
-                        .scaledFont(size: 14, weight: .semibold)
-                        .foregroundStyle(Theme.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ok)
+                VStack(alignment: .leading, spacing: 4) {
+                    label(L("あなたの文を直すと"))
+                    Label {
+                        Text(L("直す所はありません。文法も語彙も合っています"))
+                            .scaledFont(size: 14, weight: .semibold)
+                            .foregroundStyle(Theme.foreground)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ok)
+                    }
                 }
-            }
-            if !correction.intent.isEmpty {
-                Text(L("言いたかったこと: \(correction.intent)"))
-                    .scaledFont(size: 13)
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -381,34 +413,135 @@ struct SpokenCorrectionBody: View {
         }
     }
 
-    private func naturalPart(_ natural: String) -> some View {
+    /// ネイティブならこう言う: the speaker's own sentence and why; the same sentence as the fix says so in one line.
+    private var naturalPart: some View {
         VStack(alignment: .leading, spacing: 6) {
-            label(L("もっと自然な言い方"))
-            HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    if let r = reading(natural) {
-                        Text(verbatim: r)
-                            .scaledFont(size: 12)
-                            .foregroundStyle(Theme.muted)
+            label(L("ネイティブならこう言う"))
+            if let natural = correction.natural {
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let r = reading(natural) {
+                            Text(verbatim: r)
+                                .scaledFont(size: 12)
+                                .foregroundStyle(Theme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Text(verbatim: natural)
+                            .scaledFont(size: 20, weight: .semibold)
+                            .foregroundStyle(Theme.foreground)
                             .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("spokenCheck.natural.sentence")
                     }
-                    Text(verbatim: natural)
-                        .scaledFont(size: 19, weight: .semibold)
+                    Spacer(minLength: 0)
+                    speaker(natural)
+                }
+                if !correction.naturalWhy.isEmpty {
+                    Text(correction.naturalWhy) // lang-ok: kept to the reader's language when the reply is read (SpokenCheck.Result.inReaderLanguage)
+                        .scaledFont(size: 14)
                         .foregroundStyle(Theme.foreground)
+                        .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 0)
-                speaker(natural)
-            }
-            if !correction.naturalWhy.isEmpty {
-                Text(correction.naturalWhy)
+                if correction.naturalUsesPattern == false {
+                    Text(L("この言い方は、学んでいる型を使いません。"))
+                        .scaledFont(size: 12)
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Text(correction.corrected == nil ? L("台湾の人も、この文のまま言います。")
+                                                 : L("直した文が、そのままいちばん自然な言い方です。"))
                     .scaledFont(size: 14)
                     .foregroundStyle(Theme.foreground)
-                    .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityIdentifier("spokenCheck.natural")
+    }
+}
+
+/// 「直した文でもう一度言う」 (the plan of 2026-12-10: after the two versions, the corrected sentence is said once
+/// more — being pushed to produce the fix oneself is what makes a correction stay, Lyster & Saito 2010): the model is
+/// heard, then the learner says it, on the same pass line and score as any spoken turn (`SpokenTurn`; a try is kept in
+/// the pronunciation history like any other, without the voice). Nothing is corrected again: the sentence is the
+/// model. Not shown where this phone cannot recognise Taiwan Mandarin by itself.
+struct SpokenSayAgain: View {
+    let sentence: String
+    @State private var speech = SpokenTurn(source: .review)
+    @State private var micReady: Bool?
+
+    private var listening: Bool { speech.state == .listening }
+    private var judging: Bool { speech.state == .judging }
+    private var heard: Bool { if case .heard = speech.state { true } else { false } }
+
+    var body: some View {
+        if micReady != false {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(L("直した文でもう一度言う"))
+                    .scaledFont(size: 12, weight: .bold)
+                    .foregroundStyle(Theme.muted)
+                Text(verbatim: sentence)
+                    .scaledFont(size: 20, weight: .semibold)
+                    .foregroundStyle(Theme.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button {
+                        SoundService.shared.speak(sentence)
+                    } label: {
+                        Label(L("手本"), systemImage: "speaker.wave.2.fill")
+                            .scaledFont(size: 15, weight: .semibold)
+                            .lineLimit(1)
+                            .foregroundStyle(Theme.primaryInk)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 48)
+                            .background(Theme.accent, in: Capsule())
+                    }
+                    .buttonStyle(PressableStyle(scale: 0.96))
+                    .disabled(listening || judging)
+                    Button { tap() } label: {
+                        HStack(spacing: 8) {
+                            if judging {
+                                ProgressView().tint(.white)
+                            } else {
+                                Image(systemName: listening ? "stop.fill" : "mic.fill")
+                                    .font(.system(size: 15, weight: .semibold))
+                            }
+                            Text(judging ? L("聞き取っています…") : listening ? L("言い終わったら押す") : heard ? L("もう一度言う") : L("言ってみる"))
+                                .scaledFont(size: 16, weight: .semibold)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(listening ? Theme.destructive : Theme.primary, in: Capsule())
+                    }
+                    .buttonStyle(PressableStyle(scale: 0.97))
+                    .disabled(judging || micReady == nil)
+                    .accessibilityIdentifier("spokenCheck.sayAgain")
+                }
+                if heard {
+                    SpokenGateLine(turn: speech)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .task {
+                micReady = await speech.authorize() && speech.isAvailable
+                if micReady == true { speech.prepare(sentence) }
+            }
+            .onDisappear { speech.stop() }
+            .animation(.easeOut(duration: 0.25), value: speech.state)
+            .accessibilityIdentifier("spokenCheck.sayAgain.card")
+        }
+    }
+
+    private func tap() {
+        if listening {
+            speech.end()
+            return
+        }
+        SoundService.shared.stopSpeaking()
+        Haptics.selection()
+        speech.listen(expected: sentence, seconds: max(5, Double(sentence.count) * 0.5 + 2.5))
     }
 }
 
@@ -444,6 +577,10 @@ struct SpokenCorrectionSheet: View {
                             .coachCard()
                         SpokenCorrectionBody(correction: correction, formula: turn.context.formula)
                             .coachCard()
+                        if !correction.isClean {
+                            SpokenSayAgain(sentence: correction.best)
+                                .coachCard()
+                        }
                         Text(L("AI による添削です。聞き取った文字だけを送り、声は送っていません。"))
                             .scaledFont(size: 12)
                             .foregroundStyle(Theme.muted)

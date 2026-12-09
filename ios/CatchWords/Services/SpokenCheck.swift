@@ -7,7 +7,9 @@ import Foundation
 /// The phone's own recognition writes what the learner said; that text, the pattern being learned (its formula and its
 /// fixed words), the model sentence and the question go to the server (`checkSpokenSentence`, `spoken-check.ts`), where
 /// a text AI corrects it: what was said → what is off (grammar or vocabulary, the fixed form, why) → how the pattern
-/// was used → the corrected sentence, always with the pattern → a more natural way to say it and why. The two marks
+/// was used → **two versions** (owner 2026-12-10: 「その人の文を使った添削と、最も自然な文の添削、2つ乗っけてほしい」):
+/// the learner's own sentence fixed as little as possible (`corrected`, with the pattern on a pattern turn), and the
+/// sentence a Taiwanese speaker would say from scratch (`natural`, free of the pattern) and why. The two marks
 /// (文法・語彙) are made on the server from the number and weight of the mistakes, not by the AI.
 ///
 /// What leaves the phone: the recognised text and its other candidates, the pattern, the model sentence, the question,
@@ -68,11 +70,16 @@ nonisolated enum SpokenCheck {
         var pattern: Pattern?
         /// Whether the question was answered (nil: no question).
         var answered: Bool?
-        /// Everything fixed, with the pattern (nil: nothing to fix).
+        /// あなたの文を直すと: the learner's words and order kept, only what is wrong fixed — with the pattern on a
+        /// pattern turn (nil: nothing to fix).
         var corrected: String?
-        /// How a Taiwanese speaker would say it, with the pattern (nil: the same).
+        /// ネイティブならこう言う: how a Taiwanese speaker would say it from scratch, free of the pattern (nil: the same
+        /// as `best`).
         var natural: String?
         var naturalWhy: String
+        /// Whether `natural` keeps the pattern's fixed words in order (nil: no `natural`, or no fixed words). Read by
+        /// the server's code, not by the AI.
+        var naturalUsesPattern: Bool? = nil
 
         /// Nothing to fix.
         var isClean: Bool { issues.isEmpty && (pattern?.use ?? .right) == .right }
@@ -100,6 +107,10 @@ nonisolated enum SpokenCheck {
                    pattern: Pattern(use: .right, note: ""), answered: nil, corrected: nil, natural: nil, naturalWhy: "")
         }
     }
+
+    /// A sentence the learner wrote (聽寫の短文・作文), corrected by the same rules without the speech recognition's
+    /// own (a character written wrong is the learner's): up to `writtenMax` characters.
+    static let writtenMax = 120
 
     /// The recognition wrote the model sentence: the same syllables in the same order, whatever characters it chose
     /// for them and whatever their tones (a same-sounding character is the recogniser's choice, not the learner's
@@ -175,15 +186,18 @@ nonisolated enum SpokenCheck {
         String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(max))
     }
 
-    /// The request as `NativeAPI.call` sends it (the server's limits kept here: 80 characters a sentence, four other
-    /// candidates, eight fixed words).
-    static func body(heard: String, alternatives: [String], expected: String?, context: Context) -> [String: Any]? {
-        let text = clip(heard, 80)
+    /// The request as `NativeAPI.call` sends it (the server's limits kept here: 80 characters a spoken sentence, 120
+    /// a written one, four other candidates, eight fixed words).
+    static func body(heard: String, alternatives: [String], expected: String?, context: Context,
+                     written: Bool = false) -> [String: Any]? {
+        let longest = written ? writtenMax : 80
+        let text = clip(heard, longest)
         guard !text.isEmpty else { return nil }
         var body: [String: Any] = ["heard": text]
-        let others = alternatives.map { clip($0, 80) }.filter { !$0.isEmpty && $0 != text }
+        if written { body["mode"] = "written" }
+        let others = written ? [] : alternatives.map { clip($0, 80) }.filter { !$0.isEmpty && $0 != text }
         if !others.isEmpty { body["alternatives"] = Array(others.prefix(4)) }
-        if let expected, !clip(expected, 80).isEmpty { body["expected"] = clip(expected, 80) }
+        if let expected, !clip(expected, longest).isEmpty { body["expected"] = clip(expected, longest) }
         if let formula = context.formula, !clip(formula, 160).isEmpty { body["formula"] = clip(formula, 160) }
         let keys = context.keys.map { clip($0, 12) }.filter { !$0.isEmpty }
         if !keys.isEmpty { body["keys"] = Array(keys.prefix(8)) }
@@ -196,6 +210,14 @@ nonisolated enum SpokenCheck {
     @MainActor static func check(heard: String, alternatives: [String], expected: String?,
                                  context: Context) async -> Result? {
         guard let sent = body(heard: heard, alternatives: alternatives, expected: expected, context: context),
+              let reply = try? await NativeAPI.call("checkSpokenSentence", sent, as: Reply.self, timeout: 25)
+        else { return nil }
+        return reply.check?.inReaderLanguage()
+    }
+
+    /// The same for a sentence the learner wrote. nil: nothing usable, or the server could not be reached.
+    @MainActor static func checkWritten(_ sentence: String, context: Context) async -> Result? {
+        guard let sent = body(heard: sentence, alternatives: [], expected: nil, context: context, written: true),
               let reply = try? await NativeAPI.call("checkSpokenSentence", sent, as: Reply.self, timeout: 25)
         else { return nil }
         return reply.check?.inReaderLanguage()

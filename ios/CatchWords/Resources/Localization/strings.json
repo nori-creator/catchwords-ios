@@ -22931,5 +22931,82 @@
   "es": "Corregido por IA. Solo se envía el texto reconocido, nunca tu voz.",
   "ko": "AI가 첨삭했어요. 인식된 글자만 보내며, 목소리는 보내지 않아요.",
   "vi": "Do AI sửa. Chỉ gửi phần chữ đã nhận dạng, không gửi giọng nói của bạn."
+ },
+ "あなたの文を直すと": {
+  "en": "Your sentence, fixed",
+  "zh-TW": "把你的句子改一下",
+  "es": "Tu frase, corregida",
+  "ko": "내 문장을 고치면",
+  "vi": "Câu của bạn, sửa lại"
+ },
+ "ネイティブならこう言う": {
+  "en": "How a native speaker would say it",
+  "zh-TW": "母語者會這樣說",
+  "es": "Así lo diría un nativo",
+  "ko": "원어민은 이렇게 말해요",
+  "vi": "Người bản xứ sẽ nói thế này"
+ },
+ "ネイティブなら: {1}": {
+  "en": "A native would say: {1}",
+  "zh-TW": "母語者會說：{1}",
+  "es": "Un nativo diría: {1}",
+  "ko": "원어민이라면: {1}",
+  "vi": "Người bản xứ nói: {1}"
+ },
+ "この言い方は、学んでいる型を使いません。": {
+  "en": "This version doesn’t use the pattern you’re learning.",
+  "zh-TW": "這個說法沒有用到正在學的句型。",
+  "es": "Esta versión no usa el patrón que estás aprendiendo.",
+  "ko": "이 표현은 지금 배우는 패턴을 쓰지 않아요.",
+  "vi": "Cách nói này không dùng mẫu câu bạn đang học."
+ },
+ "台湾の人も、この文のまま言います。": {
+  "en": "A Taiwanese speaker would say it just like this.",
+  "zh-TW": "台灣人也會這樣說。",
+  "es": "Un taiwanés lo diría tal cual.",
+  "ko": "대만 사람도 이 문장 그대로 말해요.",
+  "vi": "Người Đài Loan cũng nói đúng như câu này."
+ },
+ "直した文が、そのままいちばん自然な言い方です。": {
+  "en": "The fixed sentence is already the most natural way to say it.",
+  "zh-TW": "改過的句子就是最自然的說法。",
+  "es": "La frase corregida ya es la forma más natural.",
+  "ko": "고친 문장이 그대로 가장 자연스러운 표현이에요.",
+  "vi": "Câu đã sửa chính là cách nói tự nhiên nhất."
+ },
+ "直した文でもう一度言う": {
+  "en": "Say it again with the fixed sentence",
+  "zh-TW": "用改過的句子再說一次",
+  "es": "Dilo otra vez con la frase corregida",
+  "ko": "고친 문장으로 다시 말하기",
+  "vi": "Nói lại bằng câu đã sửa"
+ },
+ "直した文で言ってみる": {
+  "en": "Try saying the fixed sentence",
+  "zh-TW": "用改過的句子說說看",
+  "es": "Prueba a decir la frase corregida",
+  "ko": "고친 문장으로 말해 보기",
+  "vi": "Thử nói câu đã sửa"
+ },
+ "直す所はありません。文法も語彙も合っています": {
+  "en": "Nothing to fix. Grammar and vocabulary are both right",
+  "zh-TW": "沒有要改的地方，文法和用詞都正確",
+  "es": "Nada que corregir. Gramática y vocabulario correctos",
+  "ko": "고칠 곳이 없어요. 문법도 어휘도 맞아요",
+  "vi": "Không có gì cần sửa. Ngữ pháp và từ vựng đều đúng"
+ },
+ "言い終わったら押す": {
+  "en": "Tap when you’re done",
+  "zh-TW": "說完後按這裡",
+  "es": "Toca al terminar",
+  "ko": "다 말하면 누르기",
+  "vi": "Nói xong thì nhấn"
+ },
+ "もう一度言う": {
+  "en": "Say it again",
+  "zh-TW": "再說一次",
+  "es": "Decirlo otra vez",
+  "ko": "다시 말하기",
+  "vi": "Nói lại"
  }
 }

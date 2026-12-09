@@ -4,6 +4,7 @@ import {
   buildSpokenCheckPrompt,
   cleanChinese,
   cleanNote,
+  keysInOrder,
   maxCharsFor,
   parseSpokenCheck,
   scoreOf,
@@ -30,6 +31,10 @@ describe("spoken-check input", () => {
     expect(withAudio.keys).toEqual([]);
     expect(() => SpokenCheckInput.parse({ heard: "" })).toThrow();
     expect(() => SpokenCheckInput.parse({ heard: "字".repeat(81) })).toThrow();
+    // A written sentence may be longer (a line of a composition), a spoken one may not.
+    expect(SpokenCheckInput.parse({ heard: "字".repeat(81), mode: "written" }).mode).toBe("written");
+    expect(() => SpokenCheckInput.parse({ heard: "字".repeat(121), mode: "written" })).toThrow();
+    expect(said.mode).toBe("spoken");
     expect(() => SpokenCheckInput.parse({ heard: "我喜歡茶", alternatives: ["a", "b", "c", "d", "e"] })).toThrow();
   });
 });
@@ -46,6 +51,41 @@ describe("spoken-check prompt", () => {
     expect(text).toContain("発音・声調・句読点・字の書き方は添削しない");
     expect(text).toContain("answered: null");
     expect(text).not.toContain("手本の文と違っていても");
+  });
+
+  it("asks for two versions: the learner's sentence fixed as little as possible, and a native's own", () => {
+    const text = buildSpokenCheckPrompt(said, ctx);
+    expect(text).toContain("【添削は2通り】");
+    expect(text).toContain("corrected（あなたの文を直すと）");
+    expect(text).toContain("できるだけそのまま残し");
+    expect(text).toContain("natural（ネイティブならこう言う）");
+    expect(text).toContain("学んでいる型にしばられない");
+  });
+
+  it("a written sentence is read as it was written, with no speech-recognition rules", () => {
+    const f = SpokenCheckInput.parse({ mode: "written", heard: "我再圖書館看書", alternatives: ["我在圖書館看書"], keys: ["在"] });
+    const text = buildSpokenCheckPrompt(f, ctx);
+    expect(text).toContain("学習者が書いた文: 我再圖書館看書");
+    expect(text).toContain("そのままの字で");
+    expect(text).not.toContain("音声認識");
+    expect(text).not.toContain("ほかの候補");
+    // The AI's rereading is not used: what was written stays, and its wrong character can be named.
+    const c = parseSpokenCheck(
+      {
+        said: "我在圖書館看書",
+        intent: "図書館で本を読む、と言いたい。",
+        issues: [{ kind: "vocabulary", level: "minor", wrong: "再", right: "在", why: "「再」は「もう一度」、場所を言う時は「在」を使います。" }],
+        pattern: { use: "right", note: "" },
+        corrected: "我在圖書館看書。",
+        natural: null,
+        naturalWhy: "",
+      },
+      f,
+      "ja",
+    );
+    expect(c?.said).toBe("我再圖書館看書");
+    expect(c?.issues.map((i) => i.wrong)).toEqual(["再"]);
+    expect(c?.corrected).toBe("我在圖書館看書。");
   });
 
   it("says so when there is a model sentence or a question, and no pattern", () => {
@@ -196,6 +236,14 @@ describe("spoken-check answer", () => {
     );
     expect(c?.answered).toBe(true);
     expect(c?.natural).toBe("比起咖啡，我比較喜歡喝茶。");
+    // The native's own sentence is free of the pattern; whether it kept the pattern's words is read here, not by the AI.
+    expect(c?.naturalUsesPattern).toBe(false);
+    expect(
+      parseSpokenCheck({ ...good, natural: "比起咖啡，我更愛喝茶。", naturalWhy: "「愛」は強い好みを言います。" }, said, "ja")
+        ?.naturalUsesPattern,
+    ).toBe(true);
+    expect(parseSpokenCheck(good, said, "ja")?.naturalUsesPattern).toBeNull();
+    expect(keysInOrder("我更喜歡茶，比起咖啡", ["比起", "更"])).toBe(false);
     expect(parseSpokenCheck({ ...good, natural: "比起咖啡，我比較喜歡喝茶。", naturalWhy: "" }, said, "ja")?.natural)
       .toBeNull();
     expect(parseSpokenCheck({ ...good, answered: true }, said, "ja")?.answered).toBeNull();

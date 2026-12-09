@@ -17,29 +17,46 @@ import { explainScript, type ExplainLang } from "./explain-languages";
  *
  * - **声は受け取らない。** 受け取るのは認識された文字（と、認識のほかの候補）だけ。発音は端末が測る。
  * - 音声認識は同じ音の別の字を書く（他／她・在／再・的／得／地）。それは学習者の間違いに数えない。
- * - **直した文と自然な文は、必ず学んでいる型を使う**（学習者はその型で言おうとしている）。
+ * - **添削は2通り**（オーナー 2026-12-10:「その人の文を使った添削と、最も自然な文の添削、2つ乗っけてほしい。その人の
+ *   言いたいことを作った文をもとに少し直すものと、その最も自然な言い方とか、その一からネイティブが言うようなもの」）:
+ *   `corrected` = 学習者の語と語順をできるだけ残し、間違いの所だけを直した文（型の練習の回は、必ずその型を使う —
+ *   12-09 の決まりのまま）。`natural` = 台湾の人が同じ事を言うなら、という文を一から（型にしばらない。型の語が
+ *   順に入っているかはここで確かめて `naturalUsesPattern` に書く）。
+ * - **書いた文も同じ決まりで添削する**（`mode: "written"`。聽寫の短文・作文）: 音声認識の聞き間違いの決まりを外し、
+ *   書かれた字をそのまま読む。
  * - 点数は AI に付けさせない: AI は間違いを1つずつ挙げて重さ（major / minor）を付け、点はここで決まった式で出す
  *   （文章の AI に点を付けさせると、同じ文でも揺れる）。
  */
 
 const Line = (max: number) => z.string().trim().min(1).max(max);
 
-export const SpokenCheckInput = z.object({
-  /** 端末の音声認識が書いた文（1番目の候補）。 */
-  heard: Line(80),
-  /** 認識のほかの候補（確からしい順）。 */
-  alternatives: z.array(Line(80)).max(4).default([]),
-  /** 手本の文（まねる・指定の形で言う）。自分の文で答える時は無い。 */
-  expected: Line(80).nullable().default(null),
-  /** 学んでいる型（公式）: 「比起 ＋ [名詞A]，更 ＋ 喜歡 ＋ [名詞B]」。 */
-  formula: Line(160).nullable().default(null),
-  /** 型の決まった語（順に）。 */
-  keys: z.array(Line(12)).max(8).default([]),
-  /** 聞かれた質問（質問に答える時）。 */
-  question: Line(80).nullable().default(null),
-  /** 練習している語（単語帳の語）。 */
-  headword: Line(12).nullable().default(null),
-});
+/** 声に出した文の長さの上限（字）。書いた文はこれより長くてよい（`WRITTEN_MAX`）。 */
+export const SPOKEN_MAX = 80;
+export const WRITTEN_MAX = 120;
+
+export const SpokenCheckInput = z
+  .object({
+    /** `spoken`: 端末の音声認識が書いた文。`written`: 学習者が打った・書いた文（聞き間違いの決まりを使わない）。 */
+    mode: z.enum(["spoken", "written"]).default("spoken"),
+    /** 端末の音声認識が書いた文（1番目の候補）。書いた文なら、その文そのもの。 */
+    heard: Line(WRITTEN_MAX),
+    /** 認識のほかの候補（確からしい順）。 */
+    alternatives: z.array(Line(80)).max(4).default([]),
+    /** 手本の文（まねる・指定の形で言う）。自分の文で答える時は無い。 */
+    expected: Line(WRITTEN_MAX).nullable().default(null),
+    /** 学んでいる型（公式）: 「比起 ＋ [名詞A]，更 ＋ 喜歡 ＋ [名詞B]」。 */
+    formula: Line(160).nullable().default(null),
+    /** 型の決まった語（順に）。 */
+    keys: z.array(Line(12)).max(8).default([]),
+    /** 聞かれた質問（質問に答える時）。 */
+    question: Line(80).nullable().default(null),
+    /** 練習している語（単語帳の語）。 */
+    headword: Line(12).nullable().default(null),
+  })
+  .refine((v) => v.mode === "written" || [...v.heard].length <= SPOKEN_MAX, {
+    message: "a spoken sentence is at most 80 characters",
+    path: ["heard"],
+  });
 export type SpokenCheckFacts = z.infer<typeof SpokenCheckInput>;
 
 export const SPOKEN_ISSUE_KINDS = ["grammar", "vocabulary"] as const;
@@ -70,11 +87,13 @@ export type SpokenCheck = {
   pattern: { use: (typeof SPOKEN_PATTERN_USES)[number]; note: string } | null;
   /** 質問に答えているか。質問が無い時は null。 */
   answered: boolean | null;
-  /** 間違いを直した文（型を使う）。直す所が無ければ null。 */
+  /** あなたの文を直すと: 学習者の語と語順を残し、間違いの所だけを直した文（型の回は型を使う）。直す所が無ければ null。 */
   corrected: string | null;
-  /** 台湾の人ならこう言う、という文（型を使う）。同じなら null。 */
+  /** ネイティブならこう言う: 台湾の人が同じ事を言うなら、という文（型にしばらない）。corrected（無ければ said）と同じなら null。 */
   natural: string | null;
   naturalWhy: string;
+  /** natural に型の決まった語が順に入っているか。natural が無い・型の決まった語が無い時は null。 */
+  naturalUsesPattern: boolean | null;
 };
 
 const HAN = /[㐀-䶿一-鿿々]/;
@@ -88,8 +107,9 @@ export function maxCharsFor(reader: ExplainLang | string): number {
 }
 
 function facts(f: SpokenCheckFacts): string[] {
-  const lines = [`- 音声認識の1番目の候補: ${f.heard}`];
-  if (f.alternatives.length) lines.push(`- ほかの候補: ${f.alternatives.join(" ／ ")}`);
+  const written = f.mode === "written";
+  const lines = [written ? `- 学習者が書いた文: ${f.heard}` : `- 音声認識の1番目の候補: ${f.heard}`];
+  if (!written && f.alternatives.length) lines.push(`- ほかの候補: ${f.alternatives.join(" ／ ")}`);
   if (f.formula) {
     lines.push(
       `- 学んでいる型: ${f.formula}${f.keys.length ? `（決まった語: ${f.keys.join("・")}）` : ""}`,
@@ -99,7 +119,7 @@ function facts(f: SpokenCheckFacts): string[] {
   }
   if (f.headword) lines.push(`- 練習している語: ${f.headword}`);
   if (f.expected) lines.push(`- 手本の文（学習者はこの文を言おうとした）: ${f.expected}`);
-  else lines.push("- 手本の文は無い（学習者は自分の文を作って言った）");
+  else lines.push(written ? "- 手本の文は無い（学習者は自分の文を作って書いた）" : "- 手本の文は無い（学習者は自分の文を作って言った）");
   if (f.question) lines.push(`- 聞かれた質問: ${f.question}`);
   return lines;
 }
@@ -109,30 +129,50 @@ export function buildSpokenCheckPrompt(
   ctx: { nl: string; langRule: string; maxChars: number },
 ): string {
   const hasPattern = Boolean(f.formula) || f.keys.length > 0;
+  const written = f.mode === "written";
+  const saidRules = written
+    ? [
+        "【書いた文を読む】",
+        "- 学習者が書いた文を、**そのままの字で** said に書く（直さない・足さない・削らない）。",
+        "- 別の字を書いた所（同じ音の別の字: 在／再、的／得／地、做／作 など。存在しない字・簡体字）は、語彙の",
+        '  間違い（kind: "vocabulary"、多くは minor）として issues に挙げる。',
+        "- 句読点は添削しない。",
+      ]
+    : [
+        "【言った文を決める】",
+        "- 音声認識は、同じ音の別の字を書くことがある（他／她／它、在／再、的／得／地、做／作、那／哪 など）。",
+        "  声調を無視して同じ音の字の違いは、**学習者の間違いではない**。候補・型・手本・質問から、学習者が言った文を",
+        "  決めて said に書く（繁體字）。",
+        "- 学習者の発音が少し違うと、認識は**音の近い別の語**を書くこともある。文として意味の通らない所は、音の近い語",
+        "  （声調だけ違う・zh／z、ch／c、sh／s、-n／-ng、n／l／r の違い）で、型・手本・質問・前後に合う物があれば、",
+        "  学習者はその語を言ったとみなす（それは発音の事で、文法・語彙の間違いではない）。",
+        "- 学習者が言っていない語を said に足さない。学習者の間違いを said の中で先に直さない（間違いはそのまま残す）。",
+        "  語が抜けた・別の語を言った・語順が違う所は、そのまま said に残して issues に挙げる。",
+        "- 発音・声調・句読点・字の書き方は添削しない（発音は端末が別に測る）。",
+      ];
   return [
     "あなたは台湾華語（繁體中文・台湾の言い方）を教える、経験の長い先生です。",
-    "学習者が、学んでいる型を使って1文を声に出して言い、端末の音声認識がそれを文字にしました。",
+    written
+      ? "学習者が、学んだ語や型を使って1文を書きました。"
+      : "学習者が、学んでいる型を使って1文を声に出して言い、端末の音声認識がそれを文字にしました。",
     `その文を添削してください。解説は${ctx.nl}で、初心者にも分かるように具体的に書きます。`,
     "",
     "【受け取った物】",
     ...facts(f),
     "",
-    "【言った文を決める】",
-    "- 音声認識は、同じ音の別の字を書くことがある（他／她／它、在／再、的／得／地、做／作、那／哪 など）。",
-    "  声調を無視して同じ音の字の違いは、**学習者の間違いではない**。候補・型・手本・質問から、学習者が言った文を",
-    "  決めて said に書く（繁體字）。",
-    "- 学習者の発音が少し違うと、認識は**音の近い別の語**を書くこともある。文として意味の通らない所は、音の近い語",
-    "  （声調だけ違う・zh／z、ch／c、sh／s、-n／-ng、n／l／r の違い）で、型・手本・質問・前後に合う物があれば、",
-    "  学習者はその語を言ったとみなす（それは発音の事で、文法・語彙の間違いではない）。",
-    "- 学習者が言っていない語を said に足さない。学習者の間違いを said の中で先に直さない（間違いはそのまま残す）。",
-    "  語が抜けた・別の語を言った・語順が違う所は、そのまま said に残して issues に挙げる。",
-    "- 発音・声調・句読点・字の書き方は添削しない（発音は端末が別に測る）。",
+    ...saidRules,
+    "",
+    "【添削は2通り】",
+    "- **corrected（あなたの文を直すと）**: 学習者の文の語と語順を**できるだけそのまま残し**、間違いの所だけを直した1文。",
+    "  正しい所には手を付けない（言い換えない・良くしようとしない）。" +
+      (hasPattern
+        ? "学習者は**「学んでいる型」を使って言おうとしている**ので、corrected は必ずその型を使って書く" +
+          "（型を別の言い方に置き換えない。型を使っていない時は、同じ内容をその型に入れる）。"
+        : ""),
+    "- **natural（ネイティブならこう言う）**: 同じ場面で同じ事を台湾の人が言うなら、という一番自然な1文を**一から**書く。",
+    "  学習者の語や語順、学んでいる型にしばられない（その型が一番自然なら、そのまま使ってよい）。",
     "",
     "【添削の決まり】",
-    hasPattern
-      ? "- 学習者は**必ず「学んでいる型」を使って言おうとしている**。直した文 corrected と自然な文 natural は、" +
-        "必ずその型を使って書く（型を別の言い方に置き換えない）。"
-      : "- 直した文 corrected と自然な文 natural は、学習者の言いたい事と語をできるだけ保つ。",
     "- **文法を厳しく見る**: 語順、足りない語・余分な語、量詞、了・過・著・在、不・沒、補語（得・到・完・好・起來 など）、",
     "  把・被、介詞（在・跟・對・給・從 など）、組になる語（因為…所以、雖然…但是、不但…而且、即使…也 など）、",
     "  疑問の形（嗎・呢・V不V）、是…的。型に入れる物の品詞・場所・組になる語が合っているかを必ず見る。",
@@ -155,9 +195,10 @@ export function buildSpokenCheckPrompt(
         `${ctx.maxChars}字以内。型のどこに何を入れるかを具体的に）。"right" なら空の文字列。`
       : "- pattern: null。",
     `- intent: 学習者が言いたかった事（${ctx.nl}、1文）。`,
-    "- corrected: 間違いを全部直した1文（中国語、繁體字）。直す所が無ければ null。",
-    "- natural: 台湾の人が同じ事を言うなら、という一番自然な1文（中国語、繁體字）。corrected（無ければ said）と",
-    `  同じなら null。naturalWhy: なぜその方が自然か（${ctx.nl}、${ctx.maxChars}字以内）。natural が null なら空の文字列。`,
+    "- corrected: 上の決まりで間違いを全部直した1文（中国語、繁體字）。直す所が無ければ null。",
+    "- natural: 上の決まりで一から書いた1文（中国語、繁體字）。corrected（無ければ said）と同じ文になるなら null。",
+    `  naturalWhy: corrected（無ければ said）とどこが違い、なぜその方が自然か（${ctx.nl}、${ctx.maxChars}字以内。`,
+    "  台湾の人がどんな場面でそう言うかを具体的に）。natural が null なら空の文字列。",
     f.expected
       ? "- 手本の文と違っていても、正しい文は正しい（手本と違う事だけを理由に間違いにしない）。"
       : "",
@@ -222,6 +263,17 @@ export function cleanChinese(raw: unknown, max = 80): string | null {
 
 const hanOf = (s: string) => (s.match(HAN_ALL) ?? []).join("");
 
+/** 型の決まった語が、この順に文に入っているか（`grammar-points.ts` の `wordsInOrder` と同じ決まり）。 */
+export function keysInOrder(sentence: string, keys: readonly string[]): boolean {
+  let from = 0;
+  for (const k of keys) {
+    const at = sentence.indexOf(k, from);
+    if (at < 0) return false;
+    from = at + k.length;
+  }
+  return true;
+}
+
 /**
  * 間違いの数と重さから点（0〜100）。major 1つ −30、minor 1つ −12。型の使い方が違えば文法は 60 まで、
  * 使っていなければ 40 まで。**数は Claude の案**（先生の点と比べて決め直す）。
@@ -252,7 +304,8 @@ export function parseSpokenCheck(
   // 言った文: AI が読み直した物。認識された文と長さが大きく違う時（言っていない事を足した・削った）は、
   // 認識された文のままにする。
   const heardHan = hanOf(f.heard).length;
-  let said = cleanChinese(o.said) ?? f.heard;
+  // 書いた文は、書かれた字のまま（AI の読み直しを使わない）。
+  let said = f.mode === "written" ? f.heard : (cleanChinese(o.said, WRITTEN_MAX) ?? f.heard);
   const saidHan = hanOf(said).length;
   if (heardHan > 0 && (saidHan < heardHan * 0.6 || saidHan > heardHan * 1.5 + 1)) said = f.heard;
 
@@ -283,17 +336,18 @@ export function parseSpokenCheck(
     }
   }
 
-  let corrected = cleanChinese(o.corrected);
+  let corrected = cleanChinese(o.corrected, WRITTEN_MAX);
   if (corrected && hanOf(corrected) === hanOf(said)) corrected = null;
   // 間違いを挙げたのに直した文が無い・直した文があるのに間違いが無い: どちらも添削として使えない。
   const needsFix = issues.length > 0 || (pattern != null && pattern.use !== "right");
   if (needsFix && !corrected) return null;
   if (!needsFix) corrected = null;
 
-  let natural = cleanChinese(o.natural);
+  let natural = cleanChinese(o.natural, WRITTEN_MAX);
   if (natural && hanOf(natural) === hanOf(corrected ?? said)) natural = null;
   const naturalWhy = natural ? (cleanNote(o.naturalWhy, reader, max, true) ?? "") : "";
   if (natural && !naturalWhy) natural = null;
+  const naturalUsesPattern = natural && f.keys.length > 0 ? keysInOrder(natural, f.keys) : null;
 
   const intent = cleanNote(o.intent, reader, max, true) ?? "";
   const answered = f.question && typeof o.answered === "boolean" ? o.answered : null;
@@ -309,5 +363,6 @@ export function parseSpokenCheck(
     corrected,
     natural,
     naturalWhy,
+    naturalUsesPattern,
   };
 }

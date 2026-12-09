@@ -112,6 +112,37 @@ final class SpokenCheckTests: XCTestCase {
         // No pattern given: clean when no mistake is listed.
         missing.pattern = nil
         XCTAssertTrue(missing.isClean)
+        // A reply from before the two versions has no such key.
+        XCTAssertNil(r.naturalUsesPattern)
+        XCTAssertNil(c.naturalUsesPattern)
+    }
+
+    /// Owner 2026-12-10: 「その人の文を使った添削と、最も自然な文の添削、2つ乗っけてほしい」.
+    func testTheTwoVersionsAreRead() throws {
+        let json = """
+        {"said": "我更喜歡茶比起咖啡", "intent": "コーヒーよりお茶が好きです。", "grammar": 60, "vocabulary": 100,
+         "issues": [], "pattern": {"use": "wrong", "note": "「比起」を文の最初に置きます。"}, "answered": null,
+         "corrected": "比起咖啡，我更喜歡茶", "natural": "我比較喜歡喝茶",
+         "naturalWhy": "会話では「比較」で言うのがふつうです。", "naturalUsesPattern": false}
+        """ // l10n-ignore
+        let r = try JSONDecoder().decode(SpokenCheck.Result.self, from: Data(json.utf8))
+        XCTAssertEqual(r.corrected, "比起咖啡，我更喜歡茶") // l10n-ignore
+        XCTAssertEqual(r.natural, "我比較喜歡喝茶")          // l10n-ignore
+        XCTAssertEqual(r.naturalUsesPattern, false, "the native's own sentence is free of the pattern, and says so")
+        XCTAssertEqual(r.best, "比起咖啡，我更喜歡茶", "what is said again is the learner's own sentence, fixed") // l10n-ignore
+    }
+
+    func testAWrittenSentenceGoesAsItWasWritten() throws {
+        let long = String(repeating: "好", count: 150) // l10n-ignore
+        let body = try XCTUnwrap(SpokenCheck.body(heard: long, alternatives: ["我在圖書館看書"], expected: nil, // l10n-ignore
+                                                 context: SpokenCheck.Context(keys: ["在"]), written: true))    // l10n-ignore
+        XCTAssertEqual(body["mode"] as? String, "written")
+        XCTAssertEqual((body["heard"] as? String)?.count, SpokenCheck.writtenMax)
+        XCTAssertNil(body["alternatives"], "what was written has no other candidates")
+        // A spoken sentence says nothing of its mode (the server's default) and keeps its own limit.
+        let spoken = try XCTUnwrap(SpokenCheck.body(heard: long, alternatives: [], expected: nil, context: SpokenCheck.Context()))
+        XCTAssertNil(spoken["mode"])
+        XCTAssertEqual((spoken["heard"] as? String)?.count, 80)
     }
 
     // MARK: - What is marked
