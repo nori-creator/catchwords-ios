@@ -58,7 +58,7 @@ enum SpeakJudge {
         // The AI ear's frames for the tones, while the recognition listens (test builds only: the model is not in the
         // others, and then this is nil at once).
         async let framesTry = Task.detached(priority: .userInitiated) { () -> [[Float]]? in
-            guard PhoneEar.shared?.toneHead != nil, let ear = HubertEar.shared else { return nil }
+            guard PhoneEar.shared?.toneHead != nil || PhoneEar.forLearners, let ear = HubertEar.shared else { return nil }
             return ear.frames(samples)
         }.value
         let measured = await measuredTry
@@ -73,13 +73,15 @@ enum SpeakJudge {
         let breaths = await Task.detached(priority: .userInitiated) {
             ConsonantScore.breaths(samples, take: raw, word: word)
         }.value
-        let earTones = await framesTry.flatMap { PhoneEar.shared?.tones(frames: $0, take: raw) }
-        // The AI ear for consonants and vowels, once it has passed the lab (`PhoneEar.forLearners`).
+        let frames = await framesTry
+        let earTones = frames.flatMap { PhoneEar.shared?.tones(frames: $0, take: raw) }
+        // The AI ear for consonants and vowels, in the builds that have its model (`PhoneEar.forLearners`), on the same
+        // frames as the tones.
         let syllables = word.syllables.map { PhoneEar.toneless($0.pinyin) }
         var phones: [[PhoneEar.Verdict]?] = []
-        if PhoneEar.forLearners {
+        if PhoneEar.forLearners, let frames {
             phones = await Task.detached(priority: .userInitiated) {
-                PhoneEar.shared?.judge(samples: samples, take: raw, syllables: syllables) ?? []
+                PhoneEar.shared?.judge(frames: frames, take: raw, syllables: syllables) ?? []
             }.value
         }
         let sounds = PhoneEar.syllableScores(phones, breaths: breaths.map(\.score))

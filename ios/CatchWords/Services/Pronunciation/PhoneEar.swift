@@ -74,10 +74,14 @@ nonisolated final class HubertEar: @unchecked Sendable {
 nonisolated final class PhoneEar: @unchecked Sendable {
     static let shared = PhoneEar(bundle: .main)
 
-    /// Shown to learners (the feedback's 直す所, the hexagon's 子音 and 母音): only after the lab's 「音を変える」 table
-    /// passes on Taiwanese voices — 95 % of natives' right sounds kept, 90 % of changed sounds caught — and the owner
-    /// has tried it on a phone. Until then the code runs nowhere but the lab and the tests.
-    static let forLearners = false
+    /// Shown to learners (the feedback's 直す所, the hexagon's 子音 and 母音) wherever the AI's model is on the phone —
+    /// today the test builds (owner 2026-12-09: 「母音や変調を実装して」, over the 12-06 wait for the lab's 「音を変える」
+    /// table). What it stands on: Taiwanese natives' right sounds named as another 4.2 % of the time
+    /// (`ear_false_alarms.py`), and on real learners marked by three teachers (OMPAL, French speakers) 64.0 % of the
+    /// consonants and 57.9 % of the vowels the teachers marked wrong named, 3.2 % of those they marked right
+    /// (`ompal_eval.py`). Japanese speakers are still to be checked with the lab's recordings. A build without the
+    /// model keeps 母音 at 準備中 and 子音 on the breath's length.
+    static let forLearners: Bool = HubertEar.modelURL() != nil
 
     nonisolated enum Part: String, Sendable, Equatable { case initial, final }
 
@@ -294,8 +298,12 @@ nonisolated final class PhoneEar: @unchecked Sendable {
     private static let taiwanPairs: Set<String> = Set([("zh", "z"), ("ch", "c"), ("sh", "s"), ("-i(zh)", "-i(z)"),
                                                         ("eng", "en"), ("ing", "in")].map { [$0.0, $0.1].sorted().joined(separator: "|") })
 
-    /// Per syllable, the consonant (the lower of the breath's score and the AI ear's) and the vowel part (the AI
-    /// ear's). Without the AI ear the consonants are the breath's and the vowels empty.
+    /// Per syllable, the consonant (the AI ear's where it judged one, else the breath's score) and the vowel part (the
+    /// AI ear's). Without the AI ear the consonants are the breath's and the vowels empty.
+    ///
+    /// The ear, not the lower of the two: on real learners it told aspirated from unaspirated (d/t, j/q…) far better
+    /// than the breath's length did (OMPAL, teachers' marks: AUC 0.92 against 0.73), and the two together were no
+    /// better (`tools/pronunciation-lab/ompal_aspiration.py`). The breath's milliseconds stay the picture of how.
     static func syllableScores(_ phones: [[Verdict]?], breaths: [Int?]) -> (consonants: [Int?], vowels: [Int?]) {
         guard !phones.isEmpty else { return (breaths, []) }
         let count = max(phones.count, breaths.count)
@@ -304,7 +312,7 @@ nonisolated final class PhoneEar: @unchecked Sendable {
             let verdicts = phones.indices.contains(k) ? (phones[k] ?? []) : []
             let breath = breaths.indices.contains(k) ? breaths[k] : nil
             let sound = verdicts.first { $0.part == .initial }.flatMap { PhoneEar.score($0) }
-            consonants.append([breath, sound].compactMap { $0 }.min())
+            consonants.append(sound ?? breath)
             vowels.append(verdicts.first { $0.part == .final }.flatMap { PhoneEar.score($0) })
         }
         return (consonants, vowels)
@@ -437,6 +445,12 @@ nonisolated final class PhoneEar: @unchecked Sendable {
     /// the AI's model is not on this phone or the counts differ.
     func judge(samples: [Float], take: ProsodyTake, syllables: [String], ear: HubertEar? = HubertEar.shared) -> [[Verdict]?]? {
         guard let ear, syllables.count == take.syllables.count, let frames = ear.frames(samples) else { return nil }
+        return judge(frames: frames, take: take, syllables: syllables)
+    }
+
+    /// The same from frames already made (one pass of the AI's model serves the tones and the sounds).
+    func judge(frames: [[Float]], take: ProsodyTake, syllables: [String]) -> [[Verdict]?]? {
+        guard syllables.count == take.syllables.count else { return nil }
         return zip(Self.spans(take), syllables).map { span, syllable in
             thirds(frames, from: span.from, to: span.to).map { judge(input: $0, syllable: syllable) }
         }

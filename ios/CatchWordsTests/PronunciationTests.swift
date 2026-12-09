@@ -1013,7 +1013,8 @@ final class PronunciationTests: XCTestCase {
         XCTAssertFalse(PhoneEar.mixUp("zh", "b"))
     }
 
-    /// The parts of the score: the consonant is the lower of the breath and the ear; without the ear the breath alone.
+    /// The parts of the score: the consonant is the ear's where it judged one, else the breath's; without the ear the
+    /// breath alone.
     func testPhoneScores() {
         XCTAssertNil(PhoneEar.score(heard(.final, "a", line: nil)))
         XCTAssertEqual(PhoneEar.score(heard(.final, "a")), 100)
@@ -1029,6 +1030,9 @@ final class PronunciationTests: XCTestCase {
                                            breaths: [100, 35])
         XCTAssertEqual(both.consonants, [35, 35])
         XCTAssertEqual(both.vowels, [100, nil])
+        // The ear heard the consonant right: the breath's length out of range does not lower it.
+        let earRight = PhoneEar.syllableScores([[heard(.initial, "t"), heard(.final, "u")]], breaths: [35])
+        XCTAssertEqual(earRight.consonants, [100])
         XCTAssertEqual(PhoneEar.toneless("Lǜ"), "lü")
         XCTAssertEqual(PhoneEar.toneless("zhī"), "zhi")
         XCTAssertEqual(PhoneEar.parts(PhoneEar.toneless("xué")).final, "ve")

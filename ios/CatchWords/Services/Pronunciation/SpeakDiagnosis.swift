@@ -147,7 +147,12 @@ nonisolated struct SpeakDiagnosis: Sendable, Equatable {
                                         cost: importance.loudness * (1 - s.loudness), skill: .stress))
             }
             var breathSaid = false
-            if breaths.indices.contains(k), let judged = breaths[k].judged, judged == .tooShort || judged == .tooLong {
+            // With the AI ear's verdict on this consonant, the ear says whether it is off and the breath's length how
+            // (the ear told aspirated from unaspirated far better on real learners — `PhoneEar.syllableScores`): a
+            // breath out of range on a consonant the ear heard right is not an issue.
+            let earInitial = phones.indices.contains(k) ? phones[k]?.first { $0.part == .initial } : nil
+            if breaths.indices.contains(k), let judged = breaths[k].judged, judged == .tooShort || judged == .tooLong,
+               earInitial?.wrong != false {
                 let aspirated = breaths[k].kind == .aspirated
                 breathSaid = true
                 found.append(SpeakIssue(kind: judged == .tooShort ? .breathShort : .breathLong, syllable: k,
