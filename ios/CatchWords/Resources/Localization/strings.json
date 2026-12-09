@@ -22581,5 +22581,26 @@
   "es": "Tu velocidad y tus pausas son como las de los taiwaneses",
   "ko": "속도와 끊어 읽기가 대만 사람과 비슷해요",
   "vi": "Tốc độ và chỗ ngắt giống người Đài Loan"
+ },
+ "声の上がり下がりを大きくしています（自然な声まで あと{1}段）": {
+  "en": "The rise and fall is made bigger here (steps left to the natural voice: {1})",
+  "zh-TW": "這裡把聲音的升降加大了（離自然的聲音還有 {1} 級）",
+  "es": "Aquí la subida y la bajada están exageradas (pasos hasta la voz natural: {1})",
+  "ko": "목소리의 오르내림을 크게 했어요 (자연스러운 목소리까지 {1}단계)",
+  "vi": "Độ lên xuống được làm lớn hơn (còn {1} bước đến giọng tự nhiên)"
+ },
+ "次も、上がり下がりを大きくした声から始めます（自然な声まで あと{1}段）。2問続けて正解すると、自然な声に近づきます。": {
+  "en": "Next time also starts with the rise and fall made bigger (steps left to the natural voice: {1}). Two right answers in a row bring it closer to the natural voice.",
+  "zh-TW": "下次也從加大升降的聲音開始（離自然的聲音還有 {1} 級）。連續答對兩題，就會更接近自然的聲音。",
+  "es": "La próxima vez también empieza con la subida y la bajada exageradas (pasos hasta la voz natural: {1}). Dos aciertos seguidos la acercan a la voz natural.",
+  "ko": "다음에도 오르내림을 크게 한 목소리부터 시작해요 (자연스러운 목소리까지 {1}단계). 두 문제를 연속으로 맞히면 자연스러운 목소리에 가까워져요.",
+  "vi": "Lần sau cũng bắt đầu với giọng có độ lên xuống được làm lớn (còn {1} bước đến giọng tự nhiên). Đúng hai câu liên tiếp sẽ đưa về gần giọng tự nhiên hơn."
+ },
+ "自然な声まで戻りました。ここからの答えで、聞き分けられているかを見ます。": {
+  "en": "You're back to the natural voice. From here, your answers show whether you hear the two apart.",
+  "zh-TW": "已經回到自然的聲音。接下來的作答，會用來看你是否聽得出兩者的差別。",
+  "es": "Ya estás en la voz natural. A partir de aquí, tus respuestas muestran si distingues los dos.",
+  "ko": "자연스러운 목소리로 돌아왔어요. 이제부터의 답으로 둘을 구별해 듣는지 확인해요.",
+  "vi": "Đã trở lại giọng tự nhiên. Từ đây, câu trả lời của bạn cho biết bạn có nghe phân biệt được hai thanh không."
  }
 }

@@ -84,15 +84,33 @@ nonisolated enum ToneVariants {
     }
 
     /// The model recording with one syllable's melody moved to `change.to`, the others kept as they are; nil when the
-    /// syllables were not measured.
-    static func make(_ samples: [Float], take: ProsodyTake, range: SpeakerRange, change: Change,
+    /// syllables were not measured. `widen`: that syllable's new melody widened too (聞き分け 2.0, `ToneFading`).
+    static func make(_ samples: [Float], take: ProsodyTake, range: SpeakerRange, change: Change, widen: Double = 1,
                      sampleRate: Double = PitchTracker.sampleRate) -> [Float]? {
-        guard take.syllables.indices.contains(change.syllable), let target = templates[change.to] else { return nil }
+        guard let target = templates[change.to] else { return nil }
+        return remade(samples, take: take, range: range, syllable: change.syllable,
+                      melody: ToneFading.widen(target, by: widen), sampleRate: sampleRate)
+    }
+
+    /// The model recording with one syllable's own melody widened by `factor` (聞き分け 2.0, `ToneFading.widen`), the
+    /// others kept as they are; nil when the syllables were not measured or that syllable has no pitch.
+    static func widened(_ samples: [Float], take: ProsodyTake, range: SpeakerRange, syllable k: Int, factor: Double,
+                        sampleRate: Double = PitchTracker.sampleRate) -> [Float]? {
+        guard take.syllables.indices.contains(k), !take.syllables[k].pitch.isEmpty else { return nil }
+        let own = take.syllables[k].pitch.map { range.level($0) }
+        return remade(samples, take: take, range: range, syllable: k, melody: ToneFading.widen(own, by: factor),
+                      sampleRate: sampleRate)
+    }
+
+    /// TD-PSOLA with syllable `k` on `melody` (levels) and every other syllable on its own.
+    private static func remade(_ samples: [Float], take: ProsodyTake, range: SpeakerRange, syllable k: Int,
+                               melody: [Double], sampleRate: Double) -> [Float]? {
+        guard take.syllables.indices.contains(k) else { return nil }
         let frames = PitchTracker.frames(samples)
         let pitch = ProsodyAnalyzer.track(frames)
         guard let firstTime = frames.first?.time else { return nil }
-        let targets: [[Double]] = take.syllables.enumerated().map { k, s in
-            if k == change.syllable { return target }
+        let targets: [[Double]] = take.syllables.enumerated().map { i, s in
+            if i == k { return melody }
             let own = s.pitch.map { range.level($0) }
             return own.isEmpty ? [3] : own
         }

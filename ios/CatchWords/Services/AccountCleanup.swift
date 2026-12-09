@@ -63,6 +63,7 @@ enum AccountCleanup {
         LearnerVoiceRange.removeRecords(userId: userId)
         PronunciationHistory.removeRecords(userId: userId)
         ListeningRecords.removeRecords(userId: userId)
+        ToneFadingRecords.removeRecords(userId: userId)
         ToneTriageRecords.removeRecords(userId: userId)
         ToneMemoryRecords.removeRecords(userId: userId)
         ToneRuleRecords.removeRecords(userId: userId)
