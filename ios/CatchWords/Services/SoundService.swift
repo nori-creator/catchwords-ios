@@ -728,71 +728,102 @@ final class TickEngine {
         return Decoded(buffers: out)
     }
 
-    private func attach(_ decoded: Decoded) {
-        guard !built else { return }
-        for i in sounds.indices { attachOne(i, decoded) }
-        built = true
-        engine.prepare()
+    /// The engine's graph, built and changed only on `graphQueue`: putting the first voice on the engine opens the audio
+    /// output (RemoteIO), a call into the audio server that can take seconds — on the main thread it held the app 3.5 s
+    /// and more on CI, and XCTest lost it (DexOpenTests on iPad, 2026-12-07). Before that the voices were put on from the
+    /// main thread one sound at a time (CI 2026-12-06: twelve at once held it 0.44 s).
+    private let graphQueue = DispatchQueue(label: "TickEngine.graph", qos: .userInitiated)
+    private lazy var graph = Graph(engine: engine)
+
+    /// What the queue built: each sound's voices and buffer, by its place in `sounds`.
+    nonisolated private struct Built: @unchecked Sendable {
+        let voices: [Int: [AVAudioPlayerNode]]
+        let buffers: [Int: AVAudioPCMBuffer]
     }
 
-    /// One sound's voices on the engine (once).
-    private func attachOne(_ i: Int, _ decoded: Decoded) {
-        let sfx = sounds[i]
-        guard voices[sfx] == nil, let buffer = decoded.buffers[i] else { return }
-        buffers[sfx] = buffer
-        voices[sfx] = (0..<3).map { _ in
-            let node = AVAudioPlayerNode()
-            engine.attach(node)
-            engine.connect(node, to: engine.mainMixerNode, format: buffer.format)
-            return node
+    /// Touched only on `graphQueue`.
+    nonisolated private final class Graph: @unchecked Sendable {
+        let engine: AVAudioEngine
+        private var built: Built?
+        init(engine: AVAudioEngine) { self.engine = engine }
+
+        /// The graph, built once (a second call gets the first one's).
+        func ensure(_ decoded: () -> Decoded) -> Built {
+            if let built { return built }
+            let d = decoded()
+            var voices: [Int: [AVAudioPlayerNode]] = [:]
+            for (i, buffer) in d.buffers {
+                voices[i] = (0..<3).map { _ in
+                    let node = AVAudioPlayerNode()
+                    engine.attach(node)
+                    engine.connect(node, to: engine.mainMixerNode, format: buffer.format)
+                    return node
+                }
+            }
+            engine.prepare()
+            let made = Built(voices: voices, buffers: d.buffers)
+            built = made
+            return made
+        }
+
+        func start() {
+            guard !engine.isRunning else { return }
+            try? engine.start()
         }
     }
 
-    /// Reads the sounds off the main thread, ahead of time (after launch): opening the slide dex or 設定 then only
-    /// starts the engine. Decoding them there, on the main thread, added to the first 図鑑's opening (DexOpenTests,
-    /// 2026-10-20). The voices are put on the engine one sound at a time with a breath between: all of the scan's
-    /// twelve at once held the main thread 0.44 s as the camera's first page came up (CI, 2026-12-06).
-    func prepare() async {
-        // A second call waits for the first (the engine is started after it).
-        while preparing, !built { try? await Task.sleep(for: .milliseconds(20)) }
+    /// The queue's graph, for playing on the main thread.
+    private func apply(_ made: Built) {
         guard !built else { return }
-        preparing = true
-        defer { preparing = false }
+        for (i, sfx) in sounds.enumerated() {
+            guard let nodes = made.voices[i], let buffer = made.buffers[i] else { continue }
+            voices[sfx] = nodes
+            buffers[sfx] = buffer
+        }
+        built = true
+    }
+
+    /// Reads the sounds and builds the graph off the main thread, ahead of time (after launch): opening the slide dex or
+    /// 設定 then only starts the engine. Decoding them on the main thread added to the first 図鑑's opening
+    /// (DexOpenTests, 2026-10-20).
+    func prepare() async {
+        guard !built else { return }
         let files = self.files
         let decoded = await Task.detached(priority: .utility) { Self.decode(files) }.value
-        for i in sounds.indices {
-            guard !built else { return }
-            attachOne(i, decoded)
-            try? await Task.sleep(for: .milliseconds(6))
+        let graph = self.graph
+        let queue = graphQueue
+        let made = await withCheckedContinuation { (c: CheckedContinuation<Built, Never>) in
+            queue.async { c.resume(returning: graph.ensure { decoded }) }
         }
-        attach(decoded)
+        apply(made)
     }
 
-    private var preparing = false
-
-    /// Starts the engine (again after an interruption or a quiet spell stopped it). Sounds not read yet are read off the
-    /// main thread first — a screen readying its ticks as it appears must not decode them there (owner 2026-10-20: the
-    /// add to 図鑑 stuttered) — unless one is to be played right now (`decodeNow`).
+    /// Starts the engine (again after an interruption or a quiet spell stopped it), on the graph's queue. Sounds not read
+    /// yet are read and put on off the main thread first — a screen readying its ticks as it appears must not do it there
+    /// (owner 2026-10-20: the add to 図鑑 stuttered) — unless one is to be played right now (`decodeNow`: then the main
+    /// thread waits for the queue, as before).
     func warm(decodeNow: Bool = false) {
         idle?.cancel()
-        idle = Task { [weak self] in
+        let graph = self.graph
+        let queue = graphQueue
+        idle = Task {
             try? await Task.sleep(for: .seconds(10))
             guard !Task.isCancelled else { return }
-            self?.engine.pause()
+            queue.async { graph.engine.pause() }
         }
         if !built {
             guard decodeNow else {
                 Task { [weak self] in
                     await self?.prepare()
-                    guard let self, !self.engine.isRunning else { return }
-                    try? self.engine.start()
+                    queue.async { graph.start() }
                 }
                 return
             }
-            attach(Self.decode(files))
+            let files = self.files
+            apply(queue.sync { graph.ensure { Self.decode(files) } })
         }
         guard !engine.isRunning else { return }
-        try? engine.start()
+        queue.sync { graph.start() }
     }
 
     /// `volume` already carries the sound level; 0 plays nothing. With `readNow` false a sound not read yet is not
