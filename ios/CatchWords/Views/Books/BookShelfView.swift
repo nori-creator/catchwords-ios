@@ -10,21 +10,29 @@ struct DexBookSwitch: View {
     var dark = false
     @Environment(AppRouter.self) private var router
 
-    /// The developer's 学習 tab: 学習 first, then the two reviews (owner 2026-12-07).
+    /// The developer's 学習 tab: 学習 first, then the 図鑑's review (owner 2026-12-07). The wordbooks — their shelf and
+    /// their review — live inside 学習 (owner 2026-12-10: 「図鑑モードに単語帳のセクション…MTC のものはすべて、学習モードの
+    /// ところに固めてほしい」), so the developer's 図鑑 tab has no switch and the 学習 tab's is 学習｜図鑑.
     private var hasStudy: Bool { tab == .review && StudyFeature.enabled }
     private var studyOn: Bool { hasStudy && router.reviewStudy }
 
     var body: some View {
-        HStack(spacing: 0) {
-            if hasStudy {
-                segment(L("学習"), on: studyOn, id: "review.switch.study") { showStudy() }
+        if tab == .dex && StudyFeature.enabled {
+            EmptyView()
+        } else {
+            HStack(spacing: 0) {
+                if hasStudy {
+                    segment(L("学習"), on: studyOn, id: "review.switch.study") { showStudy() }
+                }
+                segment(L("図鑑"), on: !books && !studyOn, id: tab == .dex ? "dex.switch.dex" : "review.switch.dex") { show(false) }
+                if !hasStudy {
+                    segment(L("単語帳"), on: books && !studyOn, id: tab == .dex ? "dex.switch.books" : "review.switch.books") { show(true) }
+                }
             }
-            segment(L("図鑑"), on: !books && !studyOn, id: tab == .dex ? "dex.switch.dex" : "review.switch.dex") { show(false) }
-            segment(L("単語帳"), on: books && !studyOn, id: tab == .dex ? "dex.switch.books" : "review.switch.books") { show(true) }
+            .padding(3)
+            .glassCard(20)
+            .environment(\.colorScheme, dark ? .dark : .light)
         }
-        .padding(3)
-        .glassCard(20)
-        .environment(\.colorScheme, dark ? .dark : .light)
     }
 
     private func segment(_ title: String, on: Bool, id: String, action: @escaping () -> Void) -> some View {
@@ -72,7 +80,10 @@ struct DexBookSwitch: View {
         guard !studyOn else { return }
         SoundService.shared.pon(open: true)
         Haptics.selection()
-        withAnimation(.easeInOut(duration: 0.25)) { router.reviewStudy = true }
+        withAnimation(.easeInOut(duration: 0.25)) {
+            router.reviewStudy = true
+            router.studyRoom = .home
+        }
     }
 }
 
@@ -95,8 +106,12 @@ struct BookShelfView: View {
     /// 背表紙を変える from a book's long press (owner 2026-12-06, `SpinePhotoFlow`).
     @State private var spineRequest: SpinePhotoFlow.Request?
 
-    init(startsWithPanel: Bool = false) {
+    /// Opened from 学習 (the developer's tab): 「‹ 学習」 in place of the 図鑑｜単語帳 switch.
+    private let onBack: (() -> Void)?
+
+    init(startsWithPanel: Bool = false, onBack: (() -> Void)? = nil) {
         _panelOpen = State(initialValue: startsWithPanel)
+        self.onBack = onBack
     }
 
     private var layout: ShelfLayout { ShelfLayout(rawValue: layoutRaw) ?? .three }
@@ -169,7 +184,11 @@ struct BookShelfView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            DexBookSwitch(books: true, dark: material.isDark)
+            if let onBack {
+                StudyBackPill(dark: material.isDark, action: onBack)
+            } else {
+                DexBookSwitch(books: true, dark: material.isDark)
+            }
             Spacer(minLength: 0)
             Button {
                 Haptics.selection()
@@ -419,14 +438,19 @@ struct BookShelfView: View {
                 Text(L("まだ単語帳がありません"))
                     .scaledFont(size: 20, weight: .bold)
                     .foregroundStyle(material.ink)
-                Text(L("カメラを「文字」にして教科書や本の頁を撮ると、読み取った言葉がここで単語帳になります。"))
+                Text(onBack == nil ? L("カメラを「文字」にして教科書や本の頁を撮ると、読み取った言葉がここで単語帳になります。")
+                     : L("「文字で撮る」で教科書や本の頁を撮ると、読み取った言葉がここで単語帳になります。"))
                     .scaledFont(size: 15)
                     .foregroundStyle(material.subInk)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
-                    router.cameraTextMode = true
-                    router.tab = .camera
+                    if onBack != nil {
+                        router.scanPagesFromStudy()
+                    } else {
+                        router.cameraTextMode = true
+                        router.tab = .camera
+                    }
                 } label: {
                     Label(L("文字で撮る"), systemImage: "text.viewfinder")
                         .scaledFont(size: 16, weight: .semibold)

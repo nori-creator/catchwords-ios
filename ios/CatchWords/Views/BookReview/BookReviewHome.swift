@@ -12,6 +12,8 @@ struct BookReviewHome: View {
     @State private var quizTitle = ""
     /// Today's wordbook reviews and new words, from the server's history (every phone of the account agrees).
     @State private var today = BookDay.Counts(done: 0, newStarted: 0)
+    /// Opened from 学習 (the developer's tab): 「‹ 学習」 above the title, no 図鑑｜単語帳 switch.
+    var onBack: (() -> Void)? = nil
 
     private var scope: [Book] {
         if let b = books.book(scopeId) { return [b] }
@@ -26,6 +28,9 @@ struct BookReviewHome: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     // The switch at the top right, as on the 図鑑 side of the review (owner 2026-11-30).
+                    if let onBack {
+                        StudyBackPill(action: onBack)
+                    }
                     HStack(alignment: .center, spacing: 10) {
                         Text(L("単語帳の復習"))
                             .scaledFont(size: 26, weight: .heavy)
@@ -33,7 +38,9 @@ struct BookReviewHome: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         Spacer(minLength: 8)
-                        DexBookSwitch(books: true, tab: .review)
+                        if onBack == nil {
+                            DexBookSwitch(books: true, tab: .review)
+                        }
                     }
                     if !books.hasLoaded {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 200)
@@ -269,13 +276,18 @@ struct BookReviewHome: View {
             Text(L("まだ単語帳がありません"))
                 .scaledFont(size: 18, weight: .bold)
                 .foregroundStyle(Theme.foreground)
-            Text(L("カメラを「文字」にして教科書や本の頁を撮ると、読み取った言葉がここで単語帳になります。"))
+            Text(onBack == nil ? L("カメラを「文字」にして教科書や本の頁を撮ると、読み取った言葉がここで単語帳になります。")
+                 : L("「文字で撮る」で教科書や本の頁を撮ると、読み取った言葉がここで単語帳になります。"))
                 .scaledFont(size: 14)
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
-                router.cameraTextMode = true
-                router.tab = .camera
+                if onBack != nil {
+                    router.scanPagesFromStudy()
+                } else {
+                    router.cameraTextMode = true
+                    router.tab = .camera
+                }
             } label: {
                 Label(L("文字で撮る"), systemImage: "text.viewfinder")
                     .scaledFont(size: 15, weight: .semibold)

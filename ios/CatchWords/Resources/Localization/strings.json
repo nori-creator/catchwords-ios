@@ -23008,5 +23008,19 @@
   "es": "Decirlo otra vez",
   "ko": "다시 말하기",
   "vi": "Nói lại"
+ },
+ "教科書と単語帳": {
+  "en": "Textbooks & Wordbooks",
+  "zh-TW": "課本與單字本",
+  "es": "Libros de texto y cuadernos",
+  "ko": "교과서와 단어장",
+  "vi": "Giáo trình và sổ từ vựng"
+ },
+ "「文字で撮る」で教科書や本の頁を撮ると、読み取った言葉がここで単語帳になります。": {
+  "en": "Use “Scan Text” to photograph a page of a textbook or book, and the words read from it become a wordbook here.",
+  "zh-TW": "用「拍文字」拍下課本或書的頁面，讀到的詞語就會在這裡變成單字本。",
+  "es": "Usa «Escanear texto» para fotografiar una página de un libro de texto o un libro, y las palabras leídas se convertirán aquí en un cuaderno.",
+  "ko": "‘문자 찍기’로 교과서나 책의 페이지를 찍으면, 읽어 낸 단어가 여기서 단어장이 됩니다.",
+  "vi": "Dùng “Chụp chữ” để chụp một trang giáo trình hoặc sách, các từ đọc được sẽ thành sổ từ vựng ở đây."
  }
 }

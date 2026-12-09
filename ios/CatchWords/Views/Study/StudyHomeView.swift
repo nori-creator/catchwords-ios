@@ -16,6 +16,8 @@ struct StudyHomeView: View {
     @State private var openPoint: GrammarPoint?
     @State private var session: StudySession?
     @State private var opening: String?
+    /// 発音's practice opened from 学習 (it was under 設定 › 開発者, owner 2026-12-10).
+    @State private var pron: StudyPronScreen?
 
     private var levels: [Int] { Array(Set(points.map(\.level))).sorted() }
 
@@ -51,6 +53,7 @@ struct StudyHomeView: View {
                             }
                         }
                     }
+                    pronunciationSection
                 }
                 .frame(maxWidth: 640)
                 .padding(.horizontal, 16)
@@ -61,6 +64,7 @@ struct StudyHomeView: View {
         .onAppear { points = GrammarBook.points(lang: L10n.lang) }
         .task { await books.load() }
         .fullScreenCover(item: $openPoint) { GrammarPageView(point: $0) }
+        .sheet(item: $pron) { $0.view }
         .fullScreenCover(item: $session) { s in
             switch s.mode {
             case .previewFast: PreviewFastView(title: s.title, words: s.words)
@@ -178,9 +182,19 @@ enum StudyMode: CaseIterable {
 
 extension StudyHomeView {
     @ViewBuilder var bookSection: some View {
-        Text(L("単語帳"))
+        Text(L("教科書と単語帳"))
             .scaledFont(size: 22, weight: .heavy)
             .foregroundStyle(Theme.foreground)
+        // The wordbooks' doors, gathered here from the camera, the 図鑑 and the review (owner 2026-12-10).
+        HStack(spacing: 10) {
+            door(L("本棚"), icon: "books.vertical.fill", id: "study.shelf") { go(.shelf) }
+            door(L("文字で撮る"), icon: "text.viewfinder", id: "study.scan") {
+                SoundService.shared.pon(open: true)
+                Haptics.selection()
+                router.scanPagesFromStudy()
+            }
+            door(L("単語帳の復習"), icon: "rectangle.stack.fill", id: "study.bookReview") { go(.bookReview) }
+        }
         if !books.hasLoaded {
             ProgressView().frame(maxWidth: .infinity, minHeight: 120)
         } else if books.books.isEmpty {
@@ -193,6 +207,85 @@ extension StudyHomeView {
                 ForEach(books.books) { book in bookCard(book) }
             }
         }
+    }
+
+    /// One of the wordbooks' doors: the icon in its round well over its name, on a white card.
+    private func door(_ title: String, icon: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.primaryInk)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Theme.inset))
+                Text(title)
+                    .scaledFont(size: 13.5, weight: .bold)
+                    .foregroundStyle(Theme.foreground)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+            .padding(.vertical, 14)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 96)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.card))
+            .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+    }
+
+    private func go(_ room: StudyRoom) {
+        SoundService.shared.pon(open: true)
+        Haptics.selection()
+        withAnimation(.easeInOut(duration: 0.25)) { router.studyRoom = room }
+    }
+
+    /// 発音: the daily practice, the checkup and tone listening, in one card of rows.
+    var pronunciationSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L("発音"))
+                .scaledFont(size: 22, weight: .heavy)
+                .foregroundStyle(Theme.foreground)
+                .padding(.top, 8)
+            VStack(spacing: 0) {
+                ForEach(Array(StudyPronScreen.allCases.enumerated()), id: \.element) { i, screen in
+                    if i > 0 { Divider().overlay(Theme.border).padding(.leading, 62) }
+                    pronRow(screen)
+                }
+            }
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.card))
+            .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+        }
+    }
+
+    private func pronRow(_ screen: StudyPronScreen) -> some View {
+        Button {
+            SoundService.shared.pon(open: true)
+            Haptics.selection()
+            pron = screen
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: screen.icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.primaryInk)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(Theme.inset))
+                Text(screen.title)
+                    .scaledFont(size: 16, weight: .semibold)
+                    .foregroundStyle(Theme.foreground)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.muted.opacity(0.7))
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 58)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("study.pron.\(screen.rawValue)")
     }
 
     private func bookCard(_ book: Book) -> some View {
@@ -279,5 +372,35 @@ extension StudyHomeView {
         guard !words.isEmpty else { return }
         await WordPictures.shared.load(words.map(\.headword))
         session = StudySession(mode: mode, title: book.title, words: words, books: [book])
+    }
+}
+
+/// 学習 › 発音's screens (each a sheet with its own navigation and 閉じる).
+enum StudyPronScreen: String, CaseIterable, Identifiable {
+    case daily, checkup, listening
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .daily: L("毎日の発音練習")
+        case .checkup: L("発音の健康診断")
+        case .listening: L("聞き分け")
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .daily: "calendar.badge.clock"
+        case .checkup: "stethoscope"
+        case .listening: "ear"
+        }
+    }
+
+    @ViewBuilder var view: some View {
+        switch self {
+        case .daily: DailyPracticeView()
+        case .checkup: CheckupView()
+        case .listening: ListeningDrillView()
+        }
     }
 }

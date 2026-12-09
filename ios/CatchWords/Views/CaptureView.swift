@@ -376,9 +376,7 @@ struct CaptureView: View {
         withAnimation(.easeOut(duration: 0.2)) { bookAdded = nil }
         Task {
             if books.book(item.bookId) == nil { await books.load(force: true) }
-            router.openBookId = item.bookId
-            router.dexBooks = true
-            router.tab = .dex
+            router.openBook(item.bookId)
         }
     }
 
@@ -442,11 +440,11 @@ struct CaptureView: View {
                 .padding(.horizontal, 10)
                 .padding(.top, 8)
 
-                if vm.step == .camera, router.tour == .off {
-                    modeStrip.padding(.top, 14)
+                if showsModeRow {
+                    modeRow.padding(.top, 14)
                 }
                 controls
-                    .padding(.top, vm.step == .camera && router.tour == .off ? 12 : 22)
+                    .padding(.top, showsModeRow ? 12 : 22)
                     // Over the tab bar; with the bar as a rail at the side the shutter sits low, where the thumb is.
                     .padding(.bottom, router.barRoom(86, rail: 20))
             }
@@ -788,6 +786,32 @@ struct CaptureView: View {
         .accessibilityLabel(plan.isPro ? "Pro" : L("今日あと\(plan.remainingToday)回"))
     }
 
+    /// The row under the viewfinder: 写真｜文字, or for the developer — whose 文字 lives in 学習 (owner 2026-12-10:
+    /// 「カメラモード…文字検索モード…MTC のものはすべて、学習モードのところに固めてほしい」) — nothing while taking things,
+    /// and in 文字 the way back (to 学習 when opened from there, else to 写真).
+    private var showsModeRow: Bool {
+        vm.step == .camera && router.tour == .off && (!StudyFeature.enabled || textMode)
+    }
+
+    @ViewBuilder private var modeRow: some View {
+        if StudyFeature.enabled {
+            HStack {
+                StudyBackPill(title: router.textFromStudy ? L("学習") : L("カメラの切り替え：写真"), dark: true) {
+                    Haptics.selection()
+                    if router.textFromStudy {
+                        router.backToStudy()
+                    } else {
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { textMode = false }
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+        } else {
+            modeStrip
+        }
+    }
+
     /// 写真｜文字 under the viewfinder, as the system camera's modes: the chosen one in yellow, a tap or a sideways swipe
     /// switches.
     private var modeStrip: some View {
@@ -800,6 +824,8 @@ struct CaptureView: View {
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 20).onEnded { g in
+            // The developer's camera has no 写真｜文字 (文字 opens from 学習).
+            guard !StudyFeature.enabled else { return }
             if g.translation.width < -30 { setTextMode(true) } else if g.translation.width > 30 { setTextMode(false) }
         })
         .accessibilityElement(children: .contain)

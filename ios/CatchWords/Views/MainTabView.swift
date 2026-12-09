@@ -40,7 +40,10 @@ nonisolated struct DexWarm: Equatable, Sendable {
 /// Shared navigation state so the reward flight can open the dex and target the new cell.
 @Observable
 final class AppRouter {
-    var tab: AppTab = .home
+    var tab: AppTab = .home {
+        // Leaving the camera ends 学習's 文字: the next camera is the camera again.
+        didSet { if tab != .camera { textFromStudy = false } }
+    }
     /// The screen's width, and the shift that puts a view centred in the safe area on the screen's middle — iPhone Duo's
     /// fold when it is open and held sideways (the clock's strip on one side made the bar, the shutter and the two pages
     /// sit off the fold: owner 2026-10-30 「下のカメラアイコンがおり目中心にくるようにして」「スマホの折り目で画面を半分にして」).
@@ -83,8 +86,13 @@ final class AppRouter {
     var reviewStudy = true
     /// A wordbook the shelf opens when it shows (a page's words just added to it, `TextScanView`).
     var openBookId: String?
-    /// The camera opens in 文字 mode (the empty shelf's 「文字で撮る」).
+    /// The camera opens in 文字 mode (the empty shelf's 「文字で撮る」, 学習's 「頁を撮る」).
     var cameraTextMode = false
+    /// Where the developer's 学習 tab stands (owner 2026-12-10: 「MTC のものはすべて、学習モードのところに固めてほしい」):
+    /// its home, or the shelf and the wordbooks' review opened from it (the 図鑑 tab and the camera keep only their own).
+    var studyRoom: StudyRoom = .home
+    /// The camera was opened in 文字 from 学習: its 「‹ 学習」 goes back there.
+    var textFromStudy = false
     /// 連続スキャン: the pages taken in 文字 mode and not added yet (kept here, so going to another tab and back keeps
     /// them and their reading goes on).
     let textScan = TextScanSession()
@@ -342,7 +350,7 @@ struct MainTabView: View {
                     let onTab = router.tab == .dex
                     // The 単語帳 side (図鑑｜単語帳): the shelf over the dex, which stays built under it. A catch landing,
                     // the GET moment's page built ahead and the first-run tour always show the 図鑑 side.
-                    let books = onTab && router.dexBooks && router.landing == nil && router.dexWarm == nil && router.tour == .off
+                    let books = onTab && router.dexBooks && !StudyFeature.enabled && router.landing == nil && router.dexWarm == nil && router.tour == .off
                     let shown = onTab && !books
                     DexView(startInGallery: router.landing != nil || router.landingStickerId != nil || router.dexWarm != nil,
                             warming: !onTab && router.landing == nil)
@@ -359,7 +367,7 @@ struct MainTabView: View {
                                     : AnyTransition.opacity)
                         .zIndex(router.landing != nil ? 1 : 0)
                 }
-                if router.tab == .dex && router.dexBooks && router.landing == nil && router.dexWarm == nil && router.tour == .off {
+                if router.tab == .dex && router.dexBooks && !StudyFeature.enabled && router.landing == nil && router.dexWarm == nil && router.tour == .off {
                     BookShelfView()
                         .transition(.opacity)
                         .zIndex(2)
@@ -381,7 +389,7 @@ struct MainTabView: View {
                                     : AnyTransition.opacity)
                 case .review:
                     if StudyFeature.enabled && router.reviewStudy && router.tour == .off {
-                        StudyHomeView().transition(.opacity)
+                        StudyRoomView().transition(.opacity)
                     } else if router.reviewBooks && router.tour == .off {
                         BookReviewHome().transition(.opacity)
                     } else {

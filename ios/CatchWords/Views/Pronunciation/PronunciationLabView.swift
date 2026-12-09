@@ -16,6 +16,8 @@ struct PronunciationLabView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var tab: Tab = .record
     @State private var store = LabStore.shared
+    /// 「発音でキャッチ（試作）」, kept with the lab's other developer tries (owner 2026-12-10: the developer's list in one place).
+    @State private var catchOpen = false
 
     var body: some View {
         NavigationStack {
@@ -42,10 +44,20 @@ struct PronunciationLabView: View {
             .navigationTitle(L("発音ラボ"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        catchOpen = true
+                    } label: {
+                        Image(systemName: "mic.circle")
+                    }
+                    .accessibilityLabel(L("発音でキャッチ（試作）"))
+                    .accessibilityIdentifier("lab.pronCatch")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(L("閉じる")) { dismiss() }
                 }
             }
+            .sheet(isPresented: $catchOpen) { PronunciationCatchView() }
             .navigationDestination(for: UUID.self) { id in
                 if let take = store.takes.first(where: { $0.id == id }) {
                     LabTakeDetailView(take: take, store: store)
