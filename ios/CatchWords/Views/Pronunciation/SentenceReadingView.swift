@@ -396,7 +396,7 @@ struct SentenceReadingView: View {
                 reading = Reading(prosody: measured.prosody, understood: understood, heardText: heard,
                                   mine: measured.mine, pauses: SentenceReading.pauseParts(measured.prosody),
                                   samples: samples, fixed: measured.fixed, share: check?.share,
-                                  words: SentenceResultPlan.words(sentence: s.text, heard: heard))
+                                  words: SentenceResultPlan.words(sentence: s.text, heard: heard, known: [s.headword]))
             }
             if understood == .yes || understood == nil { Haptics.success() } else { Haptics.warning() }
         }

@@ -80,21 +80,74 @@ nonisolated enum SentenceResultPlan {
     }
 
     /// The sentence's words (cut on the phone), each heard or not. Empty without what the recognizer heard.
-    static func words(sentence: String, heard: String?) -> [Word] {
+    /// `known`: words to keep whole however the phone cuts them (the card's own word).
+    static func words(sentence: String, heard: String?, known: [String] = []) -> [Word] {
         guard let heard else { return [] }
         let mask = heardMask(sentence: sentence, heard: heard)
         let tokenizer = NLTokenizer(unit: .word)
         tokenizer.setLanguage(.traditionalChinese)
         tokenizer.string = sentence
-        var out: [Word] = []
+        var tokens: [(text: String, start: Int)] = []
         tokenizer.enumerateTokens(in: sentence.startIndex..<sentence.endIndex) { range, _ in
             let text = String(sentence[range])
             guard !DrillJudge.syllables(text).isEmpty else { return true }
-            let start = sentence.distance(from: sentence.startIndex, to: range.lowerBound)
-            let count = text.count
-            let heardAll = (start..<(start + count)).allSatisfy { mask.indices.contains($0) ? mask[$0] : true }
-            out.append(Word(text: text, heard: heardAll))
+            tokens.append((text, sentence.distance(from: sentence.startIndex, to: range.lowerBound)))
             return true
+        }
+        return joined(tokens, known: known).map { t in
+            let heardAll = (t.start..<(t.start + t.text.count)).allSatisfy { mask.indices.contains($0) ? mask[$0] : true }
+            return Word(text: t.text, heard: heardAll)
+        }
+    }
+
+    /// Numbers (一百二十、兩).
+    static let numerals: Set<Character> = Set("零〇一二三四五六七八九十百千萬億兩幾半") // l10n-ignore
+    /// What counts something or picks one out before a measure word (每天、這本、上次).
+    static let pointers: Set<Character> = Set("這那哪每各某上下") // l10n-ignore
+    /// Measure words and the time words counted like them (一杯、三天、兩次), one character each.
+    static let measures: Set<Character> = Set("個杯天年次本張條隻位件塊點分秒歲碗瓶雙間家台臺輛首部份場種些樣號月週周遍口頓趟片支枝把套根顆粒句篇封層樓站斤里度元盒包袋罐串") // l10n-ignore
+
+    /// The phone's words, with what a learner hears as one word put back together (the tokenizer cuts 一杯 and 每天
+    /// into characters): a known word (the card's own), a number, and a number or 這・那・每… with the measure word after
+    /// it. Only tokens that touch are joined.
+    static func joined(_ tokens: [(text: String, start: Int)], known: [String]) -> [(text: String, start: Int)] {
+        func touches(_ a: (text: String, start: Int), _ b: (text: String, start: Int)) -> Bool {
+            a.start + a.text.count == b.start
+        }
+        func isNumber(_ t: String) -> Bool { !t.isEmpty && t.allSatisfy { numerals.contains($0) } }
+        let longestFirst = known.filter { !$0.isEmpty }.sorted { $0.count > $1.count }
+        var out: [(text: String, start: Int)] = []
+        var i = 0
+        tokenLoop: while i < tokens.count {
+            // The run of touching tokens that spells a known word.
+            for word in longestFirst where word.count > tokens[i].text.count && word.hasPrefix(tokens[i].text) {
+                var text = tokens[i].text
+                var j = i
+                while text.count < word.count, j + 1 < tokens.count, touches(tokens[j], tokens[j + 1]) {
+                    j += 1
+                    text += tokens[j].text
+                }
+                if text == word {
+                    out.append((text, tokens[i].start))
+                    i = j + 1
+                    continue tokenLoop
+                }
+            }
+            var cur = tokens[i]
+            i += 1
+            let pointer = cur.text.count == 1 && cur.text.first.map { pointers.contains($0) } == true
+            if isNumber(cur.text) || pointer {
+                while i < tokens.count, touches(cur, tokens[i]), isNumber(tokens[i].text) {
+                    cur.text += tokens[i].text
+                    i += 1
+                }
+                if i < tokens.count, touches(cur, tokens[i]), tokens[i].text.count == 1,
+                   let m = tokens[i].text.first, measures.contains(m) {
+                    cur.text += tokens[i].text
+                    i += 1
+                }
+            }
+            out.append(cur)
         }
         return out
     }

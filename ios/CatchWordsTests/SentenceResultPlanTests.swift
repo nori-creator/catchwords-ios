@@ -79,4 +79,25 @@ final class SentenceResultPlanTests: XCTestCase {
         XCTAssertLessThan(runs[0].first?.t ?? 1, 0.1)
         XCTAssertGreaterThan(runs[1].last?.t ?? 0, 1.9)
     }
+
+    /// The phone's tokenizer cuts 一杯 and 每天 into characters; the result lists them as one word, and the card's own
+    /// word whole.
+    func testNumbersMeasuresAndTheCardsWordStayWhole() {
+        func cut(_ parts: [String]) -> [(text: String, start: Int)] {
+            var at = 0
+            return parts.map { p in defer { at += p.count }; return (p, at) }
+        }
+        func texts(_ parts: [String], known: [String] = []) -> [String] {
+            SentenceResultPlan.joined(cut(parts), known: known).map(\.text)
+        }
+        XCTAssertEqual(texts(["我", "每", "天", "喝", "一", "杯", "咖啡"]), ["我", "每天", "喝", "一杯", "咖啡"]) // l10n-ignore
+        XCTAssertEqual(texts(["三", "十", "五", "歲"]), ["三十五歲"]) // l10n-ignore
+        XCTAssertEqual(texts(["這", "兩", "本", "書"]), ["這兩本", "書"]) // l10n-ignore
+        XCTAssertEqual(texts(["一", "起", "去"]), ["一", "起", "去"], "起 is not a measure word") // l10n-ignore
+        XCTAssertEqual(texts(["公司", "刪", "減", "了", "預算"], known: ["刪減"]), ["公司", "刪減", "了", "預算"]) // l10n-ignore
+        XCTAssertEqual(texts(["公司", "刪", "減少"], known: ["刪減"]), ["公司", "刪", "減少"], "a word only when it is spelled exactly") // l10n-ignore
+        // Tokens that do not touch (punctuation between them) stay apart.
+        let apart = SentenceResultPlan.joined([("一", 0), ("杯", 2)], known: []).map(\.text) // l10n-ignore
+        XCTAssertEqual(apart, ["一", "杯"]) // l10n-ignore
+    }
 }
