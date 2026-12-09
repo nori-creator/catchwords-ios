@@ -193,4 +193,71 @@ final class CourseTests: XCTestCase {
         XCTAssertEqual(rows[1].source?.pattern, "的")                                                          // l10n-ignore
         XCTAssertFalse(rows[1].isReady)
     }
+
+    // MARK: - Grammar: the step holds the way once a page is written, and its quiz
+
+    private var samplePages: [GrammarPoint] { GrammarBook.points(lang: "ja") }
+
+    func testGrammarHoldsTheWayOnlyOnceAPageIsWritten() throws {
+        let page = try XCTUnwrap(samplePages.first)
+        let waiting = CourseLesson.lessons(lesson(1) + lesson(2))
+        let wordsPassed = [attempt(place(1), "words")]
+        let unwritten = CourseProgress(lessons: waiting, attempts: wordsPassed, available: [.words, .grammar])
+        XCTAssertFalse(unwritten.holdsWay(.grammar, in: waiting[0]), "no page written: no quiz can be made")
+        XCTAssertTrue(unwritten.isOpen(waiting[1]), "a quiz that cannot be made never locks the way")
+
+        var rows = lesson(1).filter { $0.kind != "grammar" }
+        rows.append(CourseItem(id: "g1", place: place(1), kind: "grammar", key: "L1-1", point: page))
+        let lessons = CourseLesson.lessons(rows + lesson(2))
+        let written = CourseProgress(lessons: lessons, attempts: wordsPassed, available: [.words, .grammar])
+        XCTAssertTrue(written.holdsWay(.grammar, in: lessons[0]))
+        XCTAssertTrue(written.isOpen(.grammar, in: lessons[0]))
+        XCTAssertFalse(written.isOpen(lessons[1]), "a page written: its quiz holds the way")
+        XCTAssertEqual(written.next?.step, .grammar)
+        let both = CourseProgress(lessons: lessons, attempts: wordsPassed + [attempt(place(1), "grammar")],
+                                  available: [.words, .grammar])
+        XCTAssertTrue(both.isOpen(lessons[1]))
+    }
+
+    func testTheGrammarQuizAsksEveryPageInThreeKinds() throws {
+        let pages = Array(samplePages.prefix(3))
+        XCTAssertEqual(pages.count, 3)
+        let qs = CourseGrammarQuiz.questions(pages, canSpeak: true, seed: 11)
+        XCTAssertEqual(qs.count, 10)
+        let kinds = Dictionary(grouping: qs, by: \.kind).mapValues(\.count)
+        XCTAssertEqual(kinds[.pick], 3)
+        XCTAssertEqual(kinds[.order], 3)
+        XCTAssertEqual(kinds[.say], 4)
+        XCTAssertEqual(Set(qs.map(\.pointId)), Set(pages.map(\.id)), "every pattern is asked")
+        XCTAssertEqual(qs, CourseGrammarQuiz.questions(pages, canSpeak: true, seed: 11), "the same seed, the same quiz")
+        for q in qs {
+            switch q.kind {
+            case .pick:
+                XCTAssertEqual(q.choices.count, 2)
+                XCTAssertTrue(q.choices.contains(q.answer))
+            case .order:
+                XCTAssertNotEqual(q.choices, q.tiles, "the tiles are never handed over in order")
+                XCTAssertEqual(q.choices.sorted(), q.tiles.sorted())
+                XCTAssertTrue(CourseGrammarQuiz.isRight(q.tiles, q))
+                XCTAssertFalse(CourseGrammarQuiz.isRight(q.choices, q))
+            case .say:
+                XCTAssertFalse(q.prompt.isEmpty)
+                XCTAssertFalse(q.keys.isEmpty)
+            }
+        }
+    }
+
+    func testWithoutSpeechTheGrammarQuizHasNoSayingQuestion() {
+        let qs = CourseGrammarQuiz.questions(Array(samplePages.prefix(2)), canSpeak: false, seed: 3)
+        XCTAssertEqual(qs.count, 10)
+        XCTAssertFalse(qs.contains { $0.kind == .say })
+        XCTAssertEqual(qs.filter { $0.kind == .pick }.count, 3)
+    }
+
+    func testAnExampleIsCutAtThePatternsWords() {
+        let tiles = CourseGrammarQuiz.tiles("他自去年至今，一直住在這裡。", marks: ["自", "至今"])                  // l10n-ignore
+        XCTAssertEqual(tiles, ["他", "自", "去年", "至今，", "一直住在這裡"])                                        // l10n-ignore
+        XCTAssertEqual(CourseGrammarQuiz.tiles("我很好。", marks: ["很"]), ["我", "很", "好"])                      // l10n-ignore
+        XCTAssertEqual(CourseGrammarQuiz.tiles("很好。", marks: ["很"]).count, 2, "too short to ask")              // l10n-ignore
+    }
 }

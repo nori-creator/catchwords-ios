@@ -275,7 +275,16 @@ nonisolated struct CourseProgress: Sendable {
 
     /// The steps that hold the way in a lesson: shown, with their quiz.
     func activeSteps(_ lesson: CourseLesson) -> [CourseStep] {
-        lesson.steps.filter { available.contains($0) }
+        lesson.steps.filter { holdsWay($0, in: lesson) }
+    }
+
+    /// Whether a step holds the way in this lesson: its quiz is in the app and the lesson has what the quiz is made
+    /// from. The grammar quiz is made from the written grammar pages, so until one is written (the server writes them)
+    /// grammar can be studied but holds nothing — a quiz that cannot be made never locks the way.
+    func holdsWay(_ step: CourseStep, in lesson: CourseLesson) -> Bool {
+        guard available.contains(step) else { return false }
+        if step == .grammar { return lesson.grammar.contains { $0.point != nil } }
+        return true
     }
 
     func hasPassed(_ step: CourseStep, at place: CoursePlace) -> Bool {
@@ -320,7 +329,7 @@ nonisolated struct CourseProgress: Sendable {
         guard isOpen(lesson) else { return false }
         for s in lesson.steps {
             if s == step { return true }
-            if available.contains(s) && !hasPassed(s, at: lesson.place) { return false }
+            if holdsWay(s, in: lesson) && !hasPassed(s, at: lesson.place) { return false }
         }
         return false
     }

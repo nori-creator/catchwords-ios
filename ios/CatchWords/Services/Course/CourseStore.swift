@@ -20,7 +20,7 @@ final class CourseStore {
     /// The steps whose screens are built (the others are shown as 準備中).
     static let built: Set<CourseStep> = [.words, .grammar]
     /// The steps with their quiz so far: they hold the way (the others are studied but do not, until theirs come).
-    static let available: Set<CourseStep> = [.words]
+    static let available: Set<CourseStep> = [.words, .grammar]
 
     var lessons: [CourseLesson] { CourseLesson.lessons(items) }
 

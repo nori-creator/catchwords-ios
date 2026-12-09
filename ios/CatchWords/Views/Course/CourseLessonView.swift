@@ -89,7 +89,7 @@ struct CourseLessonView: View {
         guard CourseStore.built.contains(step) else { return .soon }
         if progress.hasPassed(step, at: place) { return .passed }
         guard progress.isOpen(step, in: lesson) else { return .locked }
-        return progress.available.contains(step) ? .open : .studied
+        return progress.holdsWay(step, in: lesson) ? .open : .studied
     }
 
     private func stepRow(_ step: CourseStep, lesson: CourseLesson, progress: CourseProgress, last: Bool) -> some View {
@@ -414,8 +414,11 @@ struct CourseGrammarStepView: View {
     @State private var openPoint: GrammarPoint?
     @State private var writing: Set<String> = []
     @State private var failed: Set<String> = []
+    @State private var quizOpen = false
 
     private var lesson: CourseLesson? { store.lesson(place) }
+    /// The pages written so far (the quiz is made from them).
+    private var written: [GrammarPoint] { (lesson?.grammar ?? []).compactMap(\.point) }
 
     var body: some View {
         ZStack {
@@ -430,6 +433,9 @@ struct CourseGrammarStepView: View {
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(lesson?.grammar ?? []) { item in row(item) }
+                    if !written.isEmpty && writing.isEmpty {
+                        quizCard.padding(.top, 6)
+                    }
                 }
                 .frame(maxWidth: 640)
                 .padding(.horizontal, 16)
@@ -439,7 +445,43 @@ struct CourseGrammarStepView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(item: $openPoint) { GrammarPageView(point: $0) }
+        .fullScreenCover(isPresented: $quizOpen) { CourseGrammarQuizView(place: place, points: written) }
         .task { await writeWaiting() }
+    }
+
+    private var quizCard: some View {
+        let best = store.progress.bestScore(.grammar, at: place)
+        let passed = store.progress.hasPassed(.grammar, at: place)
+        return Button {
+            SoundService.shared.pon(open: true)
+            Haptics.selection()
+            quizOpen = true
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: passed ? "checkmark.seal.fill" : "checklist")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(Circle().fill(.white.opacity(0.18)))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(L("小テスト"))
+                        .scaledFont(size: 19, weight: .heavy)
+                        .foregroundStyle(.white)
+                    Text(best.map { L("最高 \($0)% · 80%で合格") } ?? L("10問 · 80%で合格"))
+                        .scaledFont(size: 13, weight: .semibold)
+                        .foregroundStyle(.white.opacity(0.85))
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.85))
+            }
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.brandGradient))
+            .shadow(color: Theme.primary.opacity(0.22), radius: 12, y: 5)
+        }
+        .buttonStyle(PressableStyle(scale: 0.98))
+        .accessibilityIdentifier("course.grammar.quiz")
     }
 
     /// The lesson's pages not written yet, one after another from the top (each can take up to about a minute; one
