@@ -102,17 +102,23 @@ final class CourseStore {
         let rows: [[String: Any]] = words.map {
             ["headword": $0.word, "pinyin": $0.pinyin, "reading_zhuyin": "", "meaning": $0.gloss.isEmpty ? $0.word : $0.gloss]
         }
+        // A word printed again in a later list (好, 要…) keeps the number and list it was first given.
+        let numberedBefore = Set(await BookStore.numberedEntries(bookId).map(\.stickerId))
         var stickers: [String] = []
         var numbers: [String: (number: Int, section: String?)] = [:]
-        for start in stride(from: 0, to: rows.count, by: PageWords.addBatch) {
-            let part = Array(rows[start..<min(start + PageWords.addBatch, rows.count)])
+        for start in stride(from: 0, to: rows.count, by: PageWordsAPI.addBatch) {
+            let end = min(start + PageWordsAPI.addBatch, rows.count)
+            let part = Array(rows[start..<end])
             guard let got = try? await NativeAPI.call("addBookWords", [
                 "book": ["id": bookId, "title": title], "targetLanguage": NativeAPI.targetLanguage, "words": part,
-            ], as: PageWords.Added.self, timeout: 90, asUser: uid) else { return nil }
-            for (j, e) in got.entries.enumerated() {
-                let w = words[start + j]
-                stickers.append(e.stickerId)
-                numbers[e.stickerId] = (w.no, Self.section(lesson: item.lesson, group: w.group))
+            ], as: PageWordsAPI.Added.self, timeout: 90, asUser: uid) else { return nil }
+            // Matched by headword, not by place: the answer need not list the words in the order they were sent.
+            let byHead = Dictionary(got.entries.map { ($0.headword, $0.stickerId) }, uniquingKeysWith: { a, _ in a })
+            for w in words[start..<end] {
+                guard let sticker = byHead[w.word] else { continue }
+                if !stickers.contains(sticker) { stickers.append(sticker) }
+                guard numbers[sticker] == nil, !numberedBefore.contains(sticker) else { continue }
+                numbers[sticker] = (w.no, Self.section(lesson: item.lesson, group: w.group))
             }
         }
         await BookStore.saveNumbers(bookId, numbers)
