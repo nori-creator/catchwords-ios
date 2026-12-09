@@ -60,6 +60,25 @@ final class ToneFadingTests: XCTestCase {
         XCTAssertEqual(ToneFading.widen([], by: 1.5), [])
     }
 
+    func testTheStrongestKeptStepIsTriedFirstThenLower() throws {
+        var tried: [Int] = []
+        let kept = ToneFading.strongestKept(from: ToneFading.strongest) { s -> String? in
+            tried.append(s)
+            return s == 1 ? "made at \(s)" : nil
+        }
+        XCTAssertEqual(kept?.step, 1)
+        XCTAssertEqual(kept?.made, "made at 1")
+        XCTAssertEqual(tried, Array((1...ToneFading.strongest).reversed()), "the strongest first, then down")
+        XCTAssertNil(ToneFading.strongestKept(from: 2) { _ -> Int? in nil }, "none kept: the natural voice")
+        var calls = 0
+        XCTAssertNil(ToneFading.strongestKept(from: 0) { _ -> Int? in calls += 1; return 0 })
+        XCTAssertEqual(calls, 0, "step 0 is natural: nothing is made")
+        XCTAssertEqual(ToneFading.strongestKept(from: 99) { $0 }?.step, ToneFading.strongest, "never past the strongest")
+        let range = try XCTUnwrap(SpeakerRange.fromSpeech(p05: 40, p95: 52))
+        XCTAssertTrue(ToneFading.keeps([], plain: [], said: [2], at: 0, range: range, judge: nil),
+                      "without the judge every widening is kept")
+    }
+
     func testRecordsAreKeptPerPairInEitherOrder() {
         XCTAssertEqual(ToneFading.key(3, 2), "2-3")
         XCTAssertEqual(ToneFading.key(2, 3), "2-3")

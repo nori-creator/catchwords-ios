@@ -39,7 +39,9 @@ struct TonePairDrillView: View {
     @State private var fading = ToneFading.State(step: 0)
 
     /// A question's two versions: the one played, and the same in the pair's other tone (for 「聞き比べる」), both made
-    /// at `step` (0: the natural voice).
+    /// at `step` (0: the natural voice) — or at a lower step, or natural, where the tone judge would not take the widened
+    /// tone for its own (`ToneFading.keeps`). The label and the listening counts go by `step` alone, so neither tells
+    /// which tone was played.
     private struct Clips {
         var played: Data
         var other: Data?
@@ -315,8 +317,8 @@ struct TonePairDrillView: View {
     private func answer(_ q: TonePairDrill.Question, _ tone: Int) {
         guard chosen == nil else { return }
         chosen = tone
-        // Only the natural voice says whether the pair is heard: a widened tone is easier, and so is the other one by
-        // contrast.
+        // Only answers at the natural step say whether the pair is heard: a widened tone is easier, and so is the other
+        // one by contrast.
         if (clips[q.id]?.step ?? 0) == 0 {
             stats.record(heard: [q.tone], chose: [tone])
             ListeningRecords.save(stats)
@@ -368,7 +370,7 @@ struct TonePairDrillView: View {
         if clip.other == nil, case .set(_, _, let other) = q.kind {
             // A fixed word's other tone is fetched when it is first asked for (the question itself plays sooner).
             if let data = await Self.audio(other, voice: q.voice) {
-                clip.other = await Self.widened(data, factor: ToneFading.factor(step: clip.step, tone: q.other)) ?? data
+                clip.other = await Self.widened(data, tone: q.other, step: clip.step)?.data ?? data
             }
             clips[q.id] = clip
         }
@@ -385,56 +387,72 @@ struct TonePairDrillView: View {
         return await SoundService.shared.pronunciationAudio(for: c.text)
     }
 
-    /// A one-syllable recording with its melody widened by `factor`; nil when it is 1 or the recording cannot be
-    /// measured (the natural recording is played then).
-    private static func widened(_ data: Data, factor: Double) async -> Data? {
-        guard factor != 1 else { return nil }
-        return await Task.detached(priority: .userInitiated) { () -> Data? in
+    /// A one-syllable recording in `tone` with its melody widened at the strongest step from `step` down that the tone
+    /// judge still hears as `tone` (`ToneFading.keeps`), and that step; nil at step 0, for the 1st and 4th tones, when no
+    /// step is kept or when the recording cannot be measured (the natural recording is played then).
+    private static func widened(_ data: Data, tone: Int, step: Int) async -> (data: Data, step: Int)? {
+        guard step > 0, ToneFading.widens(tone) else { return nil }
+        return await Task.detached(priority: .userInitiated) { () -> (data: Data, step: Int)? in
             guard let samples = AudioSamples.decode(data),
                   let take = ProsodyAnalyzer.analyze(samples, syllables: 1),
-                  let range = ToneVariants.range(of: take),
-                  let made = ToneVariants.widened(samples, take: take, range: range, syllable: 0, factor: factor),
-                  !made.isEmpty else { return nil }
-            return AudioSamples.wav(made)
+                  let range = ToneVariants.range(of: take) else { return nil }
+            let kept = ToneFading.strongestKept(from: step) { s -> [Float]? in
+                guard let made = ToneVariants.widened(samples, take: take, range: range, syllable: 0,
+                                                       factor: ToneFading.factor(step: s, tone: tone)),
+                      !made.isEmpty,
+                      ToneFading.keeps(made, plain: samples, said: [tone], at: 0, range: range, judge: ToneJudge.shared)
+                else { return nil }
+                return made
+            }
+            return kept.map { (data: AudioSamples.wav($0.made), step: $0.step) }
         }.value
     }
 
     private func load(_ q: TonePairDrill.Question) async -> Clips? {
         let step = ToneFading.applies(to: a, b) ? fading.step : 0
-        let playedFactor = ToneFading.factor(step: step, tone: q.tone)
-        let otherFactor = ToneFading.factor(step: step, tone: q.other)
         switch q.kind {
         case .set(_, let played, _):
             guard let data = await Self.audio(played, voice: q.voice) else { return nil }
-            if playedFactor == 1 { return Clips(played: data, other: nil, step: step) }
-            // A recording that cannot be widened is played as it is, and its answer then counts as natural.
-            guard let made = await Self.widened(data, factor: playedFactor) else { return Clips(played: data, other: nil) }
-            return Clips(played: made, other: nil, step: step)
+            // A widening the judge does not keep steps down; when none is kept (or the recording cannot be measured)
+            // the recording plays as it is.
+            let made = await Self.widened(data, tone: q.tone, step: step)
+            return Clips(played: made?.data ?? data, other: nil, step: step)
         case .own(let word, let k, let moved):
             guard let clip = await ModelVoice.load(word), let range = ToneVariants.range(of: clip.take) else { return nil }
             let said = moved ? q.other : q.tone
             let change = ToneVariants.Change(syllable: k, from: said, to: said == a ? b : a)
             let take = clip.take, samples = clip.samples
-            // The word as natives say it and with the syllable moved, each widened for the tone it then has.
-            let naturalFactor = moved ? otherFactor : playedFactor
-            let changedFactor = moved ? playedFactor : otherFactor
-            // When the widening cannot be made, both are played plain and the answer counts as natural.
-            let made = await Task.detached(priority: .userInitiated) { () -> (natural: [Float], changed: [Float], step: Int)? in
-                if step > 0,
-                   let n = naturalFactor == 1 ? samples
-                       : ToneVariants.widened(samples, take: take, range: range, syllable: k, factor: naturalFactor),
-                   let c = ToneVariants.make(samples, take: take, range: range, change: change, widen: changedFactor),
-                   !n.isEmpty, !c.isEmpty {
-                    return (n, c, step)
+            // The tones the judge is asked to hear: the word as natives say it, and with syllable k moved.
+            let surface = ToneSandhi.surface(word).map(\.said)
+            guard surface.indices.contains(k) else { return nil }
+            let naturalTones = surface.enumerated().map { $0.offset == k ? change.from : $0.element }
+            let changedTones = surface.enumerated().map { $0.offset == k ? change.to : $0.element }
+            let made = await Task.detached(priority: .userInitiated) { () -> (natural: [Float], changed: [Float])? in
+                guard let plainChanged = ToneVariants.make(samples, take: take, range: range, change: change),
+                      !plainChanged.isEmpty else { return nil }
+                // The word as natives say it and with the syllable moved, each widened for the tone it then has, at the
+                // strongest step the judge keeps both; else both plain.
+                let kept = ToneFading.strongestKept(from: step) { s -> (natural: [Float], changed: [Float])? in
+                    let naturalFactor = ToneFading.factor(step: s, tone: change.from)
+                    let changedFactor = ToneFading.factor(step: s, tone: change.to)
+                    guard let n = naturalFactor == 1 ? samples
+                              : ToneVariants.widened(samples, take: take, range: range, syllable: k, factor: naturalFactor),
+                          let c = changedFactor == 1 ? plainChanged
+                              : ToneVariants.make(samples, take: take, range: range, change: change, widen: changedFactor),
+                          !n.isEmpty, !c.isEmpty,
+                          naturalFactor == 1 || ToneFading.keeps(n, plain: samples, said: naturalTones, at: k,
+                                                                 range: range, judge: ToneJudge.shared),
+                          changedFactor == 1 || ToneFading.keeps(c, plain: plainChanged, said: changedTones, at: k,
+                                                                 range: range, judge: ToneJudge.shared)
+                    else { return nil }
+                    return (natural: n, changed: c)
                 }
-                guard let c = ToneVariants.make(samples, take: take, range: range, change: change), !c.isEmpty
-                else { return nil }
-                return (samples, c, 0)
+                return kept?.made ?? (natural: samples, changed: plainChanged)
             }.value
             guard let made else { return nil }
             let natural = AudioSamples.wav(made.natural), changed = AudioSamples.wav(made.changed)
-            return moved ? Clips(played: changed, other: natural, step: made.step)
-                         : Clips(played: natural, other: changed, step: made.step)
+            return moved ? Clips(played: changed, other: natural, step: step)
+                         : Clips(played: natural, other: changed, step: step)
         }
     }
 }

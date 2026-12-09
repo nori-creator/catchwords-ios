@@ -167,4 +167,28 @@ final class ToneJudgeTests: XCTestCase {
             }
         }
     }
+
+    /// `wanted(at:in:said:)` (for recordings the app made, whose tones are known) gives what `judge` gives for a word
+    /// whose tones natives say as written and whose characters have one reading.
+    func testWantedForKnownTonesMatchesTheJudge() throws {
+        let (judge, cases) = try load()
+        var compared = 0
+        for c in cases {
+            let take = c.take.map {
+                NormalizedSyllable(levels: $0.levels, loudness: $0.loudness, share: $0.share, duration: $0.duration,
+                                   meanLoudness: $0.meanLoudness, start: $0.start, end: $0.end)
+            }
+            let word = WordTones(headword: String(repeating: "媽", count: c.said.count), // l10n-ignore
+                                 syllables: c.said.map { .init(char: "媽", pinyin: "ma", tone: $0) }) // l10n-ignore
+            guard ToneSandhi.surface(word).map(\.said) == c.said else { continue }
+            let judged = judge.judge(take, word: word)
+            for k in take.indices {
+                XCTAssertEqual(judge.wanted(at: k, in: take, said: c.said), judged[k].wanted, accuracy: 1e-12,
+                               "said \(c.said) syllable \(k)")
+                compared += 1
+            }
+        }
+        XCTAssertGreaterThan(compared, 0)
+        XCTAssertEqual(judge.wanted(at: 3, in: [], said: []), 0, "out of range")
+    }
 }

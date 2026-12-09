@@ -16,6 +16,14 @@ learner's careful 3rd and is not a listener — the review's line with the dip r
 and where the pitch lands (semitones from the target). k = 1 is the resynthesis alone.
 
     python -I exaggerate.py <Voice.zip> [per voice]     # results/exaggerate.json (totals only)
+    python -I exaggerate.py <Voice.zip> 400 1.15,1.3,1.5   # the app's steps: anchor B, tones 2 and 3 only;
+                                                            # results/exaggerate_steps.json
+
+The same seed picks the same syllables for the same count, so a steps run lines up with the full one. A steps run also
+checks each widening as the app does before playing it (`ToneFading.keeps`): measured on the plain recording's own
+range (`ToneVariants.range(of:)`: its 5th–95th pitch percentiles ± 3 semitones, widened as speech), kept when the
+judge (dip rule on) gives its tone at least the review's line 0.05, or no less than the plain recording when the judge
+already doubts that one — and how the app's ladder then plays: from the strongest step down to the first kept.
 """
 from __future__ import annotations
 
@@ -144,10 +152,15 @@ def landing(moved: np.ndarray, pairs: list[tuple[float, float]], x: np.ndarray) 
 def main():
     zip_path = Path(sys.argv[1])
     per_voice = int(sys.argv[2]) if len(sys.argv) > 2 else 400
+    steps = [float(v) for v in sys.argv[3].split(",")] if len(sys.argv) > 3 else None
+    factors = tuple(steps) if steps else FACTORS
+    anchors = ("B",) if steps else ("A", "B")
+    tones = (2, 3) if steps else (1, 2, 3, 4)
     judge = AppJudge(APP_JUDGE)
     rng = np.random.default_rng(11)
     data = voices(zip_path)
     rows = defaultdict(list)       # (voice, tone, anchor, k) -> [dict]
+    ladder: dict = {}              # (tone,) -> [{k: kept}] per syllable (steps runs)
     for voice, items in data.items():
         pitches = []
         for _, x in items:
@@ -157,11 +170,22 @@ def main():
         pick = [items[i] for i in rng.choice(len(items), size=min(per_voice, len(items)), replace=False)]
         for n_done, (stem, x) in enumerate(pick):
             tone = tone_of(stem)
-            if tone == 5:
+            if tone not in tones:
                 continue
             xp = padded(x)
-            for anchor in ("A", "B"):
-                for k in FACTORS:
+            app_range, plain_chance = None, None
+            if steps:
+                plain = E.analyze_frames(I.frames(xp), 1)
+                if plain is not None and len(plain.pitch_percentiles) == 3:
+                    pp = plain.pitch_percentiles
+                    app_range = E.SpeakerRange.from_speech(pp[0] - 3, pp[2] + 3)
+                if app_range is not None:
+                    nzp = E.normalize(plain, app_range)
+                    plain_chance = with_dip(dict(judge.chances(T.features(nzp, [tone], 0))).get(tone, 0.0),
+                                            nzp[0].levels, tone)
+                ladder.setdefault((tone,), []).append({})
+            for anchor in anchors:
+                for k in factors:
                     if anchor == "B" and k == 1.0:
                         continue          # the same resynthesis as A at k = 1
                     moved, pairs = widened(xp, k, anchor)
@@ -172,18 +196,26 @@ def main():
                     nz = E.normalize(take, rr)
                     c = dict(judge.chances(T.features(nz, [tone], 0)))
                     other = max(v for t, v in c.items() if t != tone)
+                    kept = None
+                    if app_range is not None and plain_chance is not None:
+                        nza = E.normalize(take, app_range)
+                        chance = with_dip(dict(judge.chances(T.features(nza, [tone], 0))).get(tone, 0.0),
+                                          nza[0].levels, tone)
+                        kept = chance >= 0.05 or chance >= plain_chance
+                    if steps:
+                        ladder[(tone,)][-1][k] = bool(kept)
                     rows[(voice, tone, anchor, k)].append(dict(
                         top=max(c, key=c.get) == tone, p=c[tone], partner=c.get(PARTNER[tone], 0.0),
                         gate=with_dip(c.get(tone, 0.0), nz[0].levels, tone) >= 0.05,
-                        margin=c[tone] - other, land=landing(moved, pairs, xp),
+                        margin=c[tone] - other, land=landing(moved, pairs, xp), kept=kept,
                         span=float(max(nz[0].levels) - min(nz[0].levels))))
             if n_done % 100 == 99:
                 print(f"  {voice} {n_done + 1}/{len(pick)}", flush=True)
     table = {}
     print("tone anchor   k     n   top    p≥.05  p med   partner med  margin med  span med  land med st")
-    for tone in (1, 2, 3, 4):
-        for anchor in ("A", "B"):
-            for k in FACTORS:
+    for tone in tones:
+        for anchor in anchors:
+            for k in factors:
                 rs = [r for v in ("F", "M") for r in rows.get((v, tone, "A" if k == 1.0 else anchor, k), [])]
                 ok = [r for r in rs if r is not None]
                 if not ok or (anchor == "B" and k == 1.0):
@@ -196,12 +228,30 @@ def main():
                            partner_median=float(np.median([r["partner"] for r in ok])),
                            margin_median=float(np.median([r["margin"] for r in ok])),
                            span_median=float(np.median([r["span"] for r in ok])),
+                           kept=(float(np.mean([r["kept"] for r in ok if r.get("kept") is not None]))
+                                 if any(r.get("kept") is not None for r in ok) else None),
                            land_median=float(np.median(lands)) if lands else None)
                 table[f"T{tone}_{anchor}_{k}"] = row
                 print(f"T{tone}   {anchor}     {k:4.2f} {row['n']:5d}  {row['top']:5.1%}  {row['passes']:5.1%}  "
                       f"{row['p_median']:.3f}  {row['partner_median']:.3f}        {row['margin_median']:+.3f}      "
-                      f"{row['span_median']:.2f}      {row['land_median'] if row['land_median'] is None else round(row['land_median'], 2)}")
-    out = HERE / "results" / "exaggerate.json"
+                      f"{row['span_median']:.2f}      {row['land_median'] if row['land_median'] is None else round(row['land_median'], 2)}"
+                      + (f"   kept {row['kept']:5.1%}" if row["kept"] is not None else ""))
+    if steps:
+        # The app's ladder: start at the strongest step, play the first one kept going down; natural when none is.
+        order = sorted(factors, reverse=True)
+        print("\nthe app's ladder (start at the strongest, the first kept going down)")
+        for tone in tones:
+            syls = ladder.get((tone,), [])
+            for start_i, start in enumerate(order):
+                played = defaultdict(int)
+                for d in syls:
+                    k_played = next((k for k in order[start_i:] if d.get(k)), 1.0)
+                    played[k_played] += 1
+                n = max(len(syls), 1)
+                share = {str(k): played[k] / n for k in order[start_i:] + [1.0]}
+                table[f"T{tone}_ladder_from_{start}"] = dict(n=len(syls), played=share)
+                print(f"T{tone} from {start:4.2f}: " + "  ".join(f"{k}: {v:5.1%}" for k, v in share.items()))
+    out = HERE / "results" / ("exaggerate_steps.json" if steps else "exaggerate.json")
     out.write_text(json.dumps(table, indent=1) + "\n")
 
 

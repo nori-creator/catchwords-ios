@@ -153,6 +153,19 @@ nonisolated final class ToneJudge: @unchecked Sendable {
         }
     }
 
+    /// Syllable `k`'s chance of being heard as `said[k]`, with the dip rule — `judge`'s `wanted` without the two-reading
+    /// and AI-ear steps. For a recording the app made itself, whose tones are known (聞き分け 2.0's widened model,
+    /// `ToneFading.keeps`): `said` is taken as it is, not passed through the tone changes again.
+    func wanted(at k: Int, in take: [NormalizedSyllable], said: [Int]) -> Double {
+        guard take.indices.contains(k), take.count == said.count else { return 0 }
+        let p = chances(Self.features(take, said: said, at: k))
+        let index = p.indices.max { p[$0] < p[$1] } ?? 0
+        let wanted = weights.tones.firstIndex(of: said[k]).map { p[$0] } ?? 0
+        let third = weights.tones.firstIndex(of: 3).map { p[$0] } ?? 0
+        return Self.withDip(Syllable(wanted: wanted, heard: weights.tones[index], heardChance: p[index]),
+                            said: said[k], dip: ToneDip(take[k].levels), third: third).wanted
+    }
+
     /// The AI ear (Chinese HuBERT's layer 10 and a tone head learned on Taiwanese natives' words heard alone,
     /// `PhoneEar.tones`) next to the pitch judge, at the review's pass line. The ear hears the voice's quality, creak
     /// and timing as well as its height, so it catches tones the pitch judge lets through and knows right tones the

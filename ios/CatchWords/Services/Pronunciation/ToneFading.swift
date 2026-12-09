@@ -79,6 +79,32 @@ nonisolated enum ToneFading {
         return levels.map { anchor + factor * ($0 - anchor) }
     }
 
+    /// The highest step from `step` down to 1 at which `attempt` gives a recording — it returns nil when it cannot make
+    /// one or the tone judge does not keep it (`keeps`) — and that step; nil when none does: the natural voice is
+    /// played then, and its answer counts as natural.
+    static func strongestKept<T>(from step: Int, _ attempt: (Int) -> T?) -> (step: Int, made: T)? {
+        var s = min(step, strongest)
+        while s > 0 {
+            if let made = attempt(s) { return (s, made) }
+            s -= 1
+        }
+        return nil
+    }
+
+    /// Whether the tone judge still hears syllable `k` of a widened recording as `said[k]`, the tone it is made to be:
+    /// at the review's line, or — when the judge already doubts the plain recording — no less than that. A widening
+    /// must not teach a tone that Taiwanese ears would not take for it. `range`: the plain recording's (the widening
+    /// grows the melody on the speaker's scale, so both are measured on it). True without the judge.
+    static func keeps(_ widened: [Float], plain: [Float], said: [Int], at k: Int, range: SpeakerRange,
+                      judge: ToneJudge?) -> Bool {
+        guard let judge else { return true }
+        guard let w = ProsodyAnalyzer.analyze(widened, syllables: said.count) else { return false }
+        let chance = judge.wanted(at: k, in: NormalizedSyllable.make(w, range: range), said: said)
+        if chance >= judge.weights.line { return true }
+        guard let p = ProsodyAnalyzer.analyze(plain, syllables: said.count) else { return false }
+        return chance >= judge.wanted(at: k, in: NormalizedSyllable.make(p, range: range), said: said)
+    }
+
     /// The step each pair has reached, on this device for this account ("2-3" → state).
     static func key(_ a: Int, _ b: Int) -> String { "\(min(a, b))-\(max(a, b))" }
 }
