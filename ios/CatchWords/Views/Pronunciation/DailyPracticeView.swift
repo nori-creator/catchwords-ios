@@ -179,6 +179,7 @@ struct DailyPracticeView: View {
             if let sayPick {
                 ToneSayCard(target: sayPick.target, word: sayPick.word, syllable: sayPick.syllable) { loadSayPick() }
             }
+            ToneCarryCard(words: all, history: history)
             ToneContrastCard()
             ToneTraceCard()
             SentenceReadingCard()

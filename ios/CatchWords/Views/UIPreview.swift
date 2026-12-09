@@ -220,6 +220,12 @@ struct UIPreviewRoot: View {
             case "tonesay": ToneSayPreview()
             case "tonesay-heard": ToneSayPreview(heard: true)
             case "tonesay-card": ToneSayCardPreview()
+            // 「つなげても崩れない？」 (ToneCarry, 2026-12-09): 同學 alone before a try; the result after 學 held alone and
+            // broke in 同學說 (heard as a 3rd); the summary; the card on the daily page.
+            case "tonecarry": ToneCarryPreview()
+            case "tonecarry-result": ToneCarryPreview(result: true)
+            case "tonecarry-summary": ToneCarryPreview(summary: true)
+            case "tonecarry-card": ToneCarryCardPreview()
             // 「発音の健康診断」 (PronunciationCheckup, 2026-12-08): the result as the colour map (a learner whose 3rd tone
             // is neither heard nor said, compared with a month before), a question of each part, the daily page's card.
             case "checkup": CheckupPreview()
@@ -3322,6 +3328,44 @@ struct ToneSayCardPreview: View {
     var body: some View {
         ScrollView {
             ToneSayCard(target: ToneSayPreview.target)
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// 「つなげても崩れない？」 (ToneCarry), without sound: two of a learner's words with a chunk each (同學 → 同學說, 咖啡 → 喝咖啡).
+struct ToneCarryPreview: View {
+    var result = false
+    var summary = false
+
+    static let words: [ReviewSpeak.Source] = [
+        ReviewSpeak.Source(stickerId: "preview-1", headword: "同學", zhuyin: nil, pinyin: "tóng xué", meaning: L("クラスメート"), // l10n-ignore
+                           chunks: [ReviewSpeak.Phrase(text: "同學說", zhuyin: "", pinyin: "tóng xué shuō", meaning: L("クラスメートが言う"))], // l10n-ignore
+                           dueAt: nil),
+        ReviewSpeak.Source(stickerId: "preview-2", headword: "咖啡", zhuyin: nil, pinyin: "kā fēi", meaning: L("コーヒー"), // l10n-ignore
+                           chunks: [ReviewSpeak.Phrase(text: "喝咖啡", zhuyin: "", pinyin: "hē kā fēi", meaning: L("コーヒーを飲む"))], // l10n-ignore
+                           dueAt: nil),
+    ]
+
+    var body: some View {
+        let items = ToneCarry.items(Self.words)
+        let broke = items.first.map { item in
+            ToneCarryView.Done(item: item, verdict: .breaksInChunk(syllable: 1, heard: 3),
+                               alone: [.clean, .clean], inChunk: [.clean, .miss, nil])
+        }
+        let held = items.dropFirst().first.map { item in
+            ToneCarryView.Done(item: item, verdict: .holds, alone: [.clean, .clean], inChunk: [nil, .clean, .close])
+        }
+        return ToneCarryView(preview: items, previewDone: result ? broke : nil,
+                             previewResults: summary ? [broke, held].compactMap { $0 } : nil)
+    }
+}
+
+struct ToneCarryCardPreview: View {
+    var body: some View {
+        ScrollView {
+            ToneCarryCard(words: ToneCarryPreview.words, history: [:])
                 .padding(16)
         }
         .background(Theme.background.ignoresSafeArea())

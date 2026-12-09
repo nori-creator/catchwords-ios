@@ -128,6 +128,11 @@ enum PronunciationHistory {
                 Mark(kind: issue.kind.rawValue, syllable: issue.syllable, tone: tone(issue.syllable))
             }
         }
+        // A try stopped on a syllable's pitch (no recognition, or the judge clearly heard another tone) also names the
+        // syllable and the tone it sounded like, so the carry-over check (`ToneCarry.observations`) knows where it broke.
+        if case .pitch(let k)? = gate?.reason, let slip = gate?.slip, slip.syllable == k {
+            out.append(Mark(kind: Mark.heardTone, syllable: k, tone: tone(k), heard: String(slip.heard)))
+        }
         if case .otherWord(_, let k, let heardTone)? = gate?.reason {
             if let k {
                 out.append(Mark(kind: Mark.heardTone, syllable: k, tone: tone(k), heard: heardTone.map(String.init)))

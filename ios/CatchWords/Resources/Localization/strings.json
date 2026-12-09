@@ -22602,5 +22602,180 @@
   "es": "Ya estás en la voz natural. A partir de aquí, tus respuestas muestran si distingues los dos.",
   "ko": "자연스러운 목소리로 돌아왔어요. 이제부터의 답으로 둘을 구별해 듣는지 확인해요.",
   "vi": "Đã trở lại giọng tự nhiên. Từ đây, câu trả lời của bạn cho biết bạn có nghe phân biệt được hai thanh không."
+ },
+ "{1} / {2} 語 つなげても崩れませんでした": {
+  "en": "{1} / {2} words held up in their pattern",
+  "zh-TW": "{1} / {2} 個詞放進搭配裡也沒走樣",
+  "es": "{1} / {2} palabras se mantuvieron dentro de su expresión",
+  "ko": "{1} / {2}단어가 표현 속에서도 무너지지 않았어요",
+  "vi": "{1} / {2} từ vẫn giữ đúng khi ghép vào cụm từ"
+ },
+ "{1}回中{2}回": {
+  "en": "{2} of {1} times",
+  "zh-TW": "{1} 次中有 {2} 次",
+  "es": "{2} de {1} veces",
+  "ko": "{1}번 중 {2}번",
+  "vi": "{2} trên {1} lần"
+ },
+ "① 単語だけ": {
+  "en": "① Word alone",
+  "zh-TW": "① 只說單詞",
+  "es": "① Solo la palabra",
+  "ko": "① 단어만",
+  "vi": "① Chỉ từ"
+ },
+ "② チャンクで": {
+  "en": "② In a pattern",
+  "zh-TW": "② 放進搭配",
+  "es": "② En la expresión",
+  "ko": "② 표현 속에서",
+  "vi": "② Trong cụm từ"
+ },
+ "この単語だけを言いましょう": {
+  "en": "Say just this word",
+  "zh-TW": "先只說這個詞",
+  "es": "Di solo esta palabra",
+  "ko": "이 단어만 말해 보세요",
+  "vi": "Chỉ nói từ này"
+ },
+ "この組み合わせを練習する": {
+  "en": "Practice this combination",
+  "zh-TW": "練習這個組合",
+  "es": "Practicar esta combinación",
+  "ko": "이 조합 연습하기",
+  "vi": "Luyện tổ hợp này"
+ },
+ "つなげても崩れない？": {
+  "en": "Does it hold up in a pattern?",
+  "zh-TW": "放進搭配也不走樣？",
+  "es": "¿Se mantiene dentro de una expresión?",
+  "ko": "표현 속에서도 무너지지 않을까?",
+  "vi": "Ghép vào cụm từ có còn đúng không?"
+ },
+ "つなげても崩れませんでした": {
+  "en": "It held up in the pattern",
+  "zh-TW": "放進搭配裡也沒走樣",
+  "es": "Se mantuvo dentro de la expresión",
+  "ko": "표현 속에서도 무너지지 않았어요",
+  "vi": "Ghép vào cụm từ vẫn đúng"
+ },
+ "つなげると崩れる": {
+  "en": "Slips in the pattern",
+  "zh-TW": "放進搭配會走樣",
+  "es": "Falla en la expresión",
+  "ko": "표현에서 무너짐",
+  "vi": "Sai khi ghép"
+ },
+ "まず単語だけで言えるようにしましょう。": {
+  "en": "First get it right in the word alone. ",
+  "zh-TW": "先練到單獨說這個詞就說得對。",
+  "es": "Primero dila bien sola. ",
+  "ko": "먼저 단어만으로 정확히 말할 수 있게 해요. ",
+  "vi": "Trước hết hãy nói đúng khi đứng một mình. "
+ },
+ "チャンクの中": {
+  "en": "In the pattern",
+  "zh-TW": "在搭配裡",
+  "es": "En la expresión",
+  "ko": "표현 속",
+  "vi": "Trong cụm từ"
+ },
+ "前の{1}に引っぱられています。": {
+  "en": "It's being pulled by the {1} before it. ",
+  "zh-TW": "被前面的{1}帶走了。",
+  "es": "Lo arrastra el {1} de antes. ",
+  "ko": "앞의 {1}에 끌려가고 있어요. ",
+  "vi": "Bị {1} phía trước kéo theo. "
+ },
+ "単語から": {
+  "en": "In the word",
+  "zh-TW": "單詞就錯",
+  "es": "Ya en la palabra",
+  "ko": "단어부터",
+  "vi": "Sai từ khi đứng riêng"
+ },
+ "単語だけ": {
+  "en": "Word alone",
+  "zh-TW": "只說單詞",
+  "es": "Solo la palabra",
+  "ko": "단어만",
+  "vi": "Chỉ từ"
+ },
+ "単語だけでも「{1}」が{2}に聞こえました": {
+  "en": "Even in the word alone, “{1}” sounded like the {2}",
+  "zh-TW": "單獨說時，「{1}」就聽起來像{2}",
+  "es": "Incluso sola, «{1}» sonó como el {2}",
+  "ko": "단어만 말해도 「{1}」이 {2}처럼 들렸어요",
+  "vi": "Ngay khi đứng riêng, “{1}” đã nghe như {2}"
+ },
+ "単語だけなら言えた語が、チャンクの中で崩れた回数です（この練習と、復習で言ったチャンクから）。": {
+  "en": "How often a word you said right alone slipped inside a pattern (from this practice and the patterns you said in review).",
+  "zh-TW": "單獨說得對的詞，放進搭配後走樣的次數（來自這個練習和複習時說的搭配）。",
+  "es": "Cuántas veces una palabra que dijiste bien sola falló dentro de una expresión (de esta práctica y de las expresiones que dijiste en el repaso).",
+  "ko": "단어만으로는 정확했던 말이 표현 속에서 무너진 횟수예요(이 연습과 복습에서 말한 표현 기준).",
+  "vi": "Số lần một từ nói đúng khi đứng riêng lại sai khi ghép vào cụm từ (từ bài luyện này và các cụm từ bạn nói khi ôn tập)."
+ },
+ "単語だけなら言えていますが、チャンクの中で「{1}」が{2}に聞こえました": {
+  "en": "You say the word right alone, but in the pattern “{1}” sounded like the {2}",
+  "zh-TW": "單獨說是對的，但放進搭配後「{1}」聽起來像{2}",
+  "es": "La dices bien sola, pero en la expresión «{1}» sonó como el {2}",
+  "ko": "단어만으로는 정확하지만, 표현 속에서 「{1}」이 {2}처럼 들렸어요",
+  "vi": "Khi đứng riêng thì đúng, nhưng trong cụm từ “{1}” nghe như {2}"
+ },
+ "単語だけなら言えても、チャンクにつなげると声調が崩れることがあります。5語を「単語だけ → チャンクの中」の順に言って、崩れる所を見つけます（約2分）。": {
+  "en": "A word you can say alone can lose its tone once it's in a pattern. Say 5 words alone, then in a pattern, to find where it slips (about 2 min).",
+  "zh-TW": "單獨說得對的詞，放進搭配後聲調可能會走樣。5 個詞依「只說單詞 → 放進搭配」的順序說，找出走樣的地方（約 2 分鐘）。",
+  "es": "Una palabra que dices bien sola puede perder su tono dentro de una expresión. Di 5 palabras solas y luego dentro de una expresión para ver dónde fallan (unos 2 min).",
+  "ko": "단어만으로는 정확해도, 표현 속에 넣으면 성조가 무너질 수 있어요. 5단어를 「단어만 → 표현 속」 순서로 말하며 무너지는 곳을 찾아요(약 2분).",
+  "vi": "Một từ nói đúng khi đứng riêng có thể sai thanh điệu khi ghép vào cụm từ. Nói 5 từ: trước tiên đứng riêng, rồi trong cụm từ, để tìm chỗ sai (khoảng 2 phút)."
+ },
+ "崩れない": {
+  "en": "Holds",
+  "zh-TW": "沒走樣",
+  "es": "Se mantiene",
+  "ko": "정확함",
+  "vi": "Vẫn đúng"
+ },
+ "崩れやすい組み合わせ": {
+  "en": "Combinations that slip",
+  "zh-TW": "容易走樣的組合",
+  "es": "Combinaciones que fallan",
+  "ko": "무너지기 쉬운 조합",
+  "vi": "Tổ hợp dễ sai"
+ },
+ "後ろに{1}が続くと、崩れやすい組み合わせです。": {
+  "en": "This often slips when a {1} follows. ",
+  "zh-TW": "後面接{1}時，這個組合容易走樣。",
+  "es": "Suele fallar cuando le sigue un {1}. ",
+  "ko": "뒤에 {1}이 이어지면 무너지기 쉬운 조합이에요. ",
+  "vi": "Tổ hợp này dễ sai khi theo sau là {1}. "
+ },
+ "後ろの{1}に引っぱられています。": {
+  "en": "It's being pulled by the {1} after it. ",
+  "zh-TW": "被後面的{1}帶走了。",
+  "es": "Lo arrastra el {1} de después. ",
+  "ko": "뒤의 {1}에 끌려가고 있어요. ",
+  "vi": "Bị {1} phía sau kéo theo. "
+ },
+ "手本は言った後に聞けます。まず読みを見て言ってみましょう": {
+  "en": "You can hear the model after your try. First say it from the reading",
+  "zh-TW": "說完後可以聽示範。先看讀音說說看",
+  "es": "Podrás oír el modelo después. Primero dila leyendo la pronunciación",
+  "ko": "본보기는 말한 뒤에 들을 수 있어요. 먼저 읽는 법을 보고 말해 보세요",
+  "vi": "Bạn có thể nghe mẫu sau khi nói. Trước tiên hãy nhìn phiên âm và nói"
+ },
+ "次は、チャンクの中で言いましょう": {
+  "en": "Now say it inside the pattern",
+  "zh-TW": "接著放進搭配裡說",
+  "es": "Ahora dila dentro de la expresión",
+  "ko": "이제 표현 속에서 말해 보세요",
+  "vi": "Giờ hãy nói trong cụm từ"
+ },
+ "言い終わったら止めましょう": {
+  "en": "Tap stop when you're done",
+  "zh-TW": "說完後按停止",
+  "es": "Detén cuando termines",
+  "ko": "다 말하면 멈추세요",
+  "vi": "Nói xong thì bấm dừng"
  }
 }
