@@ -59,11 +59,15 @@ nonisolated enum CourseQuiz {
     /// same length), so the right one is chosen by knowing it, not by its shape.
     static func distractors(for w: Word, among words: [Word], count: Int, rng: inout SeededRandom) -> [String] {
         let chars = Set(w.word)
-        let others = Array(Set(words.map(\.word).filter { $0 != w.word }))
-        let ranked = others.shuffled(using: &rng).sorted { a, b in
-            closeness(a, to: w.word, chars: chars) > closeness(b, to: w.word, chars: chars)
+        // In the lesson's order without repeats (a `Set` would change the order from run to run), shuffled with the
+        // quiz's seed, then the closest first — ties keep the shuffled order, so one seed always gives one quiz.
+        var seen: Set<String> = [w.word]
+        let others = words.map(\.word).filter { seen.insert($0).inserted }
+        let ranked = others.shuffled(using: &rng).enumerated().sorted { a, b in
+            let ca = closeness(a.element, to: w.word, chars: chars), cb = closeness(b.element, to: w.word, chars: chars)
+            return ca != cb ? ca > cb : a.offset < b.offset
         }
-        return Array(ranked.prefix(count))
+        return ranked.prefix(count).map(\.element)
     }
 
     private static func closeness(_ a: String, to word: String, chars: Set<Character>) -> Int {
