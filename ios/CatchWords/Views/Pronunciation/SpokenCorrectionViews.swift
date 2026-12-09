@@ -327,11 +327,13 @@ struct SpokenCorrectionBody: View {
                             .foregroundStyle(Theme.ok)
                     }
                     .fixedSize(horizontal: false, vertical: true)
-                    Text(issue.why)
-                        .scaledFont(size: 14)
-                        .foregroundStyle(Theme.foreground)
-                        .lineSpacing(3)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if !issue.why.isEmpty {
+                        Text(issue.why)
+                            .scaledFont(size: 14)
+                            .foregroundStyle(Theme.foreground)
+                            .lineSpacing(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
@@ -361,7 +363,7 @@ struct SpokenCorrectionBody: View {
                     .foregroundStyle(pattern.use == .right ? Theme.ok : Theme.gold)
             }
             if !pattern.note.isEmpty {
-                Text(pattern.note)
+                Text(pattern.note) // lang-ok: kept to the reader's language when the reply is read (SpokenCheck.Result.inReaderLanguage)
                     .scaledFont(size: 14)
                     .foregroundStyle(Theme.foreground)
                     .lineSpacing(3)

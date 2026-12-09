@@ -79,6 +79,21 @@ nonisolated enum SpokenCheck {
         /// The sentence to say next time: the corrected one, else what was said.
         var best: String { corrected ?? said }
 
+        /// The explanations kept to the reader's language (docs/language-rules.md R10): one the AI wrote in another
+        /// language is left out, never shown. The server checks the language too; this is the screen's own guard.
+        @MainActor func inReaderLanguage() -> Result {
+            var out = self
+            out.intent = ReaderLanguage.shown(intent)
+            out.naturalWhy = ReaderLanguage.shown(naturalWhy)
+            out.issues = issues.map { issue in
+                var kept = issue
+                kept.why = ReaderLanguage.shown(issue.why)
+                return kept
+            }
+            out.pattern = pattern.map { Pattern(use: $0.use, note: ReaderLanguage.shown($0.note)) }
+            return out
+        }
+
         /// A sentence said as its model: right as it is.
         static func asModel(_ sentence: String) -> Result {
             Result(said: sentence, intent: "", grammar: 100, vocabulary: 100, issues: [],
@@ -183,6 +198,6 @@ nonisolated enum SpokenCheck {
         guard let sent = body(heard: heard, alternatives: alternatives, expected: expected, context: context),
               let reply = try? await NativeAPI.call("checkSpokenSentence", sent, as: Reply.self, timeout: 25)
         else { return nil }
-        return reply.check
+        return reply.check?.inReaderLanguage()
     }
 }
