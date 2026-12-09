@@ -32,6 +32,8 @@ from these speakers): `ProsodyScore.heard` (`judged`, `cns-judged`, `totals`).
     python -I native_bands.py cns-judged <cns.pkl>                   # the same with the app's judge on 全字庫
     python -I native_bands.py totals <cache.pkl> <judge rows.pkl>    # the word's score after `heard`
     python -I native_bands.py export <cache.pkl> <out.json>          # the band per tone pattern (not bundled)
+    python -I native_bands.py ompal <edge_tokens.pkl> <labels.json>  # real learners, teachers' marks (OMPAL)
+    python -I native_bands.py progress                               # does the score show a learner getting better
 """
 from __future__ import annotations
 
@@ -455,12 +457,22 @@ if __name__ == "__main__" and sys.argv[1] == "export":
     export(Path(sys.argv[2]), Path(sys.argv[3]))
 
 
-HEARD_LINE, HEARD_FLOOR = 0.2, 0.82
+HEARD_LINE, HEARD_FLOOR = 0.2, 0.85
 
 
-def heard(sc: E.Score, p: list[float], tones: list[int]) -> E.Score:
-    """`ProsodyScore.heard`: a syllable heard as the tone wanted is lifted to just over the fix line, one that is not
-    is held under it; light syllables and those natives change (3 + 3) keep the band's word."""
+def lift(x: float) -> float:
+    """A heard-right syllable's height or movement: the whole 0–1 onto PITCH_OK–1, in order (`ProsodyScore.lift`).
+    Under the fix line it climbs slowly to HEARD_FLOOR, over it it keeps most of its steps — a learner who gets closer
+    to the natives always sees the number go up, and a tone heard right is never a fix."""
+    if x < PITCH_OK:
+        return PITCH_OK + (HEARD_FLOOR - PITCH_OK) * max(0.0, x) / PITCH_OK
+    return HEARD_FLOOR + (1 - HEARD_FLOOR) * (min(1.0, x) - PITCH_OK) / (1 - PITCH_OK)
+
+
+def heard(sc: E.Score, p: list[float], tones: list[int], even: bool = True) -> E.Score:
+    """`ProsodyScore.heard`: a syllable heard as the tone wanted is lifted over the fix line, one that is not is held
+    under it; light syllables and those natives change (3 + 3) keep the band's word. `even=False`: the first version
+    (2026-12-09 morning), which put every heard-right syllable under the line at 0.82 — flat, and a drop at 0.80."""
     import copy
     said = E.surface(tones)
     rows = copy.deepcopy(sc.syllables)
@@ -468,10 +480,12 @@ def heard(sc: E.Score, p: list[float], tones: list[int]) -> E.Score:
         if said[k] == 5 or tones[k] == 5 or said[k] != tones[k]:
             continue
         part = (W_H * s.height + W_M * s.movement) / (W_H + W_M)
-        if p[k] >= HEARD_LINE:
+        if p[k] >= HEARD_LINE and even:
+            s.height, s.movement = lift(s.height), lift(s.movement)
+        elif p[k] >= HEARD_LINE:
             if part >= PITCH_OK:
                 continue
-            g = (1 - HEARD_FLOOR) / max(1 - part, 1e-6)
+            g = (1 - 0.82) / max(1 - part, 1e-6)
             s.height, s.movement = 1 - (1 - s.height) * g, 1 - (1 - s.movement) * g
         else:
             cap = 0.5 + 0.28 * max(0.0, p[k]) / HEARD_LINE
@@ -633,6 +647,77 @@ def ompal(edge_tokens: Path, labels_path: Path):
     saved["ompal"] = res
     RESULTS.write_text(json.dumps(saved, indent=1))
 
+
+def progress(learners: int = 24):
+    """Visible progress (`improvement.py`'s cases: a Japanese speaker's typical mistake moved in six even steps to the
+    native shape, 24 learners who each keep their voice and only the tone moves — `improvement.py` draws new learners
+    at each step — a band from 3 natives): the moving syllable's score with the band alone, the first
+    `heard` (flat at 0.82) and the even lift. Counted: the mean at each step and how often one learner's score falls
+    from one step to the next."""
+    import improvement as IM
+    import synth as S
+    from careful_third import with_dip
+    from citation_eval import APP_JUDGE, AppJudge
+    from cv_tone_judge import features
+    judge = AppJudge(APP_JUDGE)
+    rng = np.random.default_rng(7)
+    words = dict(S.WORDS)
+    natives_ = [S.random_speaker(rng, f"N{i}", i % 2 == 0) for i in range(3)]
+    ranges_ = [E.SpeakerRange.from_glide([q for q in E.track(IM.frames(S.glide(n, rng))) if q is not None]) for n in natives_]
+    rules = ("band", "flat", "even")
+    res = {}
+    for label, word, idx, mistake in IM.CASES:
+        syls = words[word]
+        tones = [t for _, _, t in syls]
+        takes = []
+        for spk, rr in zip(natives_, ranges_):
+            for _ in range(2):
+                x, _ = S.synthesize(spk, syls, tones, rng)
+                t = E.analyze_frames(IM.frames(x), len(syls))
+                if t:
+                    takes.append(E.normalize(t, rr))
+        band = E.make_band(takes)
+        native = S.TONE_SHAPES[tones[idx]]
+        per = {r: [[None] * IM.STEPS for _ in range(learners)] for r in rules}
+        for step in range(IM.STEPS):
+            w = step / (IM.STEPS - 1)
+            for li in range(learners):
+                rng_l = np.random.default_rng(1000 + li)     # each learner keeps their voice; only the tone moves
+                spk = S.random_speaker(rng_l, f"L{li}", li % 2 == 0)
+                spk.tone_bias = {t: [0.0] * len(v) for t, v in S.TONE_SHAPES.items()}
+                g = S.glide(spk, rng_l)
+                rr = E.SpeakerRange.from_glide([q for q in E.track(IM.frames(g)) if q is not None])
+                x, _ = S.synthesize(spk, syls, tones, rng_l, shapes={idx: IM.blend(mistake, native, w)})
+                t = E.analyze_frames(IM.frames(x), len(syls))
+                if t is None or rr is None:
+                    continue
+                nz = E.normalize(t, rr)
+                sc = E.score(nz, band)
+                if sc is None:
+                    continue
+                said = E.surface(tones)
+                p = [with_dip(judge.chances(features(nz, tones, k, "alone")).get(said[k], 0.0), nz[k].levels, said[k])
+                     for k in range(len(tones))]
+                per["band"][li][step] = sc.syllables[idx].total
+                per["flat"][li][step] = heard(sc, p, tones, even=False).syllables[idx].total
+                per["even"][li][step] = heard(sc, p, tones).syllables[idx].total
+        print(label)
+        row = {}
+        for r in rules:
+            means = [float(np.mean([v[s] for v in per[r] if v[s] is not None])) for s in range(IM.STEPS)]
+            pairs = [(v[s], v[s + 1]) for v in per[r] for s in range(IM.STEPS - 1) if v[s] is not None and v[s + 1] is not None]
+            falls = sum(b < a for a, b in pairs) / max(1, len(pairs))
+            flat = sum(b == a for a, b in pairs) / max(1, len(pairs))
+            row[r] = {"means": means, "falls": falls, "same": flat}
+            print(f"  {r:5s} " + " ".join(f"{m:5.1f}" for m in means) + f"   下がる {falls:5.1%}  同じ {flat:5.1%}")
+        res[label] = row
+    saved = json.loads(RESULTS.read_text()) if RESULTS.exists() else {}
+    saved["progress"] = res
+    RESULTS.write_text(json.dumps(saved, indent=1))
+
+
+if __name__ == "__main__" and sys.argv[1] == "progress":
+    progress()
 
 if __name__ == "__main__" and sys.argv[1] == "ompal":
     ompal(Path(sys.argv[2]), Path(sys.argv[3]))

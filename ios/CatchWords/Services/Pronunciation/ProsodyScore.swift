@@ -269,18 +269,31 @@ nonisolated struct ProsodyScore: Sendable, Equatable {
     /// | the same with one tone another (at it) | 94.1 % | 96.9 % |
     /// | 全字庫 syllables said alone, right / re-said as another tone | 45.5 / 96.2 % | 3.3 / 98.1 % |
     ///
-    /// The word's score (right / near miss / another tone, mean): 83.7 / 76.3 / 63.9 → 87.8 / 83.5 / 64.8. Bands made
-    /// from the natives instead were not bundled: their takes at a sentence's end are lowered by the end (a 1st tone at
-    /// 2.5 of 5, a 2nd that falls), and widening the AI voice's band by their spread let more wrong tones reach 85.
+    /// The word's score (right / near miss / another tone, mean): 83.7 / 76.3 / 63.9 → 89.4 / 85.8 / 65.5. On real
+    /// learners (OMPAL, three teachers' marks per syllable) fixes on syllables the teachers marked right fall 53 → 27 %,
+    /// on those they marked wrong 81 → 78 %. Bands made from the natives instead were not bundled: their takes at a
+    /// sentence's end are lowered by the end (a 1st tone at 2.5 of 5, a 2nd that falls), and widening the AI voice's
+    /// band by their spread let more wrong tones reach 85.
     static let heardLine = 0.2
-    /// Where a syllable heard as the tone wanted is lifted to when the band alone would make its pitch a fix: just over
-    /// `SpeakDiagnosis.pitchOK` (0.8). The band still places it from there up and points the way (「さらに良くするなら」).
-    static let heardFloor = 0.82
+    /// A syllable heard as the tone wanted keeps its order from the band but on `SpeakDiagnosis.pitchOK`…1 (`lift`):
+    /// what the band calls off climbs slowly from 0.8 to this, what the band takes goes on from this to 1.
+    static let heardFloor = 0.85
+
+    /// The band's height or movement of a syllable heard as the tone wanted: the whole 0…1 onto `pitchOK`…1, in order.
+    /// Never a fix, and a learner who gets closer to the natives always sees the number go up — the first version put
+    /// everything under the line at 0.82, so 0.5 … 0.79 showed the same and 0.80 showed less (`native_bands.py progress`:
+    /// 學校's 2nd said like a 3rd moved to the native shape in 6 steps, the same learner the same from one step to the
+    /// next 51 % → 32 %).
+    static func lift(_ x: Double) -> Double {
+        let ok = SpeakDiagnosis.pitchOK
+        if x < ok { return ok + (heardFloor - ok) * max(0, x) / ok }
+        return heardFloor + (1 - heardFloor) * (min(1, x) - ok) / (1 - ok)
+    }
 
     /// The score with each syllable's pitch set by what a Taiwanese ear hears (`ToneJudge.judge`): a syllable heard as
-    /// the tone wanted (chance ≥ `heardLine`) is never a pitch fix, one that is not always is (its pitch part at most
-    /// 0.5 … 0.78 as the chance goes 0 … the line). Height and movement move together, so the bigger of their two losses
-    /// still says which way to fix. Syllables natives change (3 + 3, 一, 不) and light ones keep the band's word: the
+    /// the tone wanted (chance ≥ `heardLine`) is never a pitch fix (`lift`), one that is not always is (its pitch part at
+    /// most 0.5 … 0.78 as the chance goes 0 … the line). Both keep the order of height and movement, so the bigger of
+    /// their two losses still says which way to fix. Syllables natives change (3 + 3, 一, 不) and light ones keep the band's word: the
     /// judge is not sure enough of them (`SpeakGate` leaves them out too).
     static func heard(_ score: ProsodyScore, tones: [ToneJudge.Syllable], surface: [ToneSandhi.Syllable],
                       nativeSeconds: Double) -> ProsodyScore {
@@ -294,10 +307,8 @@ nonisolated struct ProsodyScore: Sendable, Equatable {
             let part = (w.height * h + w.movement * m) / (w.height + w.movement)
             let p = tones[k].wanted
             if p >= heardLine {
-                guard part < SpeakDiagnosis.pitchOK else { continue }
-                let g = (1 - heardFloor) / max(1 - part, 1e-6)
-                rows[k].height = 1 - (1 - h) * g
-                rows[k].movement = 1 - (1 - m) * g
+                rows[k].height = lift(h)
+                rows[k].movement = lift(m)
             } else {
                 let cap = 0.5 + 0.28 * max(0, p) / heardLine
                 guard part > cap else { continue }

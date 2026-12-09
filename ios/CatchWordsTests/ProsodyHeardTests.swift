@@ -24,7 +24,8 @@ final class ProsodyHeardTests: XCTestCase {
                      ToneJudge.Syllable(wanted: 0.03, heard: 1, heardChance: 0.9)]
         let heard = ProsodyScore.heard(score, tones: tones, surface: surface, nativeSeconds: 0.6)
         XCTAssertGreaterThanOrEqual(part(heard.syllables[0]), SpeakDiagnosis.pitchOK)
-        XCTAssertEqual(part(heard.syllables[0]), ProsodyScore.heardFloor, accuracy: 1e-9)
+        XCTAssertEqual(heard.syllables[0].height, ProsodyScore.lift(0.4), accuracy: 1e-9)
+        XCTAssertEqual(heard.syllables[0].movement, ProsodyScore.lift(0.7), accuracy: 1e-9)
         XCTAssertLessThan(heard.syllables[0].height, heard.syllables[0].movement, "the height is still the bigger loss")
         XCTAssertLessThan(part(heard.syllables[1]), SpeakDiagnosis.pitchOK)
         XCTAssertEqual(part(heard.syllables[1]), 0.5 + 0.28 * 0.03 / ProsodyScore.heardLine, accuracy: 1e-9)
@@ -64,11 +65,38 @@ final class ProsodyHeardTests: XCTestCase {
         XCTAssertEqual(ProsodyScore.heard(score, tones: [], surface: surface, nativeSeconds: 0.8), score)
     }
 
-    func testAToneHeardRightAndInTheBandIsLeftAlone() {
+    func testAToneHeardRightAndInTheBandStaysNearTheBand() {
         let score = ProsodyScore.summed([row(height: 0.95, movement: 0.9)], nativeSeconds: 0.4)
         let surface = ToneSandhi.surface(Array("書"), tones: [1]) // l10n-ignore
         let heard = ProsodyScore.heard(score, tones: [ToneJudge.Syllable(wanted: 0.97, heard: 1, heardChance: 0.97)],
                                        surface: surface, nativeSeconds: 0.4)
-        XCTAssertEqual(heard, score)
+        XCTAssertEqual(heard.syllables[0].height, 0.9625, accuracy: 1e-9)
+        XCTAssertEqual(heard.syllables[0].movement, 0.925, accuracy: 1e-9)
+        XCTAssertLessThanOrEqual(abs(heard.total - score.total), 3)
+        XCTAssertEqual(ProsodyScore.lift(1), 1, accuracy: 1e-9)
+    }
+
+    /// Getting closer to the natives never shows less: the syllable's score only goes up as the band's height and
+    /// movement go up, under the fix line, across it and over it, and as the judge's chance goes up across its line.
+    func testTheScoreNeverFallsAsThePitchGetsCloser() {
+        let surface = ToneSandhi.surface(Array("茶"), tones: [2]) // l10n-ignore
+        func total(_ x: Double, chance: Double) -> Int {
+            let score = ProsodyScore.summed([row(height: x, movement: x)], nativeSeconds: 0.4)
+            return ProsodyScore.heard(score, tones: [ToneJudge.Syllable(wanted: chance, heard: 2, heardChance: chance)],
+                                      surface: surface, nativeSeconds: 0.4).syllables[0].total
+        }
+        let steps = stride(from: 0.0, through: 1.0, by: 0.01).map { $0 }
+        for chance in [0.0, 0.1, 0.19, 0.2, 0.6, 1.0] {
+            let totals = steps.map { total($0, chance: chance) }
+            XCTAssertEqual(totals, totals.sorted(), "chance \(chance)")
+        }
+        for x in steps {
+            let byChance = [0.0, 0.05, 0.1, 0.19, 0.2, 0.5, 1.0].map { total(x, chance: $0) }
+            XCTAssertEqual(byChance, byChance.sorted(), "pitch \(x)")
+        }
+        let under = ProsodyScore.summed([row(height: 0.79, movement: 0.79)], nativeSeconds: 0.4)
+        let lifted = ProsodyScore.heard(under, tones: [ToneJudge.Syllable(wanted: 0.5, heard: 2, heardChance: 0.5)],
+                                        surface: surface, nativeSeconds: 0.4).syllables[0]
+        XCTAssertGreaterThanOrEqual(part(lifted), SpeakDiagnosis.pitchOK)
     }
 }
