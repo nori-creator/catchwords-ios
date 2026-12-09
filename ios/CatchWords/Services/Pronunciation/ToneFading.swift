@@ -14,11 +14,20 @@ import Foundation
 /// - Only answers to the natural voice go into the listening counts (`ListeningStats`), which say whether the pair is
 ///   heard: an exaggerated tone is easier, and while one tone of a pair is widened the other is easier by contrast.
 ///
-/// How far each step widens, the two answers in a row that move a step and where a pair starts are this app's choice;
-/// the widths were checked on 全字庫's woman and man with the tone judge (`tools/pronunciation-lab/exaggerate.py`).
+/// How far each step widens, the two answers in a row that move a step and where a pair starts are this app's choice.
+/// The widths were checked on 全字庫's woman and man (數位發展部，CNS11643中文標準交換碼全字庫網站; 400 syllables each) with
+/// the tone judge learned from Taiwanese speakers (`tools/pronunciation-lab/exaggerate.py`):
+/// - Up to 1.5 times the widened tone stays its own: a 2nd passes the review's line 99.4 / 97.7 / 95.4 % at 1.15 / 1.3 /
+///   1.5 (100 % natural); a 3rd 98–99 %, and its lead over the 2nd grows (−0.20 natural → −0.11 at 1.5).
+/// - Past it the judge doubts them: at 1.75 a 2nd passes 91.4 %, a 3rd's lead falls back to −0.20 and the pitch lands
+///   0.56 semitones from where it is sent (0.28 natural). So the strongest step is 1.5.
+/// - Each widening is checked before it is played (`keeps`): from the strongest step 96 % of 2nds and 94 % of 3rds play
+///   there, the rest a step lower, and 1.5 % of 3rds (none of the 2nds) natural.
+/// The judge hears as an average Taiwanese listener, not a learner: it says a widened tone is still that tone, not that
+/// it is easier to hear apart — that is the research's part (above).
 nonisolated enum ToneFading {
     /// The widening at each step: 0 is the natural voice, the last the strongest.
-    static let factors: [Double] = [1, 1.25, 1.5, 1.75]
+    static let factors: [Double] = [1, 1.15, 1.3, 1.5]
     static var strongest: Int { factors.count - 1 }
     /// Right answers in a row that make the next items one step more natural.
     static let downAfter = 2
