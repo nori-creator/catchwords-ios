@@ -180,6 +180,8 @@ final class SpokenSentenceTests: XCTestCase {
             syllable("b", chance: 0.1, sounds: [close]),
             syllable("c", chance: 0.01, sounds: [other]),
             syllable("d", chance: nil),
+            // a 3rd before a 3rd, said as the 2nd natives say there: 変調, not 声調
+            SentenceSyllable(char: "e", pinyin: "a", tone: 3, said: 2, start: 0, end: 0.2, toneChance: 0.3),
         ], toneMean: -1.2, initialMean: -1, finalMean: -0.4)
         let s = said(accuracy: accuracy)
         XCTAssertTrue(s.isNative)
@@ -188,10 +190,10 @@ final class SpokenSentenceTests: XCTestCase {
         XCTAssertEqual(e.at, at)
         XCTAssertEqual(e.source, "preview")
         XCTAssertEqual(e.total, s.total)
-        XCTAssertEqual(e.parts.map(\.tone), [100, 70, 35, nil])
-        XCTAssertEqual(e.parts.map(\.vowel), [100, 70, nil, nil])
-        XCTAssertEqual(e.parts.map(\.consonant), [nil, nil, 35, nil])
-        XCTAssertEqual(e.parts.map(\.sandhi), [nil, nil, nil, nil])
+        XCTAssertEqual(e.parts.map(\.tone), [100, 70, 35, nil, nil])
+        XCTAssertEqual(e.parts.map(\.vowel), [100, 70, nil, nil, nil])
+        XCTAssertEqual(e.parts.map(\.consonant), [nil, nil, 35, nil, nil])
+        XCTAssertEqual(e.parts.map(\.sandhi), [nil, nil, nil, nil, 70])
         // It reads back as it was written.
         let data = try JSONEncoder().encode([e])
         XCTAssertEqual(try JSONDecoder().decode([SentenceHistory.Entry].self, from: data), [e])

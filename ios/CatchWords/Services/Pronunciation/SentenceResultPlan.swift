@@ -38,7 +38,10 @@ nonisolated enum SentenceResultPlan {
 
     /// What each element weighs in ネイティブ度 when the tones and sounds are measured: how right the sentence sounds
     /// (understood, tones, sounds) seven tenths, how fluent (speed, pauses) three. Claude's choice (2026-12-09), from
-    /// the order the research gives; the numbers themselves are to be checked against a Taiwanese listener's ratings.
+    /// the order the research gives. On real learners (OMPAL, French speakers, three teachers) the total made this
+    /// way, without 通じる度, follows the teachers' overall rating +0.60 (per learner +0.78), better than its accuracy
+    /// or its fluency half alone, and equal weights do no better (`tools/pronunciation-lab/ompal_total.py`); still to
+    /// be checked against a Taiwanese listener's ratings of Japanese speakers.
     static let weights = (understood: 0.20, tone: 0.25, sound: 0.25, speed: 0.15, pauses: 0.15)
 
     /// The sentence's one number. With the tones and sounds measured: ネイティブ度, the weighted mean of what was

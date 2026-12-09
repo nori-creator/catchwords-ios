@@ -180,8 +180,8 @@ nonisolated enum SpokenCheck {
     /// nil: the server had nothing usable, or could not be reached (the screen shows the pronunciation alone).
     @MainActor static func check(heard: String, alternatives: [String], expected: String?,
                                  context: Context) async -> Result? {
-        guard let body = body(heard: heard, alternatives: alternatives, expected: expected, context: context),
-              let reply = try? await NativeAPI.call("checkSpokenSentence", body, as: Reply.self, timeout: 25)
+        guard let sent = body(heard: heard, alternatives: alternatives, expected: expected, context: context),
+              let reply = try? await NativeAPI.call("checkSpokenSentence", sent, as: Reply.self, timeout: 25)
         else { return nil }
         return reply.check
     }

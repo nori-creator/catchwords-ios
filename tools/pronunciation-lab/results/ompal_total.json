@@ -1,0 +1,267 @@
+{
+ "learner_sentences": 1680,
+ "native_sentences": 74,
+ "weights": {
+  "tone": 0.25,
+  "sound": 0.25,
+  "speed": 0.15,
+  "pauses": 0.15
+ },
+ "spearman": {
+  "tone": {
+   "accuracy": {
+    "all": 0.445,
+    "within_text": 0.469
+   },
+   "fluency": {
+    "all": 0.219,
+    "within_text": 0.221
+   },
+   "prosody": {
+    "all": 0.313,
+    "within_text": 0.339
+   },
+   "overall": {
+    "all": 0.381,
+    "within_text": 0.404
+   }
+  },
+  "sound": {
+   "accuracy": {
+    "all": 0.367,
+    "within_text": 0.441
+   },
+   "fluency": {
+    "all": 0.368,
+    "within_text": 0.409
+   },
+   "prosody": {
+    "all": 0.3,
+    "within_text": 0.412
+   },
+   "overall": {
+    "all": 0.4,
+    "within_text": 0.488
+   }
+  },
+  "speed": {
+   "accuracy": {
+    "all": 0.196,
+    "within_text": 0.179
+   },
+   "fluency": {
+    "all": 0.546,
+    "within_text": 0.574
+   },
+   "prosody": {
+    "all": 0.37,
+    "within_text": 0.392
+   },
+   "overall": {
+    "all": 0.416,
+    "within_text": 0.43
+   }
+  },
+  "pauses": {
+   "accuracy": {
+    "all": 0.141,
+    "within_text": 0.163
+   },
+   "fluency": {
+    "all": 0.505,
+    "within_text": 0.51
+   },
+   "prosody": {
+    "all": 0.275,
+    "within_text": 0.328
+   },
+   "overall": {
+    "all": 0.343,
+    "within_text": 0.374
+   }
+  },
+  "total": {
+   "accuracy": {
+    "all": 0.474,
+    "within_text": 0.521
+   },
+   "fluency": {
+    "all": 0.592,
+    "within_text": 0.619
+   },
+   "prosody": {
+    "all": 0.488,
+    "within_text": 0.572
+   },
+   "overall": {
+    "all": 0.597,
+    "within_text": 0.661
+   }
+  },
+  "equal": {
+   "accuracy": {
+    "all": 0.425,
+    "within_text": 0.462
+   },
+   "fluency": {
+    "all": 0.64,
+    "within_text": 0.666
+   },
+   "prosody": {
+    "all": 0.492,
+    "within_text": 0.568
+   },
+   "overall": {
+    "all": 0.596,
+    "within_text": 0.652
+   }
+  },
+  "accuracy_only": {
+   "accuracy": {
+    "all": 0.519,
+    "within_text": 0.577
+   },
+   "fluency": {
+    "all": 0.364,
+    "within_text": 0.387
+   },
+   "prosody": {
+    "all": 0.392,
+    "within_text": 0.473
+   },
+   "overall": {
+    "all": 0.494,
+    "within_text": 0.559
+   }
+  },
+  "fluency_only": {
+   "accuracy": {
+    "all": 0.207,
+    "within_text": 0.21
+   },
+   "fluency": {
+    "all": 0.641,
+    "within_text": 0.65
+   },
+   "prosody": {
+    "all": 0.399,
+    "within_text": 0.44
+   },
+   "overall": {
+    "all": 0.469,
+    "within_text": 0.491
+   }
+  }
+ },
+ "per_learner": {
+  "total": {
+   "accuracy": 0.647,
+   "fluency": 0.82,
+   "prosody": 0.72,
+   "overall": 0.776
+  },
+  "equal": {
+   "accuracy": 0.572,
+   "fluency": 0.858,
+   "prosody": 0.714,
+   "overall": 0.76
+  },
+  "accuracy_only": {
+   "accuracy": 0.737,
+   "fluency": 0.545,
+   "prosody": 0.582,
+   "overall": 0.663
+  },
+  "fluency_only": {
+   "accuracy": 0.336,
+   "fluency": 0.818,
+   "prosody": 0.597,
+   "overall": 0.618
+  }
+ },
+ "natives": {
+  "sentences": 74,
+  "p10": 89.0,
+  "p25": 94.0,
+  "median": 99.5,
+  "p75": 100.0,
+  "parts": {
+   "tone": 100.0,
+   "sound": 100.0,
+   "speed": 100.0,
+   "pauses": 100.0
+  }
+ },
+ "by_overall": {
+  "4.5–5": {
+   "sentences": 319,
+   "p10": 69.0,
+   "p25": 80.0,
+   "median": 89.0,
+   "p75": 95.0,
+   "parts": {
+    "tone": 100.0,
+    "sound": 94.0,
+    "speed": 94.0,
+    "pauses": 75.0
+   }
+  },
+  "4–4.5": {
+   "sentences": 671,
+   "p10": 49.0,
+   "p25": 63.0,
+   "median": 75.0,
+   "p75": 84.0,
+   "parts": {
+    "tone": 90.0,
+    "sound": 77.0,
+    "speed": 72.0,
+    "pauses": 75.0
+   }
+  },
+  "3.5–4": {
+   "sentences": 371,
+   "p10": 40.0,
+   "p25": 57.0,
+   "median": 68.0,
+   "p75": 77.0,
+   "parts": {
+    "tone": 73.0,
+    "sound": 72.0,
+    "speed": 61.0,
+    "pauses": 75.0
+   }
+  },
+  "3–3.5": {
+   "sentences": 219,
+   "p10": 40.0,
+   "p25": 49.0,
+   "median": 60.0,
+   "p75": 68.0,
+   "parts": {
+    "tone": 67.0,
+    "sound": 65.0,
+    "speed": 52.0,
+    "pauses": 50.0
+   }
+  },
+  "under 3": {
+   "sentences": 100,
+   "p10": 18.0,
+   "p25": 30.0,
+   "median": 44.5,
+   "p75": 52.0,
+   "parts": {
+    "tone": 56.0,
+    "sound": 46.0,
+    "speed": 26.0,
+    "pauses": 25.0
+   }
+  }
+ },
+ "at_or_over_native_median": {
+  "4.5–5": 0.103,
+  "3.5–4.5": 0.004,
+  "under 3.5": 0.0
+ }
+}

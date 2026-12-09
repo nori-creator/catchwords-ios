@@ -61,14 +61,18 @@ nonisolated struct SpokenSentence: Sendable, Equatable {
 
     /// What it leaves on the phone (numbers only — no text, no voice), so the daily practice's hexagon counts the
     /// sentences said in the learning mode too: per syllable, the tone's part (100 right, 70 between the sentence
-    /// judge's line and a coin's toss, 35 under the line) and the AI ear's consonant and vowel; and the sentence's
+    /// judge's line and a coin's toss, 35 under the line — under 変調 for a 3rd said as a 2nd before a 3rd, under
+    /// 声調 otherwise) and the AI ear's consonant and vowel; and the sentence's
     /// speed and pauses. nil without the tones and sounds (a build without the AI's model).
     func entry(source: PronunciationHistory.Source, at date: Date = Date()) -> SentenceHistory.Entry? {
         guard let accuracy, isNative else { return nil }
-        let parts = accuracy.syllables.map { s in
-            SentenceHistory.Part(tone: s.toneChance.map { $0 >= 0.5 ? 100 : ($0 >= SentenceEar.toneLine ? 70 : 35) },
-                                 consonant: s.initial.flatMap { PhoneEar.score($0) },
-                                 vowel: s.final.flatMap { PhoneEar.score($0) })
+        let parts = accuracy.syllables.map { s -> SentenceHistory.Part in
+            let mark = s.toneChance.map { $0 >= 0.5 ? 100 : ($0 >= SentenceEar.toneLine ? 70 : 35) }
+            // A syllable natives say in another tone than the dictionary's (a 3rd before a 3rd) counts for 変調.
+            let changed = s.said != s.tone
+            return SentenceHistory.Part(tone: changed ? nil : mark, sandhi: changed ? mark : nil,
+                                        consonant: s.initial.flatMap { PhoneEar.score($0) },
+                                        vowel: s.final.flatMap { PhoneEar.score($0) })
         }
         let e = elements
         return SentenceHistory.Entry(at: date, source: source.rawValue, total: total, speed: e.speed, pauses: e.pauses,
@@ -82,7 +86,8 @@ enum SentenceHistory {
     nonisolated struct Part: Codable, Sendable, Equatable {
         /// 声調: a syllable said with its own tone (nil: not judged).
         var tone: Int?
-        /// 変調・軽声: a syllable whose tone natives change, or a light one (nil: not judged).
+        /// 変調・軽声: a syllable whose tone natives change — in a sentence, a 3rd before a 3rd (nil: not judged; a
+        /// neutral syllable inside a sentence is not).
         var sandhi: Int? = nil
         var consonant: Int?
         var vowel: Int?

@@ -415,7 +415,9 @@ struct SentenceResultPage: View {
                 } else if let heard = s.toneHeard, heard != s.said {
                     out.append(Fix(kind: .tone,
                                    title: L("「\(label)」が\(ToneLabel.name(heard))に聞こえたかもしれません"),
-                                   how: L("ここは\(ToneLabel.name(s.said))です。手本を聞いて、「\(s.char)」の前後と一緒に言い直します。")))
+                                   how: s.said != s.tone
+                                       ? L("第3声が続く時、前の第3声は第2声で言います。")
+                                       : L("ここは\(ToneLabel.name(s.said))です。手本を聞いて、「\(s.char)」の前後と一緒に言い直します。")))
                 }
             }
         }

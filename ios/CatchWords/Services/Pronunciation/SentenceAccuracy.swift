@@ -11,8 +11,8 @@ nonisolated struct SentenceSyllable: Sendable, Equatable {
     /// Where it is, seconds from the start of the recording.
     var start: Double
     var end: Double
-    /// The chance that this was the tone natives say here; nil when it is not judged (a neutral tone, a tone natives
-    /// change, a stretch with 一 or 不, a stretch the analyzer could not cut).
+    /// The chance that this was the tone natives say here (`said`: for a 3rd before a 3rd, the 2nd); nil when it is
+    /// not judged (a neutral tone, a stretch with 一 or 不, a stretch the analyzer could not cut).
     var toneChance: Double? = nil
     /// The tone it sounded most like (with `toneChance`).
     var toneHeard: Int? = nil
@@ -106,8 +106,11 @@ nonisolated enum SentenceAccuracyNorms {
 /// 4. each syllable's tone: every run of speech (a silence of 0.1 s or more between two syllables ends one) cut into
 ///    stretches of three syllables at those places, each stretch measured by the app's own analyzer as a short word
 ///    and judged by the tone judge learned from Taiwanese natives' mid-sentence stretches (`SentenceToneJudge.json`,
-///    `tools/pronunciation-lab/sentence_judge.py`). Stretches with 一 or 不, neutral tones and the tones natives change
-///    are not judged, as in the lab.
+///    `tools/pronunciation-lab/sentence_judge.py`). A 3rd before a 3rd is judged as the 2nd natives say there
+///    (2026-12-09, `ompal_sentence_sandhi.py`: on real learners the judge hears a changed 3rd as it hears any other
+///    syllable — natives and the learners teachers marked right mostly as a 2nd, none of 22 natives' under 0.05).
+///    Stretches with 一 or 不 and neutral tones are not judged: for a neutral syllable neither the judge's own
+///    chance nor its length, loudness or pitch told teachers' right from wrong, or natives from either.
 ///
 /// Against three teachers' accuracy rating of real learners' sentences (OMPAL, 1,754 sentences, French speakers), the
 /// three means together follow it +0.50 (sentences of the same text +0.57; a learner's mean +0.68). With the syllables
@@ -188,16 +191,19 @@ nonisolated enum SentenceEar {
                 let said = surface.map(\.said)
                 // The tone that follows in the same run (none across a silence).
                 let after = last ? 0 : word.syllables[to].tone
-                for k in said.indices where said[k] == written[k] && said[k] != 5 {
-                    // A 3rd before the next stretch's 3rd is said as a 2nd.
+                for k in said.indices where said[k] != 5 {
+                    // The tone natives say here: the syllable's own, or — a 3rd before a 3rd, in this stretch or
+                    // the next one — a 2nd (the only change left: a stretch with 一 or 不 is not judged at all).
+                    var want = said[k]
                     if k == said.count - 1, said[k] == 3, after == 3 {
+                        want = 2
                         out[from + k].said = 2
-                        continue
                     }
+                    guard want == written[k] || (written[k] == 3 && want == 2) else { continue }
                     let p = toneJudge.chances(ToneJudge.features(norm, said: said, at: k))
-                    guard let want = toneJudge.weights.tones.firstIndex(of: said[k]), p.indices.contains(want) else { continue }
-                    let top = p.indices.max { p[$0] < p[$1] } ?? want
-                    out[from + k].toneChance = p[want]
+                    guard let at = toneJudge.weights.tones.firstIndex(of: want), p.indices.contains(at) else { continue }
+                    let top = p.indices.max { p[$0] < p[$1] } ?? at
+                    out[from + k].toneChance = p[at]
                     out[from + k].toneHeard = toneJudge.weights.tones[top]
                 }
             }
