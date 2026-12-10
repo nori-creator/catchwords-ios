@@ -9,6 +9,7 @@ struct DexBookSwitch: View {
     /// On the shelf's dark woods the glass is dark.
     var dark = false
     @Environment(AppRouter.self) private var router
+    @Environment(\.colorScheme) private var scheme
 
     /// The developer's 学習 tab: 学習 first, then the 図鑑's review (owner 2026-12-07). The wordbooks — their shelf and
     /// their review — live inside 学習 (owner 2026-12-10: 「図鑑モードに単語帳のセクション…MTC のものはすべて、学習モードの
@@ -31,7 +32,9 @@ struct DexBookSwitch: View {
             }
             .padding(3)
             .glassCard(20)
-            .environment(\.colorScheme, dark ? .dark : .light)
+            // The app's own scheme unless on the shelf's dark woods (forcing light left a white pill with white text in
+            // dark mode).
+            .environment(\.colorScheme, dark ? .dark : scheme)
         }
     }
 
@@ -45,7 +48,7 @@ struct DexBookSwitch: View {
                 .frame(minHeight: 34)
                 .background {
                     if on {
-                        Capsule().fill(dark ? Color.white.opacity(0.2) : Color.white)
+                        Capsule().fill(dark ? Color.white.opacity(0.2) : Self.pill)
                             .shadow(color: .black.opacity(dark ? 0 : 0.12), radius: 2, y: 1)
                     }
                 }
@@ -55,6 +58,9 @@ struct DexBookSwitch: View {
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier(id)
     }
+
+    /// The chosen side: white on light glass, a lifted grey on dark glass (as the system's segmented control).
+    private static let pill = Color(light: 0xFFFFFF, dark: 0x4C525C)
 
     private func textColor(_ on: Bool) -> Color {
         if dark { return on ? Color.white : Color.white.opacity(0.7) }

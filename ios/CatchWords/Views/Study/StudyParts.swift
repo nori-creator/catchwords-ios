@@ -152,16 +152,23 @@ struct FormulaBlocks: View {
         let radius = size * 0.46
         switch part.kind {
         case .key:
+            // fixedSize and a least width: a one-letter slot (不但不 A 反而 B) was drawn as a sliver of its letter.
             Text(part.text)
                 .font(.system(size: size, weight: .bold))
+                .lineLimit(1)
+                .fixedSize()
                 .foregroundStyle(.white)
+                .frame(minWidth: size * 0.62)
                 .padding(.horizontal, size * 0.4)
                 .padding(.vertical, size * 0.29)
                 .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.primary))
         case .slot:
             Text(part.text)
                 .font(.system(size: size * 0.5, weight: .bold))
+                .lineLimit(1)
+                .fixedSize()
                 .foregroundStyle(Theme.primaryInk)
+                .frame(minWidth: size * 0.62)
                 .padding(.horizontal, size * 0.4)
                 .padding(.vertical, size * 0.4)
                 .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.inset))

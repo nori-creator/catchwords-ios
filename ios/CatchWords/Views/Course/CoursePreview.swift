@@ -103,7 +103,9 @@ struct CourseLessonPreview: View {
     @State private var ready = false
 
     var body: some View {
-        Group {
+        // A ground under the screen: an empty Group never appears, so its onAppear never ran.
+        ZStack {
+            AppBackground()
             if ready { CourseLessonView(place: CoursePreviewData.place(2)) }
         }
         .onAppear {
@@ -139,7 +141,8 @@ struct CourseWordQuizPreview: View {
     @State private var ready = false
 
     var body: some View {
-        Group {
+        ZStack {
+            AppBackground()
             if ready, let book = books.books.first {
                 CourseWordQuizView(place: CoursePreviewData.place(2), book: book,
                                    previewWords: Array(CoursePreviewData.words.prefix(10)), previewKind: kind, previewDone: done)
@@ -161,7 +164,8 @@ struct CourseGrammarQuizPreview: View {
     @State private var ready = false
 
     var body: some View {
-        Group {
+        ZStack {
+            AppBackground()
             if ready {
                 CourseGrammarQuizView(place: CoursePreviewData.place(2), points: GrammarBook.points(lang: "ja"),
                                       previewKind: kind, previewDone: done)

@@ -23268,5 +23268,19 @@
   "es": "Esta vez no. Mira la frase correcta y repásala luego.",
   "ko": "이번엔 틀렸어요. 맞는 문장을 보고 나중에 복습해요.",
   "vi": "Lần này chưa đúng. Hãy xem câu đúng và ôn lại sau nhé."
+ },
+ "ほかの文法": {
+  "en": "More grammar",
+  "zh-TW": "其他文法",
+  "es": "Más gramática",
+  "ko": "그 밖의 문법",
+  "vi": "Ngữ pháp khác"
+ },
+ "次の段：{1}": {
+  "en": "Next: {1}",
+  "zh-TW": "下一步：{1}",
+  "es": "Siguiente: {1}",
+  "ko": "다음: {1}",
+  "vi": "Tiếp theo: {1}"
  }
 }

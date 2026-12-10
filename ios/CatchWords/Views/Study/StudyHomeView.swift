@@ -16,6 +16,9 @@ struct StudyHomeView: View {
     @State private var openPoint: GrammarPoint?
     @State private var session: StudySession?
     @State private var opening: String?
+    /// The wordbook whose four modes are open in the list (nil: the first one). One at a time, so ten books stay a short
+    /// list instead of forty big buttons.
+    @State private var shownBook: String?
     /// 発音's practice opened from 学習 (it was under 設定 › 開発者, owner 2026-12-10).
     @State private var pron: StudyPronScreen?
     /// A part to open the page at ("books", "grammar", "pron"): CI's pictures of the page below its top.
@@ -35,17 +38,16 @@ struct StudyHomeView: View {
                         CourseSection()
                         bookSection
                             .id("books")
-                        Text(L("文法"))
-                            .scaledFont(size: 22, weight: .heavy)
-                            .foregroundStyle(Theme.foreground)
-                            .padding(.top, 8)
-                            .id("grammar")
-                        if points.isEmpty {
-                            Text(L("この表示言語の文法の解説は、まだありません。"))
-                                .scaledFont(size: 15)
-                                .foregroundStyle(Theme.muted)
-                                .padding(.top, 20)
-                                .frame(maxWidth: .infinity)
+                        pronunciationSection
+                            .id("pron")
+                        // The grammar pages written before the course (its lessons hold their own): last, so 文法 is
+                        // not two places at the top.
+                        if !points.isEmpty {
+                            Text(L("ほかの文法"))
+                                .scaledFont(size: 22, weight: .heavy)
+                                .foregroundStyle(Theme.foreground)
+                                .padding(.top, 8)
+                                .id("grammar")
                         }
                         ForEach(levels, id: \.self) { level in
                             VStack(alignment: .leading, spacing: 10) {
@@ -60,8 +62,6 @@ struct StudyHomeView: View {
                                 }
                             }
                         }
-                        pronunciationSection
-                            .id("pron")
                     }
                     .frame(maxWidth: 640)
                     .padding(.horizontal, 16)
@@ -108,16 +108,6 @@ struct StudyHomeView: View {
                     Spacer(minLength: 8)
                     DexBookSwitch(books: router.reviewBooks, tab: .review)
                 }
-                Text(L("予習で意味をつかみ、復習で使える形にする"))
-                    .scaledFont(size: 15)
-                    .foregroundStyle(Theme.muted)
-                Label(L("作っている途中・開発者だけに表示"), systemImage: "hammer.fill")
-                    .scaledFont(size: 12, weight: .semibold)
-                    .foregroundStyle(Theme.primaryInk)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Capsule().fill(Theme.inset))
-                    .padding(.top, 6)
             }
         }
         .padding(.top, 8)
@@ -196,7 +186,7 @@ enum StudyMode: CaseIterable {
 
 extension StudyHomeView {
     @ViewBuilder var bookSection: some View {
-        Text(L("教科書と単語帳"))
+        Text(L("単語帳"))
             .scaledFont(size: 22, weight: .heavy)
             .foregroundStyle(Theme.foreground)
         // The wordbooks' doors, gathered here from the camera, the 図鑑 and the review (owner 2026-12-10).
@@ -217,11 +207,25 @@ extension StudyHomeView {
                 .foregroundStyle(Theme.muted)
                 .frame(maxWidth: .infinity, minHeight: 80)
         } else {
-            VStack(spacing: 12) {
-                ForEach(books.books) { book in bookCard(book) }
+            VStack(spacing: 0) {
+                ForEach(Array(books.books.enumerated()), id: \.element.id) { i, book in
+                    if i > 0 { Divider().overlay(Theme.border).padding(.leading, 66) }
+                    bookRow(book)
+                    if isShown(book) {
+                        bookModes(book)
+                            .padding(.horizontal, 14)
+                            .padding(.bottom, 16)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+                }
             }
+            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.card))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
         }
     }
+
+    private func isShown(_ book: Book) -> Bool { (shownBook ?? books.books.first?.id) == book.id }
 
     /// One of the wordbooks' doors: the icon in its round well over its name, on a white card.
     private func door(_ title: String, icon: String, id: String, action: @escaping () -> Void) -> some View {
@@ -303,37 +307,61 @@ extension StudyHomeView {
         .accessibilityIdentifier("study.pron.\(screen.rawValue)")
     }
 
-    private func bookCard(_ book: Book) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 14) {
-                BookCoverView(book: book, width: 40, showsDue: false)
-                VStack(alignment: .leading, spacing: 3) {
+    /// A wordbook in the list: its cover, title and words; tapping opens its four modes under it.
+    private func bookRow(_ book: Book) -> some View {
+        let shown = isShown(book)
+        return Button {
+            guard !shown else { return }
+            Haptics.selection()
+            withAnimation(.snappy(duration: 0.3)) { shownBook = book.id }
+        } label: {
+            HStack(spacing: 14) {
+                BookCoverView(book: book, width: 36, showsDue: false)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(book.title)  // lang-ok: the learner's own title for the book
-                        .scaledFont(size: 17, weight: .bold)
+                        .scaledFont(size: 16.5, weight: .bold)
                         .foregroundStyle(Theme.foreground)
-                        .lineLimit(2)
+                        .lineLimit(1)
                     Text(L("\(book.entries.count)語"))
                         .scaledFont(size: 13, weight: .semibold)
                         .foregroundStyle(Theme.muted)
                 }
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(Theme.muted.opacity(0.7))
+                    .rotationEffect(.degrees(shown ? 0 : -90))
             }
-            modeRow(L("予習"), [.previewFast, .previewDeep], book: book)
-            modeRow(L("復習"), [.reviewFast, .reviewDeep], book: book)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 66)
+            .contentShape(Rectangle())
         }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.card))
-        .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(shown ? .isSelected : [])
+        .accessibilityIdentifier("study.book.\(book.id)")
     }
 
-    private func modeRow(_ label: String, _ modes: [StudyMode], book: Book) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+    /// The open wordbook's modes: 予習 and 復習, each a group of two rows (ファスト, じっくり) with what the mode does.
+    private func bookModes(_ book: Book) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            modeGroup(L("予習"), [.previewFast, .previewDeep], book: book)
+            modeGroup(L("復習"), [.reviewFast, .reviewDeep], book: book)
+        }
+    }
+
+    private func modeGroup(_ label: String, _ modes: [StudyMode], book: Book) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .scaledFont(size: 12, weight: .bold)
+                .scaledFont(size: 13, weight: .bold)
                 .foregroundStyle(Theme.muted)
-            HStack(spacing: 10) {
-                ForEach(modes, id: \.self) { m in modeButton(m, book: book) }
+                .padding(.leading, 4)
+            VStack(spacing: 0) {
+                ForEach(Array(modes.enumerated()), id: \.element) { i, m in
+                    if i > 0 { Divider().overlay(Theme.border).padding(.leading, 56) }
+                    modeButton(m, book: book)
+                }
             }
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.surface2))
         }
     }
 
@@ -342,35 +370,36 @@ extension StudyHomeView {
         return Button {
             Task { await open(mode, book: book, key: key) }
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 ZStack {
                     if opening == key {
                         ProgressView().controlSize(.small)
                     } else {
                         Image(systemName: mode.icon)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Theme.primaryInk)
                     }
                 }
-                .frame(width: 34, height: 34)
+                .frame(width: 32, height: 32)
                 .background(Circle().fill(Theme.inset))
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 1) {
                     Text(mode.name)
-                        .scaledFont(size: 15, weight: .bold)
+                        .scaledFont(size: 15.5, weight: .bold)
                         .foregroundStyle(Theme.foreground)
                     Text(mode.line)
-                        .scaledFont(size: 11.5, weight: .medium)
+                        .scaledFont(size: 13)
                         .foregroundStyle(Theme.muted)
-                        .lineLimit(2)
+                        .lineLimit(1)
                         .minimumScaleFactor(0.85)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(Theme.muted.opacity(0.7))
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface2))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(.horizontal, 12)
+            .frame(minHeight: 58)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(opening != nil)

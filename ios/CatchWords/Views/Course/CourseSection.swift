@@ -135,7 +135,9 @@ struct CourseSection: View {
     private func lessonRow(_ lesson: CourseLesson, progress: CourseProgress) -> some View {
         let open = progress.isOpen(lesson)
         let cleared = progress.isCleared(lesson)
-        let done = progress.done(lesson)
+        // What comes next in an open lesson (「2/2」 said little: passed of what?).
+        let next = open && !cleared
+            ? progress.activeSteps(lesson).first { !progress.hasPassed($0, at: lesson.place) } : nil
         return Button {
             if open {
                 SoundService.shared.pon(open: true)
@@ -177,11 +179,15 @@ struct CourseSection: View {
                     }
                 }
                 Spacer(minLength: 8)
-                if done.of > 0 {
-                    Text(verbatim: "\(done.passed)/\(done.of)")
-                        .scaledFont(size: 13, weight: .bold)
-                        .monospacedDigit()
-                        .foregroundStyle(cleared ? Theme.primaryInk : Theme.muted)
+                if let next {
+                    Text(L("次の段：\(next.title)"))
+                        .scaledFont(size: 12.5, weight: .bold)
+                        .foregroundStyle(Theme.primaryInk)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(Theme.inset))
                 }
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .bold))
