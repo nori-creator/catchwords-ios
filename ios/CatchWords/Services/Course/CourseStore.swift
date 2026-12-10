@@ -36,6 +36,9 @@ final class CourseStore {
     // MARK: Read
 
     func load(force: Bool = false) async {
+        #if DEBUG
+        if isPreview { return }
+        #endif
         guard StudyFeature.enabled else { return }
         let uid = SupabaseClient.shared.userId
         if loadedFor != uid {
@@ -77,6 +80,9 @@ final class CourseStore {
 
     /// Every lesson's words still to be put in the wordbook, one lesson after another (oldest first).
     func makePending(books: BookStore, dex: DexStore) async {
+        #if DEBUG
+        if isPreview { return }
+        #endif
         let pending = items.filter { $0.kind == "words" && !$0.isReady && !(($0.source?.words ?? []).isEmpty) }
         guard !pending.isEmpty else { return }
         for item in pending where !making.contains(item.id) {
@@ -190,4 +196,16 @@ final class CourseStore {
         copy.title = "\(Self.volumeTitle(level: lesson.place.level, part: lesson.place.part)) \(BookOrder.lessonName(lesson.place.lesson))"
         return copy.entries.isEmpty ? nil : copy
     }
+
+    #if DEBUG
+    /// Fixed rows for CI's pictures (`CoursePreview`): never read over, nothing made.
+    @ObservationIgnored private var isPreview = false
+
+    func preview(items: [CourseItem], attempts: [CourseAttempt]) {
+        isPreview = true
+        self.items = items
+        self.attempts = attempts
+        hasLoaded = true
+    }
+    #endif
 }

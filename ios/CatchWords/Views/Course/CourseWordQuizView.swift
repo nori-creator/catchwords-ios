@@ -21,6 +21,13 @@ struct CourseWordQuizView: View {
     /// The phone could not hear this say question: the learner marks it after hearing the model.
     @State private var selfMark = false
     @State private var seed = UInt64.random(in: 0..<UInt64.max)
+    #if DEBUG
+    /// CI's pictures (`-uiPreview study-wquiz…`): these words instead of the wordbook's, a question of this kind on screen
+    /// (or the result), with no microphone asked.
+    var previewWords: [CourseQuiz.Word]? = nil
+    var previewKind: CourseQuiz.Kind? = nil
+    var previewDone = false
+    #endif
 
     private var current: CourseQuiz.Question? { questions.indices.contains(index) ? questions[index] : nil }
     private var answered: Bool { picked != nil || sayVerdict != nil }
@@ -278,6 +285,20 @@ struct CourseWordQuizView: View {
     // MARK: Flow
 
     private func start() async {
+        #if DEBUG
+        if let words = previewWords {
+            micReady = true
+            questions = CourseQuiz.questions(words, canSpeak: true, seed: 11)
+            if previewDone {
+                results = questions.indices.map { $0 != 2 && $0 != 7 }
+                finished = true
+            } else if let kind = previewKind, let i = questions.firstIndex(where: { $0.kind == kind }) {
+                index = i
+                results = Array(repeating: true, count: i)
+            }
+            return
+        }
+        #endif
         await dex.loadBookWords(book.stickerIds)
         let words: [CourseQuiz.Word] = book.ordered.compactMap { e in
             guard let w = dex.current(e.stickerId)?.word else { return nil }

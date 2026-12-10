@@ -23,6 +23,11 @@ struct CourseGrammarQuizView: View {
     @State private var sayVerdict: Bool?
     @State private var selfMark = false
     @State private var seed = UInt64.random(in: 0..<UInt64.max)
+    #if DEBUG
+    /// CI's pictures (`-uiPreview study-gquiz…`): a question of this kind on screen, or the result, with no microphone asked.
+    var previewKind: CourseGrammarQuiz.Kind? = nil
+    var previewDone = false
+    #endif
 
     private var current: CourseGrammarQuiz.Question? { questions.indices.contains(index) ? questions[index] : nil }
     private var answered: Bool { picked != nil || orderVerdict != nil || sayVerdict != nil }
@@ -343,6 +348,20 @@ struct CourseGrammarQuizView: View {
     // MARK: Flow
 
     private func start() async {
+        #if DEBUG
+        if previewKind != nil || previewDone {
+            micReady = true
+            questions = CourseGrammarQuiz.questions(points, canSpeak: true, seed: 11)
+            if previewDone {
+                results = questions.indices.map { $0 != 4 }
+                finished = true
+            } else if let kind = previewKind, let i = questions.firstIndex(where: { $0.kind == kind }) {
+                index = i
+                results = Array(repeating: true, count: i)
+            }
+            return
+        }
+        #endif
         if micReady == nil { micReady = await speech.authorize() && speech.isAvailable }
         questions = CourseGrammarQuiz.questions(points, canSpeak: micReady == true, seed: seed)
         index = 0

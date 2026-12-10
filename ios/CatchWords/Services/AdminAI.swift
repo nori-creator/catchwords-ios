@@ -20,8 +20,21 @@ final class AdminAccess {
     /// The account being asked right now (one request at a time).
     private var checkingUser: String?
 
+    #if DEBUG
+    /// CI's pictures of the developer's screens (`-uiPreview study…`): the developer, without a sign-in or the server.
+    @ObservationIgnored private var isPreview = false
+
+    func preview() {
+        isPreview = true
+        isAdmin = true
+    }
+    #endif
+
     /// Asks the server unless this account already has an answer. Never throws, never waits in front of a screen.
     func refresh() async {
+        #if DEBUG
+        if isPreview { return }
+        #endif
         guard let uid = SupabaseClient.shared.userId else {
             // Not signed in (yet): no role now, but the kept answer stays for when the account is back.
             isAdmin = false

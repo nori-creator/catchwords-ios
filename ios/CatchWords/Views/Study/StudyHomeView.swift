@@ -18,6 +18,8 @@ struct StudyHomeView: View {
     @State private var opening: String?
     /// 発音's practice opened from 学習 (it was under 設定 › 開発者, owner 2026-12-10).
     @State private var pron: StudyPronScreen?
+    /// A part to open the page at ("books", "grammar", "pron"): CI's pictures of the page below its top.
+    var startAt: String? = nil
 
     private var levels: [Int] { Array(Set(points.map(\.level))).sorted() }
 
@@ -25,42 +27,52 @@ struct StudyHomeView: View {
         ZStack {
             // The same ground as the reviews it switches with.
             AppBackground()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    header
-                    // つづきから and コース (the textbook, the owner's own rows; nothing shows without them).
-                    CourseSection()
-                    bookSection
-                    Text(L("文法"))
-                        .scaledFont(size: 22, weight: .heavy)
-                        .foregroundStyle(Theme.foreground)
-                        .padding(.top, 8)
-                    if points.isEmpty {
-                        Text(L("この表示言語の文法の解説は、まだありません。"))
-                            .scaledFont(size: 15)
-                            .foregroundStyle(Theme.muted)
-                            .padding(.top, 20)
-                            .frame(maxWidth: .infinity)
-                    }
-                    ForEach(levels, id: \.self) { level in
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(verbatim: "TOCFL \(level)")
-                                .scaledFont(size: 13, weight: .bold)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        header
+                        // つづきから and コース (the textbook, the owner's own rows; nothing shows without them).
+                        CourseSection()
+                        bookSection
+                            .id("books")
+                        Text(L("文法"))
+                            .scaledFont(size: 22, weight: .heavy)
+                            .foregroundStyle(Theme.foreground)
+                            .padding(.top, 8)
+                            .id("grammar")
+                        if points.isEmpty {
+                            Text(L("この表示言語の文法の解説は、まだありません。"))
+                                .scaledFont(size: 15)
                                 .foregroundStyle(Theme.muted)
-                                .padding(.leading, 4)
-                            VStack(spacing: 10) {
-                                ForEach(points.filter { $0.level == level }, id: \.id) { point in
-                                    row(point)
+                                .padding(.top, 20)
+                                .frame(maxWidth: .infinity)
+                        }
+                        ForEach(levels, id: \.self) { level in
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(verbatim: "TOCFL \(level)")
+                                    .scaledFont(size: 13, weight: .bold)
+                                    .foregroundStyle(Theme.muted)
+                                    .padding(.leading, 4)
+                                VStack(spacing: 10) {
+                                    ForEach(points.filter { $0.level == level }, id: \.id) { point in
+                                        row(point)
+                                    }
                                 }
                             }
                         }
+                        pronunciationSection
+                            .id("pron")
                     }
-                    pronunciationSection
+                    .frame(maxWidth: 640)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, router.barRoom(120, rail: 32))
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: 640)
-                .padding(.horizontal, 16)
-                .padding(.bottom, router.barRoom(120, rail: 32))
-                .frame(maxWidth: .infinity)
+                .task {
+                    guard let startAt else { return }
+                    try? await Task.sleep(for: .milliseconds(400))
+                    proxy.scrollTo(startAt, anchor: .top)
+                }
             }
         }
         .onAppear { points = GrammarBook.points(lang: L10n.lang) }
