@@ -66,6 +66,13 @@ struct CourseGrammarQuizView: View {
         .onChange(of: speech.state) { _, s in heard(s) }
     }
 
+    /// A drill cue's words: 「學臺語 · 嗎」 → 學臺語, 嗎.
+    nonisolated static func cueWords(_ cue: String) -> [String] {
+        cue.components(separatedBy: CharacterSet(charactersIn: "·・･"))
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
     // MARK: Parts
 
     private var topBar: some View {
@@ -91,6 +98,7 @@ struct CourseGrammarQuizView: View {
                 .scaledFont(size: 13, weight: .bold)
                 .monospacedDigit()
                 .foregroundStyle(Theme.muted)
+                .opacity(finished ? 0 : 1)
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -123,12 +131,24 @@ struct CourseGrammarQuizView: View {
                 Text(L("型を使って言ってみよう"))
                     .scaledFont(size: 22, weight: .heavy)
                     .foregroundStyle(Theme.foreground)
-                VStack(spacing: 10) {
-                    Text(verbatim: q.prompt)
-                        .scaledFont(size: 26, weight: .bold)
-                        .foregroundStyle(Theme.foreground)
-                        .multilineTextAlignment(.center)
-                        .taiwanGlyphs()
+                VStack(spacing: 12) {
+                    // The cue's words as chips under what they are for (「學臺語・嗎」 on one line read as one odd word).
+                    Text(L("使う言葉"))
+                        .scaledFont(size: 13, weight: .bold)
+                        .foregroundStyle(Theme.muted)
+                    WrapRow(spacing: 8, lineSpacing: 8, centered: true) {
+                        ForEach(Array(Self.cueWords(q.prompt).enumerated()), id: \.offset) { _, w in
+                            Text(verbatim: w)
+                                .scaledFont(size: 24, weight: .bold)
+                                .foregroundStyle(Theme.foreground)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface2))
+                                .taiwanGlyphs()
+                        }
+                    }
                     if answered || selfMark {
                         Text(verbatim: q.answer)
                             .scaledFont(size: 19, weight: .semibold)

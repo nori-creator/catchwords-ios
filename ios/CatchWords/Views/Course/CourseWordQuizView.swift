@@ -91,6 +91,7 @@ struct CourseWordQuizView: View {
                 .scaledFont(size: 13, weight: .bold)
                 .monospacedDigit()
                 .foregroundStyle(Theme.muted)
+                .opacity(finished ? 0 : 1)
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)

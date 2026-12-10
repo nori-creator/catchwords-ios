@@ -23282,5 +23282,12 @@
   "es": "Siguiente: {1}",
   "ko": "다음: {1}",
   "vi": "Tiếp theo: {1}"
+ },
+ "使う言葉": {
+  "en": "Words to use",
+  "zh-TW": "要用的詞",
+  "es": "Palabras que usar",
+  "ko": "쓸 말",
+  "vi": "Từ cần dùng"
  }
 }

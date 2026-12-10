@@ -163,8 +163,9 @@ struct FormulaBlocks: View {
                 .padding(.vertical, size * 0.29)
                 .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.primary))
         case .slot:
+            // Never under 11 pt: in a card (size 17) 「動作A」「起点」 were 8.5 pt.
             Text(part.text)
-                .font(.system(size: size * 0.5, weight: .bold))
+                .font(.system(size: max(size * 0.5, 11), weight: .bold))
                 .lineLimit(1)
                 .fixedSize()
                 .foregroundStyle(Theme.primaryInk)
