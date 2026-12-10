@@ -31,11 +31,15 @@ nonisolated struct Book: Identifiable, Equatable, Sendable, Decodable {
     var createdAt: Date?
     var updatedAt: Date?
     var entries: [Entry]
+    /// The course volume the book is (`books.course_level` / `course_part`: 當代中文課程 5-1 → 5 and 1), when marked.
+    var courseLevel: Int?
+    var coursePart: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, title, entries = "book_entries"
         case coverPath = "cover_path", coverColor = "cover_color", spinePath = "spine_path", examDay = "exam_date"
         case createdAt = "created_at", updatedAt = "updated_at"
+        case courseLevel = "course_level", coursePart = "course_part"
     }
 
     init(id: String, title: String, coverPath: String? = nil, coverColor: String? = nil, spinePath: String? = nil,
@@ -62,6 +66,27 @@ nonisolated struct Book: Identifiable, Equatable, Sendable, Decodable {
         createdAt = try? c.decodeIfPresent(Date.self, forKey: .createdAt)
         updatedAt = try? c.decodeIfPresent(Date.self, forKey: .updatedAt)
         entries = ((try? c.decodeIfPresent([Entry].self, forKey: .entries)) ?? []).sorted { $0.position < $1.position }
+        courseLevel = try? c.decodeIfPresent(Int.self, forKey: .courseLevel)
+        coursePart = try? c.decodeIfPresent(Int.self, forKey: .coursePart)
+    }
+
+    /// The MTC textbook volume this book is (owner 2026-12-10: 「スキャンした5-1の単語帳はコースに統合して…mtcのものは
+    /// コースに統合する」): marked on the book, or named so — 「當代中文課程 5-1」 as the camera titles a page of it.
+    /// Such a book's lessons are the course's (学習 › コース), not the shelf's.
+    var courseVolume: (level: Int, part: Int)? {
+        if let l = courseLevel, let p = coursePart, (1...6).contains(l), (1...3).contains(p) { return (l, p) }
+        return Self.volume(in: title)
+    }
+
+    /// 「當代中文課程 5-1」「当代中文课程5－2」 → (5, 1). Other titles → nil.
+    static func volume(in title: String) -> (level: Int, part: Int)? {
+        guard let r = title.range(of: #"[當当]代中文[課课]程\s*([1-6])\s*[-－–—]\s*([1-3])"#, options: .regularExpression)
+        else { return nil }
+        let digits = title[r].filter(\.isNumber).compactMap { Int(String($0)) }
+        guard digits.count >= 2 else { return nil }
+        let level = digits[digits.count - 2], part = digits[digits.count - 1]
+        guard part <= CoursePlace.parts(of: level) else { return nil }
+        return (level, part)
     }
 
     var stickerIds: [String] { entries.map(\.stickerId) }

@@ -221,7 +221,7 @@ struct BookShelfView: View {
     @ViewBuilder private var content: some View {
         if !store.hasLoaded {
             ProgressView().tint(material.ink).frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if store.books.isEmpty {
+        } else if store.shelfBooks.isEmpty {
             empty
         } else {
             GeometryReader { g in
@@ -254,7 +254,7 @@ struct BookShelfView: View {
     private func boardRows(width: CGFloat) -> some View {
         let c = layout.columns
         let w = bookWidth(width)
-        let rows = stride(from: 0, to: store.books.count, by: c).map { Array(store.books[$0..<min($0 + c, store.books.count)]) }
+        let rows = stride(from: 0, to: store.shelfBooks.count, by: c).map { Array(store.shelfBooks[$0..<min($0 + c, store.shelfBooks.count)]) }
         return VStack(spacing: 26) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 VStack(spacing: 0) {
@@ -286,7 +286,7 @@ struct BookShelfView: View {
         let w = bookWidth(width)
         return LazyVGrid(columns: Array(repeating: GridItem(.fixed(w), spacing: 16, alignment: .top), count: layout.columns),
                          alignment: .center, spacing: 26) {
-            ForEach(store.books) { b in
+            ForEach(store.shelfBooks) { b in
                 VStack(alignment: .leading, spacing: 10) {
                     bookButton(b, width: w)
                     BookLabel(book: b, progress: store.progress(b, dex: dex), details: details, material: material,
@@ -301,7 +301,7 @@ struct BookShelfView: View {
 
     private var listRows: some View {
         LazyVStack(spacing: 8) {
-            ForEach(store.books) { b in
+            ForEach(store.shelfBooks) { b in
                 let p = store.progress(b, dex: dex)
                 Button { open(b) } label: {
                     HStack(spacing: 12) {
@@ -347,7 +347,7 @@ struct BookShelfView: View {
         let maxW = width - 36
         var rows: [[(Book, CGFloat)]] = [[]]
         var sum: CGFloat = 0
-        for b in store.books {
+        for b in store.shelfBooks {
             let w = BookSpineView.width(for: b, height: Self.spineHeight(b, 0), cloth: max(28, min(46, 22 + CGFloat(b.entries.count) / 12)))
             if sum + w + 3 > maxW, !(rows.last?.isEmpty ?? true) {
                 rows.append([])

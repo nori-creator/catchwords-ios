@@ -8,6 +8,10 @@ struct CourseSection: View {
     @State private var store = CourseStore.shared
     @State private var opened: CourseLesson?
     @State private var unlocking: CourseLesson?
+    /// The volume's whole book (its words with no lesson too), from the volume's heading.
+    @State private var bookOpened: OpenedBook?
+
+    struct OpenedBook: Identifiable { let id: String }
 
     var body: some View {
         Group {
@@ -24,8 +28,18 @@ struct CourseSection: View {
             }
         }
         .task {
+            store.adopt(books.books)
             await store.load()
+            await books.load()
+            store.adopt(books.books)
             await store.makePending(books: books, dex: dex)
+            store.adopt(books.books)
+        }
+        .onChange(of: books.books) { _, now in store.adopt(now) }
+        .sheet(item: $bookOpened) { opened in
+            NavigationStack {
+                BookPageView(bookId: opened.id) { bookOpened = nil }
+            }
         }
         .fullScreenCover(item: $opened) { CourseLessonView(place: $0.place) }
         .confirmationDialog(L("この課を先に開けますか？"), isPresented: Binding(
@@ -58,7 +72,7 @@ struct CourseSection: View {
                         Text(verbatim: "\(next.lesson.place.volume) · \(Self.lessonName(next.lesson.place.lesson))")  // lang-ok: numbers and the app's own 「第n課」
                             .scaledFont(size: 14, weight: .semibold)
                             .foregroundStyle(.white.opacity(0.85))
-                        Text(next.lesson.title)  // lang-ok: the textbook's own title (the language learned)
+                        Text(Self.title(next.lesson))  // lang-ok: the textbook's own title (the language learned)
                             .scaledFont(size: 26, weight: .heavy)
                             .foregroundStyle(.white)
                             .lineLimit(2)
@@ -109,19 +123,7 @@ struct CourseSection: View {
 
     private func volumeCard(_ volume: CourseVolume, progress: CourseProgress) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(L("レベル\(volume.level)"))
-                    .scaledFont(size: 13, weight: .bold)
-                    .foregroundStyle(Theme.primaryInk)
-                Text(verbatim: CourseStore.volumeTitle(level: volume.level, part: volume.part))
-                    .scaledFont(size: 17, weight: .bold)
-                    .foregroundStyle(Theme.foreground)
-                    .taiwanGlyphs()
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-            .padding(.bottom, 6)
+            volumeHeading(volume, progress: progress)
             ForEach(Array(volume.lessons.enumerated()), id: \.element.id) { i, lesson in
                 if i > 0 { Divider().overlay(Theme.border).padding(.leading, 66) }
                 lessonRow(lesson, progress: progress)
@@ -130,6 +132,64 @@ struct CourseSection: View {
         .padding(.bottom, 6)
         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.card))
         .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+    }
+
+    /// The volume's heading: the textbook's own cover when the learner photographed it (owner 2026-12-10: 「コースの見出し
+    /// に5-1の教科書の表紙を使って」), its name and Level, how far the lessons have come, and the whole book.
+    @ViewBuilder private func volumeHeading(_ volume: CourseVolume, progress: CourseProgress) -> some View {
+        let book = books.volumeBook(level: volume.level, part: volume.part)
+        let cleared = volume.lessons.filter(progress.isCleared).count
+        HStack(alignment: .center, spacing: 14) {
+            if let book {
+                BookCoverView(book: book, width: 58, showsDue: false)
+                    .padding(.trailing, 4)
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("レベル\(volume.level)"))
+                    .scaledFont(size: 13, weight: .bold)
+                    .foregroundStyle(Theme.primaryInk)
+                Text(verbatim: CourseStore.volumeTitle(level: volume.level, part: volume.part))
+                    .scaledFont(size: book == nil ? 17 : 19, weight: .heavy)
+                    .foregroundStyle(Theme.foreground)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .taiwanGlyphs()
+                Text(L("\(volume.lessons.count)課 · 合格 \(cleared)"))
+                    .scaledFont(size: 13, weight: .semibold)
+                    .foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: 8)
+            if let book {
+                Button {
+                    Haptics.selection()
+                    bookOpened = OpenedBook(id: book.id)
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(L("全部の語"))
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                    }
+                    .scaledFont(size: 13, weight: .bold)
+                    .foregroundStyle(Theme.primaryInk)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 34)
+                    .background(Capsule().fill(Theme.inset))
+                }
+                .buttonStyle(PressableStyle(scale: 0.96))
+                .accessibilityIdentifier("course.volume.book")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 10)
+    }
+
+    /// A lesson's title: the textbook's, or — a lesson taken from the learner's photographed book, whose title the
+    /// pages did not give — its words' count.
+    static func title(_ lesson: CourseLesson) -> String {
+        if !lesson.title.isEmpty { return lesson.title }
+        let n = lesson.words?.book?.stickerIds.count ?? 0
+        return L("単語 \(n)語")
     }
 
     private func lessonRow(_ lesson: CourseLesson, progress: CourseProgress) -> some View {
@@ -165,7 +225,7 @@ struct CourseSection: View {
                     Text(Self.lessonName(lesson.place.lesson))  // lang-ok: the app's own 「第n課」
                         .scaledFont(size: 12, weight: .bold)
                         .foregroundStyle(Theme.muted)
-                    Text(lesson.title)  // lang-ok: the textbook's own title (the language learned)
+                    Text(Self.title(lesson))  // lang-ok: the textbook's own title (the language learned)
                         .scaledFont(size: 17, weight: .bold)
                         .foregroundStyle(open ? Theme.foreground : Theme.muted)
                         .lineLimit(1)

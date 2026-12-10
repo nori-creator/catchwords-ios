@@ -201,14 +201,16 @@ extension StudyHomeView {
         }
         if !books.hasLoaded {
             ProgressView().frame(maxWidth: .infinity, minHeight: 120)
-        } else if books.books.isEmpty {
-            Text(L("文字で撮った単語帳が、ここに並びます。"))
+        } else if books.shelfBooks.isEmpty {
+            Text(StudyFeature.enabled && !books.books.isEmpty
+                 ? L("教科書の単語帳はコースにあります。ほかに文字で撮った単語帳が、ここに並びます。")
+                 : L("文字で撮った単語帳が、ここに並びます。"))
                 .scaledFont(size: 15)
                 .foregroundStyle(Theme.muted)
                 .frame(maxWidth: .infinity, minHeight: 80)
         } else {
             VStack(spacing: 0) {
-                ForEach(Array(books.books.enumerated()), id: \.element.id) { i, book in
+                ForEach(Array(books.shelfBooks.enumerated()), id: \.element.id) { i, book in
                     if i > 0 { Divider().overlay(Theme.border).padding(.leading, 66) }
                     bookRow(book)
                     if isShown(book) {
@@ -225,7 +227,7 @@ extension StudyHomeView {
         }
     }
 
-    private func isShown(_ book: Book) -> Bool { (shownBook ?? books.books.first?.id) == book.id }
+    private func isShown(_ book: Book) -> Bool { (shownBook ?? books.shelfBooks.first?.id) == book.id }
 
     /// One of the wordbooks' doors: the icon in its round well over its name, on a white card.
     private func door(_ title: String, icon: String, id: String, action: @escaping () -> Void) -> some View {

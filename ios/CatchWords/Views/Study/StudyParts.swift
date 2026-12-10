@@ -163,8 +163,8 @@ struct FormulaBlocks: View {
                 .padding(.vertical, size * 0.29)
                 .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.primary))
         case .slot:
-            // Never under 11 pt: in a card (size 17) 「動作A」「起点」 were 8.5 pt.
-            Text(part.text)
+            // Never under 11 pt: in a card (size 17) 「動作A」「起点」 were 8.5 pt. VP → 動詞 (`SlotName`).
+            Text(part.shown)
                 .font(.system(size: max(size * 0.5, 11), weight: .bold))
                 .lineLimit(1)
                 .fixedSize()
@@ -297,7 +297,7 @@ struct AlignedExample: View {
                 PatternSentence(text: text, units: piece, size: size, marks: [example.marks.first { text.hasPrefix($0) } ?? text])
                     .fixedSize()
             case .slot(let name):
-                Text(name)
+                Text(SlotName.everyday(name))
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Theme.primaryInk)
                     .padding(.horizontal, 7)

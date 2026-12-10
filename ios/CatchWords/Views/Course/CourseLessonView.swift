@@ -58,7 +58,7 @@ struct CourseLessonView: View {
                 .scaledFont(size: 13, weight: .bold)
                 .foregroundStyle(Theme.muted)
                 .taiwanGlyphs()
-            Text(lesson.title)  // lang-ok: the textbook's own title (the language learned)
+            Text(CourseSection.title(lesson))  // lang-ok: the textbook's own title (the language learned)
                 .scaledFont(size: 30, weight: .heavy)
                 .foregroundStyle(Theme.foreground)
                 .fixedSize(horizontal: false, vertical: true)
@@ -205,7 +205,11 @@ struct CourseWordsStepView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if book == nil { await store.makePending(books: books, dex: dex) }
-            if let book { await dex.loadBookWords(book.stickerIds) }
+            if let book {
+                await dex.loadBookWords(book.stickerIds)
+                // The words' chunks (the quiz asks nothing else): their explanations written now where missing.
+                dex.fillBookWords(book.stickerIds)
+            }
         }
         .fullScreenCover(isPresented: $quizOpen) {
             if let book { CourseWordQuizView(place: place, book: book) }

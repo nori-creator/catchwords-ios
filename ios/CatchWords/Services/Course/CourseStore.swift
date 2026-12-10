@@ -22,7 +22,32 @@ final class CourseStore {
     /// The steps with their quiz so far: they hold the way (the others are studied but do not, until theirs come).
     static let available: Set<CourseStep> = [.words, .grammar]
 
-    var lessons: [CourseLesson] { CourseLesson.lessons(items) }
+    /// The lessons of the learner's own MTC volume books (撮った「當代中文課程 5-1」): their words as the course's rows,
+    /// made on the device from the books (`CourseLesson.bookItems`), never written to `course_items`.
+    private(set) var bookItems: [CourseItem] = []
+
+    var lessons: [CourseLesson] { CourseLesson.lessons(items + bookItems) }
+
+    /// Takes the MTC volumes among the learner's books into the course (owner 2026-12-10: 「スキャンした5-1の単語帳は
+    /// コースに統合して」), and marks a volume found by its name on the book, so the course's own pages of that volume
+    /// go into the same book (`volumeBook`).
+    func adopt(_ books: [Book]) {
+        let made = CourseLesson.bookItems(books, besides: items)
+        if made != bookItems { bookItems = made }
+        #if DEBUG
+        if isPreview { return }
+        #endif
+        for book in books where book.courseLevel == nil {
+            guard let v = book.courseVolume, !marked.contains(book.id) else { continue }
+            marked.insert(book.id)
+            Task {
+                _ = try? await SupabaseClient.shared.rest("PATCH", "books?id=eq.\(book.id)",
+                                                          body: ["course_level": v.level, "course_part": v.part],
+                                                          prefer: "return=minimal")
+            }
+        }
+    }
+    @ObservationIgnored private var marked: Set<String> = []
 
     var progress: CourseProgress {
         CourseProgress(lessons: lessons, attempts: attempts, available: Self.available)

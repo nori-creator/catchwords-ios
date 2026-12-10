@@ -66,9 +66,9 @@ final class GrammarDrillTests: XCTestCase {
         XCTAssertEqual(cut.columns, [
             .init(range: 0..<6, kind: .bare),
             .init(range: 6..<10, kind: .key("不但沒有")),
-            .init(range: 10..<13, kind: .slot("A")),
+            .init(range: 10..<13, kind: .slot("予想A")),
             .init(range: 13..<15, kind: .key("反而")),
-            .init(range: 15..<19, kind: .slot("B")),
+            .init(range: 15..<19, kind: .slot("反対B")),
         ])
         XCTAssertNil(cut.tail)
     }

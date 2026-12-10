@@ -13,6 +13,8 @@ struct BookPageView: View {
     @Environment(AppRouter.self) private var router
     @Environment(ProfileStore.self) private var profile
     @State private var quiz: BookQuizModel?
+    /// The developer's review of this book: every question a chunk (owner 2026-12-10).
+    @State private var deep: StudyReviewModel?
     @State private var renaming = false
     @State private var newTitle = ""
     @State private var confirmDelete = false
@@ -139,6 +141,9 @@ struct BookPageView: View {
         }
         .fullScreenCover(item: Binding(get: { quiz.map(BookReviewHome.QuizBox.init) }, set: { if $0 == nil { quiz = nil } })) { box in
             BookQuizView(model: box.model, title: book?.title ?? "") { quiz = nil }
+        }
+        .fullScreenCover(item: Binding(get: { deep.map(BookReviewHome.DeepBox.init) }, set: { if $0 == nil { deep = nil } })) { box in
+            ReviewDeepView(model: box.model)
         }
         .sheet(isPresented: $choosingColor) {
             ClothPicker(selected: book.map(BookCloth.value(for:))) { v in
@@ -399,6 +404,11 @@ struct BookPageView: View {
 
     private func startQuiz(_ book: Book, dictation: Bool) {
         SoundService.shared.pon(open: true)
+        if !dictation, StudyFeature.enabled {
+            deep = StudyReviewModel(title: book.title, books: [book], store: store, dex: dex, minutes: profile.dailyMinutes,
+                                    dailyLimit: profile.effectiveReviewLimit, fast: false)
+            return
+        }
         quiz = BookQuizModel(bookId: book.id, books: store, dex: dex, minutes: profile.dailyMinutes,
                              dailyLimit: profile.effectiveReviewLimit, dictation: dictation)
     }

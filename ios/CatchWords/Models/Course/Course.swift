@@ -170,6 +170,38 @@ nonisolated struct CourseLesson: Identifiable, Equatable, Sendable {
 
     var id: CoursePlace { place }
 
+    /// A lesson of the learner's own photographed textbook (撮った 5-1 の単語帳, owner 2026-12-10): the class decides
+    /// its order, so it is always open — the class is where the learner is.
+    var fromBook: Bool { words?.id.hasPrefix(Self.bookPrefix) ?? false }
+
+    static let bookPrefix = "book:"
+
+    /// The words of each lesson in the learner's MTC volume books (「當代中文課程 5-1」), as the course's rows: the book's
+    /// entries by the lesson their part names (「第五課 引言」 → 5), each lesson's words a `words` row on that book.
+    /// A lesson the course already has words for (the pages sent, `course_items`) keeps its own. Entries with no lesson
+    /// stay in the book (its page, from the volume's heading). Pure: tested in `CourseTests`.
+    static func bookItems(_ books: [Book], besides items: [CourseItem]) -> [CourseItem] {
+        let taken = Set(items.filter { $0.kind == "words" }.map(\.place))
+        var out: [CourseItem] = []
+        var seen: Set<CoursePlace> = []
+        for book in books {
+            guard let volume = book.courseVolume else { continue }
+            var byLesson: [Int: [String]] = [:]
+            for e in book.ordered {
+                guard let n = BookOrder.lessonNumber(BookOrder.split(e.section).lesson), n > 0 else { continue }
+                if !(byLesson[n]?.contains(e.stickerId) ?? false) { byLesson[n, default: []].append(e.stickerId) }
+            }
+            for (n, ids) in byLesson.sorted(by: { $0.key < $1.key }) {
+                let place = CoursePlace(level: volume.level, part: volume.part, lesson: n)
+                guard !taken.contains(place), !seen.contains(place) else { continue }
+                seen.insert(place)
+                out.append(CourseItem(id: "\(bookPrefix)\(book.id):\(n)", place: place, kind: "words", key: "L\(n)",
+                                      book: CourseBookRef(bookId: book.id, stickerIds: ids)))
+            }
+        }
+        return out
+    }
+
     /// The steps this lesson shows: the ones with material, then 作文 and 課のテスト (every lesson has them).
     var steps: [CourseStep] {
         CourseStep.allCases.filter { step in
@@ -316,7 +348,7 @@ nonisolated struct CourseProgress: Sendable {
     /// new Level, when the Level before is), or when opened early.
     func isOpen(_ lesson: CourseLesson) -> Bool {
         guard let i = lessons.firstIndex(where: { $0.place == lesson.place }) else { return false }
-        if i == 0 || unlocked.contains(lesson.place) { return true }
+        if i == 0 || lesson.fromBook || unlocked.contains(lesson.place) { return true }
         let before = lessons[i - 1]
         guard isCleared(before) else { return false }
         if before.place.level < lesson.place.level { return isLevelCleared(before.place.level) }
@@ -334,8 +366,12 @@ nonisolated struct CourseProgress: Sendable {
         return false
     }
 
-    /// つづきから: the first open lesson not cleared and its first step not passed.
+    /// つづきから: the lesson the class is at — the latest lesson of the learner's own photographed textbook not
+    /// cleared — else the first open lesson not cleared; and its first step not passed.
     var next: (lesson: CourseLesson, step: CourseStep)? {
+        for l in lessons.reversed() where l.fromBook && !isCleared(l) {
+            if let s = activeSteps(l).first(where: { !hasPassed($0, at: l.place) }) { return (l, s) }
+        }
         for l in lessons where isOpen(l) && !isCleared(l) {
             if let s = activeSteps(l).first(where: { !hasPassed($0, at: l.place) }) { return (l, s) }
         }

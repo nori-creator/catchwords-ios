@@ -314,3 +314,35 @@ nonisolated enum GrammarAlign {
         return (p, x.count - s)
     }
 }
+
+/// A slot's name as the learner reads it (owner 2026-12-10: 「VP A Bのデザインが分かりづらい…Vpは動詞や A Bにはもの
+/// や動作…特にない場合はA Bでもいい」): grammar's short marks become the everyday word in the reader's language — VP and
+/// V a 動詞, NP and N a 名詞, Adj a 形容詞 … — a number after the mark kept (VP1 → 動詞1). A name already in words, and
+/// a letter alone (A, B, where the pattern names no kind for it), stays as written.
+nonisolated enum SlotName {
+    static func everyday(_ text: String) -> String {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        let mark = String(t.prefix { $0.isASCII && $0.isLetter })
+        let rest = String(t.dropFirst(mark.count))
+        guard !mark.isEmpty, rest.allSatisfy({ $0.isNumber }), let word = words[mark.uppercased()] else { return text }
+        return word + rest
+    }
+
+    private static var words: [String: String] {
+        [
+            "VP": L("動詞"), "V": L("動詞"), "VO": L("動詞"), "VERB": L("動詞"),
+            "NP": L("名詞"), "N": L("名詞"), "NOUN": L("名詞"),
+            "ADJ": L("形容詞"), "ADJP": L("形容詞"), "VS": L("形容詞"), "SV": L("形容詞"),
+            "ADV": L("副詞"), "ADVP": L("副詞"),
+            "S": L("文"), "CLAUSE": L("文"),
+            "NUM": L("数"), "NU": L("数"),
+            "PW": L("場所"), "PLACE": L("場所"),
+            "TW": L("時"), "TIME": L("時"),
+        ]
+    }
+}
+
+extension GrammarPart {
+    /// The text drawn: a slot's everyday name (`SlotName`), anything else as written.
+    var shown: String { kind == .slot ? SlotName.everyday(text) : text }
+}

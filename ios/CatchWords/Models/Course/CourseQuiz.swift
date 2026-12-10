@@ -1,80 +1,73 @@
 import Foundation
 
-/// A lesson's word quiz (the 単語 step's 小テスト): ten questions on the lesson's words — heard and written (MTC's 聽寫,
-/// the characters chosen from four of the lesson's words), from the meaning to the characters, and said aloud (passed
-/// by the pronunciation work's pass line: 「通じた」 is right). 80% passes the step (`CourseProgress.passMark`).
+/// A lesson's word quiz (the 単語 step's 小テスト): ten questions on the lesson's words, every one a chunk of the word —
+/// never the word alone (owner 2026-12-10: 「喜歡って発音しても覚えないし、使えない。outputで使えるような型で覚えたい。
+/// 公式で覚えたい。使えない意味のない覚え方はしたくない」): the chunk chosen for its meaning with the formula in view and
+/// then said, a chunk said from its meaning (the formula as the hint), and the similar words told apart in a sentence.
+/// The questions are made by the review's planner (`ReviewPlan.make`) and heard through the pronunciation work's pass line
+/// (「通じた」 is right, three tries). 80% passes the step (`CourseProgress.passMark`). A test, taken again until it passes:
+/// nothing of it goes into the words' own review.
 nonisolated enum CourseQuiz {
-    /// One word of the lesson as the quiz asks it.
-    struct Word: Equatable, Sendable {
-        let id: String
-        let word: String
-        let pinyin: String
-        let zhuyin: String
-        let gloss: String
-    }
-
-    enum Kind: String, Sendable {
-        /// The word heard; its characters chosen (聽寫).
-        case listen
-        /// The meaning read; the characters chosen.
-        case meaning
-        /// The characters and meaning read; the word said aloud.
-        case say
-    }
-
-    struct Question: Identifiable, Equatable, Sendable {
-        let id: Int
-        let kind: Kind
-        let word: Word
-        /// The four characters to choose from (the word among them), for `listen` and `meaning`.
-        let choices: [String]
-    }
-
     static let size = 10
 
-    /// The quiz on `words`: as many different words as it can (each word once while there are enough), listen 4,
-    /// meaning 3, say 3 — or listen 6, meaning 4 where the phone cannot hear Chinese.
-    static func questions(_ words: [Word], canSpeak: Bool, seed: UInt64, count: Int = size) -> [Question] {
-        let usable = words.filter { !$0.word.isEmpty }
-        guard !usable.isEmpty else { return [] }
+    /// The stage the test's questions are made at: wrong chunks one word apart (`ReviewPlan.level` .near), the formula in
+    /// view as the hint for saying a chunk, two words to tell apart.
+    static let stage: BookStage = .hear
+
+    /// The ten forms: 選んで言う 4, チャンクを言う 3, 使い分け 3 (in that share for another count), never the same form twice
+    /// in a row: each next one is the form with the most left that differs from the last, the seed choosing among equals.
+    static func plan(count: Int = size, seed: UInt64) -> [ReviewForm] {
+        guard count > 0 else { return [] }
+        let base: [ReviewForm] = Array(repeating: .chooseSay, count: 4) + Array(repeating: .sayChunk, count: 3)
+            + Array(repeating: .contrast, count: 3)
+        var left: [ReviewForm: Int] = [:]
+        for i in 0..<count { left[base[i % base.count], default: 0] += 1 }
         var rng = SeededRandom(seed: seed)
-        var pool = usable.shuffled(using: &rng)
-        while pool.count < count { pool += usable.shuffled(using: &rng) }
-        let picked = Array(pool.prefix(count))
-        let plan: [Kind] = canSpeak
-            ? Array(repeating: .listen, count: 4) + Array(repeating: .meaning, count: 3) + Array(repeating: .say, count: 3)
-            : Array(repeating: .listen, count: 6) + Array(repeating: .meaning, count: 4)
-        var kinds = Array(plan.prefix(count)).shuffled(using: &rng)
-        while kinds.count < count { kinds.append(.listen) }
-        // A word without a meaning is not asked from its meaning.
-        for i in kinds.indices where kinds[i] == .meaning && picked[i].gloss.isEmpty { kinds[i] = .listen }
-        return picked.enumerated().map { i, w in
-            let kind = kinds[i]
-            let choices = kind == .say ? [] : ([w.word] + distractors(for: w, among: usable, count: 3, rng: &rng)).shuffled(using: &rng)
-            return Question(id: i, kind: kind, word: w, choices: choices)
+        var out: [ReviewForm] = []
+        while out.count < count {
+            let open = left.keys.filter { left[$0, default: 0] > 0 }
+            let differ = open.filter { $0 != out.last }
+            let pool = differ.isEmpty ? open : differ
+            guard let most = pool.map({ left[$0, default: 0] }).max() else { break }
+            // In a fixed order before the seed picks (a dictionary's order changes from run to run).
+            let top = ReviewForm.allCases.filter { pool.contains($0) && left[$0, default: 0] == most }
+            let pick = top[Int(rng.next() % UInt64(top.count))]
+            out.append(pick)
+            left[pick, default: 0] -= 1
+        }
+        return out
+    }
+
+    /// The form a question falls back to when its word has not the material for the planned one (使い分け needs the study
+    /// pack's sentence pair): 使い分け → 選んで言う → チャンクを言う.
+    static func fallbacks(_ form: ReviewForm) -> [ReviewForm] {
+        switch form {
+        case .contrast: [.contrast, .chooseSay, .sayChunk]
+        case .chooseSay: [.chooseSay, .sayChunk]
+        case .sayChunk: [.sayChunk, .chooseSay]
+        default: [form, .chooseSay, .sayChunk]
         }
     }
 
-    /// Wrong choices from the lesson's other words: the ones that look most like it first (sharing a character, then the
-    /// same length), so the right one is chosen by knowing it, not by its shape.
-    static func distractors(for w: Word, among words: [Word], count: Int, rng: inout SeededRandom) -> [String] {
-        let chars = Set(w.word)
-        // In the lesson's order without repeats (a `Set` would change the order from run to run), shuffled with the
-        // quiz's seed, then the closest first — ties keep the shuffled order, so one seed always gives one quiz.
-        var seen: Set<String> = [w.word]
-        let others = words.map(\.word).filter { seen.insert($0).inserted }
-        let ranked = others.shuffled(using: &rng).enumerated().sorted { a, b in
-            let ca = closeness(a.element, to: w.word, chars: chars), cb = closeness(b.element, to: w.word, chars: chars)
-            return ca != cb ? ca > cb : a.offset < b.offset
+    /// The words asked (their ids): each word once while there are enough, in the seed's order; with fewer words than
+    /// questions they come round again (asked with another of their chunks), never the same word twice in a row.
+    static func words(_ ids: [String], count: Int = size, seed: UInt64) -> [String] {
+        var seen: Set<String> = []
+        let unique = ids.filter { seen.insert($0).inserted }
+        guard !unique.isEmpty, count > 0 else { return [] }
+        var rng = SeededRandom(seed: seed)
+        var out: [String] = []
+        while out.count < count {
+            var round = unique.shuffled(using: &rng)
+            if round.count > 1, round.first == out.last { round.swapAt(0, 1) }
+            out += round
         }
-        return ranked.prefix(count).map(\.element)
+        return Array(out.prefix(count))
     }
 
-    private static func closeness(_ a: String, to word: String, chars: Set<Character>) -> Int {
-        let shared = Set(a).intersection(chars).count
-        let sameLength = a.count == word.count ? 1 : 0
-        return shared * 2 + sameLength
-    }
+    /// The fewest of the lesson's words that must have their chunks written before the test is given (a test on two words
+    /// is not a test of the lesson).
+    static func minimumReady(of total: Int) -> Int { min(total, 4) }
 
     /// The score out of 100.
     static func score(correct: Int, total: Int) -> Int {

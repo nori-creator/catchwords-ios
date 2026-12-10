@@ -315,3 +315,48 @@ struct WordPictureHeroControls: View {
         .background(.black.opacity(0.55), in: Capsule())
     }
 }
+
+/// A question's picture (the wordbook review, the chunk review, the lesson's test): the word's generated picture (owner
+/// 2026-12-10: 「画像も撮った画像ではなく画像生成のものにして」), or a 4コマ's key panel. With `revealsWord` (after the
+/// answer) a word without a picture shows its characters instead; before it, nothing (the characters are the answer).
+/// Hidden where the room the answer leaves is too small to make it out.
+struct WordPictureStage: View {
+    let headword: String
+    var revealsWord = false
+
+    var body: some View {
+        let p = WordPictures.shared.picture(headword)
+        GeometryReader { g in
+            if g.size.height >= 96 {
+                if let p {
+                    let aspect = p.isComic ? 1 : WordPictureThumb.aspect(p)
+                    let h = min(g.size.height, g.size.width / aspect)
+                    image(p)
+                        .frame(width: h * aspect, height: h)
+                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .shadow(color: .black.opacity(0.08), radius: 14, y: 6)
+                        .frame(width: g.size.width, height: g.size.height)
+                } else if revealsWord {
+                    let h = min(g.size.height, g.size.width / 1.3)
+                    WordGlyphCard(headword: headword)
+                        .frame(width: h * 1.3, height: h)
+                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.border, lineWidth: 1)
+                        }
+                        .frame(width: g.size.width, height: g.size.height)
+                }
+            }
+        }
+        .task(id: p?.path ?? p?.url ?? "") { if let p, p.isComic { await ComicStory.shared.load(p) } }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func image(_ p: WordPictures.Picture) -> some View {
+        if p.isComic, let key = ComicStory.shared.panels(p)?[safe: ComicStory.keyPanel(captions: p.captions, headword: headword)] {
+            Image(uiImage: key).resizable().scaledToFill()
+        } else {
+            WordPictureImage(picture: p, contentMode: .fill)
+        }
+    }
+}

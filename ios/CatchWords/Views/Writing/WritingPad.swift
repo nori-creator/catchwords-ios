@@ -58,7 +58,7 @@ struct WritingPad: View {
         }
         .frame(width: size, height: size)
         .clipShape(.rect(cornerRadius: 22, style: .continuous))
-        .shadow(color: .black.opacity(0.5), radius: 18, y: 12)
+        .shadow(color: .black.opacity(0.1), radius: 14, y: 6)
         .modifier(Shake(amount: CGFloat(shakes)))
         .contentShape(.rect)
         .gesture(drawing)
@@ -271,9 +271,9 @@ struct FreeCharCheck: View {
         Button(action: action) {
             Text(title)
                 .scaledFont(size: 15, weight: .semibold)
-                .foregroundStyle(primary ? Color(hex: 0x0B1220) : .white)
+                .foregroundStyle(primary ? .white : Theme.foreground)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(primary ? Color.white : Color.white.opacity(0.12), in: Capsule())
+                .background(primary ? Theme.primary : Theme.surface2, in: Capsule())
         }
         .buttonStyle(.plain)
     }

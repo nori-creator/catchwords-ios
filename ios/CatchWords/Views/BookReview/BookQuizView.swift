@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// The wordbook review's round (③, owner 2026-11-29: B 撮った頁で). Dark like the scan: the page close up on top, the
-/// question below it. Its form follows the word's stage (段1–5, each with its colour).
+/// The wordbook review's round (③). Light, like the rest of the app (owner 2026-12-10: 「このダークモードやめて」): the
+/// word's own picture on top — the generated one, not the photographed page (「画像も撮った画像ではなく画像生成のものに
+/// して」) — and the question with its answers at the bottom, where the thumb is (「選択肢が上すぎる」). The Chinese
+/// answers carry their sound (「発音ボタンもない」). Its form follows the word's stage (段1–5, each with its colour).
 struct BookQuizView: View {
     @State var model: BookQuizModel
     /// The book's title, or 「すべての単語帳」.
@@ -13,17 +15,14 @@ struct BookQuizView: View {
     /// 聽寫の日 (owner 2026-12-06: 「ティンシェの中で、日にちを設定できるようにしておいて」), opened from 聽寫の練習's top bar.
     @State private var settingDay = false
 
-    private static let ink = Color(hex: 0xEAF2FF)
-    private static let sub = Color.white.opacity(0.6)
-
     var body: some View {
         ZStack {
-            Color(hex: 0x0B1220).ignoresSafeArea()
+            AppBackground()
             VStack(spacing: 0) {
                 topBar
                 switch model.phase {
                 case .loading:
-                    ProgressView().tint(.white).frame(maxHeight: .infinity)
+                    ProgressView().frame(maxHeight: .infinity)
                 case .empty(let reason):
                     emptyView(reason)
                 case .asking, .answered:
@@ -33,8 +32,6 @@ struct BookQuizView: View {
                 }
             }
         }
-        .environment(\.colorScheme, .dark)
-        .statusBarTone(.light, covering: true)
         .sheet(isPresented: $settingDay) {
             if let id = model.bookId { DictationDaySheet(bookId: id) }
         }
@@ -48,10 +45,10 @@ struct BookQuizView: View {
         HStack(spacing: 12) {
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(.white.opacity(0.12), in: Circle())
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.muted)
+                    .frame(width: 32, height: 32)
+                    .background(Circle().fill(Theme.surface2))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L("閉じる"))
@@ -61,12 +58,12 @@ struct BookQuizView: View {
                     ForEach(0..<model.total, id: \.self) { i in
                         Capsule()
                             .fill(segmentColor(i))
-                            .frame(height: 3)
+                            .frame(height: 4)
                     }
                 }
                 Text(verbatim: "\(min(model.index + 1, model.total)) / \(model.total)")
                     .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Self.sub)
+                    .foregroundStyle(Theme.muted)
             } else {
                 Spacer()
             }
@@ -90,10 +87,10 @@ struct BookQuizView: View {
                         .font(.system(size: 13, weight: .semibold).monospacedDigit())
                 }
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.foreground)
             .padding(.horizontal, day == nil ? 0 : 10)
             .frame(minWidth: 36, minHeight: 36)
-            .background(.white.opacity(0.12), in: Capsule())
+            .background(Theme.surface2, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L("聽寫の日"))
@@ -109,9 +106,9 @@ struct BookQuizView: View {
     }
 
     private func segmentColor(_ i: Int) -> Color {
-        if i < model.results.count { return model.results[i].correct ? Theme.primaryBright : Color(hex: 0xFF7A70) }
-        if i == model.index { return .white.opacity(0.85) }
-        return .white.opacity(0.18)
+        if i < model.results.count { return model.results[i].correct ? Theme.primary : Theme.destructive }
+        if i == model.index { return Theme.primary.opacity(0.35) }
+        return Theme.border
     }
 
     // MARK: Question
@@ -119,62 +116,51 @@ struct BookQuizView: View {
     @ViewBuilder private var question: some View {
         if let item = model.current {
             GeometryReader { g in
-                questionBody(item, tall: g.size.height > 700)
+                questionBody(item, tall: g.size.height > 640)
             }
         }
     }
 
-    /// A short screen (iPhone SE) writes without the page above the pad.
+    /// The picture takes the room the answer leaves; the answer sits at the bottom. A short screen (iPhone SE) writes
+    /// without the picture above the pad.
     private func questionBody(_ item: BookQuizItem, tall: Bool) -> some View {
-        let writing = item.kind == .write
-        let stageHeight: CGFloat = writing ? (tall ? 150 : 0) : (tall ? 250 : 190)
-        return VStack(spacing: 0) {
-                caption(item)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 4)
-                if stageHeight > 0 {
-                    BookQuizStage(model: model, height: stageHeight)
-                        .padding(.horizontal, 14)
-                        .padding(.top, 8)
+        VStack(spacing: 0) {
+            caption(item)
+                .padding(.horizontal, 20)
+                .padding(.top, 2)
+            Group {
+                if model.phase == .answered, let outcome = model.outcome {
+                    // The pass line's badge on the word said (2026-12-07): 合格 and the score, or 不正解 with what was
+                    // off and how to say it.
+                    BookQuizResult(item: item, outcome: outcome, last: model.index + 1 >= model.total,
+                                   practice: model.dictation, speech: item.kind == .say ? model.speech : nil) { model.next() }
+                } else {
+                    BookQuizAsk(model: model, item: item, tall: tall)
                 }
-                Group {
-                    if model.phase == .answered, let outcome = model.outcome {
-                        VStack(spacing: 14) {
-                            // The pass line's badge on the word said (2026-12-07): 合格 and the score, or 不正解 with
-                            // what was off and how to say it.
-                            if item.kind == .say {
-                                SpokenGateLine(turn: model.speech)
-                            }
-                            BookQuizResult(item: item, outcome: outcome, last: model.index + 1 >= model.total,
-                                           practice: model.dictation) { model.next() }
-                        }
-                    } else {
-                        BookQuizAsk(model: model, item: item)
-                    }
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 18)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .id(item.id + (model.phase == .answered ? "-a" : "-q"))
-                .transition(.opacity)
             }
-            .environment(\.writingPadSide, tall ? 300 : 236)
-            .animation(.easeInOut(duration: 0.25), value: model.phase)
+            .padding(.horizontal, 18)
+            .padding(.top, 10)
+            .padding(.bottom, 14)
+            .frame(maxWidth: 560, maxHeight: .infinity)
+            .frame(maxWidth: .infinity)
+            .id(item.id + (model.phase == .answered ? "-a" : "-q"))
+            .transition(.opacity)
+        }
+        .environment(\.writingPadSide, tall ? 300 : 236)
+        .animation(.easeInOut(duration: 0.25), value: model.phase)
     }
 
-    /// The book the word is from, and when its page was taken.
+    /// The book the word is from, and the word's stage.
     private func caption(_ item: BookQuizItem) -> some View {
         let book = books.books.first { $0.stickerIds.contains(item.word.stickerId) }
-        let page = PageStore.shared.page(for: item.word.stickerId)
         return HStack {
-            Text(book?.title ?? title).lineLimit(1)
+            Text(book?.title ?? title)
+                .scaledFont(size: 12, weight: .semibold)
+                .foregroundStyle(Theme.muted)
+                .lineLimit(1)
             Spacer(minLength: 8)
-            if let page {
-                Text(L("撮った頁・\(Self.day(page.createdAt))")).lineLimit(1)
-            }
+            StageChip(stage: item.stage)
         }
-        .scaledFont(size: 12, weight: .semibold)
-        .foregroundStyle(Self.sub)
     }
 
     static func day(_ d: Date) -> String {
@@ -189,17 +175,17 @@ struct BookQuizView: View {
             Spacer()
             Image(systemName: "checkmark.circle")
                 .font(.system(size: 44, weight: .semibold))
-                .foregroundStyle(Theme.primaryBright)
+                .foregroundStyle(Theme.primary)
             Text(reason)
                 .scaledFont(size: 17, weight: .semibold)
-                .foregroundStyle(Self.ink)
+                .foregroundStyle(Theme.foreground)
                 .multilineTextAlignment(.center)
             Button(action: onClose) {
                 Text(L("閉じる"))
                     .scaledFont(size: 16, weight: .semibold)
-                    .foregroundStyle(Color(hex: 0x0B1220))
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(.white, in: Capsule())
+                    .background(Theme.primary, in: Capsule())
             }
             .buttonStyle(.plain)
             .padding(.top, 10)
@@ -219,17 +205,19 @@ struct StageChip: View {
                 .scaledFont(size: 11.5, weight: .semibold)
                 .lineLimit(1)
         }
-        .foregroundStyle(.white.opacity(0.85))
+        .foregroundStyle(Theme.foreground)
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
-        .background(.white.opacity(0.1), in: Capsule())
+        .background(Theme.surface2, in: Capsule())
     }
 }
 
-/// The question: what to do, the stage, the prompt and the way to answer.
+/// The question: the picture (or the prompt, or the sound) in the room above, then what to do, the prompt and the way to
+/// answer at the bottom.
 private struct BookQuizAsk: View {
     let model: BookQuizModel
     let item: BookQuizItem
+    let tall: Bool
 
     @Environment(DexStore.self) private var dex
     @State private var revealed = false
@@ -243,22 +231,27 @@ private struct BookQuizAsk: View {
         item.kind == .write && (model.dictation || WritingLevels.level(word: item.word.headword) == .dictation)
     }
 
+    private var listens: Bool { item.kind == .listenMeaning || item.kind == .listenWord }
+    private var hasPicture: Bool { WordPictures.shared.picture(item.word.headword) != nil }
+    /// No picture: the prompt itself fills the room above, large (the pad's question keeps it beside the pad).
+    private var promptInStage: Bool { !hasPicture && !listens && item.kind != .write }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(dictating ? L("聞いて書こう（聽寫）") : item.kind.ask)
-                        .scaledFont(size: 13, weight: .semibold)
-                        .foregroundStyle(.white.opacity(0.6))
-                    prompt
-                }
-                Spacer(minLength: 8)
-                StageChip(stage: item.stage)
+        VStack(spacing: 14) {
+            stage
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(dictating ? L("聞いて書こう（聽寫）") : item.kind.ask)
+                    .scaledFont(size: 13, weight: .semibold)
+                    .foregroundStyle(Theme.muted)
+                if !promptInStage { prompt(big: false) }
+                answerArea
             }
-            answerArea
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .onAppear {
-            if item.kind == .listenMeaning || item.kind == .listenWord { speak() }
+            if listens { speak() }
             tones = Array(repeating: nil, count: Tones.of(zhuyin: item.word.zhuyin).count)
             order = []
         }
@@ -266,32 +259,67 @@ private struct BookQuizAsk: View {
 
     private func speak() { SoundService.shared.speak(item.word.headword) }
 
-    @ViewBuilder private var prompt: some View {
-        switch item.kind {
-        case .write where dictating:
-            Text(L("\(item.word.headword.count)字"))
-                .scaledFont(size: 20, weight: .bold)
-                .foregroundStyle(.white.opacity(0.55))
-        case .meaningToWord, .say, .sayInHead, .write:
-            Text(item.word.meaning)
-                .scaledFont(size: 24, weight: .bold)
-                .foregroundStyle(.white)
-                .fixedSize(horizontal: false, vertical: true)
-        case .cloze:
-            Text(Self.blanked(item.word.sentence ?? "", word: item.word.headword))
-                .scaledFont(size: 22, weight: .semibold)
-                .foregroundStyle(.white)
-                .fixedSize(horizontal: false, vertical: true)
-        case .order:
-            if let t = word?.exampleTranslation, !ReaderLanguage.shown(t).isEmpty {
-                Text(ReaderLanguage.shown(t))
-                    .scaledFont(size: 17, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder private var stage: some View {
+        if listens {
+            VStack(spacing: 10) {
+                Button(action: speak) {
+                    Image(systemName: "speaker.wave.2.fill")
+                        .font(.system(size: 32, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 92, height: 92)
+                        .background(Circle().fill(Theme.brandGradient))
+                        .shadow(color: Theme.primary.opacity(0.3), radius: 12, y: 5)
+                }
+                .buttonStyle(PressableStyle(scale: 0.95))
+                .accessibilityLabel(L("もう一度聞く"))
+                .accessibilityIdentifier("bookquiz.listen")
+                Text(L("もう一度聞く"))
+                    .scaledFont(size: 13, weight: .semibold)
+                    .foregroundStyle(Theme.muted)
             }
-        case .listenMeaning, .listenWord, .tone:
-            EmptyView()
+        } else if hasPicture, item.kind != .write || tall {
+            WordPictureStage(headword: item.word.headword)
+        } else if promptInStage {
+            prompt(big: true)
+                .padding(.horizontal, 8)
+        } else {
+            Color.clear
         }
+    }
+
+    @ViewBuilder private func prompt(big: Bool) -> some View {
+        Group {
+            switch item.kind {
+            case .write where dictating:
+                Text(L("\(item.word.headword.count)字"))
+                    .scaledFont(size: big ? 34 : 20, weight: .bold)
+                    .foregroundStyle(Theme.muted)
+            case .meaningToWord, .say, .sayInHead, .write:
+                Text(item.word.meaning)
+                    .scaledFont(size: big ? 34 : 24, weight: .bold)
+                    .foregroundStyle(Theme.foreground)
+            case .cloze:
+                Text(Self.blanked(item.word.sentence ?? "", word: item.word.headword))
+                    .scaledFont(size: big ? 28 : 22, weight: .semibold)
+                    .foregroundStyle(Theme.foreground)
+                    .taiwanGlyphs()
+            case .order:
+                if let t = word?.exampleTranslation, !ReaderLanguage.shown(t).isEmpty {
+                    Text(ReaderLanguage.shown(t))
+                        .scaledFont(size: big ? 22 : 17, weight: .semibold)
+                        .foregroundStyle(Theme.foreground)
+                }
+            case .tone:
+                // The characters are below; the meaning above only places the word.
+                Text(item.word.meaning)
+                    .scaledFont(size: 20, weight: .semibold)
+                    .foregroundStyle(Theme.muted)
+            case .listenMeaning, .listenWord:
+                EmptyView()
+            }
+        }
+        .multilineTextAlignment(big ? .center : .leading)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// The sentence with the word's place left open.
@@ -301,12 +329,13 @@ private struct BookQuizAsk: View {
 
     @ViewBuilder private var answerArea: some View {
         switch item.kind {
-        case .meaningToWord, .cloze, .listenWord:
-            if item.kind == .listenWord { listenRow }
-            ChoiceGrid(choices: model.choices[item.id] ?? [], big: true) { model.choose($0) }
+        case .meaningToWord, .cloze:
+            ChoiceGrid(choices: model.choices[item.id] ?? [], chinese: true, sounds: true) { model.choose($0) }
+        case .listenWord:
+            // Not here: hearing each answer would match the sound without knowing the word.
+            ChoiceGrid(choices: model.choices[item.id] ?? [], chinese: true, sounds: false) { model.choose($0) }
         case .listenMeaning:
-            listenRow
-            ChoiceGrid(choices: model.choices[item.id] ?? [], big: false) { model.choose($0) }
+            ChoiceGrid(choices: model.choices[item.id] ?? [], chinese: false, sounds: false) { model.choose($0) }
         case .tone:
             toneArea
         case .say:
@@ -320,28 +349,10 @@ private struct BookQuizAsk: View {
             if !model.dictation {
                 Button(L("今は書けない")) { model.goNoWrite() }
                     .scaledFont(size: 14, weight: .semibold)
-                    .foregroundStyle(Theme.primaryBright)
+                    .foregroundStyle(Theme.primaryInk)
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("bookquiz.nowrite")
             }
-        }
-    }
-
-    private var listenRow: some View {
-        HStack(spacing: 12) {
-            Button(action: speak) {
-                Image(systemName: "speaker.wave.2.fill")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 56, height: 56)
-                    .background(Theme.primary, in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L("もう一度聞く"))
-            .accessibilityIdentifier("bookquiz.listen")
-            Text(L("もう一度聞く"))
-                .scaledFont(size: 13, weight: .semibold)
-                .foregroundStyle(.white.opacity(0.6))
         }
     }
 
@@ -353,15 +364,17 @@ private struct BookQuizAsk: View {
         return VStack(spacing: 14) {
             HStack(spacing: 16) {
                 ForEach(Array(chars.prefix(want.count).enumerated()), id: \.offset) { i, ch in
+                    let chosen = tones.indices.contains(i) ? tones[i] : nil
                     VStack(spacing: 6) {
                         Text(String(ch))
                             .font(.system(size: 44, weight: .medium))
-                            .foregroundStyle(.white)
-                        Text(tones.indices.contains(i) && tones[i] != nil ? Self.toneName(tones[i]!) : "?")
+                            .foregroundStyle(Theme.foreground)
+                            .taiwanGlyphs()
+                        Text(chosen.map(Self.toneName) ?? "?")
                             .scaledFont(size: 12, weight: .bold)
-                            .foregroundStyle(.white.opacity(0.85))
+                            .foregroundStyle(chosen == nil ? Theme.muted : Theme.primaryInk)
                             .frame(minWidth: 52, minHeight: 24)
-                            .background(.white.opacity(tones.indices.contains(i) && tones[i] != nil ? 0.22 : 0.08),
+                            .background(chosen == nil ? Theme.surface2 : Theme.inset,
                                         in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                     }
                 }
@@ -374,11 +387,14 @@ private struct BookQuizAsk: View {
                             Text(Tones.marks[t]).font(.system(size: 18, weight: .bold))
                             Text(Self.toneName(t)).scaledFont(size: 10.5, weight: .semibold).lineLimit(1).minimumScaleFactor(0.7)
                         }
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.foreground)
                         .frame(maxWidth: .infinity, minHeight: 58)
-                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.border, lineWidth: 1)
+                        }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableStyle(scale: 0.96))
                     .accessibilityIdentifier("bookquiz.tone.\(t)")
                 }
             }
@@ -402,17 +418,13 @@ private struct BookQuizAsk: View {
         if revealed {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    ZhuyinWordView(headword: item.word.headword, zhuyin: item.word.zhuyin, size: 34, color: .white,
-                                   readingColor: .white.opacity(0.7), pinyin: word?.pinyin, language: "zh-TW")
-                    Button(action: speak) {
-                        Image(systemName: "speaker.wave.2.fill").foregroundStyle(Theme.primaryBright)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L("発音を聞く"))
+                    ZhuyinWordView(headword: item.word.headword, zhuyin: item.word.zhuyin, size: 34, color: Theme.foreground,
+                                   readingColor: Theme.muted, pinyin: word?.pinyin, language: "zh-TW")
+                    SpeakerButton(text: item.word.headword, size: 36)
                 }
                 HStack(spacing: 10) {
-                    gradeButton(L("言えなかった"), primary: false) { model.selfGrade(false) }
-                    gradeButton(L("言えた"), primary: true) { model.selfGrade(true) }
+                    BookQuizButton(title: L("言えなかった"), primary: false) { model.selfGrade(false) }
+                    BookQuizButton(title: L("言えた"), primary: true) { model.selfGrade(true) }
                 }
             }
             .onAppear { speak() }
@@ -420,25 +432,14 @@ private struct BookQuizAsk: View {
             VStack(spacing: 10) {
                 Text(L("中国語で心の中で言ってみてから、めくって確かめます。"))
                     .scaledFont(size: 14)
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                gradeButton(L("めくる"), primary: true) {
+                BookQuizButton(title: L("めくる"), primary: true) {
                     withAnimation(.easeInOut(duration: 0.3)) { revealed = true }
                 }
                 .accessibilityIdentifier("bookquiz.flip")
             }
         }
-    }
-
-    private func gradeButton(_ title: String, primary: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .scaledFont(size: 16, weight: .semibold)
-                .foregroundStyle(primary ? Color(hex: 0x0B1220) : .white)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(primary ? Color.white : Color.white.opacity(0.12), in: Capsule())
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: Order
@@ -456,7 +457,7 @@ private struct BookQuizAsk: View {
             .frame(minHeight: 46, alignment: .topLeading)
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             FlowRow(spacing: 6) {
                 ForEach(Array(left.enumerated()), id: \.offset) { _, p in
                     Button {
@@ -480,18 +481,42 @@ private struct BookQuizAsk: View {
     private func piece(_ text: String, filled: Bool) -> some View {
         Text(text)
             .font(.system(size: 19, weight: .medium))
-            .foregroundStyle(.white)
+            .foregroundStyle(filled ? Theme.primaryInk : Theme.foreground)
+            .taiwanGlyphs()
             .padding(.horizontal, 12)
             .frame(minHeight: 40)
-            .background(.white.opacity(filled ? 0.2 : 0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(filled ? Theme.inset : Theme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.border, lineWidth: filled ? 0 : 1)
+            }
     }
 }
 
-/// Four answers in two rows.
+/// A full-width answer button (言えた / めくる …).
+private struct BookQuizButton: View {
+    let title: String
+    let primary: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .scaledFont(size: 16, weight: .semibold)
+                .foregroundStyle(primary ? .white : Theme.foreground)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(primary ? Theme.primary : Theme.surface2, in: Capsule())
+        }
+        .buttonStyle(PressableStyle(scale: 0.98))
+    }
+}
+
+/// Four answers in two rows. Chinese answers carry their sound (a small speaker at their end), unless hearing them would
+/// give the answer away.
 private struct ChoiceGrid: View {
     let choices: [String]
-    /// Characters (big) or meanings.
-    let big: Bool
+    /// Characters (large) or meanings.
+    let chinese: Bool
+    let sounds: Bool
     let onPick: (String) -> Void
 
     var body: some View {
@@ -499,20 +524,26 @@ private struct ChoiceGrid: View {
             ForEach(choices, id: \.self) { c in
                 Button { onPick(c) } label: {
                     Text(c)
-                        .font(big ? .system(size: 24, weight: .medium) : .system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .font(chinese ? .system(size: 24, weight: .medium) : .system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.foreground)
+                        .taiwanGlyphs(chinese)
                         .lineLimit(2)
                         .minimumScaleFactor(0.6)
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 8)
-                        .frame(maxWidth: .infinity, minHeight: 62)
-                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .padding(.leading, 8)
+                        .padding(.trailing, sounds ? 42 : 8)
+                        .frame(maxWidth: .infinity, minHeight: 66)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .overlay {
-                            RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.5)
+                            RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.border, lineWidth: 1)
                         }
-                        .contentShape(.rect(cornerRadius: 16))
+                        .shadow(color: .black.opacity(0.04), radius: 6, y: 2)
+                        .contentShape(.rect(cornerRadius: 18))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableStyle(scale: 0.97))
+                .overlay(alignment: .trailing) {
+                    if sounds { SpeakerButton(text: c, size: 34).padding(.trailing, 6) }
+                }
                 .accessibilityIdentifier("bookquiz.choice")
             }
         }
@@ -538,24 +569,24 @@ private struct SayArea: View {
                     .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 72, height: 72)
-                    .background(model.speech.state == .listening ? Color(hex: 0xD9572B) : Theme.primary, in: Circle())
+                    .background(model.speech.state == .listening ? Theme.destructive : Theme.primary, in: Circle())
                     .symbolEffect(.variableColor.iterative, isActive: model.speech.state == .listening)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L("話す"))
             .accessibilityIdentifier("bookquiz.mic")
             Capsule()
-                .fill(Theme.primaryBright)
+                .fill(Theme.primary)
                 .frame(width: 40 + 160 * model.speech.level, height: 3)
                 .animation(.easeOut(duration: 0.1), value: model.speech.level)
                 .opacity(model.speech.state == .listening ? 1 : 0)
             Text(status)
                 .scaledFont(size: 13, weight: .semibold)
-                .foregroundStyle(.white.opacity(0.6))
+                .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
             Button(L("今は話せない")) { model.goSilent() }
                 .scaledFont(size: 14, weight: .semibold)
-                .foregroundStyle(Theme.primaryBright)
+                .foregroundStyle(Theme.primaryInk)
                 .accessibilityIdentifier("bookquiz.silent")
         }
         .frame(maxWidth: .infinity)
@@ -605,71 +636,71 @@ private struct SayArea: View {
     }
 }
 
-/// After answering: the word as the app writes it, its meaning, right or wrong, and the memory it now has.
+
+/// After answering: the word's picture (or its characters), the word as the app writes it with its sound, its meaning,
+/// right or wrong, the memory it now has, and the button to go on — at the bottom, like the answers were.
 private struct BookQuizResult: View {
     let item: BookQuizItem
     let outcome: BookQuizModel.Outcome
     let last: Bool
     /// 聽寫の練習: not graded, so no memory line.
     var practice = false
+    /// A word said: the pass line's badge above the word.
+    var speech: SpokenTurn? = nil
     let onNext: () -> Void
 
     @Environment(DexStore.self) private var dex
 
     var body: some View {
         let w = dex.current(item.word.stickerId)?.word
-        VStack(alignment: .leading, spacing: 14) {
-            // The word's picture after the answer (Pro, owner 2026-11-29: every word, every part of speech).
-            if let p = WordPictures.shared.picture(item.word.headword) {
-                WordPictureStrip(picture: p)
-            }
-            HStack(alignment: .bottom, spacing: 10) {
-                ZhuyinWordView(headword: item.word.headword, zhuyin: item.word.zhuyin, size: 36, color: .white,
-                               readingColor: .white.opacity(0.7), pinyin: w?.pinyin, language: "zh-TW")
-                Button { SoundService.shared.speak(item.word.headword) } label: {
-                    Image(systemName: "speaker.wave.2.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.primaryBright)
-                        .frame(width: 32, height: 32)
-                        .background(Theme.primaryBright.opacity(0.16), in: Circle())
+        VStack(spacing: 14) {
+            WordPictureStage(headword: item.word.headword, revealsWord: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(alignment: .leading, spacing: 12) {
+                if let speech { SpokenGateLine(turn: speech) }
+                HStack(alignment: .center, spacing: 10) {
+                    ZhuyinWordView(headword: item.word.headword, zhuyin: item.word.zhuyin, size: 36, color: Theme.foreground,
+                                   readingColor: Theme.muted, pinyin: w?.pinyin, language: "zh-TW")
+                    SpeakerButton(text: item.word.headword, size: 36)
+                    Spacer(minLength: 8)
+                    Text(item.word.meaning)
+                        .scaledFont(size: 17, weight: .semibold)
+                        .foregroundStyle(Theme.foreground)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.trailing)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L("発音を聞く"))
-                Spacer(minLength: 8)
-                Text(item.word.meaning)
-                    .scaledFont(size: 17, weight: .semibold)
-                    .foregroundStyle(.white)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.trailing)
+                HStack {
+                    Label(outcome.correct ? L("正解") : L("あとでもう一度"),
+                          systemImage: outcome.correct ? "checkmark.circle.fill" : "arrow.uturn.backward.circle.fill")
+                        .foregroundStyle(outcome.correct ? Theme.ok : Theme.destructive)
+                        .fontWeight(.bold)
+                    Spacer(minLength: 8)
+                    Text(detail)
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .scaledFont(size: 13.5, weight: .medium)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 42)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.border, lineWidth: 1) }
+                if outcome.unsaved {
+                    Text(L("保存できませんでした。この語はあとでもう一度出ます。"))
+                        .scaledFont(size: 12)
+                        .foregroundStyle(Theme.muted)
+                }
+                Button(action: onNext) {
+                    Text(last ? L("結果を見る") : L("次の問題へ"))
+                        .scaledFont(size: 16, weight: .semibold)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(Theme.primary, in: Capsule())
+                }
+                .buttonStyle(PressableStyle(scale: 0.98))
+                .accessibilityIdentifier("bookquiz.next")
             }
-            HStack {
-                Text(outcome.correct ? L("正解") : L("あとでもう一度"))
-                    .foregroundStyle(outcome.correct ? Theme.primaryBright : Color(hex: 0xFF7A70))
-                    .fontWeight(.bold)
-                Spacer(minLength: 8)
-                Text(detail)
-                    .foregroundStyle(.white.opacity(0.75))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .scaledFont(size: 13.5, weight: .medium)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 40)
-            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            if outcome.unsaved {
-                Text(L("保存できませんでした。この語はあとでもう一度出ます。"))
-                    .scaledFont(size: 12)
-                    .foregroundStyle(.white.opacity(0.6))
-            }
-            Button(action: onNext) {
-                Text(last ? L("結果を見る") : L("次の問題へ"))
-                    .scaledFont(size: 16, weight: .semibold)
-                    .foregroundStyle(Color(hex: 0x0B1220))
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(.white, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("bookquiz.next")
+            .fixedSize(horizontal: false, vertical: true)
         }
         .onAppear { if !outcome.correct { SoundService.shared.speak(item.word.headword) } }
     }
@@ -693,44 +724,49 @@ private struct BookQuizSummary: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(L("\(model.total)問中 \(model.correctCount)問 正解"))
                 .scaledFont(size: 24, weight: .bold)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.foreground)
                 .padding(.top, 12)
             ScrollView {
                 VStack(spacing: 0) {
-                    ForEach(Array(model.results.enumerated()), id: \.offset) { _, r in
+                    ForEach(Array(model.results.enumerated()), id: \.offset) { i, r in
                         HStack(spacing: 12) {
                             Image(systemName: r.correct ? "checkmark.circle.fill" : "arrow.uturn.backward.circle.fill")
-                                .foregroundStyle(r.correct ? Theme.primaryBright : Color(hex: 0xFF7A70))
+                                .foregroundStyle(r.correct ? Theme.ok : Theme.destructive)
                             Text(r.item.word.headword)
                                 .font(.system(size: 19, weight: .medium))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.foreground)
+                                .taiwanGlyphs()
                             Text(r.item.word.meaning)
                                 .scaledFont(size: 13)
-                                .foregroundStyle(.white.opacity(0.6))
+                                .foregroundStyle(Theme.muted)
                                 .lineLimit(1)
                             Spacer(minLength: 8)
                             StageChip(stage: r.item.stage)
                         }
+                        .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        Divider().overlay(.white.opacity(0.08))
+                        if i + 1 < model.results.count { Divider().padding(.leading, 14) }
                     }
                 }
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.border, lineWidth: 1) }
             }
+            .scrollIndicators(.hidden)
             HStack(spacing: 10) {
                 Button(action: onClose) {
                     Text(L("閉じる"))
                         .scaledFont(size: 16, weight: .semibold)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.foreground)
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(.white.opacity(0.12), in: Capsule())
+                        .background(Theme.surface2, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 Button(action: onAgain) {
                     Text(L("もう10問"))
                         .scaledFont(size: 16, weight: .semibold)
-                        .foregroundStyle(Color(hex: 0x0B1220))
+                        .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(.white, in: Capsule())
+                        .background(Theme.primary, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("bookquiz.again")
@@ -738,6 +774,8 @@ private struct BookQuizSummary: View {
             .padding(.bottom, 12)
         }
         .padding(.horizontal, 20)
+        .frame(maxWidth: 600)
+        .frame(maxWidth: .infinity)
     }
 }
 

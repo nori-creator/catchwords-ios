@@ -9,6 +9,8 @@ struct BookReviewHome: View {
     @Environment(AppRouter.self) private var router
     @AppStorage("bookReview.scope") private var scopeId: String = ""
     @State private var quiz: BookQuizModel?
+    /// The developer's review: every question a chunk (owner 2026-12-10: 「ただ喜歡が好きって覚えても使えない」).
+    @State private var deep: StudyReviewModel?
     @State private var quizTitle = ""
     /// Today's wordbook reviews and new words, from the server's history (every phone of the account agrees).
     @State private var today = BookDay.Counts(done: 0, newStarted: 0)
@@ -60,8 +62,8 @@ struct BookReviewHome: View {
             }
             .scrollIndicators(.hidden)
         }
-        .task(id: quiz == nil) {
-            guard quiz == nil else { return }
+        .task(id: quiz == nil && deep == nil) {
+            guard quiz == nil, deep == nil else { return }
             await books.load()
             await dex.loadBookWords(books.books.flatMap(\.stickerIds))
             today = await BookDay.counts(stickerIds: books.books.flatMap(\.stickerIds))
@@ -70,6 +72,14 @@ struct BookReviewHome: View {
         .fullScreenCover(item: Binding(get: { quiz.map(QuizBox.init) }, set: { if $0 == nil { quiz = nil } })) { box in
             BookQuizView(model: box.model, title: quizTitle) { quiz = nil }
         }
+        .fullScreenCover(item: Binding(get: { deep.map(DeepBox.init) }, set: { if $0 == nil { deep = nil } })) { box in
+            ReviewDeepView(model: box.model)
+        }
+    }
+
+    struct DeepBox: Identifiable {
+        let model: StudyReviewModel
+        var id: ObjectIdentifier { ObjectIdentifier(model) }
     }
 
     struct QuizBox: Identifiable {
@@ -257,8 +267,14 @@ struct BookReviewHome: View {
         Button {
             SoundService.shared.pon(open: true)
             quizTitle = scopeTitle
-            quiz = BookQuizModel(bookId: scopeId.isEmpty ? nil : scopeId, books: books, dex: dex,
-                                 minutes: profile.dailyMinutes, dailyLimit: profile.effectiveReviewLimit)
+            if StudyFeature.enabled {
+                // Never the word alone: each word asked with one of its chunks, at its stage (ReviewPlan).
+                deep = StudyReviewModel(title: scopeTitle, books: scope, store: books, dex: dex,
+                                        minutes: profile.dailyMinutes, dailyLimit: profile.effectiveReviewLimit, fast: false)
+            } else {
+                quiz = BookQuizModel(bookId: scopeId.isEmpty ? nil : scopeId, books: books, dex: dex,
+                                     minutes: profile.dailyMinutes, dailyLimit: profile.effectiveReviewLimit)
+            }
         } label: {
             Text(L("10問はじめる"))
                 .scaledFont(size: 17, weight: .bold)

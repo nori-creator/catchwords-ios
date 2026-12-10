@@ -46,6 +46,52 @@ final class CourseTests: XCTestCase {
         XCTAssertEqual(CoursePlace.parts(of: 5), 2)
     }
 
+    // MARK: - The learner's own textbook books (owner 2026-12-10: 「スキャンした5-1の単語帳はコースに統合して」)
+
+    private func entry(_ id: String, _ section: String?, _ position: Int, number: Int? = nil) -> Book.Entry {
+        Book.Entry(stickerId: id, cropPath: nil, position: position, number: number, section: section)
+    }
+
+    func testABookNamedAfterAVolumeIsThatVolume() {
+        XCTAssertEqual(Book.volume(in: "當代中文課程 5-1").map { [$0.level, $0.part] }, [5, 1])
+        XCTAssertEqual(Book.volume(in: "當代中文課程5-2").map { [$0.level, $0.part] }, [5, 2])
+        XCTAssertEqual(Book.volume(in: "当代中文课程 1－3").map { [$0.level, $0.part] }, [1, 3])
+        XCTAssertNil(Book.volume(in: "當代中文課程 5-3"), "Level 5 has two volumes")
+        XCTAssertNil(Book.volume(in: "第3課 減少垃圾"))
+        var marked = Book(id: "m", title: "授業のメモ")
+        marked.courseLevel = 4
+        marked.coursePart = 2
+        XCTAssertEqual(marked.courseVolume.map { [$0.level, $0.part] }, [4, 2], "a marked book is its volume whatever its name")
+    }
+
+    func testAVolumeBooksLessonsBecomeTheCoursesOpenLessons() {
+        let book = Book(id: "five", title: "當代中文課程 5-1", entries: [
+            entry("a", "第四課 引言", 0, number: 1), entry("b", "第四課 課文一", 1, number: 1),
+            entry("c", "第五課 引言", 2, number: 1), entry("d", nil, 3), entry("b", "第四課 課文一", 4, number: 1),
+        ])
+        let other = Book(id: "notes", title: "授業のメモ", entries: [entry("x", "第一課 引言", 0)])
+        let made = CourseLesson.bookItems([book, other], besides: lesson(1))
+        XCTAssertEqual(made.map(\.place), [place(4, level: 5), place(5, level: 5)], "a word with no lesson stays in the book")
+        XCTAssertEqual(made[0].book?.stickerIds, ["a", "b"], "a word twice is in its lesson once")
+        XCTAssertEqual(made[1].book?.bookId, "five")
+
+        let lessons = CourseLesson.lessons(lesson(1) + lesson(2) + made)
+        XCTAssertEqual(lessons.map(\.place.lesson), [1, 2, 4, 5])
+        XCTAssertTrue(lessons[2].fromBook)
+        XCTAssertEqual(lessons[2].steps, [.words, .writing, .lessonTest])
+        let fresh = CourseProgress(lessons: lessons, attempts: [], available: [.words])
+        XCTAssertFalse(fresh.isOpen(lessons[1]), "the course's own lessons keep their locks")
+        XCTAssertTrue(fresh.isOpen(lessons[2]) && fresh.isOpen(lessons[3]), "the class decides: the learner's own book is open")
+        XCTAssertEqual(fresh.next?.lesson.place, place(5, level: 5), "つづきから is where the class is: its latest lesson")
+        let passed = CourseProgress(lessons: lessons, attempts: [attempt(place(5, level: 5), "words")], available: [.words])
+        XCTAssertEqual(passed.next?.lesson.place, place(4, level: 5))
+    }
+
+    func testALessonTheCourseHasAlreadyKeepsItsOwnWords() {
+        let book = Book(id: "one", title: "當代中文課程 1-1", entries: [entry("a", "第一課 生詞一", 0, number: 1)])
+        XCTAssertTrue(CourseLesson.bookItems([book], besides: lesson(1)).isEmpty, "the pages sent already made lesson 1")
+    }
+
     // MARK: - Locks
 
     func testTheFirstLessonIsOpenAndTheNextWaitsForItsQuiz() {
@@ -114,50 +160,47 @@ final class CourseTests: XCTestCase {
         XCTAssertEqual(p.done(lessons[0]).of, 1)
     }
 
-    // MARK: - The word quiz
+    // MARK: - The word quiz (every question a chunk: owner 2026-12-10 「型で覚えたい」)
 
-    private let words: [CourseQuiz.Word] = [
-        ("貓咪", "māomī", "ねこ"), ("咖啡", "kāfēi", "コーヒー"), ("咖哩", "gālí", "カレー"), ("學校", "xuéxiào", "学校"), // l10n-ignore
-        ("學生", "xuéshēng", "学生"), ("老師", "lǎoshī", "先生"), ("茶", "chá", "お茶"), ("水", "shuǐ", "水"),           // l10n-ignore
-        ("書", "shū", "本"), ("電腦", "diànnǎo", "パソコン"), ("手機", "shǒujī", "携帯"), ("早上", "zǎoshang", "朝"),     // l10n-ignore
-    ].enumerated().map { i, w in CourseQuiz.Word(id: "s\(i)", word: w.0, pinyin: w.1, zhuyin: "", gloss: w.2) }
-
-    func testTheQuizAsksTenDifferentWordsInThreeKinds() {
-        let q = CourseQuiz.questions(words, canSpeak: true, seed: 7)
-        XCTAssertEqual(q.count, 10)
-        XCTAssertEqual(Set(q.map(\.word.word)).count, 10, "each word once while there are enough")
-        XCTAssertEqual(q.filter { $0.kind == .listen }.count, 4)
-        XCTAssertEqual(q.filter { $0.kind == .meaning }.count, 3)
-        XCTAssertEqual(q.filter { $0.kind == .say }.count, 3)
-        for question in q where question.kind != .say {
-            XCTAssertEqual(question.choices.count, 4)
-            XCTAssertEqual(Set(question.choices).count, 4)
-            XCTAssertTrue(question.choices.contains(question.word.word))
+    func testTheQuizHasTenQuestionsInThreeChunkForms() {
+        let plan = CourseQuiz.plan(seed: 7)
+        XCTAssertEqual(plan.count, 10)
+        XCTAssertEqual(plan.filter { $0 == .chooseSay }.count, 4)
+        XCTAssertEqual(plan.filter { $0 == .sayChunk }.count, 3)
+        XCTAssertEqual(plan.filter { $0 == .contrast }.count, 3)
+        XCTAssertFalse(plan.contains { $0 == .pick || $0 == .saySentence || $0 == .ownAnswer })
+        for i in 1..<plan.count {
+            XCTAssertNotEqual(plan[i], plan[i - 1], "no form twice in a row (seed 7)")
         }
-        XCTAssertEqual(CourseQuiz.questions(words, canSpeak: true, seed: 7), q, "the same seed, the same quiz")
+        XCTAssertEqual(CourseQuiz.plan(seed: 7), plan, "the same seed, the same quiz")
+        XCTAssertEqual(CourseQuiz.plan(count: 0, seed: 1), [])
     }
 
-    func testWithoutSpeechEveryQuestionIsChosen() {
-        let q = CourseQuiz.questions(words, canSpeak: false, seed: 3)
-        XCTAssertFalse(q.contains { $0.kind == .say })
-        XCTAssertEqual(q.filter { $0.kind == .listen }.count, 6)
+    func testEachWordOnceWhileThereAreEnough() {
+        let ids = (0..<12).map { "s\($0)" }
+        let picked = CourseQuiz.words(ids, seed: 3)
+        XCTAssertEqual(picked.count, 10)
+        XCTAssertEqual(Set(picked).count, 10)
+        XCTAssertTrue(Set(picked).isSubset(of: Set(ids)))
+        XCTAssertEqual(CourseQuiz.words(ids, seed: 3), picked)
     }
 
-    func testAShortListRepeatsWordsAndAWordWithoutMeaningIsHeard() {
-        let few = [CourseQuiz.Word(id: "a", word: "茶", pinyin: "chá", zhuyin: "", gloss: ""),                  // l10n-ignore
-                   CourseQuiz.Word(id: "b", word: "水", pinyin: "shuǐ", zhuyin: "", gloss: "")]                 // l10n-ignore
-        let q = CourseQuiz.questions(few, canSpeak: false, seed: 1)
-        XCTAssertEqual(q.count, 10)
-        XCTAssertFalse(q.contains { $0.kind == .meaning })
-        XCTAssertTrue(q.allSatisfy { $0.choices.count == 2 }, "only the lesson's own words are choices")
+    func testAShortListComesRoundAgainNeverTwiceInARow() {
+        let picked = CourseQuiz.words(["a", "b", "a", "c"], seed: 1)
+        XCTAssertEqual(picked.count, 10)
+        XCTAssertEqual(Set(picked), ["a", "b", "c"], "each id counted once")
+        for i in 1..<picked.count {
+            XCTAssertNotEqual(picked[i], picked[i - 1])
+        }
+        XCTAssertEqual(CourseQuiz.words([], seed: 1), [])
     }
 
-    func testTheWrongChoicesLookLikeTheWord() {
-        var rng = SeededRandom(seed: 5)
-        let target = words[1]  // 咖啡
-        let wrong = CourseQuiz.distractors(for: target, among: words, count: 3, rng: &rng)
-        XCTAssertEqual(wrong.first, "咖哩", "the word sharing a character comes first")                          // l10n-ignore
-        XCTAssertFalse(wrong.contains(target.word))
+    func testAQuestionFallsBackToAFormItsWordCanBeAskedIn() {
+        XCTAssertEqual(CourseQuiz.fallbacks(.contrast), [.contrast, .chooseSay, .sayChunk])
+        XCTAssertEqual(CourseQuiz.fallbacks(.chooseSay).first, .chooseSay)
+        XCTAssertEqual(CourseQuiz.fallbacks(.sayChunk).first, .sayChunk)
+        XCTAssertEqual(CourseQuiz.minimumReady(of: 40), 4)
+        XCTAssertEqual(CourseQuiz.minimumReady(of: 2), 2, "a lesson of two words needs both")
         XCTAssertEqual(CourseQuiz.score(correct: 8, total: 10), 80)
         XCTAssertEqual(CourseQuiz.score(correct: 0, total: 0), 0)
     }

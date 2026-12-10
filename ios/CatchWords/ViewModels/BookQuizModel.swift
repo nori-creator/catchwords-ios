@@ -90,6 +90,12 @@ final class BookQuizModel {
         if ids.contains(where: { dex.reviews[$0] == nil }) { await dex.reloadReviews() }
         let words = Self.words(scope, dex: dex)
         await WordPictures.shared.load(words.map(\.headword))
+        // The picture each question shows (owner 2026-12-10: 「画像も撮った画像ではなく画像生成のものにして」): words still
+        // without one get theirs now, the book's order first (Pro and the developer only — `makeAll` checks).
+        WordPictures.shared.makeAll(words.sorted { $0.order < $1.order }.map { w in
+            WordPictures.Job(headword: w.headword, pinyin: dex.current(w.stickerId)?.word?.pinyin ?? "",
+                             meaning: w.meaning.isEmpty ? w.headword : w.meaning, sentence: nil)
+        })
         if dictation {
             startDictation(words)
             return

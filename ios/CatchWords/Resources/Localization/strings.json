@@ -23289,5 +23289,68 @@
   "es": "Palabras que usar",
   "ko": "쓸 말",
   "vi": "Từ cần dùng"
+ },
+ "全部の語": {
+  "en": "All words",
+  "zh-TW": "全部單字",
+  "es": "Todas las palabras",
+  "ko": "모든 단어",
+  "vi": "Tất cả từ"
+ },
+ "{1}課 · 合格 {2}": {
+  "en": "{1} lessons · {2} passed",
+  "zh-TW": "{1} 課 · 及格 {2}",
+  "es": "{1} lecciones · {2} aprobadas",
+  "ko": "{1}과 · 합격 {2}",
+  "vi": "{1} bài · đã đạt {2}"
+ },
+ "単語 {1}語": {
+  "en": "{1} words",
+  "zh-TW": "{1} 個單字",
+  "es": "{1} palabras",
+  "ko": "단어 {1}개",
+  "vi": "{1} từ"
+ },
+ "教科書の単語帳はコースにあります。ほかに文字で撮った単語帳が、ここに並びます。": {
+  "en": "Your textbook's wordbooks are in the course. Other wordbooks you scan will show up here.",
+  "zh-TW": "課本的單字本在課程裡。其他掃描的單字本會出現在這裡。",
+  "es": "Los cuadernos de tu libro de texto están en el curso. Aquí aparecerán los demás cuadernos que escanees.",
+  "ko": "교과서 단어장은 코스에 있어요. 그 밖에 스캔한 단어장이 여기에 나와요.",
+  "vi": "Sổ từ của giáo trình nằm trong khóa học. Các sổ từ khác bạn quét sẽ hiện ở đây."
+ },
+ "この課の言葉の使い方を書いています。少しあとで、もう一度開いてください。": {
+  "en": "The ways to use this lesson's words are being written. Open this again in a little while.",
+  "zh-TW": "正在寫這一課詞語的用法。請稍後再打開一次。",
+  "es": "Se están escribiendo los usos de las palabras de esta lección. Vuelve a abrirlo dentro de un rato.",
+  "ko": "이 과 단어의 쓰임을 작성하고 있어요. 잠시 후에 다시 열어 주세요.",
+  "vi": "Đang viết cách dùng các từ của bài này. Hãy mở lại sau ít phút."
+ },
+ "文": {
+  "en": "Sentence",
+  "zh-TW": "句子",
+  "es": "Oración",
+  "ko": "문장",
+  "vi": "Câu"
+ },
+ "数": {
+  "en": "Number",
+  "zh-TW": "數字",
+  "es": "Número",
+  "ko": "숫자",
+  "vi": "Số"
+ },
+ "場所": {
+  "en": "Place",
+  "zh-TW": "地點",
+  "es": "Lugar",
+  "ko": "장소",
+  "vi": "Nơi chốn"
+ },
+ "時": {
+  "en": "Time",
+  "zh-TW": "時間",
+  "es": "Tiempo",
+  "ko": "시간",
+  "vi": "Thời gian"
  }
 }

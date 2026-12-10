@@ -15,6 +15,19 @@ final class BookStore {
 
     func book(_ id: String) -> Book? { books.first { $0.id == id } }
 
+    /// The books on the shelf: with 学習's course shown, the MTC volumes are the course's (owner 2026-12-10: 「今までの
+    /// 本棚は他の単語帳などを追加したときに使う。mtcのものはコースに統合する」); otherwise every book.
+    var shelfBooks: [Book] {
+        guard StudyFeature.enabled else { return books }
+        return books.filter { $0.courseVolume == nil }
+    }
+
+    /// The book that is the course's volume (its cover heads the volume in コース): the marked one, else one named so.
+    func volumeBook(level: Int, part: Int) -> Book? {
+        let all = books.filter { $0.courseVolume.map { $0.level == level && $0.part == part } ?? false }
+        return all.first { $0.coverPath != nil } ?? all.first
+    }
+
     /// Reads the books when they have not been read for this account yet (or `force`).
     func load(force: Bool = false) async {
         guard !isPreview else { return }
@@ -30,7 +43,7 @@ final class BookStore {
         defer { isLoading = false }
         do {
             let rows = try await client.restAll(
-                "books?select=id,title,cover_path,cover_color,spine_path,exam_date,created_at,updated_at,book_entries(sticker_id,crop_path,position,number,section)&order=updated_at.desc,id.desc",
+                "books?select=id,title,cover_path,cover_color,spine_path,exam_date,created_at,updated_at,course_level,course_part,book_entries(sticker_id,crop_path,position,number,section)&order=updated_at.desc,id.desc",
                 as: Book.self, decoder: SupabaseDate.decoder, pageSize: 200, maxPages: 5
             )
             guard client.userId == uid, !isPreview else { return }

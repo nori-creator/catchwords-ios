@@ -35,9 +35,16 @@ final class StudyReviewModel {
         let roll: Int
         /// A question already made (asked again after a wrong answer).
         var made: ReviewQuestion?
+        /// The lesson's 小テスト: the form planned for this question (`CourseQuiz.plan`).
+        var form: ReviewForm? = nil
     }
 
     let fast: Bool
+    /// A lesson's 単語の小テスト (`CourseQuiz`): the book's words, ten questions in the test's forms, right or wrong only —
+    /// no question asked again, nothing sent to the words' own review, no day's limit.
+    let isTest: Bool
+    /// CI's pictures: a fixed round on screen — nothing read, heard or sent.
+    private(set) var isPreview = false
     let title: String
     private(set) var phase: Phase = .loading
     private(set) var index = 0
@@ -59,7 +66,9 @@ final class StudyReviewModel {
     @ObservationIgnored private var started = Date()
     @ObservationIgnored private var graded: Set<String> = []
 
-    init(title: String, books: [Book], store: BookStore, dex: DexStore, minutes: Int, dailyLimit: Int, fast: Bool) {
+    init(title: String, books: [Book], store: BookStore, dex: DexStore, minutes: Int, dailyLimit: Int, fast: Bool,
+         test: Bool = false) {
+        self.isTest = test
         self.title = title
         self.scope = books
         self.store = store
@@ -74,16 +83,23 @@ final class StudyReviewModel {
     var upcoming: ReviewQuestion? { built[index + 1] }
     var total: Int { count }
     var correctCount: Int { results.filter(\.correct).count }
+    /// The 小テスト's score out of 100.
+    var score: Int { CourseQuiz.score(correct: correctCount, total: max(count, results.count)) }
 
     // MARK: Start
 
     func start() async {
+        guard !isPreview else { return }
         phase = .loading
         index = 0
         results = []
         answer = nil
         built = [:]
         graded = []
+        if isTest {
+            await startTest()
+            return
+        }
         let ids = scope.flatMap(\.stickerIds)
         await dex.loadBookWords(ids)
         if ids.contains(where: { dex.reviews[$0] == nil }) { await dex.reloadReviews() }
@@ -140,6 +156,50 @@ final class StudyReviewModel {
         phase = .asking
     }
 
+    /// The lesson's 小テスト: the lesson's words with their chunks written, each asked once while there are enough, in the
+    /// test's ten forms. The explanations still missing are written now (the lesson's words, two at a time).
+    private func startTest() async {
+        let ids = scope.flatMap(\.stickerIds)
+        await dex.loadBookWords(ids)
+        dex.fillBookWords(ids)
+        let study = StudyWord.words(scope, dex: dex)
+        let ready = study.filter { !ReviewPlan.chunks($0).isEmpty }
+        pool = study.flatMap { ReviewPlan.chunks($0).map(\.text) }
+        guard !study.isEmpty else {
+            phase = .empty(L("この単語帳にはまだ言葉がありません。"))
+            return
+        }
+        guard ready.count >= CourseQuiz.minimumReady(of: study.count) else {
+            phase = .empty(L("この課の言葉の使い方を書いています。少しあとで、もう一度開いてください。"))
+            return
+        }
+        let seed = UInt64.random(in: 0..<UInt64.max)
+        let byId = Dictionary(ready.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let picked = CourseQuiz.words(ready.map(\.id), seed: seed)
+        let forms = CourseQuiz.plan(count: picked.count, seed: seed)
+        slots = picked.enumerated().compactMap { i, id in
+            byId[id].map { Slot(word: $0, stage: CourseQuiz.stage, roll: Int((seed &+ UInt64(i) &* 7) % 10), made: nil,
+                                form: forms[i]) }
+        }
+        count = slots.count
+        await WordPictures.shared.load(slots.map(\.word.headword))
+        let packIds = slots.map(\.word.id)
+        Task { await StudyPacks.shared.load(packIds) }
+        if let first = packIds.first {
+            for _ in 0..<20 where StudyPacks.shared.pack(first) == nil {
+                try? await Task.sleep(for: .milliseconds(300))
+            }
+        }
+        build(0)
+        build(1)
+        guard current != nil else {
+            phase = .empty(L("この課の言葉の使い方を書いています。少しあとで、もう一度開いてください。"))
+            return
+        }
+        started = Date()
+        phase = .asking
+    }
+
     /// Makes the question of a slot when it is about to be shown (never again once made: it does not change on screen).
     private func build(_ i: Int) {
         guard built[i] == nil, slots.indices.contains(i) else { return }
@@ -148,9 +208,19 @@ final class StudyReviewModel {
             built[i] = made
             return
         }
-        let q = ReviewPlan.question(s.word, stage: s.stage, fast: fast, pack: StudyPacks.shared.pack(s.word.id),
-                                    pool: pool.filter { !$0.contains(s.word.headword) },
-                                    lastAsked: ReviewChunkLog.lastAsked(s.word.id), roll: s.roll, index: i)
+        let pack = StudyPacks.shared.pack(s.word.id)
+        let others = pool.filter { !$0.contains(s.word.headword) }
+        let lastAsked = ReviewChunkLog.lastAsked(s.word.id)
+        let q: ReviewQuestion?
+        if let form = s.form, let chunk = ReviewPlan.nextChunk(ReviewPlan.chunks(s.word), lastAsked: lastAsked) {
+            // The test's planned form, else the next one the word has the material for.
+            q = CourseQuiz.fallbacks(form).lazy.compactMap {
+                ReviewPlan.make($0, s.word, chunk: chunk, stage: s.stage, pack: pack, pool: others, roll: s.roll, index: i)
+            }.first
+        } else {
+            q = ReviewPlan.question(s.word, stage: s.stage, fast: fast, pack: pack, pool: others, lastAsked: lastAsked,
+                                    roll: s.roll, index: i)
+        }
         if let q {
             built[i] = q
         } else {
@@ -202,6 +272,8 @@ final class StudyReviewModel {
         if correct { Haptics.success() } else { Haptics.warning() }
         if correct, !helped, !inHead { ReviewTimes.note(q.form, ms: ms) }
         ReviewChunkLog.note(q.stickerId, chunk: q.chunk)
+        // A test asks each question once and keeps the words' own review as it is.
+        guard !isTest else { return }
         if !correct, let slot = slots.first(where: { $0.word.id == q.stickerId }),
            let again = ReviewPlan.again(q, word: slot.word, pack: StudyPacks.shared.pack(q.stickerId),
                                         pool: pool.filter { !$0.contains(q.headword) }, index: index) {
@@ -264,12 +336,20 @@ final class StudyReviewModel {
 
     #if DEBUG
     /// A fixed round for the previews: nothing is read or sent.
-    static func preview(_ questions: [ReviewQuestion], fast: Bool, index: Int = 0, store: BookStore, dex: DexStore) -> StudyReviewModel {
-        let m = StudyReviewModel(title: "", books: [], store: store, dex: dex, minutes: 10, dailyLimit: 20, fast: fast)
+    static func preview(_ questions: [ReviewQuestion], fast: Bool, index: Int = 0, test: Bool = false,
+                        wrong: Set<Int>? = nil, store: BookStore, dex: DexStore) -> StudyReviewModel {
+        let m = StudyReviewModel(title: "", books: [], store: store, dex: dex, minutes: 10, dailyLimit: 20, fast: fast,
+                                 test: test)
+        m.isPreview = true
         for (i, q) in questions.enumerated() { m.built[i] = q }
         m.count = questions.count
         m.index = index
         m.phase = .asking
+        if let wrong {
+            // The round's end: every question answered, these ones wrong.
+            m.results = questions.enumerated().map { (question: $0.element, correct: !wrong.contains($0.offset)) }
+            m.phase = .finished
+        }
         return m
     }
     #endif

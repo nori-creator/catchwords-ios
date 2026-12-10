@@ -42,6 +42,7 @@ struct WriteWordArea: View {
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
                             .fill(Color(hex: 0xFBFAF6))
                             .frame(width: side, height: side)
+                            .shadow(color: .black.opacity(0.1), radius: 14, y: 6)
                     }
                     if let toast { StarToast(stars: toast).padding(.top, 12).transition(.opacity) }
                 }
@@ -60,9 +61,9 @@ struct WriteWordArea: View {
             Button { speak() } label: {
                 Image(systemName: "speaker.wave.2.fill")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.primaryBright)
+                    .foregroundStyle(Theme.primary)
                     .frame(width: 40, height: 40)
-                    .background(Theme.primaryBright.opacity(0.16), in: Circle())
+                    .background(Theme.inset, in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L("発音を聞く"))
@@ -72,12 +73,13 @@ struct WriteWordArea: View {
                 HStack(spacing: 5) {
                     Text(dictation && !written ? "\u{FF1F}" : String(ch))
                         .font(.system(size: 22, weight: .medium))
-                        .foregroundStyle(i == index || written ? .white : .white.opacity(0.55))
+                        .foregroundStyle(i == index || written ? Theme.foreground : Theme.muted)
+                        .taiwanGlyphs()
                     if written { StarRow(count: stars[i], size: 9) }
                 }
                 .padding(.horizontal, 10)
                 .frame(minWidth: 52, minHeight: 40)
-                .background(i == index ? Theme.primary.opacity(0.16) : Color.white.opacity(0.06),
+                .background(i == index ? Theme.inset : Theme.surface2,
                             in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay {
                     if i == index {
@@ -112,10 +114,10 @@ struct WriteWordArea: View {
         Button(action: action) {
             Label(title, systemImage: icon)
                 .scaledFont(size: 14, weight: .semibold)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.foreground)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 36)
-                .background(.white.opacity(0.1), in: Capsule())
+                .background(Theme.surface2, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -164,7 +166,7 @@ struct StarRow: View {
             ForEach(0..<3, id: \.self) { i in
                 Image(systemName: "star.fill")
                     .font(.system(size: size))
-                    .foregroundStyle(i < count ? Color(hex: 0xFFC53D) : Color.white.opacity(0.22))
+                    .foregroundStyle(i < count ? Color(hex: 0xFFC53D) : Color.gray.opacity(0.4))
             }
         }
         .accessibilityElement(children: .ignore)

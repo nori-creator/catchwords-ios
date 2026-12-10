@@ -26,6 +26,9 @@ struct ReviewDeepView: View {
     @State private var helped = false
     @State private var formulaShown = false
     @State private var blue = false
+    /// The question's own height (the prompt, the formula, the answers): the room above it holds the word's picture,
+    /// and the answers sit at the bottom, by the thumb (owner 2026-12-10: 「選択肢が上すぎる」).
+    @State private var contentHeight: CGFloat = 0
 
     private enum Turn: Equatable {
         /// Not the learner's turn to speak (choosing, or the question being heard).
@@ -49,19 +52,36 @@ struct ReviewDeepView: View {
             case .empty(let reason):
                 StudyEmpty(reason: reason) { dismiss() }
             case .finished:
-                ReviewSummary(model: model, again: { Task { await model.start() } }, close: { dismiss() })
+                if model.isTest {
+                    ReviewTestSummary(model: model, again: { Task { await model.start() } }, close: { dismiss() })
+                } else {
+                    ReviewSummary(model: model, again: { Task { await model.start() } }, close: { dismiss() })
+                }
             case .asking, .answered:
                 if let q = model.current {
                     VStack(spacing: 0) {
                         top(q)
-                        ScrollView {
-                            middle(q)
+                        GeometryReader { geo in
+                            ScrollView {
+                                let free = max(0, geo.size.height - contentHeight - 36)
+                                let picture = pictureHeight(q, free: free)
+                                VStack(spacing: 0) {
+                                    if picture > 0 {
+                                        WordPictureStage(headword: q.headword, revealsWord: model.phase == .answered)
+                                            .frame(height: picture)
+                                            .transition(.opacity)
+                                    }
+                                    Color.clear.frame(height: max(0, free - picture))
+                                    middle(q)
+                                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                                }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 18)
                                 .frame(maxWidth: 560)
                                 .frame(maxWidth: .infinity)
+                            }
+                            .scrollBounceBehavior(.basedOnSize)
                         }
-                        .scrollBounceBehavior(.basedOnSize)
                         bottom(q)
                     }
                 }
@@ -109,7 +129,8 @@ struct ReviewDeepView: View {
         formulaShown = q.showsFormula
         if !asked {
             asked = true
-            micReady = await speech.authorize() && speech.isAvailable
+            // CI's pictures: the microphone is not asked for (its prompt would cover the screen).
+            micReady = model.isPreview ? true : await speech.authorize() && speech.isAvailable
             if !micReady { silent = true }
         }
         // The pass line readies the target's reading and native band while the question is heard.
@@ -136,7 +157,7 @@ struct ReviewDeepView: View {
         setBlue(true)
         SoundService.shared.play(.ponOpen, volume: 0.5)
         Haptics.selection()
-        guard !silent, micReady else { return }
+        guard !silent, micReady, !model.isPreview else { return }
         listen(q)
     }
 
@@ -209,6 +230,15 @@ struct ReviewDeepView: View {
         }
     }
 
+    /// The word's picture above the question, in the room the question leaves (at most 220): none where the room is too
+    /// small to make it out, and none before a 使い分け is answered (the picture would name the word that fits).
+    private func pictureHeight(_ q: ReviewQuestion, free: CGFloat) -> CGFloat {
+        guard WordPictures.shared.picture(q.headword) != nil || model.phase == .answered else { return 0 }
+        guard q.form != .contrast || model.phase == .answered else { return 0 }
+        let h = min(220, free - 16)
+        return h >= 110 ? h : 0
+    }
+
     private func setBlue(_ on: Bool) {
         guard on != blue else { return }
         withAnimation(.easeInOut(duration: on ? 0.68 : 0.85)) { blue = on }
@@ -252,11 +282,18 @@ struct ReviewDeepView: View {
                     Text(q.form.name)  // lang-ok: the app's own words (L)
                         .scaledFont(size: 15, weight: .bold)
                         .foregroundStyle(ink)
-                    HStack(spacing: 5) {
-                        Circle().fill(onBlue ? Color.white : q.stage.color).frame(width: 7, height: 7)
-                        Text(L("段\(q.stage.rawValue)"))
-                            .scaledFont(size: 12, weight: .semibold, monospacedDigit: true)
+                    if model.isTest {
+                        // The lesson's test: its questions are not the word's stage.
+                        Text(L("小テスト"))
+                            .scaledFont(size: 12, weight: .semibold)
                             .foregroundStyle(sub)
+                    } else {
+                        HStack(spacing: 5) {
+                            Circle().fill(onBlue ? Color.white : q.stage.color).frame(width: 7, height: 7)
+                            Text(L("段\(q.stage.rawValue)"))
+                                .scaledFont(size: 12, weight: .semibold, monospacedDigit: true)
+                                .foregroundStyle(sub)
+                        }
                     }
                 }
                 Spacer()
@@ -520,7 +557,7 @@ struct ReviewDeepView: View {
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(a.correct ? Theme.ok : Theme.destructive)
                     Text(a.correct ? (a.hard ? L("正解（少し時間がかかりました）")
-                                                : L("正解です")) : L("もう一度出ます"))
+                                                : L("正解です")) : model.isTest ? L("不正解") : L("もう一度出ます"))
                         .scaledFont(size: 16, weight: .bold)
                         .foregroundStyle(Theme.foreground)
                     Spacer()
@@ -671,5 +708,83 @@ struct ReviewDeepView: View {
             .frame(width: 56, height: 52)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The lesson's 小テスト at its end: the score, passed or not (80% opens the next step), each chunk asked with its mark,
+/// and もう一度 until it passes.
+struct ReviewTestSummary: View {
+    let model: StudyReviewModel
+    let again: () -> Void
+    let close: () -> Void
+
+    var body: some View {
+        let passed = model.score >= CourseProgress.passMark
+        ZStack {
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 12) {
+                        Text(verbatim: "\(model.score)%")
+                            .scaledFont(size: 72, weight: .heavy, monospacedDigit: true)
+                            .foregroundStyle(passed ? Theme.primary : Theme.foreground)
+                            .padding(.top, 36)
+                        Text(passed ? L("合格！次の段が開きました") : L("80%で合格です。もう一度挑戦しましょう"))
+                            .scaledFont(size: 20, weight: .bold)
+                            .foregroundStyle(Theme.foreground)
+                            .multilineTextAlignment(.center)
+                        Text(L("\(model.correctCount)/\(model.results.count)問 正解"))
+                            .scaledFont(size: 15, weight: .semibold, monospacedDigit: true)
+                            .foregroundStyle(Theme.muted)
+                        VStack(spacing: 0) {
+                            ForEach(Array(model.results.enumerated()), id: \.offset) { i, r in
+                                HStack(spacing: 12) {
+                                    Image(systemName: r.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                        .font(.system(size: 20, weight: .semibold))
+                                        .foregroundStyle(r.correct ? Theme.ok : Theme.destructive)
+                                    Text(r.question.chunk)
+                                        .scaledFont(size: 18, weight: .semibold)
+                                        .foregroundStyle(Theme.foreground)
+                                        .taiwanGlyphs()
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.7)
+                                    Spacer()
+                                    SpeakerButton(text: r.question.chunk, size: 32)
+                                }
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 52)
+                                if i < model.results.count - 1 {
+                                    Divider().padding(.leading, 48)
+                                }
+                            }
+                        }
+                        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.card))
+                        .padding(.horizontal, 16)
+                        .padding(.top, 10)
+                    }
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
+                }
+                VStack(spacing: 10) {
+                    if !passed {
+                        Button(action: again) {
+                            Text(L("もう一度"))
+                                .scaledFont(size: 17, weight: .bold)
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity, minHeight: 54)
+                                .background(Capsule().fill(Theme.primary))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Button(L("閉じる"), action: close)
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(minHeight: 44)
+                }
+                .frame(maxWidth: 560)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
+            }
+            ConfettiRain(running: passed)
+                .allowsHitTesting(false)
+        }
     }
 }

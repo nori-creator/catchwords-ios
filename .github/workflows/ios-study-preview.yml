@@ -74,7 +74,7 @@ jobs:
           READY="$DATA/Library/Caches/ui-ready/preview"
           # 名前 / 画面の決まった要素が出てから待つ秒
           for spec in "study 3" "study-books 3" "study-grammar 3" "study-pron 3" "study-lesson 3" "study-grammarstep 3" \
-                      "study-wquiz 2" "study-wquiz-meaning 2" "study-wquiz-say 2" "study-wquiz-done 3" \
+                      "study-wquiz 2" "study-wquiz-contrast 2" "study-wquiz-say 2" "study-wquiz-done 3" \
                       "study-gquiz 2" "study-gquiz-order 2" "study-gquiz-say 2" "study-gquiz-done 3" \
                       "study-dex 3" "study-settings 3" "study-dark 3" "study-lesson-dark 3"; do
             set -- $spec
