@@ -331,11 +331,9 @@ struct SettingsView: View {
                 devRow(icon: "iphone", title: L("アプリの情報"), id: "settings.appInfo") { adminScreen = .appInfo }
                 Divider().overlay(Theme.border)
                 devRow(icon: "exclamationmark.bubble", title: L("報告された誤り"), id: "settings.adminReports") { adminScreen = .reports }
-                Divider().overlay(Theme.border)
-                // 発音チェックの「ネイティブの範囲」を作る録音（彼女・友達が読む。2026-11-29）。「発音でキャッチ（試作）」はこの中。
-                devRow(icon: "waveform", title: L("発音ラボ"), id: "settings.nativeRecording") { adminScreen = .nativeRecording }
-                // 聞き分け・毎日の発音練習・健康診断は 学習 › 発音 へ、「復習で発音（試作）」は学習の復習に置き換わったので外した
-                // （オーナー 2026-12-10: 「開発者だけが見えるものがこんがらがってるから、一つにまとめてほしい」）。
+                // 発音の物は全部 学習 › 発音 へ（聞き分け・毎日の発音練習・健康診断・発音でキャッチ・発音ラボ）。「復習で発音（試作）」は
+                // 学習の復習に置き換わったので外した（オーナー 2026-12-10: 「開発者だけが見えるものがこんがらがってるから、一つにまとめて
+                // ほしい」「設定の開発者の発音の機能…学習モードで統合してほしい」）。
                 // 文の区切り・口の形・口と舌の3D・口の動きトレースの試作は外した（オーナー 2026-12-06: 予習・復習で使う物だけ残す）
                 Divider().overlay(Theme.border)
                 devRow(icon: "cpu", title: L("AI の設定（開発者）"), id: "settings.adminAi") { showAdminAi = true }
@@ -795,7 +793,7 @@ struct SettingsToggle: View {
 
 /// The developer screens opened from 設定 › 開発者 (each a sheet with its own navigation).
 enum AdminScreen: String, Identifiable {
-    case analytics, appInfo, reports, nativeRecording
+    case analytics, appInfo, reports
     var id: String { rawValue }
 
     @ViewBuilder
@@ -804,7 +802,6 @@ enum AdminScreen: String, Identifiable {
         case .analytics: AdminAnalyticsView()
         case .appInfo: AppInfoView()
         case .reports: AdminReportsView()
-        case .nativeRecording: PronunciationLabView()
         }
     }
 }

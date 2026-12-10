@@ -244,7 +244,8 @@ extension StudyHomeView {
         withAnimation(.easeInOut(duration: 0.25)) { router.studyRoom = room }
     }
 
-    /// 発音: the daily practice, the checkup and tone listening, in one card of rows.
+    /// 発音: every pronunciation screen, in one card of rows — the daily practice, the checkup, tone listening, the catch
+    /// by speaking and the lab (owner 2026-12-10: 「設定の開発者の発音の機能…学習モードで統合してほしい」).
     var pronunciationSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(L("発音"))
@@ -377,9 +378,10 @@ extension StudyHomeView {
     }
 }
 
-/// 学習 › 発音's screens (each a sheet with its own navigation and 閉じる).
+/// 学習 › 発音's screens (each a sheet with its own navigation and 閉じる). 発音でキャッチ and the lab (natives' recordings and
+/// the accuracy tables) were under 設定 › 開発者 until 2026-12-10.
 enum StudyPronScreen: String, CaseIterable, Identifiable {
-    case daily, checkup, listening
+    case daily, checkup, listening, pronCatch, lab
     var id: String { rawValue }
 
     var title: String {
@@ -387,6 +389,8 @@ enum StudyPronScreen: String, CaseIterable, Identifiable {
         case .daily: L("毎日の発音練習")
         case .checkup: L("発音の健康診断")
         case .listening: L("聞き分け")
+        case .pronCatch: L("発音でキャッチ（試作）")
+        case .lab: L("発音ラボ")
         }
     }
 
@@ -395,6 +399,8 @@ enum StudyPronScreen: String, CaseIterable, Identifiable {
         case .daily: "calendar.badge.clock"
         case .checkup: "stethoscope"
         case .listening: "ear"
+        case .pronCatch: "mic.circle"
+        case .lab: "waveform"
         }
     }
 
@@ -403,6 +409,8 @@ enum StudyPronScreen: String, CaseIterable, Identifiable {
         case .daily: DailyPracticeView()
         case .checkup: CheckupView()
         case .listening: ListeningDrillView()
+        case .pronCatch: PronunciationCatchView()
+        case .lab: PronunciationLabView()
         }
     }
 }
