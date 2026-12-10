@@ -248,10 +248,19 @@ final class CourseTests: XCTestCase {
     }
 
     func testWithoutSpeechTheGrammarQuizHasNoSayingQuestion() {
-        let qs = CourseGrammarQuiz.questions(Array(samplePages.prefix(2)), canSpeak: false, seed: 3)
+        // Three pages give nine examples: the plan holds, 3 to pick and 7 to put in order.
+        let qs = CourseGrammarQuiz.questions(Array(samplePages.prefix(3)), canSpeak: false, seed: 3)
         XCTAssertEqual(qs.count, 10)
         XCTAssertFalse(qs.contains { $0.kind == .say })
         XCTAssertEqual(qs.filter { $0.kind == .pick }.count, 3)
+        XCTAssertEqual(qs.filter { $0.kind == .order }.count, 7)
+
+        // Two pages give only six examples: the quiz stays ten long, a fourth to pick fills the gap.
+        let short = CourseGrammarQuiz.questions(Array(samplePages.prefix(2)), canSpeak: false, seed: 3)
+        XCTAssertEqual(short.count, 10)
+        XCTAssertFalse(short.contains { $0.kind == .say })
+        XCTAssertEqual(short.filter { $0.kind == .order }.count, 6)
+        XCTAssertEqual(short.filter { $0.kind == .pick }.count, 4)
     }
 
     func testAnExampleIsCutAtThePatternsWords() {
