@@ -1,0 +1,26 @@
+{
+ "F_to_M": {
+  "n": 199,
+  "unmeasured": 1,
+  "top_original": 0.789,
+  "top_moved": 0.688,
+  "pass_original": 0.985,
+  "pass_moved": 0.925,
+  "same_top": 0.759,
+  "landing_median_st": 0.24,
+  "landing_p90_st": 0.58,
+  "shift_st": -9.9
+ },
+ "M_to_F": {
+  "n": 200,
+  "unmeasured": 0,
+  "top_original": 0.735,
+  "top_moved": 0.715,
+  "pass_original": 1.0,
+  "pass_moved": 0.995,
+  "same_top": 0.905,
+  "landing_median_st": 0.15,
+  "landing_p90_st": 0.66,
+  "shift_st": 9.9
+ }
+}

@@ -31,15 +31,22 @@ final class AIConsent {
     /// Reads of what was already written (meanings, explanations), saving, review grading and speech are
     /// not here: they do not hand personal data to an AI.
     static let aiFunctions: Set<String> = [
+        "makeWordPicture",        // a word's picture (Pro): the word and its meaning
         "suggestWords",           // photo → candidates
         "detectScan",             // scan frame → words
         "rankScanCandidates",     // the words a scan found
         "suggestWordCandidates",  // typed or spoken word → names
+        "lookupWord",             // しらべる: typed word → dictionary entries
+        "readPageWords",          // 文字で撮る単語帳: a page's text (read on the phone) → its words
         "generateCard",           // word → card, notes, example sentences
         "regenerateCardSection",  // word → one section written again
+        "getStudyPack",           // a wordbook word → its drills, chunk choices, similar-word quiz (written once a band)
         "reportAndFixSection",    // the learner's note on a wrong item
         "correctMyJournal",       // the finished diary → its correction (2026-10-25)
         "checkDiarySentence",     // each finished sentence of the diary → its check (2026-10-25)
+        "explainPronunciation",   // a spoken try's measured numbers (never the voice) → advice in words (2026-12-08)
+        "checkSpokenSentence",    // what the phone heard of a spoken sentence (text, never the voice) → its correction (2026-12-09)
+        "makeGrammarPoint",       // a course's grammar point and the learner's known words → its page and drill (2026-12-10)
     ]
 
     enum Status: Equatable {

@@ -224,26 +224,101 @@ nonisolated struct ProsodyScore: Sendable, Equatable {
             var loud = soft(envelope, max(ProsodyBand.loudnessSDFloor, loudSD))
             if many { loud = 0.5 * loud + 0.5 * soft(loudnessDiff, r.meanLoudnessSD) }
 
-            let w = weights
-            var total = 100 * (w.height * height + w.movement * movement + w.length * length + w.loudness * loud)
-            // A syllable whose pitch is clearly another tone is heard as another word, however right its length and
-            // loudness: it never reaches 「あと少し」.
-            let pitchFloor = min(height, movement)
-            if pitchFloor < 0.5 { total = min(total, 60 + 50 * pitchFloor) }
-            rows.append(Syllable(total: Int(total.rounded()), height: height, movement: movement, length: length,
+            rows.append(Syllable(total: syllableTotal(height: height, movement: movement, length: length, loudness: loud),
+                                 height: height, movement: movement, length: length,
                                  loudness: loud, heightDiff: heightDiff, slope: t.slope, refSlope: r.slope,
                                  lengthDiff: lengthDiff, loudnessDiff: loudnessDiff,
                                  shareFit: shareFit, tempo: many ? tempo : 1, tempoDiff: many ? tempoDiff : 0))
         }
-        func average(_ v: [Double]) -> Int { Int((100 * v.reduce(0, +) / Double(v.count)).rounded()) }
+        return summed(rows, nativeSeconds: band.wordDuration)
+    }
+
+    /// One syllable's 0…100 from its four parts.
+    static func syllableTotal(height: Double, movement: Double, length: Double, loudness: Double) -> Int {
+        let w = weights
+        var total = 100 * (w.height * height + w.movement * movement + w.length * length + w.loudness * loudness)
+        // A syllable whose pitch is clearly another tone is heard as another word, however right its length and
+        // loudness: it never reaches 「あと少し」.
+        let pitchFloor = min(height, movement)
+        if pitchFloor < 0.5 { total = min(total, 60 + 50 * pitchFloor) }
+        return Int(total.rounded())
+    }
+
+    /// The word's score from its syllables.
+    static func summed(_ rows: [Syllable], nativeSeconds: Double) -> ProsodyScore {
+        func average(_ v: [Double]) -> Int { Int((100 * v.reduce(0, +) / Double(max(v.count, 1))).rounded()) }
         return ProsodyScore(
             syllables: rows,
-            total: Int((Double(rows.map(\.total).reduce(0, +)) / Double(rows.count)).rounded()),
+            total: Int((Double(rows.map(\.total).reduce(0, +)) / Double(max(rows.count, 1))).rounded()),
             pitch: average(rows.map { ($0.height + $0.movement) / 2 }),
             length: average(rows.map(\.length)),
             loudness: average(rows.map(\.loudness)),
-            advice: advice(rows, nativeSeconds: band.wordDuration)
+            advice: advice(rows, nativeSeconds: nativeSeconds)
         )
+    }
+
+    /// The tone judge's chance of the tone natives say there (`ToneJudge`) under which a syllable's pitch is a fix.
+    /// Whether a tone is heard as that tone decides the fix, not the distance from one band: natives say each tone in
+    /// many ways, and a band of one take — or even of hundreds — calls many of them off (`native_bands.py`, Taiwanese
+    /// speakers left out of the judge's learning, 2026-12-09):
+    ///
+    /// | fix on … | band of one careful take (before) | this rule, line 0.2 |
+    /// |---|---|---|
+    /// | a word said alone, right | 42.4 % | 5.9 % |
+    /// | the same with one tone a near miss (at it) | 60.9 % | 15.9 % |
+    /// | the same with one tone another (at it) | 94.1 % | 96.9 % |
+    /// | 全字庫 syllables said alone, right / re-said as another tone | 45.5 / 96.2 % | 3.3 / 98.1 % |
+    ///
+    /// The word's score (right / near miss / another tone, mean): 83.7 / 76.3 / 63.9 → 89.4 / 85.8 / 65.5. On real
+    /// learners (OMPAL, three teachers' marks per syllable) fixes on syllables the teachers marked right fall 53 → 27 %,
+    /// on those they marked wrong 81 → 78 %. Bands made from the natives instead were not bundled: their takes at a
+    /// sentence's end are lowered by the end (a 1st tone at 2.5 of 5, a 2nd that falls), and widening the AI voice's
+    /// band by their spread let more wrong tones reach 85.
+    static let heardLine = 0.2
+    /// A syllable heard as the tone wanted keeps its order from the band but on `SpeakDiagnosis.pitchOK`…1 (`lift`):
+    /// what the band calls off climbs slowly from 0.8 to this, what the band takes goes on from this to 1.
+    static let heardFloor = 0.85
+
+    /// The band's height or movement of a syllable heard as the tone wanted: the whole 0…1 onto `pitchOK`…1, in order.
+    /// Never a fix, and a learner who gets closer to the natives always sees the number go up — the first version put
+    /// everything under the line at 0.82, so 0.5 … 0.79 showed the same and 0.80 showed less (`native_bands.py progress`:
+    /// 學校's 2nd said like a 3rd moved to the native shape in 6 steps, the same learner the same from one step to the
+    /// next 51 % → 32 %).
+    static func lift(_ x: Double) -> Double {
+        let ok = SpeakDiagnosis.pitchOK
+        if x < ok { return ok + (heardFloor - ok) * max(0, x) / ok }
+        return heardFloor + (1 - heardFloor) * (min(1, x) - ok) / (1 - ok)
+    }
+
+    /// The score with each syllable's pitch set by what a Taiwanese ear hears (`ToneJudge.judge`): a syllable heard as
+    /// the tone wanted (chance ≥ `heardLine`) is never a pitch fix (`lift`), one that is not always is (its pitch part at
+    /// most 0.5 … 0.78 as the chance goes 0 … the line). Both keep the order of height and movement, so the bigger of
+    /// their two losses still says which way to fix. Syllables natives change (3 + 3, 一, 不) and light ones keep the band's word: the
+    /// judge is not sure enough of them (`SpeakGate` leaves them out too).
+    static func heard(_ score: ProsodyScore, tones: [ToneJudge.Syllable], surface: [ToneSandhi.Syllable],
+                      nativeSeconds: Double) -> ProsodyScore {
+        guard !tones.isEmpty, tones.count == score.syllables.count, surface.count == score.syllables.count else { return score }
+        let w = weights
+        var rows = score.syllables
+        for k in rows.indices {
+            let said = surface[k]
+            guard said.change == nil, said.said != 5, said.written != 5 else { continue }
+            let h = rows[k].height, m = rows[k].movement
+            let part = (w.height * h + w.movement * m) / (w.height + w.movement)
+            let p = tones[k].wanted
+            if p >= heardLine {
+                rows[k].height = lift(h)
+                rows[k].movement = lift(m)
+            } else {
+                let cap = 0.5 + 0.28 * max(0, p) / heardLine
+                guard part > cap else { continue }
+                rows[k].height = h * cap / part
+                rows[k].movement = m * cap / part
+            }
+            rows[k].total = syllableTotal(height: rows[k].height, movement: rows[k].movement,
+                                          length: rows[k].length, loudness: rows[k].loudness)
+        }
+        return summed(rows, nativeSeconds: nativeSeconds)
     }
 
     /// One thing to fix: the biggest loss of the weakest syllable (none when every syllable is in the natives' range).

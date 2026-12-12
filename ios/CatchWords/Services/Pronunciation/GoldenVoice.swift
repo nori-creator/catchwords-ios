@@ -53,10 +53,6 @@ nonisolated enum GoldenVoice {
                        ratios: [Double], sampleRate sr: Double) -> [Float] {
         let n = x.count
         func frameIndex(_ seconds: Double) -> Int { Int(((seconds - firstFrameTime) / frameStep).rounded()) }
-        func semitonesAt(_ sample: Int) -> Double? {
-            let i = frameIndex(Double(sample) / sr)
-            return pitch.indices.contains(i) ? pitch[i] : nil
-        }
         func smoothedAt(_ i: Int) -> Double? {
             let near = pitch[max(0, i - 4)...min(pitch.count - 1, i + 4)].compactMap { $0 }
             return near.isEmpty ? nil : near.reduce(0, +) / Double(near.count)
@@ -76,6 +72,36 @@ nonisolated enum GoldenVoice {
             return nil
         }
 
+        // Time map, output → input: each syllable's voiced stretch scaled by its ratio, everything else as it was.
+        var knotsIn: [Double] = [0], knotsOut: [Double] = [0]
+        var curIn = 0.0, curOut = 0.0
+        for (s, r) in zip(syllables, ratios) {
+            let a = s.start * sr, b = s.end * sr
+            guard a >= curIn else { continue }
+            curOut += a - curIn
+            curIn = a
+            knotsIn.append(curIn); knotsOut.append(curOut)
+            curOut += (b - a) * r
+            curIn = b
+            knotsIn.append(curIn); knotsOut.append(curOut)
+        }
+        curOut += Double(n) - curIn
+        knotsIn.append(Double(n)); knotsOut.append(curOut)
+        return psola(x, pitch: pitch, firstFrameTime: firstFrameTime, frameStep: frameStep, knotsIn: knotsIn,
+                     knotsOut: knotsOut, sampleRate: sr, target: targetAt)
+    }
+
+    /// TD-PSOLA (pitch-synchronous overlap-add), shared by the word and the sentence versions. Analysis marks on `x`
+    /// (one per period where `pitch` has voice, on the waveform's local peak; every 5 ms elsewhere); `knotsIn` /
+    /// `knotsOut` map output samples to input samples (both rising, the same count); `target` gives the pitch wanted
+    /// (semitones) at an input sample, nil to keep the voice's own.
+    static func psola(_ x: [Float], pitch: [Double?], firstFrameTime: Double, frameStep: Double, knotsIn: [Double],
+                      knotsOut: [Double], sampleRate sr: Double, target: (Int) -> Double?) -> [Float] {
+        let n = x.count
+        func semitonesAt(_ sample: Int) -> Double? {
+            let i = Int(((Double(sample) / sr - firstFrameTime) / frameStep).rounded())
+            return pitch.indices.contains(i) ? pitch[i] : nil
+        }
         // Analysis marks: one per period where there is voice (on the waveform's local peak), every 5 ms elsewhere.
         var marks: [(at: Int, period: Int, voiced: Bool)] = []
         var s = 0
@@ -101,22 +127,7 @@ nonisolated enum GoldenVoice {
         }
         guard !marks.isEmpty else { return x }
 
-        // Time map, output → input: each syllable's voiced stretch scaled by its ratio, everything else as it was.
-        var knotsIn: [Double] = [0], knotsOut: [Double] = [0]
-        var curIn = 0.0, curOut = 0.0
-        for (s, r) in zip(syllables, ratios) {
-            let a = s.start * sr, b = s.end * sr
-            guard a >= curIn else { continue }
-            curOut += a - curIn
-            curIn = a
-            knotsIn.append(curIn); knotsOut.append(curOut)
-            curOut += (b - a) * r
-            curIn = b
-            knotsIn.append(curIn); knotsOut.append(curOut)
-        }
-        curOut += Double(n) - curIn
-        knotsIn.append(Double(n)); knotsOut.append(curOut)
-        let outLength = max(1, Int(curOut))
+        let outLength = max(1, Int(knotsOut.last ?? 0))
         func inputTime(_ out: Double) -> Double {
             guard let j = knotsOut.lastIndex(where: { $0 <= out }), j + 1 < knotsOut.count else { return knotsIn.last ?? 0 }
             let span = knotsOut[j + 1] - knotsOut[j]
@@ -139,7 +150,7 @@ nonisolated enum GoldenVoice {
             if mark.voiced {
                 let original = sr / Double(mark.period)
                 var hz = original
-                if let target = targetAt(Int(tIn)) { hz = ProsodyAnalyzer.hertz(target) }
+                if let wanted = target(Int(tIn)) { hz = ProsodyAnalyzer.hertz(wanted) }
                 hz = min(max(hz, original / 2), original * 2)
                 newPeriod = sr / hz
             }

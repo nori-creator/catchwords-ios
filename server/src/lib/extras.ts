@@ -76,6 +76,17 @@ export const UsageChunkSchema = z.object({
    * 画面はこの字を見出し語と同じ青で描き、使い方の項目の下に注記を出す。
    */
   short_form: z.string().optional().catch(undefined),
+  /**
+   * **型の公式**（単語帳の語だけ。オーナー 2026-11-30「後ろに名詞が来るとか…接続詞とかだったら、ここの後ろに原因が来て
+   * 結果みたいな、そういう公式みたいにしたい」— MTC の授業で使う形）。決まった語（学ぶ言語）と、入る物の役割
+   * （`slot: true`、読む人の言語の短い名前: 名詞・原因・結果・良くない結果…）を順に並べる。例: 非 [名詞]、
+   * 除非 [条件]，否則 [結果]。具体的な型（`parts`）はその公式に一番よく入る語で埋めた1つ。古い語・写真の語には無い。
+   */
+  formula: z
+    .array(z.object({ text: z.string(), slot: z.boolean().optional().catch(undefined) }))
+    .max(8)
+    .optional()
+    .catch(undefined),
 });
 export type UsageChunk = z.infer<typeof UsageChunkSchema>;
 
@@ -208,6 +219,66 @@ export const CounterSchema = z.object({
 });
 export type Counter = z.infer<typeof CounterSchema>;
 
+/**
+ * **単語帳の語の詳しい解説**（オーナー 2026-11-30。MTC の授業で使っている Gemini の解説を手本に:「意味は一言で表すだけで、
+ * もっとコアニュアンスとか、どういう時に使うとか…似た単語との違いっていうのも重要視して…それぞれの漢字の元々の意味で、
+ * これを組み合わせた時になぜこういった意味になるのか、語源は何なのかっていう由来の項目」）。文は読む人の言語、語は学ぶ言語。
+ * 写真で撮った語には作らない（作るのは単語帳の語 = `generateCard` の `book` だけ）。古い語には無い。
+ */
+export const CoreNuanceSchema = z.object({
+  /**
+   * **意味だけでは伝わらない細かいニュアンス**（1〜2文。オーナー 2026-12-01「ニュアンスは意味だけでは伝わらない細かい
+   * ニュアンス」— 前は訳の言い換えから始めていた）。
+   */
+  core: z.string().catch(""),
+  /**
+   * 【古い形】11-30 の版が書いた、台湾の人が使う具体的な場面。12-01 から場面は別の項目 `usage_scenes`（一般化した短い
+   * 行）に分けた — 読むだけで、もう書かない・画面に出さない。
+   */
+  scenes: z.array(z.string()).max(4).catch([]),
+});
+export type CoreNuance = z.infer<typeof CoreNuanceSchema>;
+
+/**
+ * **書き言葉か話し言葉か**（オーナー 2026-12-01「この単語が書き言葉か話し言葉か知りたい。どちらでもない場合は書かなくていい」）。
+ * `none` = どちらでも普通に使う（画面に出さない）。10-15 に退役した `register_tag` / `register_scale`（5段の目盛り）とは別の欄。
+ */
+export const WordRegisterSchema = z.enum(["written", "spoken", "none"]);
+export type WordRegister = z.infer<typeof WordRegisterSchema>;
+
+/** 似た語との違いの1行（最初の1行は見出し語そのもの = `self: true`。12-01 まで最後だった）。 */
+export const WordContrastSchema = z.object({
+  word: z.string(),
+  /** 読み（サーバが辞書で検めて直す — `book-deep.ts` の `withContrastReadings`）。 */
+  pinyin: z.string().catch(""),
+  zhuyin: z.string().catch(""),
+  /** その語の短い訳（読む人の言語）。 */
+  gloss: z.string().catch(""),
+  /** 違いの説明（読む人の言語、1〜2文。場面・硬さ・対象・気持ち）。 */
+  note: z.string().catch(""),
+  self: z.boolean().optional().catch(undefined),
+});
+export type WordContrast = z.infer<typeof WordContrastSchema>;
+
+/** 由来: 字ごとのもとの意味と成り立ち、組み合わせてなぜこの意味になるか。 */
+export const CharOriginSchema = z.object({
+  chars: z
+    .array(
+      z.object({
+        char: z.string(),
+        /** その字のもとの意味（読む人の言語、短く）。 */
+        meaning: z.string().catch(""),
+        /** 成り立ち（象形・会意・形声など、部品が何を表すか。読む人の言語、1〜2文）。 */
+        story: z.string().catch(""),
+      }),
+    )
+    .max(6)
+    .catch([]),
+  /** 組み合わせると、なぜこの意味になるか（読む人の言語、1〜3文）。 */
+  why: z.string().catch(""),
+});
+export type CharOrigin = z.infer<typeof CharOriginSchema>;
+
 export const ExtrasSchema = z.object({
   // --- 旧フィールド(古いカードの表示互換のため保持) ---------------------
   collocations: z.array(z.string()).catch([]),
@@ -279,6 +350,11 @@ export const ExtrasSchema = z.object({
   register_tag: z.string().catch(""),
   /** 【退役】話し言葉⇄書き言葉の目盛り。`register_tag` と同じ扱い（作らない・出さない・返さない）。 */
   register_scale: z.number().int().min(-2).max(2).nullable().catch(null),
+  /**
+   * **書き言葉か話し言葉か**（2026-12-01、`WordRegisterSchema`）。単語の頁の見出し語の下に品詞と並べて出す
+   * （`none` は出さない）。null = まだ判じていない古い語。
+   */
+  register: WordRegisterSchema.nullable().catch(null).default(null),
   /**
    * その語に**どこで出会うか**の分布。鍵は図鑑の部屋
    * (`category.ts` の `ROOM_KEYS`: eat / town / house / wear / play /
@@ -374,6 +450,11 @@ export const ExtrasSchema = z.object({
   example_chunks: z.array(ChunkPartSchema).catch([]),
   /** 類義語・反義語・関連語(使い分けノート付き)。 */
   related_words: z.array(RelatedWordSchema).catch([]),
+  /**
+   * 関連語の項目の一番上に置く**見出し語そのもの**の一言（2026-12-01 オーナー「関連語の項目の一番上に該当の単語を配置して」）:
+   * 類義語と比べた時のこの語の位置（いつ一番普通に使うか・硬さ）。読む人の言語。古い語は空（画面は語と意味だけ出す）。
+   */
+  related_self_note: z.string().catch(""),
   /** 量詞(名詞のみ)。複数ある場合は使い分けノート付き。 */
   measure_words: z
     .array(
@@ -416,6 +497,18 @@ export const ExtrasSchema = z.object({
   pronunciation_tips: z.string().catch(""),
   /** 台湾での一言雑学(文化・習慣・歴史・流行)+語法の注意。 */
   taiwan_note: z.string().catch(""),
+  // --- 単語帳の語だけの欄（2026-11-30。`CoreNuanceSchema` の注）--------------
+  /** 意味だけでは伝わらない細かいニュアンス。 */
+  core_nuance: CoreNuanceSchema.nullable().catch(null).default(null),
+  /**
+   * **使う場面**（2026-12-01、ニュアンスから分けた項目）: ネイティブが日常でこの語を一番よく使う場面・状況・気持ちを
+   * 一般化した短い行（2〜3個、よく使う順）。
+   */
+  usage_scenes: z.array(z.string()).max(4).catch([]),
+  /** 似た語との違い（最初は見出し語そのもの）。 */
+  word_contrasts: z.array(WordContrastSchema).max(5).catch([]),
+  /** 由来（字ごとの意味と成り立ち・なぜこの意味になるか）。 */
+  char_origin: CharOriginSchema.nullable().catch(null).default(null),
   // --- 英語のカードだけの欄 ------------------------------------------------
   // 台湾華語のカードには出ない(`target-profile.ts` の `sections` が決める)。
   // 逆に `measure_words` は英語のカードには出ない — 英語に量詞は無い。

@@ -1,0 +1,65 @@
+{
+ "learner_sentences": 1680,
+ "native_sentences": 74,
+ "learners": 46,
+ "tone_mean": {
+  "spearman": 0.5191495578255034,
+  "within_text": 0.5590727326093098
+ },
+ "tone_mean_word_judge": {
+  "spearman": 0.49538628308754357,
+  "within_text": 0.5381119654595197
+ },
+ "tone_off": {
+  "spearman": 0.26226482962088027,
+  "within_text": 0.26969654982954944
+ },
+ "initial_mean": {
+  "spearman": 0.37485674420944737,
+  "within_text": 0.44445983518969695
+ },
+ "final_mean": {
+  "spearman": 0.39405092719248513,
+  "within_text": 0.43933465354289497
+ },
+ "named": {
+  "spearman": 0.3296629721230566,
+  "within_text": 0.3563893344863903
+ },
+ "teachers_errors": {
+  "spearman": 0.7981102752860749,
+  "within_text": 0.8060613718986093
+ },
+ "combined": {
+  "spearman": 0.5702898820673984,
+  "within_text": 0.6285405746098837
+ },
+ "combined_tone_twice": {
+  "spearman": 0.5954245180379223,
+  "within_text": 0.6451414337092649
+ },
+ "combined_per_learner_spearman": 0.7508479802651865,
+ "combined_natives_median": 0.7785062713797035,
+ "by_rating": {
+  "2": {
+   "sentences": 62,
+   "median": 0.19013683010262258,
+   "below_native_p10": 0.9838709677419355
+  },
+  "3": {
+   "sentences": 281,
+   "median": 0.33789433675408587,
+   "below_native_p10": 0.8612099644128114
+  },
+  "4": {
+   "sentences": 890,
+   "median": 0.4674078297225389,
+   "below_native_p10": 0.6393258426966292
+  },
+  "5": {
+   "sentences": 444,
+   "median": 0.678164196123147,
+   "below_native_p10": 0.2545045045045045
+  }
+ }
+}

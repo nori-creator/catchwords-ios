@@ -195,6 +195,56 @@ struct UIPreviewRoot: View {
             case "settings": SettingsView()
             case "aisettings": AdminAiSettingsPreview()
             case "aistats": AdminAiStatsPreview()
+            case "speakfeedback": SpeakFeedbackPreview()
+            case "speakfeedback-chart": SpeakFeedbackPreview(scrollTo: "speakFeedback.chart")
+            case "speakfeedback-good": SpeakFeedbackPreview(good: true)
+            case "explain": ExplainPreview(asked: true)
+            case "explain-ask": ExplainPreview(asked: false)
+            case "speaksummary": SpeakSummaryPreview()
+            case "speakgate": SpeakGatePreview()
+            case "tonecause": ToneCausePreview()
+            case "tonerecall": ToneRecallPreview()
+            // 「聞き分けの練習」 (TonePairDrill, 2026-12-07): a fixed word answered wrong; one of the learner's words
+            // before the answer; the card on the daily page.
+            case "tonepair": TonePairPreview(own: false)
+            case "tonepair-own": TonePairPreview(own: true)
+            case "tonepair-card": TonePairCardPreview()
+            // 「変調の練習」 (ToneRuleDrill, 2026-12-07): 你好 before the answer; 一樣 answered wrong; the end of a
+            // session; the card on the daily page.
+            case "tonerule": ToneRulePreview(kind: .third)
+            case "tonerule-yi": ToneRulePreview(kind: .yi)
+            case "tonerule-card": ToneRuleCardPreview()
+            case "tonerule-say": ToneRulePreview(kind: .third, chosen: 2, spoken: .notMade)
+            // 「声の動かし方の練習」 (ToneSayDrill, 2026-12-07): 中文 (a 2nd tone after a 1st) before a try; the same
+            // after a try heard as a 3rd; the card on the daily page.
+            case "tonesay": ToneSayPreview()
+            case "tonesay-heard": ToneSayPreview(heard: true)
+            case "tonesay-card": ToneSayCardPreview()
+            // 「つなげても崩れない？」 (ToneCarry, 2026-12-09): 同學 alone before a try; the result after 學 held alone and
+            // broke in 同學說 (heard as a 3rd); the summary; the card on the daily page.
+            case "tonecarry": ToneCarryPreview()
+            case "tonecarry-result": ToneCarryPreview(result: true)
+            case "tonecarry-summary": ToneCarryPreview(summary: true)
+            case "tonecarry-card": ToneCarryCardPreview()
+            // 「発音の健康診断」 (PronunciationCheckup, 2026-12-08): the result as the colour map (a learner whose 3rd tone
+            // is neither heard nor said, compared with a month before), a question of each part, the daily page's card.
+            case "checkup": CheckupPreview()
+            case "checkup-listen": CheckupPreview(part: .listen)
+            case "checkup-say": CheckupPreview(part: .say)
+            case "checkup-recall": CheckupPreview(part: .recall)
+            case "checkup-card": CheckupCardPreview()
+            // 「言い分け」 (ToneContrastDrill, 2026-12-08): 買 / 賣 with 賣 asked, before a try; after a try taken for 買;
+            // the card on the daily page.
+            case "tonecontrast": ToneContrastPreview()
+            case "tonecontrast-heard": ToneContrastPreview(share: 0.18)
+            case "tonecontrast-card": ToneContrastCardPreview()
+            case "tonetrace": ToneTracePreview(stage: .watch)
+            case "tonetrace-result": ToneTracePreview(stage: .result)
+            case "tonetrace-card": ToneTraceCardPreview()
+            case "sentencereading": SentenceReadingPreview(result: false)
+            case "sentencereading-result": SentenceReadingPreview(result: true)
+            case "sentencereading-card": SentenceReadingCardPreview()
+            case "weakness": WeaknessPreview()
             case "aicosts": AdminAiCostsPreview()
             // 「AI を選ぶ」 (2026-11-13): Google's list newest first, New marks, a folded preview.
             case "aipicker": AdminAiPickerPreview()
@@ -263,6 +313,74 @@ struct UIPreviewRoot: View {
             case "aiconsent": AIConsentView()
             case "paywall": PaywallView()
             case "dex": DexView()
+            // しらべる (owner 2026-11-08): the first screen, a search's answer, one entry.
+            // 文字で撮る単語帳 (2026-11-29): the words of a page, read and all in; and while they are still coming.
+            case "textscan": TextScanPreview(reading: false)
+            case "textscan-reading": TextScanPreview(reading: true)
+            case "textscan-session": TextScanPreview(session: TextScanPreviewData.session())
+            // 「単語帳に追加しました」 (2026-12-06): the words flying into the book, and its last moment.
+            case "textscan-added": TextScanAddedPreview(frozen: false)
+            case "textscan-added-end": TextScanAddedPreview(frozen: true)
+            // 囲んで調べる (2026-12-05): the page full screen, characters drawn round, and the word they were.
+            case "textscan-pick": TextPickPreview(found: false)
+            case "textscan-pick-found": TextPickPreview(found: true)
+            // The wordbooks' shelf (2026-11-29: oak, covers in three columns) with its panel, the other looks, and a book.
+            case "shelf": ShelfPreview()
+            case "shelf-panel": ShelfPreview(panel: true)
+            case "shelf-spines": ShelfPreview(material: .walnut, layout: .spines)
+            case "shelf-list": ShelfPreview(material: .concrete, layout: .list)
+            case "shelf-plain": ShelfPreview(material: .none, layout: .two)
+            case "shelf-empty": ShelfPreview(empty: true)
+            case "book": BookPagePreview()
+            // ほかの単語帳にまとめる (2026-12-05): the other books to put this one into.
+            case "bookmove": BookMovePreview()
+            // 表紙を切り抜く (2026-11-30): a cover photographed on a desk, its corners found and drawn.
+            case "bookcover-crop": CoverCropPreview()
+            // 単語の絵 (Pro, 2026-11-29): on the book's rows, on the review's answer, and at the top of a word's page.
+            case "book-pictures": BookPagePicturesPreview()
+            case "bookquiz-picture": BookQuizPicturePreview()
+            case "wordpicture": WordPicturePagePreview(made: true)
+            case "wordpicture-make": WordPicturePagePreview(made: false)
+            // 4コマ (2026-12-07): 話で見る one panel at a time, and the word page with the 2×2 and 「話で見る」.
+            case "wordstory": WordStoryPreview()
+            case "wordstory-pinyin": WordStoryPreview(pinyin: true)
+            case "wordpicture-comic": WordPictureComicPagePreview()
+            // 単語帳の語の詳しい解説 (2026-11-30): 公式・ニュアンス・似た語との違い・由来.
+            case "book-deep": BookDeepPreview()
+            case "book-deep-lower": BookDeepPreview(lower: true)
+            // The wordbook review (③, owner 2026-11-29: B 撮った頁で): a question on the page, its answer, the tones, the
+            // microphone, the round's end, a word without its page, and the review tab's 単語帳 side.
+            case "bookquiz": BookQuizPreview(scene: .ask)
+            case "bookquiz-answered": BookQuizPreview(scene: .answered)
+            case "bookquiz-tone": BookQuizPreview(scene: .tone)
+            case "bookquiz-say": BookQuizPreview(scene: .say)
+            case "bookquiz-done": BookQuizPreview(scene: .done)
+            case "bookquiz-card": BookQuizPreview(scene: .card)
+            // ④ the writing question (なぞる on the page) and 聽寫の練習.
+            case "bookquiz-write": BookQuizPreview(scene: .write)
+            case "bookquiz-dictation": BookQuizPreview(scene: .dictation)
+            case "bookreview": BookReviewHomePreview()
+            // The developer's 学習 (owner 2026-12-10: 「画面を確認したい…ごちゃごちゃしてないか？分かりにくくないか」): made-up
+            // lessons (`CoursePreviewData`), the developer's view without a sign-in.
+            case "study": StudyTabPreview()
+            case "study-books": StudyTabPreview(startAt: "books")
+            case "study-grammar": StudyTabPreview(startAt: "grammar")
+            case "study-pron": StudyTabPreview(startAt: "pron")
+            case "study-lesson": CourseLessonPreview()
+            case "study-grammarstep": CourseGrammarStepPreview()
+            case "study-wquiz": CourseWordQuizPreview(index: 0)
+            case "study-wquiz-say": CourseWordQuizPreview(index: 1)
+            case "study-wquiz-contrast": CourseWordQuizPreview(index: 2)
+            case "study-wquiz-done": CourseWordQuizPreview(index: 0, done: true)
+            case "study-gquiz": CourseGrammarQuizPreview(kind: .pick)
+            case "study-gquiz-order": CourseGrammarQuizPreview(kind: .order)
+            case "study-gquiz-say": CourseGrammarQuizPreview(kind: .say)
+            case "study-gquiz-done": CourseGrammarQuizPreview(kind: nil, done: true)
+            case "study-dex": StudyDeveloperPreview()
+            case "study-settings": StudyDeveloperPreview(settings: true)
+            case "lookup": LookupSearchPreview(answered: false)
+            case "lookup-results": LookupSearchPreview(answered: true)
+            case "lookup-entry": LookupEntryPreview()
             case "done": DonePreview()
             case "home": HomePreview()
             case "home-again": HomePreview(metAgain: true)
@@ -2851,6 +2969,540 @@ struct Word25Preview: View {
             }
             return ["sentence": s, "units": units]
         }
+    }
+}
+
+/// 復習で発音の結果 (`SpeakFeedbackView`) on a fixed try of 地圖 dì tú: the 2nd tone of 圖 rises too little and its t has
+/// almost no breath; or ("good") every syllable in range. Built from numbers, no audio, so the screenshot is the same
+/// every run and goes through the real diagnosis.
+struct SpeakFeedbackPreview: View {
+    var good = false
+    var scrollTo: String? = nil
+
+    static let word = WordTones(headword: "地圖", syllables: [
+        WordTones.Syllable(char: "地", pinyin: "dì", tone: 4),
+        WordTones.Syllable(char: "圖", pinyin: "tú", tone: 2),
+    ])
+
+    static func ramp(_ from: Double, _ to: Double, bend: Double = 0) -> [Double] {
+        (0..<ProsodyAnalyzer.points).map { k in
+            let t = Double(k) / Double(ProsodyAnalyzer.points - 1)
+            return from + (to - from) * t + bend * t * (1 - t)
+        }
+    }
+
+    static let loud: [Double] = [-7, -3, -1, 0, -1, -2, -3, -5, -8, -12]
+
+    static func take(_ fall: (Double, Double), _ rise: (Double, Double), times: (Double, Double, Double, Double),
+                     jitter: Double = 0) -> [NormalizedSyllable] {
+        let d0 = times.1 - times.0, d1 = times.3 - times.2
+        return [
+            NormalizedSyllable(levels: ramp(fall.0 + jitter, fall.1 - jitter, bend: 0.3), loudness: loud,
+                               share: d0 / (d0 + d1), duration: d0, meanLoudness: -3.5, start: times.0, end: times.1),
+            NormalizedSyllable(levels: ramp(rise.0 - jitter, rise.1 + jitter, bend: -0.4), loudness: loud,
+                               share: d1 / (d0 + d1), duration: d1, meanLoudness: -4, start: times.2, end: times.3),
+        ]
+    }
+
+    static var band: ProsodyBand? {
+        ProsodyBand([
+            take((4.6, 1.9), (2.3, 4.3), times: (0, 0.22, 0.30, 0.62)),
+            take((4.4, 1.7), (2.2, 4.1), times: (0, 0.24, 0.31, 0.66), jitter: 0.15),
+            take((4.8, 2.0), (2.4, 4.4), times: (0, 0.21, 0.28, 0.58), jitter: -0.1),
+        ])
+    }
+
+    static func verdict(good: Bool) -> SpeakVerdict? {
+        guard let band else { return nil }
+        let take = good ? Self.take((4.5, 1.9), (2.4, 3.9), times: (0, 0.24, 0.32, 0.66))
+                        : Self.take((4.4, 2.0), (2.7, 3.1), times: (0, 0.25, 0.33, 0.72))
+        guard let score = ProsodyScore.score(take, against: band) else { return nil }
+        let breaths = [
+            ConsonantScore.Breath(kind: .unaspirated, initial: "d", vot: 0.012, judged: .right),
+            ConsonantScore.Breath(kind: .aspirated, initial: "t", vot: good ? 0.066 : 0.018, judged: good ? .right : .tooShort),
+        ]
+        var trace: [Double?] = []
+        for (i, s) in take.enumerated() {
+            if i > 0 { trace += Array(repeating: nil, count: Int(((s.start - take[i - 1].end) / ProsodyAnalyzer.frameSeconds).rounded())) }
+            let frames = max(2, Int((s.duration / ProsodyAnalyzer.frameSeconds).rounded()))
+            for f in 0..<frames {
+                let x = Double(f) / Double(frames - 1) * Double(s.levels.count - 1)
+                let lo = Int(x), hi = min(lo + 1, s.levels.count - 1)
+                trace.append(s.levels[lo] + (s.levels[hi] - s.levels[lo]) * (x - Double(lo)))
+            }
+        }
+        let diagnosis = SpeakDiagnosis.make(take: take, band: band, score: score, word: word, breaths: breaths)
+        return SpeakVerdict(score: score, heard: .word, take: take, trace: trace,
+                            consonant: ConsonantScore.average(breaths.map(\.score)), consonants: breaths.map(\.score),
+                            breaths: breaths, diagnosis: diagnosis)
+    }
+
+    /// The try before (the hexagon's ▲ / ▼, 「前回 68 → 75」).
+    static func before(good: Bool) -> [PronunciationSkill: Int] {
+        good ? [.tone: 84, .consonant: 92, .stress: 90, .rhythm: 86] : [.tone: 50, .consonant: 76, .stress: 86, .rhythm: 80]
+    }
+
+    var body: some View {
+        if let verdict = Self.verdict(good: good) {
+            SpeakFeedbackPage(verdict: verdict, word: Self.word, band: Self.band,
+                              source: .natives(speakers: 3, recordings: 9, sameWord: true),
+                              samples: [], previous: good ? 88 : 68, previousElements: Self.before(good: good),
+                              count: "3 / 8", startAt: scrollTo) {}
+        }
+    }
+}
+
+/// 復習で声に出して答えた時の3つの結果 (SpeakGate, 2026-12-06): 合格、もう一度（声調が別に聞こえた）、不正解（別の言葉に
+/// 聞こえた）. The checks are the real `SpeakGate.check` on fixed tries of 地圖 with what the recognition wrote set by hand.
+struct SpeakGatePreview: View {
+    var body: some View {
+        let word = SpeakFeedbackPreview.word
+        let good = SpeakFeedbackPreview.verdict(good: true)
+        var toneOff = SpeakFeedbackPreview.verdict(good: false)
+        toneOff?.heard = .other("地土")
+        var otherWord = SpeakFeedbackPreview.verdict(good: false)
+        otherWord?.heard = .other("地球")
+        let rows: [(SpeakVerdict?, SpeakGate.Step)] = [(good, .next), (toneOff, .again(left: 2)), (otherWord, .wrong)]
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(rows.indices, id: \.self) { i in
+                    if let v = rows[i].0 {
+                        SpeakGateBadge(check: SpeakGate.check(v, word: word), step: rows[i].1, onDetails: {})
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// 「台湾の人には、こう聞こえました」と原因 (ToneTriage, 2026-12-07): before the check, a tone remembered wrong, and a
+/// pair not heard (with the tone not known either), on fixed slips of 地圖 and 你好.
+struct ToneCausePreview: View {
+    @State private var player = LabPlayer()
+
+    var body: some View {
+        let map = SpeakFeedbackPreview.word
+        let hello = WordTones(headword: "你好", syllables: [
+            WordTones.Syllable(char: "你", pinyin: "nǐ", tone: 3), WordTones.Syllable(char: "好", pinyin: "hǎo", tone: 3),
+        ])
+        let now = Date()
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if let slip = ToneSlip.make(word: map, syllable: 1, heard: 3) {
+                    ToneHeardCard(slip: slip, word: map, player: player)
+                    ToneHeardCard(slip: slip, word: map, player: player,
+                                  preset: ToneTriage.Finding(slip: slip, cause: .hearing, also: .memory, asked: true, at: now))
+                }
+                if let slip = ToneSlip.make(word: hello, syllable: 0, heard: 3) {
+                    ToneHeardCard(slip: slip, word: hello, player: player,
+                                  preset: ToneTriage.Finding(slip: slip, cause: .rule, also: nil, asked: false, at: now))
+                }
+            }
+            .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// 「声調を覚えているか」 (ToneMemory, 2026-12-07): the first of two fixed words, before the answer.
+struct ToneRecallPreview: View {
+    var body: some View {
+        let words = [
+            ReviewSpeak.Source(stickerId: "p1", headword: "地圖", zhuyin: nil, pinyin: "dìtú", meaning: "", chunks: []),
+            ReviewSpeak.Source(stickerId: "p2", headword: "學校", zhuyin: nil, pinyin: "xuéxiào", meaning: "", chunks: []),
+        ]
+        return ScrollView {
+            ToneRecallCard(words: words)
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// 「聞き分けの練習」 (TonePairDrill, 2026-12-07) on the 2nd and 3rd tones, without sound: a fixed word (the 2nd tone
+/// played, the 3rd chosen), or one of the learner's words with its last syllable asked.
+struct TonePairPreview: View {
+    let own: Bool
+
+    var body: some View {
+        let milk = WordTones(headword: "牛奶", syllables: [
+            WordTones.Syllable(char: "牛", pinyin: "niú", tone: 2), WordTones.Syllable(char: "奶", pinyin: "nǎi", tone: 3),
+        ])
+        var questions: [TonePairDrill.Question] = []
+        if own {
+            questions.append(TonePairDrill.Question(id: "own-0", kind: .own(milk, syllable: 1, moved: true), tone: 2, other: 3))
+        } else if let set = TonePairDrill.sets(2, 3).first {
+            questions.append(TonePairDrill.Question(id: "set-0", kind: .set(id: set.id, played: set.a, other: set.b), tone: 2, other: 3))
+        }
+        return TonePairDrillView(pair: (2, 3), preview: TonePairDrillView.Fixed(questions: questions, chosen: own ? nil : 3))
+    }
+}
+
+/// 「変調の練習」 (ToneRuleDrill, 2026-12-07), without sound: 你好 with the first character asked (not answered), or
+/// 一樣 answered with the character's own tone (wrong).
+struct ToneRulePreview: View {
+    let kind: ToneRuleDrill.Rule
+    var chosen: Int? = nil
+    var spoken: ToneRuleDrill.Spoken? = nil
+
+    var body: some View {
+        var questions: [ToneRuleDrill.Question] = []
+        let headword = kind == .yi ? "一樣" : "你好"
+        if let word = ToneRuleDrill.fixedWords(kind).first(where: { $0.headword == headword }),
+           let ask = ToneRuleDrill.asks(word, rule: kind).first(where: { $0.changes }) {
+            questions.append(ToneRuleDrill.Question(id: "fixed-0", rule: kind, word: word, ask: ask, own: false))
+        }
+        return ToneRuleDrillView(rule: kind, preview: ToneRuleDrillView.Fixed(questions: questions,
+                                                                             chosen: chosen ?? (kind == .yi ? 1 : nil),
+                                                                             spoken: spoken))
+    }
+}
+
+/// 「声の動かし方の練習」 (ToneSayDrill, 2026-12-07), without sound: the pair 第1声 ＋ 第2声 on the fixed words, the
+/// first before a try, or after one heard as a 3rd tone (a miss: the result line, the hint and the sketch).
+struct ToneSayPreview: View {
+    var heard = false
+
+    static let target = ToneSayDrill.Target(tone: 2, neighbour: 1, before: true)
+
+    var body: some View {
+        let target = Self.target
+        let items = ToneSayDrill.fixedWords(target).prefix(4).map { word in
+            ToneSayDrill.Item(id: "fixed-\(word.headword)", word: word,
+                              syllable: ToneSayDrill.places(word, target).first ?? 0, own: false)
+        }
+        let last = heard ? ToneSayDrillView.Try(outcome: .miss, heard: 3, levels: [2.6, 2.3, 2.0, 1.8, 1.7, 1.8, 2.0]) : nil
+        return ToneSayDrillView(target: target, preview: ToneSayDrillView.Fixed(items: Array(items), last: last,
+                                                                                tries: heard ? 1 : 0))
+    }
+}
+
+/// 「発音の健康診断」 without sound or microphone: the result of a made-up learner (the 3rd tone heard and said as a
+/// 2nd, the 2nd a little unsure, 不 not changed), or one question of a part.
+struct CheckupPreview: View {
+    var part: PronunciationCheckup.Facet? = nil
+
+    static func spoken(_ head: String, _ tone: Int, _ wanted: [Double], heard: Int? = nil) -> [PronunciationCheckup.Result.Spoken] {
+        wanted.map { PronunciationCheckup.Result.Spoken(headword: head, tone: tone, neighbour: nil, before: false,
+                                                        wanted: $0, heard: $0 >= 0.05 ? tone : (heard ?? tone)) }
+    }
+
+    static var sample: PronunciationCheckup.Result {
+        var r = PronunciationCheckup.Result(at: Date(timeIntervalSince1970: 1_796_688_000))
+        r.heard = ["1": [1, 1, 1], "2": [2, 3, 2], "3": [2, 2, 3], "4": [4, 4, 4]]
+        r.said = spoken("中文", 1, [0.8, 0.9, 0.7, 0.6]) + spoken("時間", 2, [0.6, 0.2, 0.03, 0.3], heard: 3)
+            + spoken("老師", 3, [0.02, 0.01, 0.2, 0.03], heard: 2) + spoken("問題", 4, [0.8, 0.7, 0.9, 0.6])
+        r.changes = ["third": true, "bu": false]
+        r.recalled = ["1": [1, 1], "2": [2, 2], "3": [3, 2], "4": [4, 4]]
+        return r
+    }
+
+    static var monthBefore: PronunciationCheckup.Result {
+        var r = sample
+        r.at = r.at.addingTimeInterval(-30 * 86_400)
+        r.heard["2"] = [3, 3, 2]
+        r.recalled["3"] = [2, 2]
+        return r
+    }
+
+    var body: some View {
+        switch part {
+        case nil:
+            CheckupView(preview: .result(Self.sample, previous: Self.monthBefore))
+        case .listen?:
+            if let set = PronunciationCheckup.fullSets.first,
+               let played = set.choices.first(where: { $0.tones == [3] }) {
+                let choices = set.choices.filter { $0.tones.count == 1 }.sorted { $0.tones[0] < $1.tones[0] }
+                CheckupView(preview: .item(PronunciationCheckup.Item(id: "listen-0", kind: .listen(setId: set.id, played: played, choices: choices)),
+                                           index: 4, of: 27))
+            }
+        case .say?:
+            if let word = PronunciationCheckup.sayWords.first(where: { $0.headword == "蘋果" }) {
+                CheckupView(preview: .item(PronunciationCheckup.Item(id: "say-0", kind: .say(word)), index: 15, of: 27))
+            }
+        case .recall?:
+            if let word = WordTones.make(headword: "學校", zhuyin: nil, pinyin: "xué xiào") {
+                CheckupView(preview: .item(PronunciationCheckup.Item(id: "recall-0", kind: .recall(word)), index: 23, of: 27))
+            }
+        }
+    }
+}
+
+struct ToneContrastPreview: View {
+    var share: Double? = nil
+
+    var body: some View {
+        let pair = ToneContrastDrill.pairs[0]
+        let items = [ToneContrastDrill.Item(id: "mai-b", pair: pair, saysA: false),
+                     ToneContrastDrill.Item(id: "mai-a", pair: pair, saysA: true)]
+        return ToneContrastView(preview: ToneContrastView.Fixed(items: items, share: share))
+    }
+}
+
+/// 指でなぞって言う: 學校 (2nd + 4th) watched, or after a try whose 2nd was drawn right and whose 4th was drawn level.
+struct ToneTracePreview: View {
+    var stage: ToneTraceView.Stage
+
+    var body: some View {
+        let words = [("學校", "xué xiào"), ("水餃", "shuǐ jiǎo"), ("咖啡", "kā fēi")]  // l10n-ignore
+            .compactMap { WordTones.make(headword: $0.0, zhuyin: nil, pinyin: $0.1) }
+        // the pad on an iPhone: 361 × 190 points, two columns
+        let w: CGFloat = 361, h: CGFloat = 190
+        func point(_ x: CGFloat, _ level: Double) -> CGPoint { CGPoint(x: x, y: ToneTraceView.y(level, h)) }
+        let rise = (0...12).map { i in point(w * 0.08 + w * 0.36 * CGFloat(i) / 12, 2.7 + 1.8 * Double(i) / 12) }
+        let flat = (0...12).map { i in point(w * 0.56 + w * 0.36 * CGFloat(i) / 12, 3.6 - 0.2 * Double(i) / 12) }
+        let voice: [[Double]] = [[2.8, 2.7, 2.9, 3.5, 4.2, 4.5], [4.6, 4.2, 3.4, 2.5, 1.8, 1.5]]
+        return ToneTraceView(preview: ToneTraceView.Fixed(
+            words: words, stage: stage,
+            stroke: stage == .result ? rise + flat : [],
+            outcome: stage == .result ? ToneTrace.Outcome(drawn: [true, false], said: [true, true]) : nil,
+            voice: stage == .result ? voice : []))
+    }
+}
+
+/// 文を読む: an example of 咖啡, before reading, or after a slow reading with two pauses that was nearly understood.
+struct SentenceReadingPreview: View {
+    var result: Bool
+
+    var body: some View {
+        let text = "我每天早上都喝一杯咖啡。"  // l10n-ignore
+        let translations = ["ja": "毎朝、コーヒーを1杯飲みます。", "en": "I drink a cup of coffee every morning.",  // l10n-ignore
+                            "zh-TW": "", "es": "Tomo una taza de café cada mañana.",
+                            "ko": "매일 아침 커피를 한 잔 마셔요.", "vi": "Sáng nào tôi cũng uống một tách cà phê."]  // l10n-ignore
+        let readings: [(String, String, String)] = [
+            ("我", "wǒ", "ㄨㄛˇ"), ("每", "měi", "ㄇㄟˇ"), ("天", "tiān", "ㄊㄧㄢ"), ("早", "zǎo", "ㄗㄠˇ"),  // l10n-ignore
+            ("上", "shàng", "ㄕㄤˋ"), ("都", "dōu", "ㄉㄡ"), ("喝", "hē", "ㄏㄜ"), ("一", "yì", "ㄧˋ"),  // l10n-ignore
+            ("杯", "bēi", "ㄅㄟ"), ("咖", "kā", "ㄎㄚ"), ("啡", "fēi", "ㄈㄟ"), ("。", "", ""),  // l10n-ignore
+        ]
+        let units = readings.map { SentenceUnit(char: $0.0, pinyin: $0.1.isEmpty ? nil : $0.1, zhuyin: $0.2.isEmpty ? nil : $0.2) }
+        let pauses: [ClosedRange<Double>] = [0.30...0.38, 0.60...0.69]
+        let mine: [Double?] = (0..<120).map { i in
+            let t = Double(i) / 119
+            return pauses.contains { $0.contains(t) } ? nil : 3.0 + 0.55 * sin(t * 15) - 0.5 * t
+        }
+        let model: [Double?] = (0..<120).map { i in
+            let t = Double(i) / 119
+            return 3.3 + 1.2 * sin(t * 17 + 0.4) - 0.9 * t
+        }
+        // Seconds of the recording: the speech from 0.2 to 4.6, the two pauses at the parts above.
+        let spans = pauses.map { (0.2 + 4.4 * $0.lowerBound)...(0.2 + 4.4 * $0.upperBound) }
+        let heard = "我每天早上都喝一杯"  // l10n-ignore
+        let reading = SentenceReadingView.Reading(
+            prosody: SentenceProsody(rate: 3.2, pauses: 2, syllables: 11, range: 5.2, start: 0.2, end: 4.6, pauseSpans: spans),
+            understood: .almost, heardText: heard,
+            mine: mine, pauses: pauses, samples: [], fixed: [],
+            share: SentenceReading.understood(heard: heard, sentence: text).share,
+            words: SentenceResultPlan.words(sentence: text, heard: heard))
+        return SentenceReadingView(preview: SentenceReadingView.Fixed(
+            sentences: [SentenceReading.Sentence(text: text, translation: translations[L10n.lang] ?? "", headword: "咖啡")],  // l10n-ignore
+            units: [text: units], reading: result ? reading : nil, modelLine: model,
+            modelProsody: SentenceProsody(rate: 4.4, pauses: 0, syllables: 11, range: 7.4, start: 0.1, end: 2.6)))
+    }
+}
+
+struct SentenceReadingCardPreview: View {
+    var body: some View {
+        ScrollView {
+            SentenceReadingCard().padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+struct ToneTraceCardPreview: View {
+    var body: some View {
+        ScrollView {
+            ToneTraceCard().padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+struct ToneContrastCardPreview: View {
+    var body: some View {
+        ScrollView {
+            ToneContrastCard().padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+struct CheckupCardPreview: View {
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                CheckupCard(due: true, latest: nil)
+                CheckupCard(due: false, latest: CheckupPreview.sample)
+            }
+            .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+struct ToneSayCardPreview: View {
+    var body: some View {
+        ScrollView {
+            ToneSayCard(target: ToneSayPreview.target)
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// 「つなげても崩れない？」 (ToneCarry), without sound: two of a learner's words with a chunk each (同學 → 同學說, 咖啡 → 喝咖啡).
+struct ToneCarryPreview: View {
+    var result = false
+    var summary = false
+
+    static let words: [ReviewSpeak.Source] = [
+        ReviewSpeak.Source(stickerId: "preview-1", headword: "同學", zhuyin: nil, pinyin: "tóng xué", meaning: L("クラスメート"), // l10n-ignore
+                           chunks: [ReviewSpeak.Phrase(text: "同學說", zhuyin: "", pinyin: "tóng xué shuō", meaning: L("クラスメートが言う"))], // l10n-ignore
+                           dueAt: nil),
+        ReviewSpeak.Source(stickerId: "preview-2", headword: "咖啡", zhuyin: nil, pinyin: "kā fēi", meaning: L("コーヒー"), // l10n-ignore
+                           chunks: [ReviewSpeak.Phrase(text: "喝咖啡", zhuyin: "", pinyin: "hē kā fēi", meaning: L("コーヒーを飲む"))], // l10n-ignore
+                           dueAt: nil),
+    ]
+
+    var body: some View {
+        let items = ToneCarry.items(Self.words)
+        let broke = items.first.map { item in
+            ToneCarryView.Done(item: item, verdict: .breaksInChunk(syllable: 1, heard: 3),
+                               alone: [.clean, .clean], inChunk: [.clean, .miss, nil])
+        }
+        let held = items.dropFirst().first.map { item in
+            ToneCarryView.Done(item: item, verdict: .holds, alone: [.clean, .clean], inChunk: [nil, .clean, .close])
+        }
+        return ToneCarryView(preview: items, previewDone: result ? broke : nil,
+                             previewResults: summary ? [broke, held].compactMap { $0 } : nil)
+    }
+}
+
+struct ToneCarryCardPreview: View {
+    var body: some View {
+        ScrollView {
+            ToneCarryCard(words: ToneCarryPreview.words, history: [:])
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+struct ToneRuleCardPreview: View {
+    var body: some View {
+        ScrollView {
+            ToneRuleCard(rule: .third)
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+struct TonePairCardPreview: View {
+    var body: some View {
+        ScrollView {
+            TonePairCard(pair: (2, 3))
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// よくある間違い (PronunciationWeakness, 2026-12-06), from a fixed four weeks of marks.
+struct WeaknessPreview: View {
+    var body: some View {
+        let report = PronunciationWeakness.Report(
+            mistakes: [
+                .init(kind: SpeakIssue.Kind.riseShort.rawValue, tone: 2, sound: nil, heard: nil, count: 9, share: 0.24,
+                      trend: .fewer, words: ["地圖", "學校", "牛奶", "台灣"]),
+                .init(kind: PronunciationHistory.Mark.heardTone, tone: 2, sound: nil, heard: "3", count: 6, share: 0.16,
+                      trend: .same, words: ["學校", "牛奶"]),
+                .init(kind: SpeakIssue.Kind.breathShort.rawValue, tone: nil, sound: "t", heard: nil, count: 5, share: 0.13,
+                      trend: .more, words: ["地圖", "太陽", "蛋糕"]),
+                .init(kind: SpeakIssue.Kind.notLowEnough.rawValue, tone: 3, sound: nil, heard: nil, count: 4, share: 0.11,
+                      trend: .unknown, words: ["雨傘", "手錶"]),
+            ],
+            tries: 38, gateTries: 24, passRate: 0.83)
+        return ScrollView {
+            WeaknessCard(report: report) { _ in }
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// The explaining AI's two cards (`ExplainTryCard`, `WeekCoachCard`) with answers written in advance — the server is
+/// never called. `asked: false`: the cards before the button is pressed.
+struct ExplainPreview: View {
+    var asked = true
+
+    private static var tryAnswer: PronunciationExplain.TryExplanation {
+        switch L10n.lang {
+        case "en": .init(advice: "Start 圖 (tú) low and keep rising all the way to the end.",
+                         why: "Your rise started late, so a Taiwanese listener heard something close to a 3rd tone. A 2nd tone climbs from the start.")
+        case "zh-TW": .init(advice: "「圖（tú）」從低一點的地方開始，一路往上揚到最後。",  // l10n-ignore
+                            why: "上揚開始得比較晚，台灣人聽起來比較像第三聲。第二聲是一開始就往上走。")  // l10n-ignore
+        default: .init(advice: "「圖（tú）」は低い所から始めて、最後までしっかり上げましょう。",  // l10n-ignore
+                       why: "上がり始めが遅く、台湾の人には第3声に近く聞こえました。第2声は始めから上がっていきます。")  // l10n-ignore
+        }
+    }
+
+    private static var weekAnswer: PronunciationExplain.WeekExplanation {
+        switch L10n.lang {
+        case "en": .init(good: "Your tone score rose 6 points from last week (71 → 77).",
+                         focus: "Your 2nd tone often sounds like a 3rd (5 times).",
+                         why: "When the rise starts late, a Taiwanese listener hears the low, falling 3rd tone.",
+                         plan: "Do one round each day, starting with 2nd-tone words.", practice: "tone_say")
+        case "zh-TW": .init(good: "聲調分數比上週高了 6 分（71 → 77）。",  // l10n-ignore
+                            focus: "第二聲常常聽起來像第三聲（5 次）。",  // l10n-ignore
+                            why: "上揚開始得太晚，台灣人會聽成低降的第三聲。",  // l10n-ignore
+                            plan: "每天練習一次，從第二聲的詞開始。", practice: "tone_say")  // l10n-ignore
+        default: .init(good: "声調の点が先週より6点上がりました（71 → 77）。",  // l10n-ignore
+                       focus: "第2声が第3声に聞こえることが多いです（5回）。",  // l10n-ignore
+                       why: "上がり始めが遅いと、台湾の人には低く下がる第3声に聞こえます。",  // l10n-ignore
+                       plan: "毎日1回、第2声の語から練習しましょう。", practice: "tone_say")  // l10n-ignore
+        }
+    }
+
+    var body: some View {
+        let word = SpeakFeedbackPreview.word
+        let verdict = SpeakFeedbackPreview.verdict(good: false)
+        let facts = PronunciationExplain.weekFacts(history: [:], listening: ListeningRecords.current, sentences: [])
+        let kept = asked ? PronunciationExplainRecords.Kept(facts: facts, explanation: Self.weekAnswer,
+                                                             at: Date(timeIntervalSince1970: 1_796_947_200)) : nil
+        return ScrollView {
+            VStack(spacing: 16) {
+                if let verdict {
+                    ExplainTryCard(word: word, verdict: verdict, issues: verdict.diagnosis?.issues ?? [], slip: nil,
+                                   preset: asked ? Self.tryAnswer : nil)
+                }
+                WeekCoachCard(history: [:], preset: kept)
+            }
+            .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// The summary after eight items, from fixed results.
+struct SpeakSummaryPreview: View {
+    var body: some View {
+        let word = SpeakFeedbackPreview.word
+        let rise = SpeakIssue(kind: .riseShort, syllable: 1, mine: 0.4, model: 2.0, cost: 0.4, skill: .tone)
+        let low = SpeakIssue(kind: .notLowEnough, syllable: 0, mine: 2.6, model: 1.2, cost: 0.3, skill: .tone)
+        let results: [ReviewSpeakView.ItemResult] = [
+            .init(ok: false, score: 64, elements: [.tone: 58, .consonant: 35, .stress: 88, .rhythm: 81], issue: rise, word: word),
+            .init(ok: true, score: 82, elements: [.tone: 79, .stress: 90, .rhythm: 86], issue: rise, word: word),
+            .init(ok: true, score: 88, elements: [.tone: 86, .sandhi: 72, .stress: 91, .rhythm: 84], issue: low, word: word),
+            .init(ok: true, score: 93, elements: [.tone: 94, .stress: 92, .rhythm: 90], issue: nil, word: word),
+        ]
+        return ScrollView {
+            ReviewSpeakSummary(results: results)
+                .padding(16)
+        }
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 #endif

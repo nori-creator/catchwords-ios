@@ -1,0 +1,216 @@
+{
+ "baseline_stopped": 5.3,
+ "baseline_n": 98074,
+ "chars": {
+  "档": {
+   "taiwan": 4,
+   "mainland": 3,
+   "n": 7,
+   "speakers": 2,
+   "heard_taiwan": 0.0,
+   "heard_mainland": 14.3,
+   "stopped_taiwan_only": 100.0,
+   "stopped_either": 0.0
+  },
+  "载": {
+   "taiwan": 4,
+   "mainland": 3,
+   "n": 23,
+   "speakers": 9,
+   "heard_taiwan": 13.0,
+   "heard_mainland": 65.2,
+   "stopped_taiwan_only": 43.5,
+   "stopped_either": 0.0
+  },
+  "播": {
+   "taiwan": 4,
+   "mainland": 1,
+   "n": 48,
+   "speakers": 20,
+   "heard_taiwan": 8.3,
+   "heard_mainland": 41.7,
+   "stopped_taiwan_only": 39.6,
+   "stopped_either": 12.5
+  },
+  "迹": {
+   "taiwan": 1,
+   "mainland": 4,
+   "n": 15,
+   "speakers": 5,
+   "heard_taiwan": 20.0,
+   "heard_mainland": 0.0,
+   "stopped_taiwan_only": 33.3,
+   "stopped_either": 26.7
+  },
+  "综": {
+   "taiwan": 4,
+   "mainland": 1,
+   "n": 9,
+   "speakers": 4,
+   "heard_taiwan": 55.6,
+   "heard_mainland": 44.4,
+   "stopped_taiwan_only": 33.3,
+   "stopped_either": 0.0
+  },
+  "伪": {
+   "taiwan": 4,
+   "mainland": 3,
+   "n": 3,
+   "speakers": 1,
+   "heard_taiwan": 33.3,
+   "heard_mainland": 66.7,
+   "stopped_taiwan_only": 33.3,
+   "stopped_either": 0.0
+  },
+  "突": {
+   "taiwan": 2,
+   "mainland": 1,
+   "n": 49,
+   "speakers": 16,
+   "heard_taiwan": 42.9,
+   "heard_mainland": 22.4,
+   "stopped_taiwan_only": 26.5,
+   "stopped_either": 4.1
+  },
+  "拥": {
+   "taiwan": 3,
+   "mainland": 1,
+   "n": 10,
+   "speakers": 6,
+   "heard_taiwan": 40.0,
+   "heard_mainland": 20.0,
+   "stopped_taiwan_only": 20.0,
+   "stopped_either": 0.0
+  },
+  "微": {
+   "taiwan": 2,
+   "mainland": 1,
+   "n": 12,
+   "speakers": 5,
+   "heard_taiwan": 75.0,
+   "heard_mainland": 0.0,
+   "stopped_taiwan_only": 8.3,
+   "stopped_either": 8.3
+  },
+  "究": {
+   "taiwan": 4,
+   "mainland": 1,
+   "n": 61,
+   "speakers": 25,
+   "heard_taiwan": 75.4,
+   "heard_mainland": 8.2,
+   "stopped_taiwan_only": 8.2,
+   "stopped_either": 0.0
+  },
+  "息": {
+   "taiwan": 2,
+   "mainland": 1,
+   "n": 32,
+   "speakers": 14,
+   "heard_taiwan": 40.6,
+   "heard_mainland": 9.4,
+   "stopped_taiwan_only": 6.2,
+   "stopped_either": 6.2
+  },
+  "期": {
+   "taiwan": 2,
+   "mainland": 1,
+   "n": 141,
+   "speakers": 50,
+   "heard_taiwan": 46.1,
+   "heard_mainland": 8.5,
+   "stopped_taiwan_only": 5.7,
+   "stopped_either": 5.7
+  },
+  "击": {
+   "taiwan": 2,
+   "mainland": 1,
+   "n": 23,
+   "speakers": 11,
+   "heard_taiwan": 47.8,
+   "heard_mainland": 13.0,
+   "stopped_taiwan_only": 4.3,
+   "stopped_either": 4.3
+  },
+  "寂": {
+   "taiwan": 2,
+   "mainland": 4,
+   "n": 8,
+   "speakers": 4,
+   "heard_taiwan": 87.5,
+   "heard_mainland": 0.0,
+   "stopped_taiwan_only": 0.0,
+   "stopped_either": 0.0
+  },
+  "企": {
+   "taiwan": 4,
+   "mainland": 3,
+   "n": 29,
+   "speakers": 15,
+   "heard_taiwan": 58.6,
+   "heard_mainland": 0.0,
+   "stopped_taiwan_only": 0.0,
+   "stopped_either": 0.0
+  },
+  "绩": {
+   "taiwan": 1,
+   "mainland": 4,
+   "n": 14,
+   "speakers": 5,
+   "heard_taiwan": 64.3,
+   "heard_mainland": 0.0,
+   "stopped_taiwan_only": 0.0,
+   "stopped_either": 0.0
+  },
+  "夕": {
+   "taiwan": 4,
+   "mainland": 1,
+   "n": 5,
+   "speakers": 2,
+   "heard_taiwan": 100.0,
+   "heard_mainland": 0.0,
+   "stopped_taiwan_only": 0.0,
+   "stopped_either": 0.0
+  },
+  "危": {
+   "taiwan": 2,
+   "mainland": 1,
+   "n": 11,
+   "speakers": 4,
+   "heard_taiwan": 90.9,
+   "heard_mainland": 0.0,
+   "stopped_taiwan_only": 0.0,
+   "stopped_either": 0.0
+  },
+  "惜": {
+   "taiwan": 2,
+   "mainland": 1,
+   "n": 9,
+   "speakers": 5,
+   "heard_taiwan": 88.9,
+   "heard_mainland": 0.0,
+   "stopped_taiwan_only": 0.0,
+   "stopped_either": 0.0
+  },
+  "叔": {
+   "taiwan": 2,
+   "mainland": 1,
+   "n": 9,
+   "speakers": 3,
+   "heard_taiwan": 33.3,
+   "heard_mainland": 33.3,
+   "stopped_taiwan_only": 0.0,
+   "stopped_either": 0.0
+  },
+  "帆": {
+   "taiwan": 2,
+   "mainland": 1,
+   "n": 4,
+   "speakers": 2,
+   "heard_taiwan": 100.0,
+   "heard_mainland": 0.0,
+   "stopped_taiwan_only": 0.0,
+   "stopped_either": 0.0
+  }
+ }
+}

@@ -30,6 +30,7 @@ export const AI_CONSENT_CHECK_FAILED = "AI_CONSENT_CHECK_FAILED";
  * 書いた物を読むだけの関数（意味・解説の読み出し）・保存・復習の採点・発音は入れない。
  */
 export const AI_CONSENT_FUNCTIONS = [
+  "makeWordPicture",
   "suggestWords",
   "detectScan",
   "rankScanCandidates",
@@ -48,6 +49,14 @@ export const AI_CONSENT_FUNCTIONS = [
   "firstCatchMemberAI",
   "generateProWordImage",
   "reclassifyOtherWords",
+  // 単語帳の予習・復習の練習の材料（iOS の native-fn。置いてある材料を返す回は AI を呼ばないので確かめない）
+  "getStudyPack",
+  // 4コマの字幕の訳（読む人の言語の訳がまだ無い時だけ AI を呼ぶ）
+  "getWordStoryGlosses",
+  // 発音の「説明する AI」（測った数だけを送る。声は送らない）
+  "explainPronunciation",
+  // 声に出した文の添削（音声認識が書いた文字を送る。声は送らない）
+  "checkSpokenSentence",
 ] as const;
 
 /**

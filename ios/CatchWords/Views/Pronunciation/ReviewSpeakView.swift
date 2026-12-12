@@ -16,6 +16,13 @@ struct ReviewSpeakView: View {
     struct ItemResult: Equatable {
         var ok: Bool
         var score: Int?
+        /// The best try's elements of the hexagon and its first thing to fix (the summary's averages and 「いちばん多かった
+        /// 直す所」), with the word it was said on.
+        var elements: [PronunciationSkill: Int] = [:]
+        var issue: SpeakIssue? = nil
+        var word: WordTones? = nil
+        /// The breath measured on the issue's syllable (its consonant's letter for the fix).
+        var breath: ConsonantScore.Breath? = nil
     }
 
     var body: some View {
@@ -132,9 +139,16 @@ struct ReviewSpeakView: View {
 
     private var summary: some View {
         let right = items.filter { results[$0.id]?.ok == true }.count
+        let spoken = items.compactMap { results[$0.id] }.filter { $0.score != nil }
         return VStack(alignment: .leading, spacing: 14) {
             Text(L("\(right) / \(items.count) 問できました"))
                 .scaledFont(size: 22, weight: .heavy)
+                .foregroundStyle(Theme.foreground)
+            if !spoken.isEmpty {
+                ReviewSpeakSummary(results: spoken)
+            }
+            Text(L("単語ごとの点"))
+                .scaledFont(size: 15, weight: .bold)
                 .foregroundStyle(Theme.foreground)
             ForEach(items) { item in
                 summaryRow(item)
@@ -221,12 +235,24 @@ struct ReviewSpeakItem: View {
     @State private var reference: NativeReference?
     @State private var verdict: SpeakVerdict?
     @State private var best: SpeakVerdict?
+    /// The score of the try before the one shown (「前回 n 点」).
+    @State private var previous: Int?
+    @State private var previousElements: [PronunciationSkill: Int]?
     @State private var judging = false
     @State private var hint = false
     @State private var problem: String?
     @State private var lastTake: [Float] = []
     /// ゴールデンボイス for the last try (only in memory).
     @State private var golden: [Float]?
+    /// 復習 (not the daily practice): the pass line's check of the last try, the tries it counted, and the details sheet
+    /// (owner 2026-12-06: 合格 / もう一度 / 不正解 and the score; the full feedback only on a tap).
+    @State private var gate: SpeakGate.Check?
+    @State private var used = 0
+    @State private var details = false
+
+    private var gated: Bool { !showsWordFirst }
+    private var gateStep: SpeakGate.Step? { gate.map { SpeakGate.step($0, used: used) } }
+    private var settled: Bool { gateStep == .next || gateStep == .wrong }
 
     private var tones: WordTones? {
         guard let s = item.spoken else { return nil }
@@ -239,10 +265,19 @@ struct ReviewSpeakItem: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             prompt
-            if let verdict, let tones {
-                resultCard(verdict, tones: tones)
+            if gated, let gate, let gateStep {
+                SpeakGateBadge(check: gate, step: gateStep, onDetails: gate.score == nil ? nil : { details = true })
+            } else if let verdict, let tones {
+                feedback(verdict, tones)
             }
             controls
+        }
+        .sheet(isPresented: $details) {
+            if let verdict, let tones {
+                SpeakFeedbackPage(verdict: verdict, word: tones, band: reference?.band, source: reference?.source,
+                                  samples: lastTake, golden: Self.passed(verdict) ? nil : golden, previous: previous,
+                                  previousElements: previousElements) { details = false }
+            }
         }
         .task {
             if let tones { reference = await NativeReferenceLoader.load(tones) }
@@ -312,58 +347,17 @@ struct ReviewSpeakItem: View {
         if let data = await SoundService.shared.pronunciationAudio(for: text) { player.play(data: data) }
     }
 
-    // MARK: Result
-
-    private func resultCard(_ verdict: SpeakVerdict, tones: WordTones) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let score = verdict.score {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Image(systemName: Self.passed(verdict) ? "checkmark.circle.fill" : "arrow.counterclockwise.circle.fill")
-                        .foregroundStyle(Self.passed(verdict) ? Theme.ok : Theme.primaryInk)
-                    Text(L("\(score.total)点"))
-                        .scaledFont(size: 28, weight: .heavy, monospacedDigit: true)
-                        .foregroundStyle(Theme.foreground)
-                    Spacer()
-                }
-                Text(Self.line(verdict, tones: tones))
-                    .scaledFont(size: 14, weight: .semibold)
-                    .foregroundStyle(Theme.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-                ProsodyChartView(syllables: tones.syllables, band: reference?.band, take: verdict.take,
-                                 totals: score.syllables.map(\.total), trace: verdict.trace, height: 200)
-                HStack(spacing: 16) {
-                    Button {
-                        player.play(samples: lastTake)
-                    } label: {
-                        Label(L("自分の声を聞く"), systemImage: "play.fill")
-                            .scaledFont(size: 13, weight: .bold)
-                            .foregroundStyle(Theme.primaryInk)
-                    }
-                    .disabled(lastTake.isEmpty)
-                    if let golden, !Self.passed(verdict) {
-                        Button {
-                            player.play([AudioSamples.wav(lastTake), AudioSamples.wav(golden)], gap: 0.5)
-                        } label: {
-                            Label(L("自分 → 正しい自分"), systemImage: "wand.and.stars")
-                                .scaledFont(size: 13, weight: .bold)
-                                .foregroundStyle(Theme.primaryInk)
-                        }
-                    }
-                }
-            }
-        }
-        .coachCard()
+    private func feedback(_ verdict: SpeakVerdict, _ tones: WordTones) -> some View {
+        SpeakFeedbackView(verdict: verdict, word: tones, band: reference?.band, source: reference?.source,
+                          samples: lastTake, golden: Self.passed(verdict) ? nil : golden, previous: previous,
+                          previousElements: previousElements, player: player)
     }
+
+    // MARK: Result
 
     static func passed(_ v: SpeakVerdict) -> Bool {
         if case .caught = v.outcome { return true }
         return false
-    }
-
-    static func line(_ v: SpeakVerdict, tones: WordTones) -> String {
-        guard let score = v.score else { return "" }
-        if case .other(let text) = v.heard { return L("「\(text)」に聞こえました。手本をもう一度聞いてみましょう") }
-        return PronunciationCoachView.adviceText(score.advice, word: tones)
     }
 
     // MARK: Controls
@@ -371,13 +365,14 @@ struct ReviewSpeakItem: View {
     @ViewBuilder
     private var controls: some View {
         VStack(spacing: 12) {
-            if let problem {
+            if let problem, !(gated && gate != nil) {
                 Text(problem)
                     .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.destructive)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if !settled {
             Button(action: toggle) {
                 ZStack {
                     Circle().fill(recorder.phase == .recording ? Theme.destructive : Theme.primary)
@@ -396,10 +391,21 @@ struct ReviewSpeakItem: View {
             .disabled(judging || reference == nil)
             .accessibilityLabel(recorder.phase == .recording ? L("止める") : L("話す"))
             .accessibilityIdentifier("reviewSpeak.mic")
-            Text(verdict == nil ? L("マイクを押して言ってみましょう") : L("もう一度言うこともできます"))
+            Text(verdict == nil ? L("マイクを押して言ってみましょう") : gated ? L("もう一度言ってみましょう") : L("もう一度言うこともできます"))
                 .scaledFont(size: 13)
                 .foregroundStyle(Theme.muted)
-            if verdict != nil || problem != nil {
+            }
+            if gated, settled {
+                Button { done() } label: {
+                    Text(L("次へ"))
+                        .scaledFont(size: 16, weight: .bold)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Theme.primary, in: Capsule())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("reviewSpeak.next")
+            } else if !gated, verdict != nil || problem != nil {
                 Button(L("次へ")) { done() }
                     .scaledFont(size: 16, weight: .bold)
                     .accessibilityIdentifier("reviewSpeak.next")
@@ -415,8 +421,11 @@ struct ReviewSpeakItem: View {
     private func done() {
         recorder.cancel()
         player.stop()
-        let ok = best.map(Self.passed) ?? false
-        onDone(ReviewSpeakView.ItemResult(ok: ok, score: best?.score?.total))
+        let ok = gated ? (gate?.passed ?? false) : (best.map(Self.passed) ?? false)
+        let issue = best?.diagnosis?.issues.first
+        let breath = issue?.syllable.flatMap { best?.breaths[safe: $0] }
+        onDone(ReviewSpeakView.ItemResult(ok: ok, score: best?.score?.total, elements: best?.diagnosis?.elements ?? [:],
+                                          issue: issue, word: tones, breath: breath))
     }
 
     private func toggle() {
@@ -448,15 +457,29 @@ struct ReviewSpeakItem: View {
         Task {
             let v = await SpeakJudge.judge(samples, word: tones, range: range, band: band)
             judging = false
+            let check = gated ? SpeakGate.check(v, word: tones) : nil
+            if let check { withAnimation(.easeOut(duration: 0.25)) { gate = check } }
             guard let score = v.score else {
                 problem = L("うまく聞き取れませんでした。静かな所で、少し大きな声ではっきり言ってみてください。")
                 Haptics.warning()
                 return
             }
-            PronunciationHistory.add(tones, verdict: v)
+            if let check, check.countsAsTry { used += 1 }
+            PronunciationHistory.add(tones, verdict: v, source: gated ? .review : .daily, gate: check)
+            previous = verdict?.score?.total
+            previousElements = verdict?.diagnosis?.elements
             withAnimation(.easeOut(duration: 0.3)) { verdict = v }
-            if (best?.score?.total ?? -1) < score.total || (Self.passed(v) && !(best.map(Self.passed) ?? false)) { best = v }
-            if Self.passed(v) { Haptics.success() } else { Haptics.selection() }
+            if let check {
+                if (best?.score?.total ?? -1) < score.total || check.passed { best = v }
+                switch SpeakGate.step(check, used: used) {
+                case .next: Haptics.success()
+                case .again: Haptics.selection()
+                case .wrong: Haptics.warning()
+                }
+            } else {
+                if (best?.score?.total ?? -1) < score.total || (Self.passed(v) && !(best.map(Self.passed) ?? false)) { best = v }
+                if Self.passed(v) { Haptics.success() } else { Haptics.selection() }
+            }
             if !Self.passed(v), let raw = v.raw {
                 let made = await Task.detached(priority: .userInitiated) {
                     GoldenVoice.make(samples, take: raw, band: band, range: range)
@@ -518,6 +541,9 @@ private struct ReviewListenItem: View {
                 }
                 .buttonStyle(PressableStyle())
             }
+            if case .reference = question.voice {
+                ReferenceVoiceCredit()
+            }
         }
         .coachCard()
         .task { await play(question.answer) }
@@ -555,5 +581,131 @@ private struct ReviewListenItem: View {
 
     private func play(_ choice: Int) async {
         if let data = await audio.clip(question, choice: choice) { player.play(data: data) }
+    }
+}
+
+// MARK: - The session's summary
+
+/// After the eight items: each element's average over the words said (this session's corners of the hexagon), and the
+/// thing to fix that came up most — how to fix it, on the word where it came up, and why.
+struct ReviewSpeakSummary: View {
+    let results: [ReviewSpeakView.ItemResult]
+
+    @State private var why = false
+
+    /// Each element's mean over the items that have it.
+    static func averages(_ results: [ReviewSpeakView.ItemResult]) -> [PronunciationSkill: Int] {
+        var sums: [PronunciationSkill: [Int]] = [:]
+        for r in results {
+            for (skill, v) in r.elements { sums[skill, default: []].append(v) }
+        }
+        return sums.compactMapValues { v in
+            v.isEmpty ? nil : Int((Double(v.reduce(0, +)) / Double(v.count)).rounded())
+        }
+    }
+
+    /// The kind of first issue that came up most (ties: the one that came first), how many times, and the first item it
+    /// came up on.
+    static func mostCommon(_ results: [ReviewSpeakView.ItemResult]) -> (result: ReviewSpeakView.ItemResult, count: Int)? {
+        var counts: [SpeakIssue.Kind: Int] = [:]
+        var first: [SpeakIssue.Kind: Int] = [:]
+        for (i, r) in results.enumerated() {
+            guard let kind = r.issue?.kind else { continue }
+            counts[kind, default: 0] += 1
+            if first[kind] == nil { first[kind] = i }
+        }
+        guard let top = counts.max(by: { a, b in
+            a.value != b.value ? a.value < b.value : (first[a.key] ?? 0) > (first[b.key] ?? 0)
+        }), let at = first[top.key] else { return nil }
+        return (results[at], top.value)
+    }
+
+    var body: some View {
+        let averages = Self.averages(results)
+        let shown = PronunciationSkill.allCases.filter { averages[$0] != nil }
+        VStack(alignment: .leading, spacing: 12) {
+            if !shown.isEmpty {
+                Text(L("今回の要素ごとの平均"))
+                    .scaledFont(size: 15, weight: .bold)
+                    .foregroundStyle(Theme.foreground)
+                ForEach(shown) { skill in
+                    row(skill, value: averages[skill] ?? 0)
+                }
+                if let weakest = shown.min(by: { (averages[$0] ?? 0) < (averages[$1] ?? 0) }),
+                   (averages[weakest] ?? 100) < ProsodyScore.good {
+                    Text(L("次に伸ばすなら「\(SkillText.name(weakest))」。\(SkillText.short(weakest))"))
+                        .scaledFont(size: 12, weight: .semibold)
+                        .foregroundStyle(Theme.primaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if let common = Self.mostCommon(results), let issue = common.result.issue, let word = common.result.word {
+                Divider()
+                Text(L("いちばん多かった直す所"))
+                    .scaledFont(size: 15, weight: .bold)
+                    .foregroundStyle(Theme.foreground)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(SpeakFeedbackText.topic(issue.kind))
+                        .scaledFont(size: 17, weight: .heavy)
+                        .foregroundStyle(Theme.destructive)
+                    Text(L("\(common.count) 問"))
+                        .scaledFont(size: 13, weight: .bold, monospacedDigit: true)
+                        .foregroundStyle(Theme.muted)
+                }
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "lightbulb.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.primaryInk)
+                    Text(SpeakFeedbackText.fix(issue, word: word, breath: common.result.breath))
+                        .scaledFont(size: 14, weight: .semibold)
+                        .foregroundStyle(Theme.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button {
+                    withAnimation(.easeOut(duration: 0.2)) { why.toggle() }
+                } label: {
+                    Label(L("なぜ？"), systemImage: why ? "chevron.up" : "chevron.down")
+                        .scaledFont(size: 12, weight: .bold)
+                        .foregroundStyle(Theme.primaryInk)
+                        .frame(minHeight: 36)
+                }
+                .buttonStyle(.plain)
+                if why {
+                    Text(SpeakFeedbackText.why(issue.kind))
+                        .scaledFont(size: 12)
+                        .foregroundStyle(Theme.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.inset, in: .rect(cornerRadius: 10, style: .continuous))
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.inset.opacity(0.5), in: .rect(cornerRadius: 16, style: .continuous))
+        .accessibilityIdentifier("reviewSpeak.summary")
+    }
+
+    private func row(_ skill: PronunciationSkill, value: Int) -> some View {
+        HStack(spacing: 10) {
+            Text(SkillText.name(skill))
+                .scaledFont(size: 13, weight: .semibold)
+                .foregroundStyle(Theme.foreground)
+                .frame(width: 96, alignment: .leading)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.secondary)
+                    Capsule().fill(ProsodyChartView.color(value))
+                        .frame(width: max(8, geo.size.width * CGFloat(value) / 100))
+                }
+            }
+            .frame(height: 8)
+            Text(verbatim: "\(value)")
+                .scaledFont(size: 13, weight: .bold, monospacedDigit: true)
+                .foregroundStyle(Theme.foreground)
+                .frame(width: 32, alignment: .trailing)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

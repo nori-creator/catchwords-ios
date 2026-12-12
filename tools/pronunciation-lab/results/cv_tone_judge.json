@@ -1,0 +1,184 @@
+{
+ "source": "Common Voice Scripted Speech 27.0 zh-TW, speakers born in Taiwan (CC0): 325 speakers, 17,095 tokens; five folds by speaker",
+ "model": "five networks (hidden 48) averaged; inputs and training as before (cv_tone_judge.py)",
+ "chosen": {
+  "line": 0.05,
+  "sure": 0.5
+ },
+ "judge_gate": {
+  "0.02": {
+   "native": 0.9594,
+   "vocoded": 0.9399,
+   "clear_right": 0.9376,
+   "word_right": 0.9903,
+   "word_near": 0.99,
+   "clear_wrong": 0.7247,
+   "native_wrong": 0.1729,
+   "word_wrong": 0.7593
+  },
+  "0.03": {
+   "native": 0.9371,
+   "vocoded": 0.9112,
+   "clear_right": 0.9144,
+   "word_right": 0.9871,
+   "word_near": 0.9821,
+   "clear_wrong": 0.7933,
+   "native_wrong": 0.2512,
+   "word_wrong": 0.8207
+  },
+  "0.04": {
+   "native": 0.9174,
+   "vocoded": 0.8868,
+   "clear_right": 0.8965,
+   "word_right": 0.9838,
+   "word_near": 0.973,
+   "clear_wrong": 0.832,
+   "native_wrong": 0.3322,
+   "word_wrong": 0.8553
+  },
+  "0.05": {
+   "native": 0.898,
+   "vocoded": 0.8619,
+   "clear_right": 0.88,
+   "word_right": 0.9823,
+   "word_near": 0.9642,
+   "clear_wrong": 0.8589,
+   "native_wrong": 0.4062,
+   "word_wrong": 0.8783
+  },
+  "0.06": {
+   "native": 0.8812,
+   "vocoded": 0.8402,
+   "clear_right": 0.867,
+   "word_right": 0.9802,
+   "word_near": 0.9549,
+   "clear_wrong": 0.8773,
+   "native_wrong": 0.4675,
+   "word_wrong": 0.8935
+  },
+  "0.08": {
+   "native": 0.8474,
+   "vocoded": 0.8031,
+   "clear_right": 0.8447,
+   "word_right": 0.9764,
+   "word_near": 0.9349,
+   "clear_wrong": 0.9036,
+   "native_wrong": 0.561,
+   "word_wrong": 0.9124
+  },
+  "0.1": {
+   "native": 0.8141,
+   "vocoded": 0.7719,
+   "clear_right": 0.8235,
+   "word_right": 0.9734,
+   "word_near": 0.918,
+   "clear_wrong": 0.9209,
+   "native_wrong": 0.6243,
+   "word_wrong": 0.9256
+  },
+  "0.15": {
+   "native": 0.7473,
+   "vocoded": 0.6979,
+   "clear_right": 0.7813,
+   "word_right": 0.9656,
+   "word_near": 0.8698,
+   "clear_wrong": 0.947,
+   "native_wrong": 0.7283,
+   "word_wrong": 0.9457
+  },
+  "0.2": {
+   "native": 0.6879,
+   "vocoded": 0.6407,
+   "clear_right": 0.7485,
+   "word_right": 0.9598,
+   "word_near": 0.8232,
+   "clear_wrong": 0.96,
+   "native_wrong": 0.8,
+   "word_wrong": 0.9554
+  }
+ },
+ "judge_gate_by_length_at_0_05": {
+  "1": {
+   "word_right": 0.9983,
+   "word_near": 0.9952,
+   "word_wrong": 0.9309
+  },
+  "2": {
+   "word_right": 0.9848,
+   "word_near": 0.9545,
+   "word_wrong": 0.8728
+  },
+  "3": {
+   "word_right": 0.9679,
+   "word_near": 0.948,
+   "word_wrong": 0.8372
+  }
+ },
+ "judge_rescue": {
+  "0.3": {
+   "word_right": 0.9761,
+   "clear_right": 0.9699,
+   "word_wrong": 0.0142,
+   "clear_wrong": 0.0252,
+   "word_near": 0.7462
+  },
+  "0.5": {
+   "word_right": 0.961,
+   "clear_right": 0.9485,
+   "word_wrong": 0.0061,
+   "clear_wrong": 0.0111,
+   "word_near": 0.5683
+  },
+  "0.7": {
+   "word_right": 0.9345,
+   "clear_right": 0.9172,
+   "word_wrong": 0.0027,
+   "clear_wrong": 0.0044,
+   "word_near": 0.371
+  }
+ },
+ "one_network_before": {
+  "line": 0.04,
+  "gate": {
+   "native": 0.8986,
+   "vocoded": 0.8537,
+   "clear_right": 0.8772,
+   "word_right": 0.9801,
+   "word_near": 0.9651,
+   "word_wrong": 0.859,
+   "clear_wrong": 0.8355,
+   "native_wrong": 0.3627
+  },
+  "by_length": {
+   "1": {
+    "word_right": 0.9983,
+    "word_near": 0.9956,
+    "word_wrong": 0.8945
+   },
+   "2": {
+    "word_right": 0.9835,
+    "word_near": 0.9575,
+    "word_wrong": 0.8612
+   },
+   "3": {
+    "word_right": 0.963,
+    "word_near": 0.948,
+    "word_wrong": 0.8241
+   }
+  }
+ },
+ "band_gate_today": {
+  "alone 1/word_near": 0.5869,
+  "alone 1/word_right": 0.7743,
+  "alone 1/word_wrong": 0.8704,
+  "alone 24/word_near": 0.8493,
+  "alone 24/word_right": 0.9405,
+  "alone 24/word_wrong": 0.77,
+  "sentence/clear_right": 0.8823,
+  "sentence/clear_wrong": 0.379,
+  "sentence/native": 0.9375,
+  "sentence/native_wrong": 0.1372,
+  "sentence/vocoded": 0.8928
+ },
+ "synthetic_alone_words": "diagnosis_eval cache (not used in training): line 0.05 native 99% learner-right 100% tone-swap stopped 82% near-miss 100%; line 0.10 98/100/88/94"
+}

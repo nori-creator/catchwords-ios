@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NATIVE_ADMIN_FNS, NATIVE_FNS, publicMessage, statusForError } from "./native-fn";
+import { NATIVE_ADMIN_FNS, NATIVE_FNS, NATIVE_STREAM_FNS, publicMessage, statusForError } from "./native-fn";
 
 describe("native-fn allowlist", () => {
   it("exposes the capture, card, save and review functions iOS needs", () => {
@@ -27,9 +27,33 @@ describe("native-fn allowlist", () => {
       "searchImageCandidates",
       "setStickerPlaceholder",
       "storeAppleAuthCode",
+      "getStudyPack",
     ]) {
       expect(NATIVE_FNS[name]).toBeTypeOf("function");
     }
+  });
+
+  it("exposes the pronunciation explanation (numbers only, 2026-12-08) as a plain function", async () => {
+    expect(await NATIVE_FNS.explainPronunciation()).toBeTypeOf("function");
+    expect(NATIVE_STREAM_FNS.explainPronunciation).toBeUndefined();
+  });
+
+  it("exposes the spoken sentence check (the recognised text only, owner 2026-12-09) as a plain function", async () => {
+    expect(await NATIVE_FNS.checkSpokenSentence()).toBeTypeOf("function");
+    expect(NATIVE_STREAM_FNS.checkSpokenSentence).toBeUndefined();
+    expect(await NATIVE_FNS.makeGrammarPoint()).toBeTypeOf("function");
+    expect(NATIVE_STREAM_FNS.makeGrammarPoint).toBeUndefined();
+  });
+
+  it("exposes the wordbook study pack (owner 2026-12-06) and resolves it to a real server function", async () => {
+    expect(await NATIVE_FNS.getStudyPack()).toBeTypeOf("function");
+    expect(NATIVE_STREAM_FNS.getStudyPack).toBeUndefined();
+  });
+
+  it("streams the text-scan wordbook words, and keeps streamed functions off the plain list", async () => {
+    expect(await NATIVE_STREAM_FNS.readPageWords()).toBeTypeOf("function");
+    expect(NATIVE_FNS.readPageWords).toBeUndefined();
+    expect(statusForError(new Error("PAGE_WORDS_DAILY: 今日読める60語を読みました。"))).toBe(429);
   });
 
   it("does not expose AI functions the app never calls (check 2026-11-03 S16)", () => {
