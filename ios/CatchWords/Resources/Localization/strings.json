@@ -23352,5 +23352,285 @@
   "es": "Tiempo",
   "ko": "시간",
   "vi": "Thời gian"
+ },
+ "「わざと」は学習者によくある読み方です。アプリが見抜けるかを確かめます。": {
+  "en": "The “on purpose” readings are ones learners often make. They check whether the app catches them.",
+  "zh-TW": "「故意」的讀法是學習者常見的讀法，用來確認 App 能不能聽出來。",
+  "es": "Las lecturas «a propósito» son las que hacen a menudo los estudiantes. Sirven para comprobar si la app las detecta.",
+  "ko": "‘일부러’ 읽기는 학습자가 자주 하는 읽기입니다. 앱이 알아내는지 확인합니다.",
+  "vi": "Các cách đọc “cố ý” là những lỗi người học hay mắc. Dùng để kiểm tra ứng dụng có nhận ra không."
+ },
+ "おかしかった所": {
+  "en": "What sounded off",
+  "zh-TW": "聽起來怪的地方",
+  "es": "Lo que sonó raro",
+  "ko": "어색했던 곳",
+  "vi": "Chỗ nghe không ổn"
+ },
+ "この学習者の文の録音と採点を全部消しますか？": {
+  "en": "Delete all of this learner’s sentence recordings and ratings?",
+  "zh-TW": "要刪除這位學習者所有句子的錄音和評分嗎？",
+  "es": "¿Borrar todas las grabaciones de frases de este estudiante y sus evaluaciones?",
+  "ko": "이 학습자의 문장 녹음과 채점을 모두 삭제할까요?",
+  "vi": "Xóa mọi bản ghi câu và đánh giá của người học này?"
+ },
+ "この学習者の文の録音：{1}回": {
+  "en": "This learner’s sentence recordings: {1}",
+  "zh-TW": "這位學習者的句子錄音：{1} 次",
+  "es": "Grabaciones de frases de este estudiante: {1}",
+  "ko": "이 학습자의 문장 녹음: {1}회",
+  "vi": "Bản ghi câu của người học này: {1}"
+ },
+ "ちょうどいい": {
+  "en": "Just right",
+  "zh-TW": "剛剛好",
+  "es": "Adecuada",
+  "ko": "적당함",
+  "vi": "Vừa phải"
+ },
+ "ていねいに": {
+  "en": "Carefully",
+  "zh-TW": "仔細地",
+  "es": "Con cuidado",
+  "ko": "또박또박",
+  "vi": "Cẩn thận"
+ },
+ "どう読むか": {
+  "en": "How to read it",
+  "zh-TW": "怎麼念",
+  "es": "Cómo leerla",
+  "ko": "읽는 방법",
+  "vi": "Cách đọc"
+ },
+ "どのくらい自然でしたか": {
+  "en": "How natural was it?",
+  "zh-TW": "聽起來有多自然？",
+  "es": "¿Qué tan natural sonó?",
+  "ko": "얼마나 자연스러웠나요?",
+  "vi": "Nghe tự nhiên đến mức nào?"
+ },
+ "どのくらい通じましたか": {
+  "en": "How well did you understand it?",
+  "zh-TW": "聽得懂多少？",
+  "es": "¿Cuánto se entendió?",
+  "ko": "얼마나 알아들었나요?",
+  "vi": "Hiểu được bao nhiêu?"
+ },
+ "わざと：1字ずつ切る": {
+  "en": "On purpose: a break after every character",
+  "zh-TW": "故意：一個字一個字斷開",
+  "es": "A propósito: una pausa tras cada carácter",
+  "ko": "일부러: 한 글자씩 끊기",
+  "vi": "Cố ý: ngắt sau từng chữ"
+ },
+ "わざと：とてもゆっくり": {
+  "en": "On purpose: very slowly",
+  "zh-TW": "故意：非常慢",
+  "es": "A propósito: muy despacio",
+  "ko": "일부러: 아주 천천히",
+  "vi": "Cố ý: rất chậm"
+ },
+ "わざと：語の途中で切る": {
+  "en": "On purpose: break inside a word",
+  "zh-TW": "故意：在詞的中間斷開",
+  "es": "A propósito: cortar dentro de una palabra",
+  "ko": "일부러: 단어 중간에서 끊기",
+  "vi": "Cố ý: ngắt giữa một từ"
+ },
+ "ネイティブが読む": {
+  "en": "Native reads",
+  "zh-TW": "母語者念",
+  "es": "Lee un nativo",
+  "ko": "원어민이 읽기",
+  "vi": "Người bản xứ đọc"
+ },
+ "ネイティブのよう": {
+  "en": "Like a native",
+  "zh-TW": "像母語者",
+  "es": "Como un nativo",
+  "ko": "원어민 같음",
+  "vi": "Như người bản xứ"
+ },
+ "ネイティブの耳で文を採点": {
+  "en": "Rate sentences by a native’s ear",
+  "zh-TW": "用母語者的耳朵評分句子",
+  "es": "Evaluar frases con oído nativo",
+  "ko": "원어민의 귀로 문장 채점",
+  "vi": "Chấm câu bằng tai người bản xứ"
+ },
+ "不自然": {
+  "en": "Unnatural",
+  "zh-TW": "不自然",
+  "es": "Poco natural",
+  "ko": "부자연스러움",
+  "vi": "Không tự nhiên"
+ },
+ "全部通じる": {
+  "en": "Fully understood",
+  "zh-TW": "全部聽得懂",
+  "es": "Se entiende todo",
+  "ko": "모두 알아들음",
+  "vi": "Hiểu hết"
+ },
+ "区切った所・息を吸った所": {
+  "en": "Where you broke and where you breathed",
+  "zh-TW": "停頓的地方·換氣的地方",
+  "es": "Dónde hiciste pausa y dónde respiraste",
+  "ko": "끊은 곳·숨 쉰 곳",
+  "vi": "Chỗ ngắt và chỗ lấy hơi"
+ },
+ "友だちに話すように、ふだんの速さで": {
+  "en": "As if talking to a friend, at your usual speed",
+  "zh-TW": "像跟朋友說話一樣，用平常的速度",
+  "es": "Como si hablaras con un amigo, a tu velocidad normal",
+  "ko": "친구에게 말하듯 평소 속도로",
+  "vi": "Như đang nói với bạn bè, với tốc độ bình thường"
+ },
+ "字と字の間で、毎回切って読む": {
+  "en": "Stop between every two characters",
+  "zh-TW": "每個字之間都停一下",
+  "es": "Haz una pausa entre cada dos caracteres",
+  "ko": "글자와 글자 사이마다 끊어서 읽기",
+  "vi": "Dừng giữa mỗi hai chữ"
+ },
+ "字の間を押すと、1回で「／」（区切った）、2回で「／／」（息を吸った）、3回で消えます。区切らなかったら、そのまま保存してください。": {
+  "en": "Tap the space between characters: once for “／” (a break), twice for “／／” (a breath), three times to clear. If you didn’t break anywhere, just save.",
+  "zh-TW": "點字和字之間：點一次是「／」（停頓），兩次是「／／」（換氣），三次清除。沒有停頓的話，直接儲存。",
+  "es": "Toca el espacio entre caracteres: una vez para «／» (pausa), dos para «／／» (respiración), tres para borrar. Si no hiciste pausas, guarda sin más.",
+  "ko": "글자 사이를 누르면 1번에 ‘／’(끊음), 2번에 ‘／／’(숨 쉼), 3번에 지워집니다. 끊지 않았다면 그대로 저장하세요.",
+  "vi": "Chạm vào khoảng giữa các chữ: một lần là “／” (ngắt), hai lần là “／／” (lấy hơi), ba lần để xóa. Nếu không ngắt chỗ nào thì cứ lưu."
+ },
+ "字を押すと、1回で「声調」（声調がおかしい）、2回で「音」（子音・母音がおかしい）。字の間を押すと、1回で「×」（ここで切れたのが変）、2回で「／」（ここで区切ると自然）。": {
+  "en": "Tap a character: once for “Tones” (the tone is off), twice for “Sound” (a consonant or vowel is off). Tap the space between characters: once for “×” (an odd break here), twice for “／” (a break here would be natural).",
+  "zh-TW": "點字：點一次是「聲調」（聲調怪），兩次是「音」（子音或母音怪）。點字和字之間：點一次是「×」（在這裡斷開很怪），兩次是「／」（在這裡停頓才自然）。",
+  "es": "Toca un carácter: una vez para «Tonos» (el tono suena raro), dos para «Sonido» (una consonante o vocal suena rara). Toca el espacio entre caracteres: una vez para «×» (una pausa rara aquí), dos para «／» (aquí una pausa sería natural).",
+  "ko": "글자를 누르면 1번에 ‘성조’(성조가 이상함), 2번에 ‘소리’(자음·모음이 이상함). 글자 사이를 누르면 1번에 ‘×’(여기서 끊긴 게 어색함), 2번에 ‘／’(여기서 끊어야 자연스러움).",
+  "vi": "Chạm vào một chữ: một lần là “Thanh điệu” (thanh điệu không ổn), hai lần là “Âm” (phụ âm hoặc nguyên âm không ổn). Chạm vào khoảng giữa các chữ: một lần là “×” (ngắt ở đây là lạ), hai lần là “／” (ngắt ở đây mới tự nhiên)."
+ },
+ "学習者が読む": {
+  "en": "Learner reads",
+  "zh-TW": "學習者念",
+  "es": "Lee el estudiante",
+  "ko": "학습자가 읽기",
+  "vi": "Người học đọc"
+ },
+ "学習者が読んだ文を台湾の人が聞いて、通じたか・自然か・速さ・変な所で切れた所・おかしかった字を付けます。採点する人には、アプリの点数を見せません。": {
+  "en": "A Taiwanese person listens to the learner’s sentences and marks how well they were understood, how natural they were, the speed, odd breaks and the characters that sounded off. The rater never sees the app’s score.",
+  "zh-TW": "台灣人聽學習者念的句子，標出聽不聽得懂、自不自然、速度、斷在怪地方的位置和聽起來怪的字。評分的人看不到 App 的分數。",
+  "es": "Una persona taiwanesa escucha las frases del estudiante y marca cuánto se entendieron, qué tan naturales sonaron, la velocidad, las pausas raras y los caracteres que sonaron mal. Quien evalúa nunca ve la puntuación de la app.",
+  "ko": "대만 사람이 학습자가 읽은 문장을 듣고, 알아들었는지·자연스러운지·속도·어색하게 끊긴 곳·이상했던 글자를 표시합니다. 채점하는 사람에게는 앱의 점수를 보여주지 않습니다.",
+  "vi": "Một người Đài Loan nghe câu người học đọc và đánh dấu hiểu được bao nhiêu, tự nhiên đến đâu, tốc độ, chỗ ngắt lạ và các chữ nghe không ổn. Người chấm không thấy điểm của ứng dụng."
+ },
+ "学習者に話すように、少しゆっくり、はっきり": {
+  "en": "As if talking to a learner: a little slower and clearer",
+  "zh-TW": "像跟學習者說話一樣，稍微慢一點、清楚一點",
+  "es": "Como si hablaras con un estudiante: un poco más despacio y claro",
+  "ko": "학습자에게 말하듯 조금 천천히, 또렷하게",
+  "vi": "Như đang nói với người học: chậm và rõ hơn một chút"
+ },
+ "採点した文：{1}件（通じる度の平均 {2}・自然さの平均 {3}）": {
+  "en": "Sentences rated: {1} (understood avg {2} · natural avg {3})",
+  "zh-TW": "已評分的句子：{1} 筆（聽懂程度平均 {2}·自然度平均 {3}）",
+  "es": "Frases evaluadas: {1} (comprensión media {2} · naturalidad media {3})",
+  "ko": "채점한 문장: {1}건(알아들은 정도 평균 {2}·자연스러움 평균 {3})",
+  "vi": "Câu đã chấm: {1} (mức hiểu trung bình {2} · độ tự nhiên trung bình {3})"
+ },
+ "文を入力（30字まで）": {
+  "en": "Type a sentence (up to 30 characters)",
+  "zh-TW": "輸入句子（最多 30 字）",
+  "es": "Escribe una frase (hasta 30 caracteres)",
+  "ko": "문장 입력(30자까지)",
+  "vi": "Nhập một câu (tối đa 30 chữ)"
+ },
+ "文：{1}回（ネイティブ {2}・学習者 {3}）・採点 {4}件": {
+  "en": "Sentences: {1} (native {2} · learner {3}) · ratings {4}",
+  "zh-TW": "句子：{1} 次（母語者 {2}·學習者 {3}）·評分 {4} 筆",
+  "es": "Frases: {1} (nativos {2} · estudiantes {3}) · evaluaciones {4}",
+  "ko": "문장: {1}회(원어민 {2}·학습자 {3})·채점 {4}건",
+  "vi": "Câu: {1} (bản xứ {2} · người học {3}) · đánh giá {4}"
+ },
+ "短い文": {
+  "en": "Short sentences",
+  "zh-TW": "短句",
+  "es": "Frases cortas",
+  "ko": "짧은 문장",
+  "vi": "Câu ngắn"
+ },
+ "自分で入れた文": {
+  "en": "Sentences you added",
+  "zh-TW": "自己輸入的句子",
+  "es": "Frases que añadiste",
+  "ko": "직접 넣은 문장",
+  "vi": "Câu bạn đã thêm"
+ },
+ "自然 {1}・わざと {2}": {
+  "en": "Natural {1} · on purpose {2}",
+  "zh-TW": "自然 {1}·故意 {2}",
+  "es": "Natural {1} · a propósito {2}",
+  "ko": "자연 {1}·일부러 {2}",
+  "vi": "Tự nhiên {1} · cố ý {2}"
+ },
+ "自然な読み方の倍くらいの時間をかけて": {
+  "en": "Take about twice as long as a natural reading",
+  "zh-TW": "花大約自然讀法兩倍的時間",
+  "es": "Tarda el doble que en una lectura natural",
+  "ko": "자연스럽게 읽을 때의 두 배쯤 시간을 들여서",
+  "vi": "Mất khoảng gấp đôi thời gian so với đọc tự nhiên"
+ },
+ "自然に": {
+  "en": "Naturally",
+  "zh-TW": "自然地",
+  "es": "Con naturalidad",
+  "ko": "자연스럽게",
+  "vi": "Tự nhiên"
+ },
+ "語の途中で1〜2回、わざと切る": {
+  "en": "Break inside a word once or twice, on purpose",
+  "zh-TW": "故意在詞的中間斷開一兩次",
+  "es": "Corta dentro de una palabra una o dos veces, a propósito",
+  "ko": "단어 중간에서 한두 번 일부러 끊기",
+  "vi": "Cố ý ngắt giữa một từ một hai lần"
+ },
+ "通じない": {
+  "en": "Not understood",
+  "zh-TW": "聽不懂",
+  "es": "No se entiende",
+  "ko": "못 알아들음",
+  "vi": "Không hiểu"
+ },
+ "速い": {
+  "en": "Fast",
+  "zh-TW": "快",
+  "es": "Rápida",
+  "ko": "빠름",
+  "vi": "Nhanh"
+ },
+ "速さ {1} 音節/秒・文の途中の間 {2} 回": {
+  "en": "Speed {1} syllables/s · pauses inside the sentence {2}",
+  "zh-TW": "速度 每秒 {1} 個音節·句中停頓 {2} 次",
+  "es": "Velocidad {1} sílabas/s · pausas dentro de la frase {2}",
+  "ko": "속도 초당 {1}음절·문장 중간의 쉼 {2}회",
+  "vi": "Tốc độ {1} âm tiết/giây · khoảng ngừng giữa câu {2}"
+ },
+ "遅い": {
+  "en": "Slow",
+  "zh-TW": "慢",
+  "es": "Lenta",
+  "ko": "느림",
+  "vi": "Chậm"
+ },
+ "長い文": {
+  "en": "Long sentences",
+  "zh-TW": "長句",
+  "es": "Frases largas",
+  "ko": "긴 문장",
+  "vi": "Câu dài"
+ },
+ "音": {
+  "en": "Sound",
+  "zh-TW": "音",
+  "es": "Sonido",
+  "ko": "소리",
+  "vi": "Âm"
  }
 }

@@ -9,7 +9,7 @@ import SwiftUI
 /// this phone (`NativeReferenceLoader`).
 struct PronunciationLabView: View {
     enum Tab: String, CaseIterable, Identifiable {
-        case record, ear, accuracy, recognition, export
+        case record, sentence, ear, accuracy, recognition, export
         var id: String { rawValue }
     }
 
@@ -22,6 +22,7 @@ struct PronunciationLabView: View {
             VStack(spacing: 0) {
                 Picker("", selection: $tab) {
                     Text(L("録音")).tag(Tab.record)
+                    Text(L("文")).tag(Tab.sentence)
                     Text(L("耳")).tag(Tab.ear)
                     Text(L("精度")).tag(Tab.accuracy)
                     Text(L("認識")).tag(Tab.recognition)
@@ -32,6 +33,7 @@ struct PronunciationLabView: View {
                 .padding(.vertical, 8)
                 switch tab {
                 case .record: LabRecordTab(store: store)
+                case .sentence: LabSentenceTab()
                 case .ear: LabEarTab(store: store)
                 case .accuracy: LabAccuracyTab(store: store)
                 case .recognition: LabRecognitionTab(store: store)
@@ -1040,14 +1042,21 @@ private struct LabExportTab: View {
     @State private var making = false
     @State private var confirmDelete = false
 
+    @State private var sentences = LabSentenceStore.shared
+
     var body: some View {
         let takes = store.takes
         let speakers = Set(takes.map(\.speaker)).count, words = Set(takes.map(\.headword)).count
+        let said = sentences.takes
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(L("\(speakers)人・\(words)語・\(takes.count)回（正しく \(takes.filter(\.isCorrect).count)・変えて \(takes.filter { !$0.isCorrect }.count)）"))
                         .scaledFont(size: 15, weight: .bold, monospacedDigit: true)
+                    if !said.isEmpty {
+                        Text(L("文：\(said.count)回（ネイティブ \(said.filter { $0.role == .native }.count)・学習者 \(said.filter { $0.role == .learner }.count)）・採点 \(sentences.ratings.count)件"))
+                            .scaledFont(size: 14, weight: .semibold, monospacedDigit: true)
+                    }
                     Text(L("ラボの録音は、この iPhone の中だけにあります。アプリを消すと消えるので、書き出して保管してください。書き出したファイルをチャットに添付すると、判定の調整に使えます。"))
                         .scaledFont(size: 12)
                         .foregroundStyle(Theme.muted)
@@ -1079,7 +1088,9 @@ private struct LabExportTab: View {
                         Text(L("「\(speaker)」の録音をすべて消す"))
                             .scaledFont(size: 14, weight: .semibold)
                     }
-                    .disabled(!takes.contains { $0.speaker == speaker })
+                    .disabled(!takes.contains { $0.speaker == speaker }
+                              && !said.contains { $0.role == .native && $0.speaker == speaker }
+                              && !sentences.ratings.contains { $0.rater == speaker })
                 }
                 .coachCard()
             }
@@ -1088,6 +1099,8 @@ private struct LabExportTab: View {
         .confirmationDialog(L("「\(speaker)」の録音をすべて消す"), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button(L("消す"), role: .destructive) {
                 store.removeSpeaker(speaker)
+                sentences.removeSpeaker(speaker, role: .native)
+                sentences.removeRater(speaker)
                 NativeReferenceLoader.forgetAll()
                 file = nil
             }
@@ -1110,7 +1123,7 @@ private struct LabExportTab: View {
                 .background(Theme.primary.opacity(0.12), in: Capsule())
         }
         .buttonStyle(PressableStyle())
-        .disabled(making || store.takes.isEmpty)
+        .disabled(making || (store.takes.isEmpty && sentences.takes.isEmpty))
     }
 }
 

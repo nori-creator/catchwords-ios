@@ -141,6 +141,14 @@ final class LabStore {
         /// The learners' recordings and the natives' marks on them (absent in files from before 2026-12-06).
         var learnerTakes: [LearnerEntry]?
         var ratings: [EarRating]?
+        /// The 「文」 tab's sentences (natives' and learners') and the natives' ratings of the learners' ones (absent in
+        /// files from before 2026-12-12).
+        nonisolated struct SentenceEntry: Codable, Sendable {
+            var take: LabSentenceTake
+            var wavBase64: String?
+        }
+        var sentenceTakes: [SentenceEntry]?
+        var sentenceRatings: [LabSentenceRating]?
     }
 
     /// One JSON file of every recording (with or without the audio), in the temporary folder, for the share sheet.
@@ -156,9 +164,15 @@ final class LabStore {
             ExportFile.LearnerEntry(take: t, wavBase64: includeAudio
                 ? (try? Data(contentsOf: EarStore.audioURL(t.id)))?.base64EncodedString() : nil)
         }
+        let sentences = LabSentenceStore.shared
+        let said = sentences.takes.map { t in
+            ExportFile.SentenceEntry(take: t, wavBase64: includeAudio
+                ? (try? Data(contentsOf: LabSentenceStore.audioURL(t.id)))?.base64EncodedString() : nil)
+        }
         let file = ExportFile(format: "catchwords-pronunciation-lab-1", exportedAt: Date(),
                               appVersion: "\(version) (\(build))", takes: entries,
-                              learnerTakes: learners, ratings: ear.ratings)
+                              learnerTakes: learners, ratings: ear.ratings,
+                              sentenceTakes: said, sentenceRatings: sentences.ratings)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
