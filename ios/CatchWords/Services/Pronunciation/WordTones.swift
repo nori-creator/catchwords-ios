@@ -29,9 +29,10 @@ nonisolated struct WordTones: Sendable, Equatable {
     }
 
     /// nil when the headword is not all Han characters or its reading does not give one syllable per character.
-    static func make(headword: String, zhuyin: String?, pinyin: String?) -> WordTones? {
+    /// `longest`: 8 for a word or a chunk; a sentence judged syllable by syllable (`SentenceEar`) passes its own.
+    static func make(headword: String, zhuyin: String?, pinyin: String?, longest: Int = 8) -> WordTones? {
         let chars = headword.filter { !$0.isWhitespace }.map { String($0) }
-        guard !chars.isEmpty, chars.count <= 8, chars.allSatisfy(isHan) else { return nil }
+        guard !chars.isEmpty, chars.count <= longest, chars.allSatisfy(isHan) else { return nil }
         let n = chars.count
         var tones: [Int]?
         var spelled: [String]?
@@ -43,8 +44,19 @@ nonisolated struct WordTones: Sendable, Equatable {
             if tones == nil { tones = cut.map(tone(ofPinyin:)) }
             if spelled?.count != n { spelled = cut }
         }
-        guard let tones, tones.count == n else { return nil }
-        let marks = (spelled?.count == n ? spelled : nil) ?? Array(repeating: "", count: n)
+        guard var tones, tones.count == n else { return nil }
+        var marks = (spelled?.count == n ? spelled : nil) ?? Array(repeating: "", count: n)
+        let letters = chars.map { Character($0) }
+        // 跑得很快・高興地笑: the light 得 / 地 a reading wrote dé / dì (`LightParticle`).
+        for k in LightParticle.places(letters, tones: tones) {
+            tones[k] = 5
+            if !marks[k].isEmpty { marks[k] = "de" } // l10n-ignore
+        }
+        // 共識・物質・建築: a reading saved before the server's Taiwan tables knew them (`TaiwanReading`).
+        for (k, tone, mark) in TaiwanReading.fixes(letters, tones: tones) {
+            tones[k] = tone
+            if !marks[k].isEmpty { marks[k] = mark }
+        }
         return WordTones(headword: headword, syllables: (0..<n).map {
             Syllable(char: chars[$0], pinyin: marks[$0], tone: tones[$0])
         })

@@ -48,10 +48,31 @@ def load(path: Path) -> list[tuple[E.LabTake, Optional[np.ndarray]]]:
     out = []
     for entry in data["takes"]:
         t = entry["take"]
+        if t.get("sound"):
+            # 「音を変える」: a consonant or vowel changed on purpose with the tones kept — for the consonant and vowel
+            # judges (`sound_changes`), never a right reading in the tone table.
+            continue
         take = E.LabTake(t["speaker"], t["headword"], list(t["correctTones"]), list(t["saidTones"]),
                          E.SpeakerRange(t["range"]["low"], t["range"]["high"]), _take_from_json(t["take"]),
-                         meta={"id": t.get("id"), "gender": t.get("gender"), "heard": t.get("heard")})
+                         meta={"id": t.get("id"), "gender": t.get("gender"), "heard": t.get("heard"),
+                               "zhuyin": t.get("zhuyin")})
         out.append((take, _wav(entry["wavBase64"]) if entry.get("wavBase64") else None))
+    return out
+
+
+def sound_changes(path: Path) -> list[dict]:
+    """The 「音を変える」 recordings: who, the word, which syllable's consonant (initial) or vowel (final) was said as
+    what, and the audio — a same-word test of the consonant and vowel judges on Taiwanese voices (`phone_ai.py`)."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    out = []
+    for entry in data.get("takes", []):
+        t = entry["take"]
+        if not t.get("sound"):
+            continue
+        s = t["sound"]
+        out.append(dict(id=t.get("id"), speaker=t["speaker"], headword=t["headword"], zhuyin=t.get("zhuyin"),
+                        tones=list(t["correctTones"]), syllable=int(s["syllable"]), part=s["part"], said_from=s["from"],
+                        said_to=s["to"], audio=_wav(entry["wavBase64"]) if entry.get("wavBase64") else None))
     return out
 
 
@@ -83,6 +104,9 @@ def report(path: Path) -> None:
     rows = load(path)
     speakers = sorted({t.speaker for t, _ in rows})
     print(f"{path.name}: {len(rows)} 回・{len(speakers)} 人（{', '.join(speakers)}）・音声つき {sum(a is not None for _, a in rows)} 回")
+    sounds = sound_changes(path)
+    if sounds:
+        print(f"音を変えた録音 {len(sounds)} 回（声調の表には入れない。子音・母音の判定の試験に使う）")
     stored, _ = E.evaluate_other_speakers([t for t, _ in rows])
     print(line("1 アプリの数値のまま", stored))
     if not any(a is not None for _, a in rows):
@@ -143,9 +167,16 @@ def selftest() -> None:
                                             "meanLoudness": s.mean_loudness, "start": s.start, "end": s.end}
                                            for s in take.syllables], "pitchPercentiles": take.pitch_percentiles}},
                     "wavBase64": base64.b64encode(buf.getvalue()).decode()})
+    # A 「音を変える」 take: its tones are the word's own, yet it must stay out of the tone table.
+    sound = json.loads(json.dumps(entries[0]))
+    sound["take"]["id"] += "-sound"
+    sound["take"]["saidTones"] = sound["take"]["correctTones"]
+    sound["take"]["sound"] = {"syllable": 0, "part": "initial", "from": "zh", "to": "z"}
+    entries.append(sound)
     f = Path(tempfile.mkdtemp()) / "pronunciation-lab-selftest.json"
     f.write_text(json.dumps({"format": "catchwords-pronunciation-lab-1", "exportedAt": "2026-11-29T00:00:00Z",
                              "appVersion": "selftest", "takes": entries}))
+    assert len(load(f)) == len(entries) - 1 and len(sound_changes(f)) == 1
     report(f)
 
 

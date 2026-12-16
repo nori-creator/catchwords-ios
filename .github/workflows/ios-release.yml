@@ -30,6 +30,11 @@ on:
         description: "ビルド番号の下駄（Rork で送ったビルドより大きくするため）。通常はそのまま"
         required: false
         default: "1000"
+      pronunciation_ear:
+        description: "発音の AI の耳（約 81 MB）を入れる。テスト版だけ（オーナー 2026-12-06「テスト版に入れていい」）。入れたビルドは審査に出さない"
+        type: boolean
+        required: false
+        default: false
       revoke_old_dev_certs:
         description: "開発用証明書を、人が Mac で作ったものも含めてすべて消してから始める（通常は不要。自動の後片付けでも「証明書の上限」で止まった時だけ選ぶ。配布用には触らない）"
         type: boolean
@@ -50,6 +55,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/swift-packages
+
+      - name: 発音の AI の耳を入れる（テスト版だけ）
+        id: ear
+        if: ${{ inputs.pronunciation_ear }}
+        uses: ./.github/actions/hubert-ear
+      - name: AI の耳が入ったか
+        if: ${{ inputs.pronunciation_ear }}
+        run: |
+          [ "${{ steps.ear.outputs.ready }}" = "true" ] || { echo "::error::発音の AI の耳を置けませんでした"; exit 1; }
+          echo "::notice::このビルドには発音の AI の耳が入っています（テスト版。審査に出さない）"
 
       - name: 必要な設定がそろっているか確かめる
         env:
@@ -247,6 +262,12 @@ jobs:
             echo "::error::App Store Connect への送信に失敗しました（upload.log を見てください）"
             exit 1
           done
+
+      # オーナー 2026-12-06「一般的な言語学習アプリとして重すぎたり、特別極端に重いわけじゃない。それを確認して」。
+      - name: アプリの大きさを、ほかの語学アプリと比べる
+        if: success()
+        continue-on-error: true
+        run: python3 scripts/app_sizes.py "$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)"
 
       # Sentry（落ちた場所を「どのファイルの何行目」で見せる）には、このビルドの記号の表（dSYM）が要る。
       # 鍵（SENTRY_AUTH_TOKEN: Sentry の Settings → Auth Tokens の Organization Token）が無ければ送らない。

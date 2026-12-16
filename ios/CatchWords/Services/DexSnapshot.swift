@@ -10,6 +10,9 @@ nonisolated enum DexSnapshot {
         var stickers: [Sticker]
         var albumHidden: [String]
         var placements: [Placement]
+        /// The later photos of a word (home album pages of their own). Optional: files written before 2026-11-30 have none
+        /// and still read.
+        var encounters: [DexStore.EncounterEntry]? = nil
     }
 
     /// A photo's place on the home album page (`stickers.album_*`).

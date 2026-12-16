@@ -109,7 +109,14 @@ export const listAdminUsers = createServerFn({ method: "GET" })
           .range(a, b),
       ),
       readAllPages<{ user_id: string; created_at: string }>(
-        (a, b) => db.from("stickers").select("user_id, created_at").order("id").range(a, b),
+        (a, b) =>
+          db
+            .from("stickers")
+            .select("user_id, created_at")
+            // 撮った数は図鑑の語だけ（単語帳の語は、その人の頁の「撮り方」の内訳に別に出る）。
+            .neq("capture_type", "scan")
+            .order("id")
+            .range(a, b),
         ADMIN_READ,
       ),
       readAllPages<{ user_id: string; created_at: string }>(

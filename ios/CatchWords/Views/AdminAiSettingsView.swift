@@ -484,8 +484,11 @@ struct AdminAiSettingsView: View {
                 if let image = s.image {
                     NavigationLink {
                         ScrollView {
-                            imageCard(image)
-                                .padding(16)
+                            VStack(spacing: 16) {
+                                imageCard(image)
+                                AdminWordPictureModelCard()
+                            }
+                            .padding(16)
                         }
                         .scrollDismissesKeyboard(.interactively)
                         .background(AppBackground())

@@ -123,7 +123,7 @@ nonisolated enum L10n {
     /// A translation from the table, or nil when there is none (ja returns the key itself).
     static func translation(_ key: String, in code: String? = nil) -> String? {
         let c = code ?? lang
-        if c == "ja" { return key }
+        if c == "ja" { return table[key]?["ja"] ?? key }
         if let t = table[key]?[c], !t.isEmpty { return t }
         return nil
     }
@@ -203,7 +203,9 @@ nonisolated enum L10n {
 
     static func text(_ key: String, in code: String? = nil) -> String {
         let c = code ?? lang
-        if c == "ja" { return key }
+        // Japanese shows the key itself, unless the entry gives its own "ja": two places that read the same in
+        // Japanese but not elsewhere (the camera's 写真｜文字 switch — "Photo | Text" — and the photo library's 写真).
+        if c == "ja" { return table[key]?["ja"] ?? key }
         if let t = table[key]?[c], !t.isEmpty { return t }
         #if DEBUG
         print("⚠️ L10n missing [\(c)]: \(key)")

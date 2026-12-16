@@ -1,8 +1,9 @@
 // Cuts a recording into small frames laid on one JPEG sheet, so the motion can be looked at where only pictures are
 // kept (ci-previews; recordings stay in the run's artifact). One sheet per recording: a file per frame (~900 files in
 // a run) hit GitHub's secondary rate limit and nothing reached ci-previews (2026-10-28). Used by ios-check.yml.
-// Usage: swift scripts/video_frames.swift VIDEO.mp4 OUT_DIR PREFIX [FPS=6] [WIDTH=360] [START=0]
-// START skips the opening seconds (the simulator's home screen and the app's white launch).
+// Usage: swift scripts/video_frames.swift VIDEO.mp4 OUT_DIR PREFIX [FPS=6] [WIDTH=360] [START=0] [DURATION=0]
+// START skips the opening seconds (the simulator's home screen and the app's white launch); DURATION (0: to the end)
+// cuts a long recording into several sheets (one sheet of a long recording at a high rate is too big to draw).
 // Writes PREFIX.jpg (frames left to right, top to bottom, COLUMNS a row) and PREFIX.txt
 // ("frames N columns C width W height H fps F start S") to cut it apart again.
 import AVFoundation
@@ -22,6 +23,7 @@ let prefix = args[3]
 let fps = args.count > 4 ? Double(args[4]) ?? 6 : 6
 let width = args.count > 5 ? Double(args[5]) ?? 360 : 360
 let start = args.count > 6 ? Double(args[6]) ?? 0 : 0
+let duration = args.count > 7 ? Double(args[7]) ?? 0 : 0
 let columns = 8
 
 try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
@@ -35,9 +37,10 @@ generator.requestedTimeToleranceAfter = .zero
 // The synchronous reads (deprecated, still working) keep this a plain script: no run loop to wait on.
 let seconds = asset.duration.seconds
 
+let end = duration > 0 ? min(seconds, start + duration) : seconds
 var frames: [CGImage] = []
 var t = start
-while t < seconds {
+while t < end {
     if let image = try? generator.copyCGImage(at: CMTime(seconds: t, preferredTimescale: 600), actualTime: nil) {
         frames.append(image)
     }

@@ -1,0 +1,72 @@
+{
+ "speakers": 210,
+ "words": 3970,
+ "k": 20,
+ "floor_semitones": 8.198658819178823,
+ "line": 0.05,
+ "table": {
+  "x1.0 A natural range": {
+   "native": 0.9168765743073048,
+   "word_right": 0.9880145909327774,
+   "word_near": 0.9708333333333333,
+   "word_wrong": 0.8846053659807241,
+   "native_wrong": 0.38834450747808147
+  },
+  "x1.0 B from the words": {
+   "native": 0.9123425692695214,
+   "word_right": 0.9880145909327774,
+   "word_near": 0.9666666666666667,
+   "word_wrong": 0.8668924199010158,
+   "native_wrong": 0.39685404847859723
+  },
+  "x1.0 C words, floor": {
+   "native": 0.9133501259445844,
+   "word_right": 0.9880145909327774,
+   "word_near": 0.9669270833333333,
+   "word_wrong": 0.8645480593904663,
+   "native_wrong": 0.39143888602372356
+  },
+  "x0.7 A natural range": {
+   "native": 0.9345088161209067,
+   "word_right": 0.989577905158937,
+   "word_near": 0.9731770833333333,
+   "word_wrong": 0.7887470695493618,
+   "native_wrong": 0.24651882413615264
+  },
+  "x0.7 B from the words": {
+   "native": 0.9136020151133502,
+   "word_right": 0.9880145909327774,
+   "word_near": 0.9666666666666667,
+   "word_wrong": 0.8637666058869498,
+   "native_wrong": 0.389118102114492
+  },
+  "x0.7 C words, floor": {
+   "native": 0.9216624685138539,
+   "word_right": 0.9887962480458572,
+   "word_near": 0.9666666666666667,
+   "word_wrong": 0.8437092992966918,
+   "native_wrong": 0.35404847859721505
+  },
+  "x0.5 A natural range": {
+   "native": 0.9445843828715366,
+   "word_right": 0.9903595622720167,
+   "word_near": 0.971875,
+   "word_wrong": 0.599635321698359,
+   "native_wrong": 0.15420319752449715
+  },
+  "x0.5 B from the words": {
+   "native": 0.9226700251889168,
+   "word_right": 0.9890568004168838,
+   "word_near": 0.9669270833333333,
+   "word_wrong": 0.8403230007814535,
+   "native_wrong": 0.35018050541516244
+  },
+  "x0.5 C words, floor": {
+   "native": 0.929471032745592,
+   "word_right": 0.989577905158937,
+   "word_near": 0.96875,
+   "word_wrong": 0.7632195884344881,
+   "native_wrong": 0.2697266632284683
+  }
+ }
+}

@@ -339,9 +339,11 @@ nonisolated enum ReaderLanguage {
             if drop(c.note, nil, false) { c.note = "" }
             return c
         }
+        // 使う場面 (2026-12-01): each line is the reader's.
+        e.usageScenes = e.usageScenes?.filter { !drop($0, nil, false) }
         let notes: [WritableKeyPath<WordExtras, String?>] = [\.mnemonic, \.taiwanNote, \.pronunciationTips, \.studyTips,
                                                               \.etymology, \.trivia, \.usageNote, \.synonymDiff, \.usageContext, \.radicals,
-                                                              \.cultureNote, \.japanNote]
+                                                              \.cultureNote, \.japanNote, \.relatedSelfNote]
         for kp in notes where drop(e[keyPath: kp], nil, false) {
             e[keyPath: kp] = nil
         }

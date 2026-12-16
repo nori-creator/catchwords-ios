@@ -1,0 +1,65 @@
+{
+ "n": 7291,
+ "teacher_wrong": 181,
+ "natives": 303,
+ "by_direction": {
+  "unaspirated wanted": {
+   "n_right": 5121,
+   "n_wrong": 107,
+   "median_ms": {
+    "right": 38.000000000000256,
+    "wrong": 87.00000000000018,
+    "natives": 38.99999999999998
+   },
+   "auc_ear": 0.9228137027851234,
+   "auc_twin": 0.8993406296594378,
+   "auc_breath": 0.7696209669913331
+  },
+  "aspirated wanted": {
+   "n_right": 1989,
+   "n_wrong": 74,
+   "median_ms": {
+    "right": 100.99999999999997,
+    "wrong": 74.00000000000014,
+    "natives": 84.99999999999997
+   },
+   "auc_ear": 0.9249113366760425,
+   "auc_twin": 0.9085510850216733,
+   "auc_breath": 0.6964758876523582
+  }
+ },
+ "combined": {
+  "ear": {
+   "auc": 0.9223605380329627,
+   "caught_at_5pct": 0.7458563535911602,
+   "natives_flagged": 0.0
+  },
+  "breath": {
+   "auc": 0.7287428802324949,
+   "caught_at_5pct": 0.1878453038674033,
+   "natives_flagged": 0.0858085808580858
+  },
+  "ear + breath": {
+   "auc": 0.9187200348120692,
+   "caught_at_5pct": 0.7569060773480663,
+   "natives_flagged": 0.0
+  }
+ },
+ "teacher-wrong: wanted -> the ear's top": {
+  "d->t": 14,
+  "j->q": 12,
+  "zh->zh": 11,
+  "t->j": 9,
+  "p->b": 8,
+  "d->d": 6,
+  "zh->ch": 6,
+  "j->j": 5,
+  "t->d": 5,
+  "q->x": 5,
+  "b->p": 5,
+  "ch->zh": 4,
+  "d->j": 4,
+  "ch->ch": 3,
+  "j->x": 3
+ }
+}

@@ -23,7 +23,8 @@ import { targetProfile, type ProfileSection } from "./target-profile";
  * ここは**存在の定義**だけ — 「この名前の節がある」という一覧。
  *
  * ## 言語ごとに出る物が違う
- *   台湾華語だけ … `measure_words`(量詞) / `taiwan_note`
+ *   台湾華語だけ … `measure_words`(量詞) / `taiwan_note` / 単語帳の語の
+ *                  `core_nuance` / `usage_scenes` / `word_contrast` / `char_origin`
  *   英語だけ     … `forms` / `countability` / `stress` /
  *                  `phrasal_verbs` / `culture_note`
  *   日本語だけ   … `kanji_breakdown` / `pitch_accent` / `conjugation` /
@@ -45,6 +46,12 @@ export const SECTION_IDS = [
   // --- 台湾華語のカードだけ -----------------------------------------------
   "measure_words",
   "taiwan_note",
+  // 単語帳の語の詳しい解説（2026-11-30。作るのは単語帳の語だけ — `generateCard` の `book`）。
+  "core_nuance",
+  // 使う場面（2026-12-01、ニュアンスから分けた）。
+  "usage_scenes",
+  "word_contrast",
+  "char_origin",
   // --- 英語のカードだけ ---------------------------------------------------
   "forms",
   "countability",
@@ -145,6 +152,11 @@ export const REGEN_SECTIONS = [
   "etymology",
   "mnemonic",
   "taiwan_note",
+  // 単語帳の語の詳しい解説（2026-11-30。使う場面は 12-01）。
+  "core_nuance",
+  "usage_scenes",
+  "word_contrast",
+  "char_origin",
   // --- 英語のカードの節 ---------------------------------------------------
   // **`forms` はここに入らない。** 語形は ECDICT から入る辞書の事実で、
   // AI に作らせる物ではない。作らせると "child" の複数形が "childs" に
@@ -267,6 +279,16 @@ export function sectionHasContent(id: SectionId, input: SectionContentInput): bo
       return !!ex.mnemonic;
     case "taiwan_note":
       return !!(ex.taiwan_note || ex.trivia || ex.usage_note);
+    // 単語帳の語の詳しい解説（2026-11-30）。
+    case "core_nuance":
+      return !!ex.core_nuance?.core?.trim();
+    // 11-30 の版がニュアンスの中に書いた場面（`core_nuance.scenes`）は数えない — 新しい短い行で埋める。
+    case "usage_scenes":
+      return (ex.usage_scenes ?? []).some((s) => !!s?.trim());
+    case "word_contrast":
+      return (ex.word_contrasts ?? []).some((c) => !!c?.word?.trim() && !!c?.note?.trim());
+    case "char_origin":
+      return (ex.char_origin?.chars ?? []).some((c) => !!c?.char?.trim()) || !!ex.char_origin?.why?.trim();
     // --- 英語のカードの節 ---------------------------------------------------
     case "forms":
       // `forms` が在るだけでは足りない。**活用の無い語**(不変化名詞など)は

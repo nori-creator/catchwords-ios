@@ -64,6 +64,8 @@ export const DAILY_CAPS: Readonly<Record<string, number>> = {
   wordbook: 60, // 1枚の写真で最大60語。取り込みは1日に何度もやる物ではない
   phrase_card: 100,
   suggest: 300,
+  // しらべる（辞書。`lookupWord`。速いモデルの小さな呼び出し。検索ボタンを押した時だけ1回、同じ言葉は端末が覚えている）。
+  lookup: 300,
   removebg: 100, // paid per image — tighter than the free-tier guards
   native_text: 200, // iOS 版の添削・例文など（/api/native-ai の text）
   // 読む人の言語の意味だけを埋める（`fillReaderMeanings`。1回で最大24語、辞書に無い語だけ）。
@@ -83,9 +85,23 @@ export const DAILY_CAPS: Readonly<Record<string, number>> = {
   // 「その他」のまま保存された語の分け直し（`category-backfill.functions.ts`。速いモデルの
   // 小さな呼び出し1回で最大50語。図鑑を開いた時に1度だけ。ふつうは1〜2回で終わる）。
   category_fix: 10,
+  // 文字で撮る単語帳（`readPageWords`。速いモデルの1回で最大30語。語の数は別に数える — 無料 1日60語）。
+  // 1頁を何回かに分けて読み、何冊も撮る日でも届かない数。
+  page_scan: 60,
+  // 単語帳の語の詳しい解説を**新しく AI で書く**数（無料の人だけ数える。Pro は数えない — `generateCard` の `book`）。
+  // オーナー 2026-11-29「単語の意味と発音はすぐパッと出るようにするけど、単語のそれぞれの解説は無料ユーザーは制限を
+  // 設ける」→ 1日10語（MTC の1課は 30〜60語を4〜7日 = 1日8〜10語で授業に遅れない。無料の撮影 1日5〜10枚とも釣り合う）。
+  // 誰かのためにもう書かれた解説（控え・共有の行）は AI を呼ばないので数えない。
+  book_card: 10,
   // 札の無い古いメインの例文に札だけを書く（`example-scene-label.server.ts`。速いモデルの小さな呼び出し。
   // 単語の詳細を開いた時に、札の無い語だけ1回。同じ語は 30 分呼び直さない）。
   scene_label: 200,
+  // 発音の「説明する AI」（`explainPronunciation`。1回の発音の「AI に説明してもらう」と週のまとめ。押した時だけ1回、
+  // 同じ回・同じ週は端末が覚えていて呼び直さない）。
+  pron_explain: 60,
+  // 声に出した文の添削（`checkSpokenSentence`。学習で文を声に出した時、手本どおりでなかった回と自分の文の回だけ1回。
+  // 型のドリル1つで多くて 5 回ほど、1日に 30 の型でも足りる数 — Claude の案、使われ方を見て決め直す）。
+  spoken_check: 150,
 };
 
 /**
@@ -113,7 +129,11 @@ export const ANONYMOUS_DAILY_CAPS: Readonly<Record<string, number>> = {
   pro_image: 0, // Pro だけの機能
   image_sense: 20, // チュートリアルの文字検索でも絵の意味を確かめられるように少しだけ
   category_fix: 1,
+  page_scan: 2,
+  book_card: 2,
   scene_label: 10,
+  pron_explain: 0, // チュートリアルの匿名の人は発音の練習をしない
+  spoken_check: 0, // 同じ（学習の画面は登録した人だけ）
 };
 
 /** 呼ぶ人の種類。枠の大きさが変わる。 */

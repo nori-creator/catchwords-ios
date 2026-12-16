@@ -296,7 +296,7 @@ struct ReviewView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("今日の復習")).scaledFont(size: 26, weight: .heavy).foregroundStyle(Theme.foreground)
                         .lineLimit(1).minimumScaleFactor(0.7)
@@ -304,10 +304,13 @@ struct ReviewView: View {
                         .scaledFont(size: 14).foregroundStyle(Theme.muted)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
-                Spacer()
-                if !store.queue.isEmpty {
-                    Text("\(min(store.index + 1, store.queue.count)) / \(store.queue.count)")
-                        .scaledFont(size: 15, monospacedDigit: true).foregroundStyle(Theme.muted)
+                Spacer(minLength: 8)
+                // 図鑑｜単語帳 at the top right, where 「n / m」 was (owner 2026-11-30: 「右上に数字があるけどそこの数字を消して
+                // 右上に切り替えボタンを」 — the bar under the title still shows how far the round is). Not during the first-run
+                // tour (its steps are the 図鑑's).
+                if router.tour == .off {
+                    // The developer's switch has 学習 first (the tab is 学習 for them, 2026-12-07).
+                    DexBookSwitch(books: false, tab: .review)
                 }
             }
             GeometryReader { geo in

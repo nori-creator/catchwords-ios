@@ -1,0 +1,62 @@
+{
+ "speakers": 210,
+ "words": 3970,
+ "line": 0.05,
+ "table": {
+  "sentences (as learned)": {
+   "native": 0.9168765743073048,
+   "word_right": 0.9880145909327774,
+   "word_near": 0.9708333333333333,
+   "word_wrong": 0.8846053659807241,
+   "native_wrong": 0.38834450747808147
+  },
+  "5 words": {
+   "native": 0.8997481108312343,
+   "word_right": 0.9877540385617509,
+   "word_near": 0.9520833333333333,
+   "word_wrong": 0.8345923417556655,
+   "native_wrong": 0.4290871583290356,
+   "width_ratio_median": 1.0089441226962619,
+   "width_ratio_p10": 0.6916397350135034,
+   "width_ratio_p90": 1.300634760265081,
+   "middle_shift_median": 0.05636350297781967,
+   "middle_shift_abs_p90": 2.2111968233482693
+  },
+  "10 words": {
+   "native": 0.9078085642317381,
+   "word_right": 0.9893173527879103,
+   "word_near": 0.9583333333333334,
+   "word_wrong": 0.8478770513154468,
+   "native_wrong": 0.3960804538421867,
+   "width_ratio_median": 1.0427005012923736,
+   "width_ratio_p10": 0.8604367450408963,
+   "width_ratio_p90": 1.2846141027212128,
+   "middle_shift_median": 0.06740659051303854,
+   "middle_shift_abs_p90": 1.7912026828864152
+  },
+  "20 words": {
+   "native": 0.9153652392947104,
+   "word_right": 0.9887962480458572,
+   "word_near": 0.9669270833333333,
+   "word_wrong": 0.8577754623599896,
+   "native_wrong": 0.37184115523465705,
+   "width_ratio_median": 1.0632284203447107,
+   "width_ratio_p10": 0.9194346602712613,
+   "width_ratio_p90": 1.2404019017598986,
+   "middle_shift_median": 0.10597322291646427,
+   "middle_shift_abs_p90": 1.2152831578107937
+  },
+  "40 words": {
+   "native": 0.9171284634760706,
+   "word_right": 0.9890568004168838,
+   "word_near": 0.96875,
+   "word_wrong": 0.8668924199010158,
+   "native_wrong": 0.3664259927797834,
+   "width_ratio_median": 1.0610400474629702,
+   "width_ratio_p10": 0.9645552933755049,
+   "width_ratio_p90": 1.1779362791964796,
+   "middle_shift_median": 0.060920241708575684,
+   "middle_shift_abs_p90": 0.8134643217681461
+  }
+ }
+}

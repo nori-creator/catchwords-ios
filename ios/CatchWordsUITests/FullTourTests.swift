@@ -330,7 +330,10 @@ final class FullTourTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", common)).count > 0,
                       "[\(display)/\(learning)] the typed words have no register tag (\(common))")
         everyday.tap()
-        guard waitForCatch([catchButton, landed], timeout: 20) != nil else {
+        // 40 s like the photo's catch above, for the same reason: on a cold simulator the Japanese screen's first line break
+        // loads MeCab on the main thread, the GET moment passes unseen, and the word was landing when 20 s ran out
+        // (CI 2026-11-29, ja/zh-TW: the failure's picture shows the sticker flying into the dex).
+        guard waitForCatch([catchButton, landed], timeout: 40) != nil else {
             snap("typed-pick-failed")
             XCTFail("[\(display)/\(learning)] choosing a typed word did not open the GET moment")
             return

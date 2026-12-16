@@ -81,7 +81,13 @@ export const getAdminAnalytics = createServerFn({ method: "POST" })
       db.from("user_roles").select("user_id").eq("role", "admin"),
       readAllPages<CatchRow>(
         (a, b) =>
-          db.from("stickers").select("user_id, created_at, location_name, location_custom").order("id").range(a, b),
+          db
+            .from("stickers")
+            .select("user_id, created_at, location_name, location_custom")
+            // キャッチ（撮った回数・撮った場所）は写真の語だけ。頁1回で最大30語入る単語帳の語は数えない。
+            .neq("capture_type", "scan")
+            .order("id")
+            .range(a, b),
         READ,
       ),
       readAllPages<CatchRow>(

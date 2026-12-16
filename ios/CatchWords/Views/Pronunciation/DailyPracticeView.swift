@@ -13,6 +13,8 @@ struct DailyPracticeView: View {
     /// The words being practised now (today's five, or one pair's words), and where in them.
     @State private var practice: [ReviewSpeak.Item] = []
     @State private var step = 0
+    /// The mistake being practised (「この苦手を練習」), shown over the practice.
+    @State private var focus: String?
     /// 「聞いてから言う」: the words whose listening step is done (each word is heard as A/B before it is said).
     @State private var listened: Set<String> = []
     @AppStorage("pron.daily.listenFirst") private var listenFirst = true
@@ -26,6 +28,21 @@ struct DailyPracticeView: View {
         var gain: Int { (pair.best?.score ?? 0) - (pair.first?.score ?? 0) }
     }
     @State private var player = LabPlayer()
+    /// Today's words for 「声調を覚えているか」 (`ToneMemory`), picked once when the page opens: answering changes the
+    /// records the pick is made from, and the list must not move under the card.
+    @State private var recall: [ReviewSpeak.Source] = []
+    /// The two tones to train the ear on (`TonePairDrill.pairsToTrain`; empty: none), read when the page opens and
+    /// after a practice.
+    @State private var earPair: [Int] = []
+    /// The rule (3声＋3声, 一, 不) to practise (`ToneRuleDrill.rulesToTrain`; nil: none), read the same way.
+    @State private var sandhiRule: ToneRuleDrill.Rule?
+    /// The pair of tones to practise saying (`ToneSayDrill.targetsToTrain`; nil: none), with the slip's word, read the
+    /// same way.
+    @State private var sayPick: ToneSayDrill.Pick?
+    /// 発音の健康診断: due (never taken, or a month since the last), and the last result; read when the page opens and
+    /// after the check closes.
+    @State private var checkupDue = false
+    @State private var lastCheckup: PronunciationCheckup.Result?
 
     var body: some View {
         NavigationStack {
@@ -58,11 +75,64 @@ struct DailyPracticeView: View {
                 }
             }
         }
-        .task { loadGrown() }
+        .task {
+            loadGrown()
+            loadRecall()
+            loadEarPair()
+            loadSandhiRule()
+            loadSayPick()
+            loadCheckup()
+        }
         .onDisappear {
             recorder.cancel()
             player.stop()
         }
+    }
+
+    private func loadCheckup() {
+        checkupDue = CheckupRecords.isDue()
+        lastCheckup = CheckupRecords.latest
+    }
+
+    /// After the check, the practices it may have changed are read again too.
+    private func checkupClosed() {
+        loadCheckup()
+        history = PronunciationHistory.everything()
+        loadRecall()
+        loadEarPair()
+        loadSandhiRule()
+        loadSayPick()
+    }
+
+    private func loadSandhiRule() {
+        sandhiRule = ToneRuleDrill.rulesToTrain(findings: ToneTriageRecords.all, recent: ToneRuleRecords.all).first
+    }
+
+    /// The slips' words are rebuilt from the learner's words (the dex and the word books) to find each pair of tones.
+    private func loadSayPick() {
+        let findings = ToneTriageRecords.all
+        let heads = Set(findings.map(\.slip.headword))
+        var tones: [WordTones] = []
+        var seen: Set<String> = []
+        for s in dex.stickers + Array(dex.bookStickers.values) {
+            guard let w = s.word, heads.contains(w.headword), seen.insert(w.headword).inserted,
+                  let t = WordTones.make(headword: w.headword, zhuyin: w.readingZhuyin, pinyin: w.pinyin) else { continue }
+            tones.append(t)
+        }
+        sayPick = ToneSayDrill.targetsToTrain(findings: findings, words: tones, recent: ToneSayRecords.all).first
+    }
+
+    private func loadEarPair() {
+        let first = TonePairDrill.pairsToTrain(findings: ToneTriageRecords.all, stats: ListeningRecords.current).first
+        earPair = first.map { [$0.0, $0.1] } ?? []
+    }
+
+    private func loadRecall() {
+        let all = words
+        let tones = all.compactMap { WordTones.make(headword: $0.headword, zhuyin: $0.zhuyin, pinyin: $0.pinyin) }
+        let today = ToneMemory.today(words: tones, records: ToneMemoryRecords.all, findings: ToneTriageRecords.all,
+                                     history: history)
+        recall = today.compactMap { w in all.first { $0.headword == w.headword } }
     }
 
     private func loadGrown() {
@@ -98,14 +168,29 @@ struct DailyPracticeView: View {
         let own = DailyPractice.ownAverage(history)
         let hard = DailyPractice.hardPairs(pairs, own: own)
         let todays = DailyPractice.todaysWords(all, tones: tonesByWord, history: history, hard: hard)
+        let said = SentenceHistory.all
         return VStack(alignment: .leading, spacing: 16) {
-            SkillRadarCard(report: PronunciationSkills.report(history), history: history)
+            if checkupDue { CheckupCard(due: true, latest: lastCheckup) { checkupClosed() } }
+            SkillRadarCard(report: PronunciationSkills.report(history, sentences: said), history: history, sentences: said)
+            if PronunciationExplain.enabled { WeekCoachCard(history: history) }
+            WeaknessCard(report: PronunciationWeakness.report(history)) { mistake in practise(mistake, from: all) }
+            if !recall.isEmpty { ToneRecallCard(words: recall) }
+            if earPair.count == 2 { TonePairCard(pair: (earPair[0], earPair[1])) { loadEarPair() } }
+            if let sandhiRule { ToneRuleCard(rule: sandhiRule) { loadSandhiRule() } }
+            if let sayPick {
+                ToneSayCard(target: sayPick.target, word: sayPick.word, syllable: sayPick.syllable) { loadSayPick() }
+            }
+            ToneCarryCard(words: all, history: history)
+            ToneContrastCard()
+            ToneTraceCard()
+            SentenceReadingCard()
             understoodCard
             todayCard(todays, hard: hard)
             pairTable(pairs, words: byPair)
             toneCard(tones, own: own)
             growthCard
             if !grown.isEmpty { grownCard }
+            if !checkupDue, lastCheckup != nil { CheckupCard(due: false, latest: lastCheckup) { checkupClosed() } }
         }
     }
 
@@ -395,6 +480,12 @@ struct DailyPracticeView: View {
         }
         ProgressView(value: Double(step), total: Double(max(1, practice.count)))
             .tint(Theme.primary)
+        if let focus {
+            Label(L("練習中: \(focus)"), systemImage: "target")
+                .scaledFont(size: 13, weight: .bold)
+                .foregroundStyle(Theme.primaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+        }
         if listenFirst, !listened.contains(item.id), let source = item.source {
             OwnWordListenView(source: source) {
                 withAnimation(.easeOut(duration: 0.25)) { _ = listened.insert(item.id) }
@@ -409,8 +500,19 @@ struct DailyPracticeView: View {
         }
     }
 
+    /// 「この苦手を練習」: the learner's own words with that mistake first, then others with the same tone or sound.
+    private func practise(_ mistake: PronunciationWeakness.Mistake, from all: [ReviewSpeak.Source]) {
+        let tones = all.compactMap { WordTones.make(headword: $0.headword, zhuyin: $0.zhuyin, pinyin: $0.pinyin) }
+        let heads = PronunciationWeakness.practiceWords(for: mistake, words: tones)
+        let list = heads.compactMap { h in all.first { $0.headword == h } }
+        guard !list.isEmpty else { return }
+        start(list)
+        focus = WeaknessCard.name(mistake)
+    }
+
     private func start(_ list: [ReviewSpeak.Source]) {
         guard !list.isEmpty else { return }
+        focus = nil
         practice = list.map { ReviewSpeak.Item(id: "daily-\($0.stickerId)", kind: .sayWord, source: $0, phrase: nil, listening: nil) }
         step = 0
         listened = []
@@ -422,6 +524,7 @@ struct DailyPracticeView: View {
         practice = []
         step = 0
         listened = []
+        focus = nil
     }
 
     // MARK: Names and colours

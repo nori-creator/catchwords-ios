@@ -198,6 +198,12 @@ enum DiaryFeature {
     static let enabled = false
 }
 
+/// しらべる (the dictionary, 2026-11-08): hidden. The owner asked that night to redo it from scratch (「今実装した調べるとか…
+/// 一からやり直して」) and on 2026-11-29 did not recall it, so the first build does not show it. The code stays.
+enum LookupFeature {
+    static let enabled = false
+}
+
 /// The diary pages this account has opened (`journal_entries`), a month at a time; what is typed is kept here at once
 /// and saved a moment after the typing stops (`saveMyDiary`). One per app (`shared`): the home's spread, its sheet and
 /// the previews read the same pages.

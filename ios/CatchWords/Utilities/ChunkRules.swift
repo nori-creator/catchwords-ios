@@ -13,17 +13,22 @@ nonisolated struct UsageChunk: Codable, Sendable, Hashable {
     /// The headword's short form this chunk uses instead of the headword (server `usage_chunks[].short_form`, owner
     /// 2026-11-21: 帶傘・撐傘・收傘 for 雨傘 — natives say the short form there). nil on chunks that use the headword itself.
     var shortForm: String?
+    /// The chunk's formula (server `usage_chunks[].formula`, words read from a page only — owner 2026-11-30: 「後ろに名詞が
+    /// 来るとか…原因が来て結果みたいな、そういう公式みたいにしたい」): fixed words and the roles of what goes between them
+    /// (非 [名詞], 除非 [条件]，否則 [結果]). Drawn above the chunk. nil on photo words and older cards.
+    var formula: [FormulaPart]?
 
     private enum CodingKeys: String, CodingKey {
-        case parts, ja, note
+        case parts, ja, note, formula
         case shortForm = "short_form"
     }
 
-    init(parts: [ChunkPart], ja: String, note: String? = nil, shortForm: String? = nil) {
+    init(parts: [ChunkPart], ja: String, note: String? = nil, shortForm: String? = nil, formula: [FormulaPart]? = nil) {
         self.parts = parts
         self.ja = ja
         self.note = note
         self.shortForm = shortForm
+        self.formula = formula
     }
 
     init(from decoder: Decoder) throws {
@@ -32,6 +37,15 @@ nonisolated struct UsageChunk: Codable, Sendable, Hashable {
         ja = (try? c.decode(String.self, forKey: .ja)) ?? ""
         note = ChunkPart.reading(try? c.decodeIfPresent(String.self, forKey: .note))
         shortForm = ChunkPart.reading(try? c.decodeIfPresent(String.self, forKey: .shortForm))
+        formula = Self.usableFormula((try? c.decodeIfPresent([FormulaPart].self, forKey: .formula)).flatMap { $0 })
+    }
+
+    /// A formula worth drawing: at least one fixed word and one slot, nothing empty.
+    static func usableFormula(_ f: [FormulaPart]?) -> [FormulaPart]? {
+        guard let f else { return nil }
+        let parts = f.filter { !$0.text.isEmpty }
+        guard parts.count >= 2, parts.contains(where: \.slot), parts.contains(where: { !$0.slot }) else { return nil }
+        return parts
     }
 
     var text: String { parts.map(\.text).joined() }
@@ -51,6 +65,24 @@ nonisolated struct UsageChunk: Codable, Sendable, Hashable {
 
     /// Whether this chunk uses the headword's short form (then the page notes it under the chunks).
     func usesShortForm(_ headword: String) -> Bool { headForm(headword) != headword.trimmingCharacters(in: .whitespaces) }
+}
+
+/// One piece of a chunk's formula (usage_chunks[].formula): a fixed word, or the role of what goes there (`slot`:
+/// 名詞・原因・結果…, in the reader's language).
+nonisolated struct FormulaPart: Codable, Sendable, Hashable {
+    var text: String
+    var slot: Bool
+
+    init(text: String, slot: Bool = false) {
+        self.text = text
+        self.slot = slot
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        text = ((try? c.decode(String.self, forKey: .text)) ?? "").trimmingCharacters(in: .whitespaces)
+        slot = (try? c.decode(Bool.self, forKey: .slot)) ?? false
+    }
 }
 
 /// Another word natives often put in a swappable part, with its meaning in the reader's language.

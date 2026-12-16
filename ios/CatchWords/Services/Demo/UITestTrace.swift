@@ -53,6 +53,27 @@ nonisolated enum UITestTrace {
     private static let geometryLock = NSLock()
     #endif
 
+    /// A view's body worked out again (`let _ = UITestTrace.tick("…")` at the top of a body): counted per tag, logged at
+    /// the 1st, 10th, 50th and 100th time and then every 200th — a body that keeps being worked out (a page that never
+    /// settles, 11-30 en/zh word page) shows as its tag's count running away between two touches.
+    @discardableResult
+    static func tick(_ tag: String) -> Bool {
+        #if DEBUG
+        guard DemoBackend.isOn else { return true }
+        tickLock.lock()
+        let n = (ticks[tag] ?? 0) + 1
+        ticks[tag] = n
+        tickLock.unlock()
+        if n == 1 || n == 10 || n == 50 || n == 100 || n % 200 == 0 { log("tick \(tag) #\(n)") }
+        #endif
+        return true
+    }
+
+    #if DEBUG
+    nonisolated(unsafe) private static var ticks: [String: Int] = [:]
+    private static let tickLock = NSLock()
+    #endif
+
     /// At launch: a header naming the run, and the touch log.
     @MainActor
     static func start() {

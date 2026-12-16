@@ -15,6 +15,15 @@ name: iOS UI test（全画面の自動テスト）
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "1つのテストだけ（例: FullTourTests/test_3_en_zh）。空なら全部"
+        required: false
+        default: ""
+      iterations:
+        description: "同じテストを何回続けて動かすか（ときどき起きる止まりを確かめる時）"
+        required: false
+        default: "1"
 
 concurrency:
   group: ios-uitest-${{ github.ref }}
@@ -49,20 +58,29 @@ jobs:
 
       - name: 全画面を自動で操作する（6 通りの言語の組み合わせ）
         working-directory: ios
+        env:
+          ONLY: ${{ github.event.inputs.only }}
+          ITERATIONS: ${{ github.event.inputs.iterations }}
         run: |
           set -o pipefail
           UDID=$(cat "$RUNNER_TEMP/udid")
           # 80 分で止める（結果の束は止めた時点までで書かれる）。止まらないと結果が一つも残らない。
           ( sleep 4800; pkill -INT xcodebuild ) &
+          # 手で動かす時は 1 つのテストを何回か続けて（11/30: 英語表示・台湾華語の単語の頁がときどき止まる件を確かめる）
+          if [ -n "$ONLY" ]; then
+            PICK=(-only-testing:"CatchWordsUITests/$ONLY" -test-iterations "${ITERATIONS:-1}")
+          else
+            PICK=(-only-testing:CatchWordsUITests/FullTourTests
+              -skip-testing:CatchWordsUITests/FullTourTests/test_7_es_zh
+              -skip-testing:CatchWordsUITests/FullTourTests/test_8_ko_zh
+              -skip-testing:CatchWordsUITests/FullTourTests/test_9_vi_zh
+              -skip-testing:CatchWordsUITests/FullTourTests/test_10_zh_zh)
+          fi
           xcodebuild test \
             -project CatchWords.xcodeproj \
             -scheme CatchWords \
             -destination "platform=iOS Simulator,id=$UDID" \
-            -only-testing:CatchWordsUITests/FullTourTests \
-            -skip-testing:CatchWordsUITests/FullTourTests/test_7_es_zh \
-            -skip-testing:CatchWordsUITests/FullTourTests/test_8_ko_zh \
-            -skip-testing:CatchWordsUITests/FullTourTests/test_9_vi_zh \
-            -skip-testing:CatchWordsUITests/FullTourTests/test_10_zh_zh \
+            "${PICK[@]}" \
             -resultBundlePath "$RUNNER_TEMP/tour.xcresult" \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
             CODE_SIGNING_ALLOWED=NO \

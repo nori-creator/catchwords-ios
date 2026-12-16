@@ -1,0 +1,81 @@
+# 発音の AI の耳（子音・母音の判定の土台）を、組み立ての前にアプリの中へ置く。
+#
+# なぜ: 本体は約 81 MB。Git の履歴に重いファイルを積まないため（リポジトリの決まり）、リポジトリには入れず、公開の元
+# （Hugging Face の TencentGameMate/chinese-hubert-base、MIT。版を固定し、ファイルの指紋も確かめる）から
+# tools/pronunciation-lab/build_hubert_coreml.py で毎回同じ物を作る。一度作ったら GitHub の保存場所（actions/cache）から戻す。
+# オーナーの決定（2026-12-06「テスト版に入れていい」）: 入れるのはテスト版だけ（ios-release の「発音の AI の耳を入れる」）。
+# 何をするか:
+#   1. 前に作った物を保存場所から戻す。戻れば作らない。
+#   2. 無ければ Python で作る（PyTorch・transformers・coremltools は手元のラボと同じ版）。
+#   3. ios/CatchWords/Resources/Pronunciation/ChineseHuBERT10.mlpackage に置く（Xcode が .mlmodelc にしてアプリに入れる）。
+name: 発音の AI の耳を置く
+description: Build (or restore) the on-device Chinese HuBERT layer-10 model into the app's resources.
+outputs:
+  ready:
+    description: "true when the model is in place"
+    value: ${{ steps.place.outputs.ready }}
+runs:
+  using: composite
+  steps:
+    - name: 鍵（作り方と元の版）
+      id: key
+      shell: bash
+      run: |
+        SCRIPT=$(shasum tools/pronunciation-lab/build_hubert_coreml.py .github/actions/hubert-ear/action.yml | shasum | cut -c1-16)
+        echo "key=hubert-ear-v1-${RUNNER_OS}-${SCRIPT}" >> "$GITHUB_OUTPUT"
+
+    - name: 前に作った物を戻す
+      id: restore
+      uses: actions/cache/restore@v4
+      with:
+        path: ios/CatchWords/Resources/Pronunciation/ChineseHuBERT10.mlpackage
+        key: ${{ steps.key.outputs.key }}
+
+    - name: Python を用意する
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+
+    - name: 公開の元から作る
+      if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        REVISION: fce0375452b1dd6c080ac3248d423d4d037bc831
+        WEIGHTS_SHA256: 2fefccd26c2794a583b80f6f7210c721873cb7ebae2c1cde3baf9b27855e24d8
+      run: |
+        set -euo pipefail
+        python -m venv "$RUNNER_TEMP/ear-venv"
+        "$RUNNER_TEMP/ear-venv/bin/pip" install -q --upgrade pip
+        "$RUNNER_TEMP/ear-venv/bin/pip" install -q torch==2.15.0 transformers==5.26.0 coremltools==9.0 \
+          numpy==2.5.5 scipy==1.18.1 safetensors==0.8.0
+        SRC="$RUNNER_TEMP/chinese-hubert-base"
+        mkdir -p "$SRC"
+        for f in config.json preprocessor_config.json pytorch_model.bin; do
+          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
+            "https://huggingface.co/TencentGameMate/chinese-hubert-base/resolve/${REVISION}/${f}" -o "$SRC/$f"
+        done
+        echo "${WEIGHTS_SHA256}  $SRC/pytorch_model.bin" | shasum -a 256 -c -
+        "$RUNNER_TEMP/ear-venv/bin/python" -I tools/pronunciation-lab/build_hubert_coreml.py "$SRC" 10 "$RUNNER_TEMP/ear-out" --bits 8
+        rm -rf ios/CatchWords/Resources/Pronunciation/ChineseHuBERT10.mlpackage
+        mv "$RUNNER_TEMP/ear-out/ChineseHuBERT10.mlpackage" ios/CatchWords/Resources/Pronunciation/
+
+    - name: 作った物を保存する
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ios/CatchWords/Resources/Pronunciation/ChineseHuBERT10.mlpackage
+        key: ${{ steps.key.outputs.key }}
+
+    - name: 置けたか
+      id: place
+      shell: bash
+      run: |
+        P=ios/CatchWords/Resources/Pronunciation/ChineseHuBERT10.mlpackage
+        if [ -f "$P/Manifest.json" ]; then
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "AI の耳: $(du -sh "$P" | cut -f1)"
+        else
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+          echo "::warning::発音の AI の耳を置けませんでした"
+        fi

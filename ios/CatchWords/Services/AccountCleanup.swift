@@ -63,12 +63,27 @@ enum AccountCleanup {
         LearnerVoiceRange.removeRecords(userId: userId)
         PronunciationHistory.removeRecords(userId: userId)
         ListeningRecords.removeRecords(userId: userId)
+        ToneFadingRecords.removeRecords(userId: userId)
+        ToneTriageRecords.removeRecords(userId: userId)
+        ToneMemoryRecords.removeRecords(userId: userId)
+        ToneRuleRecords.removeRecords(userId: userId)
+        ToneSayRecords.removeRecords(userId: userId)
+        ToneCarryRecords.removeRecords(userId: userId)
+        ToneContrastRecords.removeRecords(userId: userId)
+        SentenceReadingRecords.removeRecords(userId: userId)
+        SentenceHistory.removeRecords(userId: userId)
+        PronunciationExplainRecords.removeRecords(userId: userId)
+        CheckupRecords.removeRecords(userId: userId)
         CatchRecords.removeRecords(userId: userId)
         PronunciationKeeps.removeAll(userId: userId)
-        MouthCalibration.removeRecords(userId: userId)
-        MouthRangeStore.removeRecords(userId: userId)
+        // The mouth shapes test builds measured with the Face ID camera (the feature is gone; 2026-12-06).
+        UserDefaults.standard.removeObject(forKey: "pron.mouth.\(userId ?? "-")")
+        UserDefaults.standard.removeObject(forKey: "pron.mouthRange.\(userId ?? "-")")
         // Which of its selfies had no person to cut out.
         if let userId { SelfieCutouts.shared.reset(deleting: userId) }
+        // Its wordbooks' writing levels and daily counts kept on this phone.
+        WritingLevels.removeRecord(userId: userId)
+        BookDay.removeRecords(userId: userId)
 
         // Unsent text drafts that older versions of the app kept on this device for that account
         // (`diary-draft-<user>-<date>`; the feature is gone, the leftovers go with the account).

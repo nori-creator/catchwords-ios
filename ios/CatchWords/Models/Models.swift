@@ -102,6 +102,12 @@ nonisolated struct WordExtras: Codable, Sendable, Hashable {
     var trivia: String?
     var usageNote: String?
     var synonymDiff: String?
+    /// The headword's own line at the top of 関連語 (server `related_self_note`, owner 2026-12-01; "" on older cards — the
+    /// row then shows the word and its meaning only).
+    var relatedSelfNote: String?
+    /// 書き言葉 or 話し言葉 (server `register`: "written" / "spoken" / "none", owner 2026-12-01); nil on older cards. Not the
+    /// retired five-step `register_scale`.
+    var wordRegister: String?
     /// Which display language these notes were written in (`explain_lang`; empty on old rows).
     var explainLang: String?
     // English cards (target-profile.ts EN sections).
@@ -119,6 +125,12 @@ nonisolated struct WordExtras: Codable, Sendable, Hashable {
     var counters: [CounterWord]?
     var wordOrigin: String?
     var japanNote: String?
+    // 単語帳の語の詳しい解説 (server `book-deep.ts`, owner 2026-11-30): words read from a page only.
+    var coreNuance: CoreNuance?
+    /// 使う場面 (server `usage_scenes`, owner 2026-12-01): when natives use the word most, generalized, short lines.
+    var usageScenes: [String]?
+    var wordContrasts: [WordContrast]?
+    var charOrigin: CharOrigin?
     /// English search words for the word's picture, written with the card (`image_query`; empty on old cards).
     var imageQuery: String?
     /// English words that mean a wrong picture if they show (`image_avoid`: 蓮藕 → flower, pond).
@@ -158,6 +170,12 @@ nonisolated struct WordExtras: Codable, Sendable, Hashable {
         case measureWords = "measure_words"
         case imageQuery = "image_query"
         case imageAvoid = "image_avoid"
+        case coreNuance = "core_nuance"
+        case usageScenes = "usage_scenes"
+        case relatedSelfNote = "related_self_note"
+        case wordRegister = "register"
+        case wordContrasts = "word_contrasts"
+        case charOrigin = "char_origin"
     }
 
     init(frequencyLevel: Int? = nil, registerScale: Int? = nil, registerTag: String? = nil,
@@ -218,6 +236,15 @@ nonisolated struct WordExtras: Codable, Sendable, Hashable {
         japanNote = (try? c.decodeIfPresent(String.self, forKey: .japanNote)).flatMap { $0 }
         imageQuery = (try? c.decodeIfPresent(String.self, forKey: .imageQuery)).flatMap { $0 }
         imageAvoid = (try? c.decodeIfPresent([String].self, forKey: .imageAvoid)).flatMap { $0 }
+        coreNuance = (try? c.decodeIfPresent(CoreNuance.self, forKey: .coreNuance)).flatMap { $0 }.flatMap { $0.hasContent ? $0 : nil }
+        usageScenes = (try? c.decodeIfPresent([String].self, forKey: .usageScenes)).flatMap { $0 }?
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        relatedSelfNote = (try? c.decodeIfPresent(String.self, forKey: .relatedSelfNote)).flatMap { $0 }?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        wordRegister = (try? c.decodeIfPresent(String.self, forKey: .wordRegister)).flatMap { $0 }
+        wordContrasts = (try? c.decodeIfPresent([WordContrast].self, forKey: .wordContrasts)).flatMap { $0 }?
+            .filter { !$0.word.isEmpty && !$0.note.isEmpty }
+        charOrigin = (try? c.decodeIfPresent(CharOrigin.self, forKey: .charOrigin)).flatMap { $0 }.flatMap { $0.hasContent ? $0 : nil }
     }
 
     /// An optional whole number however it comes (1, 1.0, "1"); anything else or null is nil.
@@ -552,6 +579,10 @@ nonisolated struct Sticker: Codable, Sendable, Identifiable, Hashable {
     /// The learner took or chose a picture of their own (web sticker-photo.ts hasOwnPhoto).
     var hasOwnPhoto: Bool { objectImageUrl != nil || cutoutImageUrl != nil || selfieImageUrl != nil }
 
+    /// A word added from a page in 文字 mode (`capture_type: scan`): it lives in its wordbooks only, not in the dex, the
+    /// home album or the map (a photo of it later makes it a dex word on the server, `saveSticker`).
+    var isBookOnly: Bool { captureType == "scan" }
+
     enum CodingKeys: String, CodingKey {
         case id, caption, word, lat, lng
         case heroRole = "hero_role"
@@ -631,9 +662,11 @@ nonisolated struct ReviewHistoryRow: Codable, Sendable, Hashable {
     let intervalDaysAfter: Int?
     let easeAfter: Double?
     let stickerId: String?
+    /// Where it was answered: "book" for a wordbook review, else the dex's (each counts its own day).
+    let source: String?
 
     enum CodingKeys: String, CodingKey {
-        case score
+        case score, source
         case stickerId = "sticker_id"
         case reviewedAt = "reviewed_at"
         case intervalDaysAfter = "interval_days_after"
@@ -647,6 +680,7 @@ nonisolated struct ReviewHistoryRow: Codable, Sendable, Hashable {
         self.intervalDaysAfter = intervalDaysAfter
         self.easeAfter = easeAfter
         self.score = nil
+        self.source = nil
     }
 
     init(from decoder: Decoder) throws {
@@ -654,6 +688,7 @@ nonisolated struct ReviewHistoryRow: Codable, Sendable, Hashable {
         reviewedAt = try c.decode(Date.self, forKey: .reviewedAt)
         score = try? c.decodeIfPresent(Int.self, forKey: .score)
         stickerId = (try? c.decodeIfPresent(String.self, forKey: .stickerId)).flatMap { $0 }
+        source = (try? c.decodeIfPresent(String.self, forKey: .source)).flatMap { $0 }
         intervalDaysAfter = try? c.decodeIfPresent(Int.self, forKey: .intervalDaysAfter)
         if let d = try? c.decodeIfPresent(Double.self, forKey: .easeAfter) {
             easeAfter = d

@@ -92,13 +92,17 @@ struct ChunkLineView: View {
     private var indent: CGFloat { number == nil ? 0 : 36 }
 
     var body: some View {
+        let _ = UITestTrace.tick("ChunkLineView")
         VStack(alignment: .leading, spacing: 0) {
             // Number, chunk and speaker on the middle of the characters (§3: 0 pt apart in the mock).
             HStack(alignment: .hanCenter, spacing: 8) {
                 if let number { numberView(number) }
                 fittedLine
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+                        UITestTrace.geometry("chunk.room", "\(w) was \(room) \(widthKey.prefix(8))")
+                        room = w
+                    }
                 .reviewBlur(reviewKey + "-zh", .target)
                 DetailSpeakButton(text: ChunkRules.spoken(shown, target: target), style: size == .large ? .normal : .small)
             }
@@ -224,6 +228,12 @@ struct ChunkLineView: View {
     /// remembered — not by building and measuring every size in turn (a `ViewThatFits` of nine): that held the word page
     /// for seconds as it opened (owner 2026-10-31: 「単語の詳細が表示されるまでのラグがある」). Until the width is known
     /// the line is laid out unseen, for a frame.
+    ///
+    /// The room is the width the frame around the line is given. While the line is measured it must not widen that frame
+    /// (owner 2026-11-30, 墨西哥碗＋加＋酪梨: the unseen full-size line widened it, its own width was taken for the room, the
+    /// line was judged to fit and pushed the card off the screen), so it is measured at its own size inside a 1 pt frame.
+    /// The structure is otherwise the one before (a sibling `Color.clear` and a remembered room, tried first, left the
+    /// word page busy for minutes after a scroll in the en/zh UI test — 2026-11-30).
     @ViewBuilder
     private var fittedLine: some View {
         let _ = measured   // read, so a measurement draws the line again
@@ -233,11 +243,14 @@ struct ChunkLineView: View {
         } else {
             oneLine(tight: true, scale: 1)
                 .opacity(0)
+                .fixedSize()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
                     guard w > 0 else { return }
+                    UITestTrace.geometry("chunk.measured", "\(w) \(widthKey.prefix(8))")
                     Self.widths[widthKey] = w
                     measured += 1   // draw again, now at its size
                 }
+                .frame(width: 1, alignment: .leading)
         }
     }
 

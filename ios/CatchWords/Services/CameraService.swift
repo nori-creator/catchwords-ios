@@ -18,6 +18,9 @@ final class CameraService: NSObject {
 
     let session = AVCaptureSession()
     private let output = AVCapturePhotoOutput()
+    /// 連続スキャン: the frames watched for a page in 文字 mode (`PageTracker`), added the first time they are watched.
+    private let frames = AVCaptureVideoDataOutput()
+    private var framesAdded = false
     private var device: AVCaptureDevice?
     private var input: AVCaptureDeviceInput?
     private var isConfigured = false
@@ -167,6 +170,57 @@ final class CameraService: NSObject {
             }
             device.unlockForConfiguration()
         }
+    }
+
+    /// 連続スキャン: the camera's frames go to `delegate` on `queue` while 文字 mode watches for a page; nil stops them.
+    /// The frames' output is added to the session the first time (late frames are dropped while one is being read).
+    func watchFrames(_ delegate: (any AVCaptureVideoDataOutputSampleBufferDelegate)?, queue frameQueue: DispatchQueue?) {
+        guard isConfigured else { return }
+        let frames = self.frames
+        let session = self.session
+        let add = delegate != nil && !framesAdded
+        if add { framesAdded = true }
+        let box = FrameDelegate(delegate: delegate, queue: frameQueue)
+        queue.async {
+            if add {
+                session.beginConfiguration()
+                frames.alwaysDiscardsLateVideoFrames = true
+                frames.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
+                if session.canAddOutput(frames) { session.addOutput(frames) }
+                session.commitConfiguration()
+            }
+            frames.setSampleBufferDelegate(box.delegate, queue: box.queue)
+        }
+    }
+
+    /// The frames' reader, handed to the camera's queue.
+    nonisolated private struct FrameDelegate: @unchecked Sendable {
+        let delegate: (any AVCaptureVideoDataOutputSampleBufferDelegate)?
+        let queue: DispatchQueue?
+    }
+
+    /// Keeps a page in focus while it is held under the camera: its middle (a camera point, 0–1), focus and exposure
+    /// following it as it moves (continuous, not the tap's one-off focus).
+    func focusPage(at devicePoint: CGPoint) {
+        guard let device else { return }
+        queue.async {
+            guard (try? device.lockForConfiguration()) != nil else { return }
+            if device.isFocusPointOfInterestSupported, device.isFocusModeSupported(.continuousAutoFocus) {
+                device.focusPointOfInterest = devicePoint
+                device.focusMode = .continuousAutoFocus
+            }
+            if device.isExposurePointOfInterestSupported, device.isExposureModeSupported(.continuousAutoExposure) {
+                device.exposurePointOfInterest = devicePoint
+                device.exposureMode = .continuousAutoExposure
+            }
+            device.unlockForConfiguration()
+        }
+    }
+
+    /// A camera point (0–1 of the sensor's frame, as the frames give it) on the preview, in its points (the preview's
+    /// layer knows how the picture is turned and filled).
+    func viewPoint(fromDevice point: CGPoint) -> CGPoint? {
+        previewLayer?.layerPointConverted(fromCaptureDevicePoint: point)
     }
 
     /// The system plays its shutter sound and it may not be turned off (devices sold where the law asks for it):

@@ -5,8 +5,9 @@ import Foundation
 /// variability phonetic training (HVPT): natural words, several voices, immediate feedback. Trained this way, American
 /// learners identified Mandarin tones 21 % better and the gain carried over to new words and new voices (Wang, Spence,
 /// Jongman & Sereno 1999); across 32 studies, several talkers trained best (JSLHR 2025 network meta-analysis). The
-/// voices here: the app's AI voice for fixed sets of real words, and every native recorded in 発音ラボ (their right and
-/// changed readings of one word are exactly such a set).
+/// voices here: for the fixed sets of real words, the app's AI voice and two real Taiwanese voices in turn
+/// (`ReferenceVoices`, 全字庫); and every native recorded in 発音ラボ (their right and changed readings of one word are
+/// exactly such a set).
 ///
 /// Pure: the sets, the questions and the learner's confusion counts. Playing is the screen's job.
 nonisolated enum ListeningDrill {
@@ -30,6 +31,8 @@ nonisolated enum ListeningDrill {
         case ai
         /// A native's lab recording (its id and the speaker's code).
         case native(UUID, String)
+        /// 全字庫's recording of a one-syllable word (`ReferenceVoices`: "F" the woman, "M" the man).
+        case reference(String)
     }
 
     nonisolated struct Question: Sendable, Equatable, Identifiable {
@@ -99,12 +102,16 @@ nonisolated enum ListeningDrill {
     }
 
     /// A session: `count` questions, half in natives' voices when there are any (several voices train best), the
-    /// readings the learner gets wrong more often asked more often, never the same set twice in a row.
+    /// rest the fixed sets in the AI voice and 全字庫's two voices in turn; the readings the learner gets wrong more
+    /// often asked more often, never the same set twice in a row.
     static func session<G: RandomNumberGenerator>(count: Int, natives: [LabTake], stats: ListeningStats,
-                                                  using rng: inout G) -> [Question] {
+                                                  using rng: inout G,
+                                                  recorded: (Choice, String) -> Bool = { ReferenceVoices.url($0, speaker: $1) != nil })
+        -> [Question] {
         let native = nativeSets(natives)
         var out: [Question] = []
         var lastSet = ""
+        var fixedAsked = 0
         for k in 0..<count {
             let useNative = !native.isEmpty && k % 2 == 1
             var candidates: [(Question, Double)] = []
@@ -127,7 +134,12 @@ nonisolated enum ListeningDrill {
                     }
                 }
             }
-            guard let picked = pick(candidates, using: &rng) else { break }
+            guard var picked = pick(candidates, using: &rng) else { break }
+            if picked.voice == .ai {
+                // The fixed sets in the AI voice, the woman's and the man's in turn (several talkers train best).
+                picked.voice = ReferenceVoices.turn(fixedAsked, for: picked.correct, has: recorded)
+                fixedAsked += 1
+            }
             out.append(picked)
             lastSet = picked.setId
         }
@@ -152,12 +164,26 @@ nonisolated struct ListeningStats: Codable, Sendable, Equatable {
     var asked: [String: Int] = [:]
     var missed: [String: Int] = [:]
     var confusions: [String: Int] = [:]
+    /// The tones chosen for the last `recentKept` single-tone questions of each tone heard (`"2": [2, 3, 2]`, newest
+    /// last). Whether a pair is heard now is read from these, not from the lifetime counts: a pair missed at first and
+    /// trained since must not stay "not heard" (`ToneTriage.hearsPair`). nil in counts saved before 2026-12-07.
+    var recent: [String: [Int]]? = nil
+
+    static let recentKept = 12
 
     static func key(_ tones: [Int]) -> String { tones.map(String.init).joined(separator: "-") }
 
     mutating func record(heard: [Int], chose: [Int]) {
         let h = Self.key(heard)
         asked[h, default: 0] += 1
+        if heard.count == 1, chose.count == 1 {
+            var all = recent ?? [:]
+            var list = all[h] ?? []
+            list.append(chose[0])
+            if list.count > Self.recentKept { list.removeFirst(list.count - Self.recentKept) }
+            all[h] = list
+            recent = all
+        }
         guard heard != chose else { return }
         missed[h, default: 0] += 1
         confusions["\(h)>\(Self.key(chose))", default: 0] += 1

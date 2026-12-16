@@ -61,8 +61,15 @@ export function bandGenLevels(key: LevelBandKey): string {
 }
 
 /**
+ * **単語帳の予習・復習の練習の材料**（`study-pack.ts`、`getStudyPack`）。型（使い方チャンク）から作るので、型と同じ
+ * 帯の行に置く（同じ表示言語・同じ帯の人で共有）。単語の頁には出さない（`getWordExplanation` が外す）。
+ */
+export const STUDY_PACK_KEY = "study_pack" as const;
+
+/**
  * **レベルで分ける extras の鍵**（S2）: メインの例文の札・パーツ・目印、追加の例文、パターンの数、使い方チャンク
- * （と、まだ配っていない使い方パターン）。メインの例文と訳は列（`example_sentence` / `example_translation`）。
+ * （と、まだ配っていない使い方パターン）、型から作る練習の材料。メインの例文と訳は列（`example_sentence` /
+ * `example_translation`）。ここに無い鍵は帯の行に書けない（書く時に落ち、ほかの項目を書いた時にも消える）。
  */
 export const LEVEL_EXTRAS_KEYS = [
   "example_scene",
@@ -74,6 +81,7 @@ export const LEVEL_EXTRAS_KEYS = [
   "usage_chunks",
   "usage_patterns",
   "usage_v",
+  STUDY_PACK_KEY,
 ] as const;
 
 /** レベルで分ける節（作り直し・報告からの直しの節の名前）。 */
@@ -104,6 +112,8 @@ export function withoutLevelExtras<T extends Record<string, unknown> | null | un
 
 /** レベルの置き場の1行（必要な所だけ）。 */
 export type LevelContentRow = {
+  /** その行の母語（読んだ行に在れば。ぴったりの行が無く同じ言語の別の行を読んだ時、書き戻す先）。 */
+  l1?: string;
   level_band: LevelBandKey;
   example_sentence: string | null;
   example_translation: string | null;

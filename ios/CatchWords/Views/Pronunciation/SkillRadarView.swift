@@ -6,6 +6,8 @@ import SwiftUI
 struct SkillRadarCard: View {
     let report: SkillReport
     let history: [String: [PronunciationHistory.Attempt]]
+    /// The sentences said in the learning mode (`SentenceHistory`), counted next to the words.
+    var sentences: [SentenceHistory.Entry] = []
     @State private var picked: PronunciationSkill?
 
     var body: some View {
@@ -39,7 +41,7 @@ struct SkillRadarCard: View {
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            SkillTrendChart(history: history)
+            SkillTrendChart(history: history, sentences: sentences)
             Text(L("数字はこの端末で言った語から出しています。声は残しません。"))
                 .scaledFont(size: 11)
                 .foregroundStyle(Theme.muted)
@@ -168,10 +170,11 @@ struct SkillRadarChart: View {
 /// ネイティブ度の推移: one point a week for eight weeks, or one element (chips), with the natives' line.
 struct SkillTrendChart: View {
     let history: [String: [PronunciationHistory.Attempt]]
+    var sentences: [SentenceHistory.Entry] = []
     @State private var skill: PronunciationSkill?
 
     var body: some View {
-        let points = PronunciationSkills.trend(history, skill: skill)
+        let points = PronunciationSkills.trend(history, sentences: sentences, skill: skill)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(L("ネイティブ度の推移"))

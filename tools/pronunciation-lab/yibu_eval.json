@@ -1,0 +1,426 @@
+{
+ "note": "Common Voice zh-TW speakers born in Taiwan; totals only. yibu_eval.py and cv_tone_judge.py YIBU=... (2026-12-07).",
+ "app_weights": {
+  "all / native": {
+   "n": 1654,
+   "made": 47.2,
+   "not made": 17.5,
+   "unclear": 35.3,
+   "unjudged": 45,
+   "heard": {
+    "1": 23.1,
+    "2": 38.7,
+    "3": 8.8,
+    "4": 23.8,
+    "5": 5.5
+   }
+  },
+  "all / word_right": {
+   "n": 1654,
+   "made": 91.2,
+   "not made": 2.5,
+   "unclear": 6.3,
+   "unjudged": 78,
+   "heard": {
+    "1": 2.9,
+    "2": 66.4,
+    "3": 0.1,
+    "4": 30.1,
+    "5": 0.4
+   }
+  },
+  "all / word_written": {
+   "n": 1654,
+   "made": 2.4,
+   "not made": 88.5,
+   "unclear": 9.1,
+   "unjudged": 76,
+   "heard": {
+    "1": 54.9,
+    "2": 2.9,
+    "3": 0.9,
+    "4": 40.9,
+    "5": 0.4
+   }
+  },
+  "一 → 2 / native": {
+   "n": 533,
+   "made": 44.5,
+   "not made": 13.4,
+   "unclear": 42.2,
+   "unjudged": 9,
+   "heard": {
+    "1": 19.5,
+    "2": 44.5,
+    "3": 12.4,
+    "4": 18.7,
+    "5": 5.0
+   }
+  },
+  "一 → 2 / word_right": {
+   "n": 533,
+   "made": 88.5,
+   "not made": 1.4,
+   "unclear": 10.1,
+   "unjudged": 18,
+   "heard": {
+    "1": 2.7,
+    "2": 88.5,
+    "4": 8.0,
+    "5": 0.8
+   }
+  },
+  "一 → 2 / word_written": {
+   "n": 533,
+   "made": 2.7,
+   "not made": 83.3,
+   "unclear": 14.0,
+   "unjudged": 17,
+   "heard": {
+    "1": 85.1,
+    "2": 2.7,
+    "3": 1.2,
+    "4": 10.7,
+    "5": 0.4
+   }
+  },
+  "一 → 4 / native": {
+   "n": 483,
+   "made": 43.3,
+   "not made": 30.5,
+   "unclear": 26.2,
+   "unjudged": 21,
+   "heard": {
+    "1": 38.5,
+    "2": 13.9,
+    "3": 2.6,
+    "4": 43.3,
+    "5": 1.7
+   }
+  },
+  "一 → 4 / word_right": {
+   "n": 483,
+   "made": 90.9,
+   "not made": 3.3,
+   "unclear": 5.8,
+   "unjudged": 31,
+   "heard": {
+    "1": 4.0,
+    "2": 4.2,
+    "3": 0.4,
+    "4": 90.9,
+    "5": 0.4
+   }
+  },
+  "一 → 4 / word_written": {
+   "n": 483,
+   "made": 2.9,
+   "not made": 87.6,
+   "unclear": 9.5,
+   "unjudged": 30,
+   "heard": {
+    "1": 90.9,
+    "2": 4.4,
+    "3": 1.5,
+    "4": 2.9,
+    "5": 0.2
+   }
+  },
+  "不 → 2 / native": {
+   "n": 638,
+   "made": 52.3,
+   "not made": 11.4,
+   "unclear": 36.3,
+   "unjudged": 15,
+   "heard": {
+    "1": 14.8,
+    "2": 52.3,
+    "3": 10.4,
+    "4": 13.6,
+    "5": 8.8
+   }
+  },
+  "不 → 2 / word_right": {
+   "n": 638,
+   "made": 93.8,
+   "not made": 2.8,
+   "unclear": 3.4,
+   "unjudged": 29,
+   "heard": {
+    "1": 2.3,
+    "2": 93.8,
+    "4": 3.8,
+    "5": 0.2
+   }
+  },
+  "不 → 2 / word_written": {
+   "n": 638,
+   "made": 1.8,
+   "not made": 93.6,
+   "unclear": 4.6,
+   "unjudged": 29,
+   "heard": {
+    "1": 2.6,
+    "2": 1.8,
+    "3": 0.2,
+    "4": 94.9,
+    "5": 0.5
+   }
+  }
+ },
+ "held_out_without_yibu": {
+  "yibu": {
+   "all / native": {
+    "n": 1609,
+    "made": 46.7,
+    "not_made": 17.3
+   },
+   "all / word_right": {
+    "n": 1576,
+    "made": 91.4,
+    "not_made": 2.4
+   },
+   "all / word_written": {
+    "n": 1578,
+    "made": 2.3,
+    "not_made": 88.0
+   },
+   "一→2 / native": {
+    "n": 524,
+    "made": 42.4,
+    "not_made": 13.9
+   },
+   "一→2 / word_right": {
+    "n": 515,
+    "made": 89.1,
+    "not_made": 1.2
+   },
+   "一→2 / word_written": {
+    "n": 516,
+    "made": 2.7,
+    "not_made": 81.6
+   },
+   "一→4 / native": {
+    "n": 462,
+    "made": 42.2,
+    "not_made": 29.2
+   },
+   "一→4 / word_right": {
+    "n": 452,
+    "made": 90.7,
+    "not_made": 3.1
+   },
+   "一→4 / word_written": {
+    "n": 453,
+    "made": 3.1,
+    "not_made": 88.1
+   },
+   "不→2 / native": {
+    "n": 623,
+    "made": 53.6,
+    "not_made": 11.4
+   },
+   "不→2 / word_right": {
+    "n": 609,
+    "made": 93.9,
+    "not_made": 3.0
+   },
+   "不→2 / word_written": {
+    "n": 609,
+    "made": 1.3,
+    "not_made": 93.3
+   }
+  },
+  "gate_line_0_05": {
+   "native": 0.8985276073619632,
+   "vocoded": 0.8642637091805299,
+   "clear_right": 0.8852378011117974,
+   "word_right": 0.9825805648873958,
+   "word_near": 0.9662816691505216,
+   "clear_wrong": 0.8558992406001111,
+   "native_wrong": 0.3982868059407161,
+   "word_wrong": 0.8751321435234127
+  }
+ },
+ "held_out_with_yibu": {
+  "yibu": {
+   "all / native": {
+    "n": 1609,
+    "made": 60.5,
+    "not_made": 12.6
+   },
+   "all / word_right": {
+    "n": 1576,
+    "made": 92.3,
+    "not_made": 2.2
+   },
+   "all / word_written": {
+    "n": 1578,
+    "made": 2.3,
+    "not_made": 88.4
+   },
+   "一→2 / native": {
+    "n": 524,
+    "made": 63.7,
+    "not_made": 7.4
+   },
+   "一→2 / word_right": {
+    "n": 515,
+    "made": 90.3,
+    "not_made": 1.2
+   },
+   "一→2 / word_written": {
+    "n": 516,
+    "made": 2.3,
+    "not_made": 82.6
+   },
+   "一→4 / native": {
+    "n": 462,
+    "made": 46.1,
+    "not_made": 23.8
+   },
+   "一→4 / word_right": {
+    "n": 452,
+    "made": 90.7,
+    "not_made": 3.1
+   },
+   "一→4 / word_written": {
+    "n": 453,
+    "made": 2.6,
+    "not_made": 88.5
+   },
+   "不→2 / native": {
+    "n": 623,
+    "made": 68.4,
+    "not_made": 8.5
+   },
+   "不→2 / word_right": {
+    "n": 609,
+    "made": 95.1,
+    "not_made": 2.5
+   },
+   "不→2 / word_written": {
+    "n": 609,
+    "made": 2.0,
+    "not_made": 93.3
+   }
+  },
+  "gate_line_0_05": {
+   "native": 0.9008588957055215,
+   "vocoded": 0.8642637091805299,
+   "clear_right": 0.8820877084620136,
+   "word_right": 0.9835137489112853,
+   "word_near": 0.9633631395926477,
+   "clear_wrong": 0.8492930789652404,
+   "native_wrong": 0.37339002896407225,
+   "word_wrong": 0.8708413655867172
+  }
+ },
+ "not_made_line": {
+  "一→2": {
+   "0.2": [
+    13.4,
+    1.4,
+    83.3
+   ],
+   "0.1": [
+    7.1,
+    0.8,
+    80.0
+   ],
+   "0.05": [
+    5.2,
+    0.8,
+    75.6
+   ],
+   "0.03": [
+    3.2,
+    0.2,
+    72.1
+   ],
+   "0.02": [
+    2.7,
+    0.2,
+    67.8
+   ]
+  },
+  "一→4": {
+   "0.2": [
+    30.5,
+    3.3,
+    87.6
+   ],
+   "0.1": [
+    19.5,
+    2.9,
+    84.8
+   ],
+   "0.05": [
+    11.9,
+    1.8,
+    74.8
+   ],
+   "0.03": [
+    5.8,
+    1.1,
+    64.7
+   ],
+   "0.02": [
+    2.4,
+    0.7,
+    51.7
+   ]
+  },
+  "不→2": {
+   "0.2": [
+    11.4,
+    2.8,
+    93.6
+   ],
+   "0.1": [
+    7.9,
+    2.3,
+    91.3
+   ],
+   "0.05": [
+    5.5,
+    1.8,
+    87.7
+   ],
+   "0.03": [
+    3.4,
+    1.8,
+    85.6
+   ],
+   "0.02": [
+    2.2,
+    1.8,
+    82.8
+   ]
+  },
+  "columns": "natives / word_right / word_written told not made (%), app weights"
+ },
+ "pitch_shapes_levels": {
+  "note": "mean change from the first to the last of ten pitch levels on the speaker 1-5 scale, the 一/不 of two-syllable tokens; ordinary tones from cvgate3 (first/last words of sentences)",
+  "一 said 4th, before 1st / 2nd / 3rd (natives, 98/68/98)": [
+   -0.27,
+   -0.61,
+   -0.33
+  ],
+  "ordinary 4th, before 1st / 2nd / 3rd": [
+   -1.19,
+   -1.29,
+   -1.11
+  ],
+  "ordinary 1st, before 1st / 2nd / 3rd": [
+   -0.05,
+   -0.09,
+   -0.1
+  ],
+  "一 said 2nd before 4th (294) / 不 said 2nd before 4th (362)": [
+   0.01,
+   0.11
+  ],
+  "ordinary 2nd before 4th": 0.07
+ }
+}

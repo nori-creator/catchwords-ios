@@ -27,6 +27,7 @@ export const AI_TASKS = [
   { id: "photo_candidates", feature: "scan" }, // 撮った写真の単語の候補（suggestWords）
   { id: "tutorial_candidates", feature: "scan" }, // チュートリアルの写真の候補
   { id: "word_candidates", feature: "scan" }, // 母語で調べた語の候補（suggestWordCandidates）
+  { id: "word_lookup", feature: "scan" }, // しらべる（辞書）の見出し（lookupWord）
   { id: "scan_detect", feature: "scan" }, // スキャンの画面の物・文字の検出（detectScan）
   { id: "scan_parts", feature: "scan" }, // 「+細かく」の部分の検出（detectParts）
   { id: "image_sense", feature: "scan" }, // 語の絵の意味を決める（image-sense）
@@ -38,10 +39,13 @@ export const AI_TASKS = [
   { id: "tutorial_lesson", feature: "card" }, // チュートリアルの、その人に合わせた短いレッスン
   { id: "phrase_card", feature: "card" }, // フレーズカード
   { id: "section_regen", feature: "card" }, // 項目の作り直し
+  { id: "course_grammar", feature: "card" }, // 学習のコース: 課の文法の頁を、習った語だけで（makeGrammarPoint）
   { id: "reader_meaning", feature: "card" }, // 読む人の言語での意味
   { id: "chunk_verify", feature: "card" }, // 使い方の型の点検（`AI_CHUNK_VERIFY=inline` の時だけ）
   // 復習・日記
   { id: "distractors", feature: "review" }, // 4択の誤答の作り置き
+  { id: "pron_explain", feature: "review" }, // 発音の説明（測った数から助言と週のまとめ）
+  { id: "spoken_check", feature: "review" }, // 声に出した文の添削（文法・語彙・型の使い方・自然な言い方）
   { id: "journal_correct", feature: "journal" }, // 日記の添削（書き終えた時の全文）
   { id: "journal_sentence", feature: "journal" }, // 日記の1文ずつの添削（書いている間）
   { id: "journal_prompts", feature: "journal" }, // 日記の書き出しの質問

@@ -134,6 +134,7 @@ export async function pinStickerBand(
 function toRow(r: Record<string, unknown>): LevelContentRow {
   const ex = r.extras;
   return {
+    ...(typeof r.l1 === "string" ? { l1: r.l1 } : {}),
     level_band: String(r.level_band ?? ""),
     example_sentence: (r.example_sentence as string | null) ?? null,
     example_translation: (r.example_translation as string | null) ?? null,

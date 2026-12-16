@@ -1,0 +1,54 @@
+{
+ "1. one teacher against the other two (judged syllables)": {
+  "teacher": {
+   "counts": {
+    "0": 12037,
+    "1": 1753,
+    "2": 1489,
+    "3": 710
+   },
+   "caught": 0.5885603757944183,
+   "false_alarm": 0.046297274455947605
+  },
+  "gate_at_0_05": {
+   "caught": 0.5297043382149765,
+   "false_alarm": 0.11380202831185293,
+   "auc": 0.8223471379396932
+  },
+  "gate_at_teacher_false_alarm": {
+   "line_chance": 0.014056709105760337,
+   "caught": 0.29262227134567564,
+   "false_alarm": 0.04624445383477709
+  },
+  "both_auc": 0.8891085718162564,
+  "both_at_teacher_false_alarm": {
+   "line_chance": 0.004962640785664436,
+   "caught": 0.4150317767339044,
+   "false_alarm": 0.04629727445594759
+  }
+ },
+ "2. a line per context (speaker halves, 5 repeats)": [
+  {
+   "kind": "tone",
+   "folds": 10,
+   "false_alarm": 0.10142184742057422,
+   "caught_one_line": 0.5233518284314659,
+   "caught_per_context": 0.53695712432189,
+   "gain_points": 1.360529589042414,
+   "gain_sd_points": 0.90042868359352,
+   "natives_one_line": 0.0737463126843658,
+   "natives_per_context": 0.08318584070796461
+  },
+  {
+   "kind": "tone×before",
+   "folds": 10,
+   "false_alarm": 0.10142184742057422,
+   "caught_one_line": 0.5233518284314659,
+   "caught_per_context": 0.5482452003124139,
+   "gain_points": 2.489337188094798,
+   "gain_sd_points": 1.1028824329385745,
+   "natives_one_line": 0.0737463126843658,
+   "natives_per_context": 0.08997050147492626
+  }
+ ]
+}

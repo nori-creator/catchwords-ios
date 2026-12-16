@@ -6,6 +6,8 @@ struct CatchWordsApp: App {
     @UIApplicationDelegateAdaptor(OrientationDelegate.self) private var orientation
     @State private var auth = AuthStore()
     @State private var dex = DexStore()
+    /// The wordbooks (the 図鑑 tab's 単語帳 side).
+    @State private var books = BookStore()
     @State private var plan = PlanStore()
     @State private var profile = ProfileStore()
     /// Today's review, read and made ready before the review tab opens (RootView → `ReviewStore.preload`).
@@ -57,6 +59,7 @@ struct CatchWordsApp: App {
                     .environment(\.locale, L10n.locale)
                     .displayLanguageGlyphs(L10n.current)
                     .environment(dex)
+                    .environment(books)
                     .environment(auth)
                     .environment(plan)
                     .environment(profile)
@@ -81,6 +84,7 @@ struct CatchWordsApp: App {
                 .displayLanguageGlyphs(L10n.current)  // Han shapes of the display language (TaiwanGlyphs.swift)
                 .environment(auth)
                 .environment(dex)
+                .environment(books)
                 .environment(plan)
                 .environment(profile)
                 .environment(review)

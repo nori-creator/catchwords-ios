@@ -40,6 +40,10 @@ struct WordDetailView: View {
     /// The example a chunk's number just took the page to (its box glows for a moment), and where to scroll.
     @State private var flashExample: Int?
     @State private var scrollTarget: String?
+    /// Every section built (the page's column is a plain stack, 2026-11-30): when the page opens only the first two are
+    /// built — what is on screen — and the rest a moment later, once the page has come up (`pageAppeared`), so the page
+    /// opens as quickly as it did in a lazy stack. A jump to a section builds them all first.
+    @State private var allSections = false
     @State private var autoplayed: String = ""
     @State private var prefs: CardPrefsStore = .shared
     @State private var showSections: Bool = false
@@ -198,6 +202,7 @@ struct WordDetailView: View {
             // Up and down only: never a sideways bounce.
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { f in
+                UITestTrace.geometry("word.viewport", "\(f)")
                 viewportSize = f.size
                 viewportMinX = f.minX
             }
@@ -213,8 +218,9 @@ struct WordDetailView: View {
             .onChange(of: scrollTarget) { _, target in
                 guard let target else { return }
                 scrollTarget = nil
-                // The cards are built lazily: the examples' card is brought on screen first (an example inside a card
-                // not built yet cannot be scrolled to), then the example itself.
+                buildAllSections()
+                // The examples' card is brought on screen first, then the example itself (kept from when the cards were
+                // built lazily: it also reads well as two short moves).
                 guard target.hasPrefix("example-") else {
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { proxy.scrollTo(target, anchor: .center) }
                     return
@@ -228,6 +234,7 @@ struct WordDetailView: View {
             // The first tour's section: brought up under the jump chips, where its light lands.
             .onChange(of: router.tourSection) { _, section in
                 guard router.tour == .wordSection, let section else { return }
+                buildAllSections()
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { proxy.scrollTo(section.id, anchor: .top) }
             }
             .onAppear { syncTourSections() }
@@ -247,10 +254,14 @@ struct WordDetailView: View {
     /// A column of the page's cards: its margins, its width (exactly the screen's on the iPhone, `PageColumnWidth`), and
     /// the page's text size and review mode.
     private func pageColumn<Content: View>(width: CGFloat?, @ViewBuilder _ content: () -> Content) -> some View {
-        // Lazy: only the cards on screen are built and measured when the page opens. All of them were, each chunk row
-        // up to nine times (`ChunkLineView`'s sizes to fit one line) — the page came up 2–3 s after the tap on the CI
-        // simulator (owner 2026-10-31: 「ホームの画像をタップしてから、単語の詳細が表示されるまでのラグがある」).
-        LazyVStack(spacing: 14) { content() }
+        // Not lazy (2026-11-30). A `LazyVStack` here (2026-10-31, when every chunk row was still measured up to nine
+        // times) kept a word page that learns Mandarin busy for minutes after a scroll brought its last cards (台湾メモ)
+        // in: sizing the scroll view, the lazy stack kept switching its cards between built and put away
+        // (`LazyLayoutViewCache.updateItemPhase` under `ScrollViewLayoutComputer.sizeThatFits`, the main thread never
+        // free — UI tests ja/zh and en/zh, 11-03, 11-04 and again from 11-30, on every branch). A chunk row now works out
+        // its size once (`ChunkLineView.fit`), so the plain stack builds the whole page; its opening time is measured by
+        // `ios-word-open.yml`.
+        VStack(spacing: 14) { content() }
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 40)
@@ -269,9 +280,13 @@ struct WordDetailView: View {
         if isUnsaved { unsavedBanner }
         if !photos.isEmpty { photoHero }
         metaCard
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { metaHeight = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+                UITestTrace.geometry("word.meta", "\(h) was \(metaHeight)"); metaHeight = h
+            }
         heroCard
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headHeight = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+                UITestTrace.geometry("word.head", "\(h) was \(headHeight)"); headHeight = h
+            }
         if withFirstSection, let first = firstShownSection {
             sectionList([first])
         }
@@ -285,9 +300,22 @@ struct WordDetailView: View {
         if !isLocked, laterCaptures.isEmpty { EncounterHistoryView(stickerId: current.id) }
         // Web WordCard: no frequency/register meters and no separate "使う場面" card
         // (owner: メーターいらない). Register is a chip word in the header only.
-        let shown = visibleSections.filter { hasContent($0) || isFilling($0) }
-        sectionList(skipFirstSection ? shown.filter { $0 != firstShownSection } : shown)
-        footer
+        // The textbook word's own sections (ニュアンス・似た語との違い・由来) are never written for a photo word: no skeleton
+        // for them while its explanation is written (UI test 2026-11-30, en/zh: three never-ending skeletons at the foot of
+        // a photo word's page, and the page kept laying itself out after a scroll).
+        let book = current.isBookOnly
+        let shown = visibleSections.filter { hasContent($0) || (isFilling($0) && (book || !$0.isBookDeep)) }
+        let listed = skipFirstSection ? shown.filter { $0 != firstShownSection } : shown
+        sectionList(allSections ? listed : Array(listed.prefix(2)))
+        if allSections { footer }
+    }
+
+    /// Builds the sections not built yet (`allSections`), without animation: they are below the screen.
+    private func buildAllSections() {
+        guard !allSections else { return }
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { allSections = true }
     }
 
     private func sectionList(_ sections: [CardSection]) -> some View {
@@ -297,9 +325,13 @@ struct WordDetailView: View {
                     // The first tour goes through the sections one by one (owner 2026-10-28).
                     .tourAnchor(.wordSection, if: router.tour == .wordSection && router.tourSection == section)
                     .transition(.asymmetric(insertion: .opacity.combined(with: .move(edge: .bottom)), removal: .opacity))
+                    // The UI tests' trace (11-30, en/zh word page busy after a scroll): sections made and dropped.
+                    .onAppear { UITestTrace.geometry("section.appear", section.rawValue) }
+                    .onDisappear { UITestTrace.geometry("section.disappear", section.rawValue) }
             } else {
                 SectionSkeleton(title: section.title, icon: section.icon)
                     .transition(.opacity)
+                    .onAppear { UITestTrace.geometry("skeleton.appear", section.rawValue) }
             }
         }
     }
@@ -321,7 +353,12 @@ struct WordDetailView: View {
     /// The jump chips under the top bar (§0).
     private func jumpBar(_ proxy: ScrollViewProxy) -> some View {
         SectionJumpBar(sections: jumpSections, target: learningLang) { s in
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { proxy.scrollTo(s.id, anchor: .top) }
+            let built = allSections
+            buildAllSections()
+            // A section built just now is placed in the next frame: the move waits for it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + (built ? 0 : 0.05)) {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { proxy.scrollTo(s.id, anchor: .top) }
+            }
         }
         .padding(.vertical, 2)
         .background(Theme.background)
@@ -332,6 +369,16 @@ struct WordDetailView: View {
     /// Once the page is on screen: the hero's picture, and the previews' starting state.
     private func pageAppeared() {
         UITestTrace.log("word page appeared")
+        // The rest of the sections once the page has come up (its opening zoom is about 0.4 s). Straight away when the
+        // page will be scrolled at once: a preview's focus, the first tour's walk through the sections.
+        if previewFocus != nil || router.tour.isWord {
+            buildAllSections()
+        } else {
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                buildAllSections()
+            }
+        }
         applyHeroRole(animated: false)
         if previewSelfieOriginal { selfieOriginal = true }
         if previewPanel {
@@ -343,6 +390,7 @@ struct WordDetailView: View {
     }
 
     var body: some View {
+        let _ = UITestTrace.tick("WordDetailView")
         page
         .alert(L("ひと言"), isPresented: $editingCaption) {
             TextField(L("その場のメモ"), text: $captionDraft)
@@ -578,13 +626,12 @@ struct WordDetailView: View {
                 .disabled(isSavingHead || isLocked)
                 .accessibilityLabel(L("単語を直す"))
                 Spacer(minLength: 8)
-                // 発音チェック (2026-11-28). Its sheet lives inside the button, not on this page.
-                PronunciationCoachButton(headword: headword, zhuyin: word?.readingZhuyin, pinyin: word?.pinyin,
-                                         language: learningLang)
                 DetailSpeakButton(text: headword, style: .hero)
             }
-            // No part of speech (owner 2026-10-20: 「品詞の欄消していいわ。このアプリ内の単語はすべて名詞だから」) and no
-            // register chip (2026-10-15): both are still decoded, just not shown.
+            // The part of speech in everyday names and 書き言葉 / 話し言葉 (owner 2026-12-01: 「すべての単語の詳細に単語の品詞を
+            // 書いて。品詞の区分は一般的な…」「教科書の品詞の区別は使わないで」「書き言葉か話し言葉か知りたい。どちらでもない場合は
+            // 書かなくていい」 — 10-20's 「品詞の欄消していいわ…すべて名詞だから」 changed now that textbook words come in).
+            WordTagsRow(partOfSpeech: word?.partOfSpeech, register: extras?.wordRegister)
             // The reading line only when the zhuyin ruby cannot be drawn (web hides it otherwise). With ピンイン chosen
             // the headword already carries it over each character.
             if readingPref != "pinyin", (word?.readingZhuyin ?? "").isEmpty, let p = word?.pinyin, !p.isEmpty {
@@ -639,7 +686,10 @@ struct WordDetailView: View {
     /// The learner's visible sections that exist for this word's language.
     private var visibleSections: [CardSection] {
         let all = CardSection.sections(for: learningLang)
-        return prefs.visible.filter { all.contains($0) }
+        // The textbook word's own sections (ニュアンス・似た語との違い・由来) are only on a word read from a page: a photo
+        // word's page lists exactly what it listed before them (UI test 2026-11-30: zh word pages hung after a scroll).
+        let book = current.isBookOnly
+        return prefs.visible.filter { all.contains($0) && (book || !$0.isBookDeep) }
     }
 
     /// Being written right now: one section (auto-fill) or the reader's whole explanation.
@@ -734,7 +784,9 @@ struct WordDetailView: View {
         }
         .frame(maxWidth: widthClass == .regular && !wideWord ? Self.wideHeroWidth : .infinity)
         .frame(height: heroHeight)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { heroWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+            UITestTrace.geometry("word.heroWidth", "\(w) was \(heroWidth)"); heroWidth = w
+        }
         // The photo coming in beside it, under the finger (owner 2026-10-31: 「スワイプしてスムーズに画像を変更」).
         .overlay {
             let next = dragX < 0 ? heroPage + 1 : heroPage - 1
@@ -1032,21 +1084,40 @@ struct WordDetailView: View {
         } else {
             let path = frontPath
             let isCut = showCutout && path == shown.cutoutImageUrl
-            // A cut-out stands on the page by itself — no grey box around it (owner 2026-10-11); a photo keeps its card.
-            (isCut ? Color.clear : Theme.surface2)
-                .aspectRatio(heroRatio(isCut: isCut, path: shown.cutoutImageUrl), contentMode: .fit)
-                .overlay {
-                    StickerImage(path: path, url: dex.url(for: path, preferThumb: false), contentMode: isCut ? .fit : .fill,
-                                 onLoad: isCut ? { size in
-                                     guard size.height > 0 else { return }
-                                     withAnimation(.easeOut(duration: 0.2)) { cutoutRatio = size.width / size.height }
-                                 } : nil)
-                        .padding(isCut ? 14 : 0)
-                        .shadow(color: .black.opacity(isCut ? 0.2 : 0), radius: 10, y: 7)
-                        .allowsHitTesting(false)
-                        .id(path)
+            // A word read from a page shows its picture (Pro) in place of the characters' crop once it has one
+            // (`WordPictureViews.swift`; it reads the pictures itself, so this page is not redrawn by them).
+            WordPictureHero(headword: pictureJob?.headword) {
+                if shown.isBookOnly, shown.objectImageUrl == nil, let w = word, !w.headword.isEmpty {
+                    // A word read from a page with no picture yet: the characters themselves, set large — not the
+                    // characters cut from the photo (owner 2026-12-06: 「その画像の中の文字を使ってるから見づらい」).
+                    WordGlyphCard(headword: w.headword)
+                } else {
+                // A cut-out stands on the page by itself — no grey box around it (owner 2026-10-11); a photo keeps its card.
+                (isCut ? Color.clear : Theme.surface2)
+                    .aspectRatio(heroRatio(isCut: isCut, path: shown.cutoutImageUrl), contentMode: .fit)
+                    .overlay {
+                        StickerImage(path: path, url: dex.url(for: path, preferThumb: false), contentMode: isCut ? .fit : .fill,
+                                     onLoad: isCut ? { size in
+                                         guard size.height > 0 else { return }
+                                         withAnimation(.easeOut(duration: 0.2)) { cutoutRatio = size.width / size.height }
+                                     } : nil)
+                            .padding(isCut ? 14 : 0)
+                            .shadow(color: .black.opacity(isCut ? 0.2 : 0), radius: 10, y: 7)
+                            .allowsHitTesting(false)
+                            .id(path)
+                    }
                 }
+            }
         }
+    }
+
+    /// 単語の絵 (Pro, owner 2026-11-29 案 A): a word read from a page — no photo of its own, only the characters' crop —
+    /// gets a picture made, and made again, at the top of its page. nil for every other word (and while it is saved).
+    private var pictureJob: WordPictures.Job? {
+        guard shown.isBookOnly, shown.objectImageUrl == nil, !isLocked, let w = word, !w.headword.isEmpty else { return nil }
+        let meaning = ReaderLanguage.shown(w.meaningJa)
+        return WordPictures.Job(headword: w.headword, pinyin: w.pinyin ?? "", meaning: meaning.isEmpty ? w.headword : meaning,
+                                sentence: w.exampleSentence)
     }
 
     private var mainFace: some View {
@@ -1092,6 +1163,10 @@ struct WordDetailView: View {
                     }
                     .padding(2)
                 }
+            }
+            .overlay(alignment: .bottom) {
+                // 「絵を作る」・「絵を作っています…」・作り直す (Pro): only on a word read from a page, never on the selfie side.
+                if !back, let job = pictureJob { WordPictureHeroControls(job: job) }
             }
             .overlay(alignment: .bottomLeading) {
                 // An internet picture says whose it is (Unsplash asks for the photographer's name).
@@ -1487,6 +1562,10 @@ struct WordDetailView: View {
         case .pitchAccent: !(extras?.pitchAccent ?? "").isEmpty
         case .wordOrigin: !(extras?.wordOrigin ?? "").isEmpty
         case .japanNote: !(extras?.japanNote ?? "").isEmpty
+        case .coreNuance: extras?.coreNuance?.hasContent ?? false
+        case .usageScenes: !(extras?.usageScenes ?? []).isEmpty
+        case .wordContrast: (extras?.wordContrasts ?? []).contains { !$0.isSelf }
+        case .charOrigin: extras?.charOrigin?.hasContent ?? false
         }
     }
 
@@ -1515,7 +1594,7 @@ struct WordDetailView: View {
         let wordId = current.wordId
         withAnimation(.snappy) { _ = refreshing.insert(s) }
         Task {
-            let ok = await dex.fillSection(wordId: wordId, section: s.rawValue, onlyIfEmpty: false)
+            let ok = await dex.fillSection(wordId: wordId, section: s.rawValue, onlyIfEmpty: false, book: current.isBookOnly)
             await dex.reload(stickerId: current.id)
             // ↻ on the examples or chunks moves the word to the learner's band now (docs/sharing-rules.md S5): the other
             // of the two is then that band's — written here if the band has none yet.
@@ -1561,6 +1640,22 @@ struct WordDetailView: View {
         case .pitchAccent: textCard(s.title, icon: s.icon, extras?.pitchAccent ?? "")
         case .wordOrigin: textCard(s.title, icon: s.icon, extras?.wordOrigin ?? "")
         case .japanNote: textCard(s.title, icon: s.icon, extras?.japanNote ?? "")
+        // 単語帳の語の詳しい解説 (owner 2026-11-30, `BookDeepViews.swift`).
+        case .coreNuance:
+            if let n = extras?.coreNuance {
+                SectionCard(title: s.title, icon: s.icon) { CoreNuanceBody(nuance: n) }
+            }
+        case .usageScenes:
+            if let scenes = extras?.usageScenes, !scenes.isEmpty {
+                SectionCard(title: s.title, icon: s.icon) { UsageScenesBody(scenes: scenes) }
+            }
+        case .wordContrast:
+            SectionCard(title: s.title, icon: s.icon) { WordContrastBody(items: extras?.wordContrasts ?? []) }
+        case .charOrigin:
+            if let o = extras?.charOrigin {
+                // The why is drawn like 台湾メモ (`RuledMemo`), faded rather than turned to dust while ↻ writes it, as 台湾メモ is.
+                SectionCard(title: s.title, icon: s.icon, supportsLayerEffects: false) { CharOriginBody(origin: o) }
+            }
         }
     }
 
@@ -1597,7 +1692,7 @@ struct WordDetailView: View {
         let head = r.headForm(headword)
         // docs/chunk-rules.md: one word is one block (C7), a Mandarin adjective gets its degree word (C8).
         let c = UsageChunk(parts: ChunkRules.tidy(r.parts, headword: head, target: learningLang, reader: L10n.lang), ja: r.ja,
-                           note: r.note, shortForm: head == headword ? nil : head)
+                           note: r.note, shortForm: head == headword ? nil : head, formula: r.formula)
         guard ChunkRules.isPattern(original: r.parts, tidied: c.parts) else { return nil }
         let text = c.text
         if tooLong(r) || text == headword || text == head { return nil }
@@ -1649,7 +1744,14 @@ struct WordDetailView: View {
         // Writing the missing sections uses the AI: not without the consent (they stay empty, never "filling").
         guard AIConsent.shared.isGranted else { return }
         // 「例文」 shows the examples the card came with (the main one and `examples_extra`); more are never fetched here.
-        let missing = visibleSections.filter { !$0.isExternal && !hasContent($0) && Self.wantsAutoFill($0, extras: extras) }
+        // The textbook word's own sections (ニュアンス・似た語との違い・由来) only for a word read from a page whose explanation is
+        // written (not a photo word, nor a free day's 11th word still without one — they cost an AI call each).
+        let bookCardWritten = current.isBookOnly && (hasContent(.example) || hasContent(.usageChunks))
+        let book = current.isBookOnly
+        let missing = visibleSections.filter {
+            !$0.isExternal && !hasContent($0) && Self.wantsAutoFill($0, extras: extras, partOfSpeech: word?.partOfSpeech)
+                && (!$0.isBookDeep || bookCardWritten)
+        }
         guard !missing.isEmpty else { return }
         let wordId = current.wordId
         guard !Task.isCancelled else { return }
@@ -1657,7 +1759,7 @@ struct WordDetailView: View {
         await withTaskGroup(of: Void.self) { group in
             for section in missing {
                 group.addTask { @MainActor in
-                    _ = await dex.fillSection(wordId: wordId, section: section.rawValue, onlyIfEmpty: true)
+                    _ = await dex.fillSection(wordId: wordId, section: section.rawValue, onlyIfEmpty: true, book: book)
                 }
             }
         }
@@ -1668,17 +1770,28 @@ struct WordDetailView: View {
 
     /// Whether an empty visible section is filled in by the server (`regenerateCardSection` only_if_empty): only the
     /// sections still on the page.
-    static func wantsAutoFill(_ s: CardSection, extras: WordExtras?) -> Bool {
+    static func wantsAutoFill(_ s: CardSection, extras: WordExtras?, partOfSpeech: String? = nil) -> Bool {
         // Off the page, never asked for (their absence is not something to fill): 発音のコツ・覚え方・ネットの画像 and
         // 語源・部首 (owner 2026-10-15; the server stops writing them), and the extra examples — 「例文」 shows those the card
         // came with, and nothing ever fetches more on its own (owner 2026-10-15).
-        !s.isRemoved
+        guard !s.isRemoved else { return false }
+        // 量詞 only for a noun (or a word whose part of speech is not known): a word read from a textbook page can be a verb
+        // (刪減 V) — its empty 量詞 is right, and asking for one made the server fail (Sentry 2026-11-30).
+        if s == .measureWords, !Self.mayCount(partOfSpeech) { return false }
+        return true
+    }
+
+    /// The card's part of speech allows a measure word: a noun (N, Nb, Nc…) or none known (photo words, older cards).
+    static func mayCount(_ partOfSpeech: String?) -> Bool {
+        guard let p = partOfSpeech?.trimmingCharacters(in: .whitespaces), !p.isEmpty else { return true }
+        return p.uppercased().hasPrefix("N") || p.contains("名詞") || p.lowercased().contains("noun")  // l10n-ignore
     }
 
     /// Web reportAndFixSection (item = auto): the AI finds the wrong item among what is on screen.
     /// What can be reported: the reading, the part of speech and every section shown with content.
     private var reportItems: [String] {
-        ["pronunciation"] + visibleSections.filter { !$0.isExternal && hasContent($0) }.map(\.rawValue)
+        // The textbook word's own sections are put right with ↻ (the report's fixer does not know them yet).
+        ["pronunciation"] + visibleSections.filter { !$0.isExternal && !$0.isBookDeep && hasContent($0) }.map(\.rawValue)
     }
 
     private func reportAndFix(item: String = "auto") {
@@ -1795,10 +1908,18 @@ struct WordDetailView: View {
                            supportsLayerEffects: false) {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(chunks.enumerated()), id: \.offset) { i, c in
-                    ChunkLineView(chunk: c, headword: c.headForm(headword), target: learningLang, number: i + 1,
-                                  onNumber: numberAction(i), showCoach: coach == i,
-                                  dismissCoach: { withAnimation(.easeOut(duration: 0.2)) { swapCoachSeen = true } },
-                                  reviewKey: "chunk-\(i)")
+                    VStack(alignment: .leading, spacing: 6) {
+                        // A textbook word's formula over its chunk (owner 2026-11-30: 「公式みたいにしたい」).
+                        if let f = c.formula {
+                            ChunkFormulaLine(formula: f, headword: c.headForm(headword))
+                                .padding(.leading, 34)
+                                .padding(.top, 2)
+                        }
+                        ChunkLineView(chunk: c, headword: c.headForm(headword), target: learningLang, number: i + 1,
+                                      onNumber: numberAction(i), showCoach: coach == i,
+                                      dismissCoach: { withAnimation(.easeOut(duration: 0.2)) { swapCoachSeen = true } },
+                                      reviewKey: "chunk-\(i)")
+                    }
                         .padding(.top, 10)
                         .padding(.bottom, 10)
                         .padding(.leading, 8)
@@ -1957,6 +2078,9 @@ struct WordDetailView: View {
         let diff = (extras?.synonymDiff ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return SectionCard(title: L("類義語・反義語・関連語"), icon: "point.3.connected.trianglepath.dotted") {
             VStack(alignment: .leading, spacing: 12) {
+                // The word itself on top (owner 2026-12-01: 「関連語の項目の一番上に該当の単語を配置して」), tinted like the
+                // headword's row in 似た語との違い; the others say how they differ from it.
+                relatedSelfRow
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
                     relatedRow(r)
                 }
@@ -2027,13 +2151,67 @@ struct WordDetailView: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// The headword's own row at the top of 関連語: the word, its meaning, and where it stands against the others
+    /// (`related_self_note`; older cards have none — the word and its meaning only).
+    private var relatedSelfRow: some View {
+        let size = 24 * CGFloat(textScale)
+        let me = RelatedWord(word: headword, kind: "syn", note: extras?.relatedSelfNote ?? "",
+                             reading: word?.readingZhuyin ?? "", gloss: word?.meaningJa ?? "")
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(L("この単語"))
+                .scaledFont(size: 12, weight: .bold)
+                .foregroundStyle(Theme.primary)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 2)
+                .background(Theme.primary.opacity(0.12), in: .rect(cornerRadius: 7, style: .continuous))
+                .padding(.leading, 2)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .hanCenter, spacing: 16) {
+                    ViewThatFits(in: .horizontal) {
+                        relatedWord(me, size: size, color: Theme.primary)
+                        relatedWord(me, size: size * 0.85, color: Theme.primary)
+                        relatedWord(me, size: size * 0.7, color: Theme.primary)
+                    }
+                    .layoutPriority(1)
+                    if !me.gloss.isEmpty {
+                        Text(me.gloss)  // lang-ok: ReaderLanguage.clean (the word's own meaning)
+                            .scaledFont(size: 15, weight: .medium)
+                            .foregroundStyle(Theme.muted)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.85)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Spacer(minLength: 0)
+                    }
+                    DetailSpeakButton(text: headword, style: .small)
+                }
+                if !me.note.isEmpty {
+                    Text(me.note)  // lang-ok: reader-language prose (server related_self_note)
+                        .scaledFont(size: 14)
+                        .foregroundStyle(Theme.foreground)
+                        .lineSpacing(5)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.top, 12)
+            .padding(.bottom, 12)
+            .padding(.leading, 14)
+            .padding(.trailing, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.primary.opacity(0.08), in: .rect(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.primary.opacity(0.35), lineWidth: 1))
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("related.self")
+    }
+
     @ViewBuilder
-    private func relatedWord(_ r: RelatedWord, size: CGFloat) -> some View {
+    private func relatedWord(_ r: RelatedWord, size: CGFloat, color: Color = Theme.foreground) -> some View {
         if learningLang.hasPrefix("zh") {
-            RubyWord(text: r.word, zhuyin: r.reading.isEmpty ? nil : r.reading, size: size, weight: .bold)
+            RubyWord(text: r.word, zhuyin: r.reading.isEmpty ? nil : r.reading, size: size, weight: .bold, color: color)
         } else {
             ZhuyinWordView(headword: r.word, zhuyin: r.reading.isEmpty ? nil : r.reading, size: size, weight: .bold,
-                           color: Theme.foreground, language: learningLang)
+                           color: color, language: learningLang)
                 .fixedSize()
         }
     }
@@ -2591,6 +2769,7 @@ struct SectionCard<Content: View>: View {
     @Environment(\.sectionRefresh) private var refresh
 
     var body: some View {
+        let _ = UITestTrace.tick("SectionCard")
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Image(systemName: icon)

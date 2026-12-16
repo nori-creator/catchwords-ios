@@ -23,6 +23,8 @@ final class ProfileStore {
     var reviewDailyLimit: Int = 20
     /// 無制限 = every due card (1000 is the most one REST read returns).
     var effectiveReviewLimit: Int { reviewDailyLimit == 0 ? 1000 : reviewDailyLimit }
+    /// The day's study time chosen at onboarding (`learning_preferences.dailyMinutes`): the wordbooks' new words a day.
+    var dailyMinutes: Int = 10
     var isSavingAvatar: Bool = false
     /// `profiles.onboarded` — true once the first-run setup has been finished (on any device).
     var onboarded: Bool = false
@@ -130,6 +132,9 @@ final class ProfileStore {
         if let v = row["current_level"] as? String, !v.isEmpty { currentLevel = v }
         if let v = row["level_goal"] as? String, !v.isEmpty { levelGoal = v }
         if let v = row["review_daily_limit"] as? Int, v >= 0 { reviewDailyLimit = v }
+        if let prefs = row["learning_preferences"] as? [String: Any], let m = prefs["dailyMinutes"] as? Int, m > 0 {
+            dailyMinutes = m
+        }
     }
 
     /// Signing out: the next account starts from a blank profile (its own is read on sign-in). The
@@ -140,6 +145,7 @@ final class ProfileStore {
         currentLevel = "TOCFL-1"
         levelGoal = "TOCFL-2"
         reviewDailyLimit = 20
+        dailyMinutes = 10
         onboarded = false
         createdAt = nil
         isLoaded = false

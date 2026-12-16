@@ -179,6 +179,22 @@ nonisolated enum PinyinZhuyin {
         return (base: base, tone: tone)
     }
 
+    /// A toneless pinyin spelling and a tone → zhuyin with its mark (˙ before a neutral tone): 「zhi」, 4 → 「ㄓˋ」.
+    /// nil for a spelling no initial takes (the lab's sound changes use it to keep only real syllables).
+    static func zhuyin(base: String, tone: Int) -> String? {
+        guard let zy = zhuyin(ofBase: base) else { return nil }
+        switch tone {
+        case 2: return zy + "ˊ"
+        case 3: return zy + "ˇ"
+        case 4: return zy + "ˋ"
+        case 5: return "˙" + zy
+        default: return zy
+        }
+    }
+
+    /// A toneless pinyin spelling and a tone → pinyin with the tone mark: 「zhi」, 1 → 「zhī」.
+    static func marked(base: String, tone: Int) -> String { format((base: base, tone: tone)) }
+
     /// U+0304 macron, U+0301 acute, U+030C caron, U+0300 grave: tones 1–4.
     private static let toneMarks = ["\u{0304}", "\u{0301}", "\u{030C}", "\u{0300}"]
 

@@ -32,6 +32,13 @@ nonisolated enum CardSection: String, CaseIterable, Codable, Identifiable, Senda
     case cultureNote = "culture_note"
     case japanNote = "japan_note"
     case realUsage = "real_usage"
+    // 単語帳の語の詳しい解説 (owner 2026-11-30, server `book-deep.ts`): words read from a page only — a photo word never
+    // has them, and an empty section is not drawn.
+    case coreNuance = "core_nuance"
+    // 使う場面 (owner 2026-12-01): the scenes split from ニュアンス into a section of their own, generalized and short.
+    case usageScenes = "usage_scenes"
+    case wordContrast = "word_contrast"
+    case charOrigin = "char_origin"
 
     var id: String { rawValue }
 
@@ -59,9 +66,15 @@ nonisolated enum CardSection: String, CaseIterable, Codable, Identifiable, Senda
         default:
             // 版25 (owner 2026-10-24/25, docs/word-detail-design.md §0): 「使い方チャンク」 and 「例文」 are two cards again —
             // the examples carry the number of the chunk they use.
-            [.meaning, .usageChunks, .example, .measureWords, .relatedWords, .taiwanNote, .realUsage]
+            // 単語帳の語の詳しい解説 (2026-11-30): ニュアンス under 意味 (and 使う場面 under it, 12-01), 似た語との違い and
+            // 由来 after 例文.
+            [.meaning, .coreNuance, .usageScenes, .usageChunks, .example, .wordContrast, .charOrigin, .measureWords,
+             .relatedWords, .taiwanNote, .realUsage]
         }
     }
+
+    /// The textbook word's own sections (server `book-deep.ts`): written only for words read from a page.
+    var isBookDeep: Bool { self == .coreNuance || self == .usageScenes || self == .wordContrast || self == .charOrigin }
 
     /// The short name on the page's jump chips (§0): 意味・チャンク・例文・量詞・関連語・台湾メモ・使われ方.
     func shortTitle(for target: String) -> String {
@@ -105,6 +118,10 @@ nonisolated enum CardSection: String, CaseIterable, Codable, Identifiable, Senda
         case .cultureNote: L("文化の一言")
         case .japanNote: L("日本メモ")
         case .realUsage: L("実際の使われ方")
+        case .coreNuance: L("ニュアンス")
+        case .usageScenes: L("使う場面")
+        case .wordContrast: L("似た語との違い")
+        case .charOrigin: L("由来")
         }
     }
 
@@ -133,12 +150,17 @@ nonisolated enum CardSection: String, CaseIterable, Codable, Identifiable, Senda
         case .taiwanNote, .cultureNote, .japanNote: "mappin"
         case .realUsage: "film"
         case .webImages: "photo.on.rectangle.angled"
+        case .coreNuance: "scope"
+        case .usageScenes: "bubble.left.and.bubble.right"
+        case .wordContrast: "arrow.left.arrow.right"
+        case .charOrigin: "scroll"
         }
     }
 
     /// card-prefs.ts DEFAULT_VISIBLE (2026-09-23), within the language's sections. 台湾メモ is shown, right above
     /// 実際の使われ方 (owner 2026-10-16).
-    static let defaultVisibleAll: [CardSection] = [.meaning, .usageChunks, .example, .measureWords, .relatedWords, .taiwanNote, .realUsage]
+    static let defaultVisibleAll: [CardSection] = [.meaning, .coreNuance, .usageScenes, .usageChunks, .example, .wordContrast,
+                                                   .charOrigin, .measureWords, .relatedWords, .taiwanNote, .realUsage]
 
     /// Each language shows its own grammar section by default where Mandarin shows measure words:
     /// English word forms and articles, Japanese kanji, conjugation and counters.
@@ -198,6 +220,13 @@ final class CardPrefsStore {
         // it, not shown just because it was missing from the saved hidden list.
         let defaults = CardSection.defaultVisible(for: target)
         hidden.formUnion(all.filter { !known.contains($0) && !defaults.contains($0) })
+        if target == "zh-TW", !known.contains(.coreNuance) {
+            order = Self.withBookDeepPlaced(order)
+            save()
+        } else if target == "zh-TW", !known.contains(.usageScenes) {
+            order = Self.withUsageScenesPlaced(order)
+            save()
+        }
         if target == "zh-TW", !UserDefaults.standard.bool(forKey: Self.taiwanNoteMovedKey) {
             UserDefaults.standard.set(true, forKey: Self.taiwanNoteMovedKey)
             (order, hidden) = Self.taiwanNoteAboveRealUsage(order: order, hidden: hidden)
@@ -212,6 +241,26 @@ final class CardPrefsStore {
         var out = order.filter { $0 != .example }
         let at = out.firstIndex(of: .usageChunks).map { $0 + 1 } ?? min(chunks + 1, out.count)
         out.insert(.example, at: at)
+        return out
+    }
+
+    /// The textbook word's sections (2026-11-30) in an order saved before them: ニュアンス right under 意味, 似た語との違い and
+    /// 由来 right after 例文 (not at the bottom where a new section would land). Shown, like on a new card.
+    static func withBookDeepPlaced(_ order: [CardSection]) -> [CardSection] {
+        var out = order.filter { !$0.isBookDeep }
+        let afterMeaning = out.firstIndex(of: .meaning).map { $0 + 1 } ?? 0
+        out.insert(contentsOf: [.coreNuance, .usageScenes], at: min(afterMeaning, out.count))
+        let anchor = out.firstIndex(of: .example) ?? out.firstIndex(of: .usageChunks) ?? out.firstIndex(of: .coreNuance) ?? 0
+        out.insert(contentsOf: [.wordContrast, .charOrigin], at: min(anchor + 1, out.count))
+        return out
+    }
+
+    /// 使う場面 (2026-12-01) in an order saved with the 11-30 sections: right under ニュアンス (wherever the learner put it),
+    /// not at the bottom. Shown, like on a new card.
+    static func withUsageScenesPlaced(_ order: [CardSection]) -> [CardSection] {
+        var out = order.filter { $0 != .usageScenes }
+        let at = out.firstIndex(of: .coreNuance).map { $0 + 1 } ?? out.firstIndex(of: .meaning).map { $0 + 1 } ?? 0
+        out.insert(.usageScenes, at: min(at, out.count))
         return out
     }
 

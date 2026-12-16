@@ -1,0 +1,618 @@
+{
+ "learner_sentences": 1680,
+ "native_sentences": 74,
+ "lines": {
+  "rate": 3.435114391283117,
+  "pauses_per_syl": 0.09090909090909091,
+  "npvi": 11.64942647287973,
+  "varco": 10.341753799900362,
+  "particle": 1.307264814370584,
+  "range": 4.623032858967781,
+  "end_height": 1.8675850749015783,
+  "end_move_t1": 1.8554065942764284,
+  "end_move_t2": 2.873686289787289,
+  "end_move_t3": 2.7239646077155997,
+  "end_move_t4": 0.34136409163475034,
+  "end_move_t5": 1.7976451396942121,
+  "voice_rate": 3.352896552028094,
+  "voice_pauses_per_syl": 0.08333333333333333,
+  "voice_range": 4.623569965362549
+ },
+ "spearman": {
+  "rate": {
+   "fluency": 0.511,
+   "prosody": 0.385,
+   "accuracy": 0.222
+  },
+  "pauses_per_syl": {
+   "fluency": -0.538,
+   "prosody": -0.303,
+   "accuracy": -0.15
+  },
+  "npvi": {
+   "fluency": -0.009,
+   "prosody": -0.003,
+   "accuracy": 0.025
+  },
+  "varco": {
+   "fluency": -0.029,
+   "prosody": 0.024,
+   "accuracy": 0.024
+  },
+  "final": {
+   "fluency": 0.332,
+   "prosody": 0.239,
+   "accuracy": 0.106
+  },
+  "pre_pause": {
+   "fluency": 0.113,
+   "prosody": 0.108,
+   "accuracy": 0.054
+  },
+  "particle": {
+   "fluency": -0.022,
+   "prosody": -0.064,
+   "accuracy": -0.045
+  },
+  "range": {
+   "fluency": -0.185,
+   "prosody": -0.164,
+   "accuracy": -0.143
+  },
+  "declination": {
+   "fluency": -0.128,
+   "prosody": -0.042,
+   "accuracy": 0.074
+  },
+  "voice_rate": {
+   "fluency": 0.575,
+   "prosody": 0.382,
+   "accuracy": 0.203
+  },
+  "voice_pauses_per_syl": {
+   "fluency": -0.538,
+   "prosody": -0.297,
+   "accuracy": -0.14
+  },
+  "voice_range": {
+   "fluency": -0.185,
+   "prosody": -0.164,
+   "accuracy": -0.143
+  }
+ },
+ "spearman_same_sentence": {
+  "rate": {
+   "fluency": 0.476,
+   "prosody": 0.362,
+   "accuracy": 0.194
+  },
+  "pauses_per_syl": {
+   "fluency": -0.553,
+   "prosody": -0.321,
+   "accuracy": -0.156
+  },
+  "npvi": {
+   "fluency": 0.055,
+   "prosody": 0.027,
+   "accuracy": 0.001
+  },
+  "varco": {
+   "fluency": 0.095,
+   "prosody": 0.075,
+   "accuracy": 0.009
+  },
+  "final": {
+   "fluency": 0.357,
+   "prosody": 0.288,
+   "accuracy": 0.13
+  },
+  "pre_pause": {
+   "fluency": 0.127,
+   "prosody": 0.067,
+   "accuracy": 0.018
+  },
+  "particle": {
+   "fluency": -0.011,
+   "prosody": -0.033,
+   "accuracy": -0.046
+  },
+  "range": {
+   "fluency": -0.241,
+   "prosody": -0.239,
+   "accuracy": -0.174
+  },
+  "declination": {
+   "fluency": -0.003,
+   "prosody": 0.044,
+   "accuracy": 0.058
+  },
+  "voice_rate": {
+   "fluency": 0.487,
+   "prosody": 0.316,
+   "accuracy": 0.159
+  },
+  "voice_pauses_per_syl": {
+   "fluency": -0.552,
+   "prosody": -0.313,
+   "accuracy": -0.145
+  },
+  "voice_range": {
+   "fluency": -0.241,
+   "prosody": -0.239,
+   "accuracy": -0.174
+  }
+ },
+ "flagged": {
+  "fluency": {
+   "rate": {
+    "natives": [
+     0.0,
+     74
+    ],
+    "high": [
+     11.4,
+     367
+    ],
+    "middle": [
+     41.6,
+     992
+    ],
+    "low": [
+     68.5,
+     321
+    ]
+   },
+   "pauses_per_syl": {
+    "natives": [
+     8.1,
+     74
+    ],
+    "high": [
+     32.4,
+     367
+    ],
+    "middle": [
+     72.4,
+     992
+    ],
+    "low": [
+     89.4,
+     321
+    ]
+   },
+   "npvi": {
+    "natives": [
+     0.0,
+     74
+    ],
+    "high": [
+     1.9,
+     367
+    ],
+    "middle": [
+     0.7,
+     992
+    ],
+    "low": [
+     0.0,
+     321
+    ]
+   },
+   "varco": {
+    "natives": [
+     0.0,
+     74
+    ],
+    "high": [
+     3.0,
+     367
+    ],
+    "middle": [
+     0.5,
+     992
+    ],
+    "low": [
+     0.0,
+     321
+    ]
+   },
+   "particle": {
+    "natives": [
+     8.3,
+     48
+    ],
+    "high": [
+     6.2,
+     226
+    ],
+    "middle": [
+     9.9,
+     654
+    ],
+    "low": [
+     14.7,
+     190
+    ]
+   },
+   "range": {
+    "natives": [
+     8.1,
+     74
+    ],
+    "high": [
+     8.2,
+     367
+    ],
+    "middle": [
+     3.7,
+     992
+    ],
+    "low": [
+     3.1,
+     321
+    ]
+   },
+   "voice_rate": {
+    "natives": [
+     0.0,
+     74
+    ],
+    "high": [
+     15.8,
+     367
+    ],
+    "middle": [
+     55.0,
+     992
+    ],
+    "low": [
+     81.6,
+     321
+    ]
+   },
+   "voice_pauses_per_syl": {
+    "natives": [
+     9.5,
+     74
+    ],
+    "high": [
+     36.0,
+     367
+    ],
+    "middle": [
+     76.1,
+     992
+    ],
+    "low": [
+     90.7,
+     321
+    ]
+   },
+   "voice_range": {
+    "natives": [
+     8.1,
+     74
+    ],
+    "high": [
+     8.2,
+     367
+    ],
+    "middle": [
+     3.7,
+     992
+    ],
+    "low": [
+     3.1,
+     321
+    ]
+   }
+  },
+  "prosody": {
+   "rate": {
+    "natives": [
+     0.0,
+     74
+    ],
+    "high": [
+     16.1,
+     273
+    ],
+    "middle": [
+     37.8,
+     1017
+    ],
+    "low": [
+     63.3,
+     390
+    ]
+   },
+   "pauses_per_syl": {
+    "natives": [
+     8.1,
+     74
+    ],
+    "high": [
+     45.4,
+     273
+    ],
+    "middle": [
+     66.9,
+     1017
+    ],
+    "low": [
+     82.1,
+     390
+    ]
+   },
+   "npvi": {
+    "natives": [
+     0.0,
+     74
+    ],
+    "high": [
+     1.1,
+     273
+    ],
+    "middle": [
+     1.1,
+     1017
+    ],
+    "low": [
+     0.0,
+     390
+    ]
+   },
+   "varco": {
+    "natives": [
+     0.0,
+     74
+    ],
+    "high": [
+     2.2,
+     273
+    ],
+    "middle": [
+     0.9,
+     1017
+    ],
+    "low": [
+     0.3,
+     390
+    ]
+   },
+   "particle": {
+    "natives": [
+     8.3,
+     48
+    ],
+    "high": [
+     4.6,
+     174
+    ],
+    "middle": [
+     9.5,
+     651
+    ],
+    "low": [
+     15.1,
+     245
+    ]
+   },
+   "range": {
+    "natives": [
+     8.1,
+     74
+    ],
+    "high": [
+     5.1,
+     273
+    ],
+    "middle": [
+     4.8,
+     1017
+    ],
+    "low": [
+     3.6,
+     390
+    ]
+   },
+   "voice_rate": {
+    "natives": [
+     0.0,
+     74
+    ],
+    "high": [
+     24.9,
+     273
+    ],
+    "middle": [
+     50.0,
+     1017
+    ],
+    "low": [
+     74.4,
+     390
+    ]
+   },
+   "voice_pauses_per_syl": {
+    "natives": [
+     9.5,
+     74
+    ],
+    "high": [
+     50.9,
+     273
+    ],
+    "middle": [
+     69.8,
+     1017
+    ],
+    "low": [
+     84.4,
+     390
+    ]
+   },
+   "voice_range": {
+    "natives": [
+     8.1,
+     74
+    ],
+    "high": [
+     5.1,
+     273
+    ],
+    "middle": [
+     4.8,
+     1017
+    ],
+    "low": [
+     3.6,
+     390
+    ]
+   }
+  }
+ },
+ "medians": {
+  "rate": {
+   "natives": 4.656,
+   "learners": 3.571
+  },
+  "pauses_per_syl": {
+   "natives": 0.0,
+   "learners": 0.15
+  },
+  "npvi": {
+   "natives": 35.725,
+   "learners": 29.84
+  },
+  "varco": {
+   "natives": 30.038,
+   "learners": 25.738
+  },
+  "final": {
+   "natives": 1.227,
+   "learners": 0.931
+  },
+  "pre_pause": {
+   "natives": 1.217,
+   "learners": 1.228
+  },
+  "particle": {
+   "natives": 0.798,
+   "learners": 0.78
+  },
+  "range": {
+   "natives": 7.096,
+   "learners": 8.081
+  },
+  "declination": {
+   "natives": -0.421,
+   "learners": -0.757
+  },
+  "voice_rate": {
+   "natives": 4.721,
+   "learners": 3.329
+  },
+  "voice_pauses_per_syl": {
+   "natives": 0.0,
+   "learners": 0.143
+  },
+  "voice_range": {
+   "natives": 7.096,
+   "learners": 8.081
+  }
+ },
+ "spearman_without_speed": {
+  "pauses_per_syl": {
+   "fluency": -0.421,
+   "prosody": -0.174,
+   "accuracy": -0.071
+  },
+  "npvi": {
+   "fluency": -0.147,
+   "prosody": -0.107,
+   "accuracy": -0.025
+  },
+  "varco": {
+   "fluency": -0.204,
+   "prosody": -0.1,
+   "accuracy": -0.032
+  },
+  "final": {
+   "fluency": -0.038,
+   "prosody": -0.031,
+   "accuracy": -0.051
+  },
+  "pre_pause": {
+   "fluency": -0.011,
+   "prosody": 0.016,
+   "accuracy": -0.01
+  },
+  "particle": {
+   "fluency": -0.018,
+   "prosody": -0.062,
+   "accuracy": -0.043
+  },
+  "range": {
+   "fluency": -0.1,
+   "prosody": -0.117,
+   "accuracy": -0.102
+  },
+  "declination": {
+   "fluency": 0.003,
+   "prosody": 0.048,
+   "accuracy": 0.125
+  },
+  "voice_rate": {
+   "fluency": 0.302,
+   "prosody": 0.105,
+   "accuracy": 0.024
+  },
+  "voice_pauses_per_syl": {
+   "fluency": -0.423,
+   "prosody": -0.175,
+   "accuracy": -0.069
+  },
+  "voice_range": {
+   "fluency": -0.1,
+   "prosody": -0.117,
+   "accuracy": -0.102
+  }
+ },
+ "range_by_prosody": {
+  "high": {
+   "median": 7.38,
+   "n": 273
+  },
+  "middle": {
+   "median": 8.04,
+   "n": 1017
+  },
+  "low": {
+   "median": 8.86,
+   "n": 390
+  },
+  "natives": {
+   "median": 7.1,
+   "n": 74
+  }
+ },
+ "too_wide": {
+  "natives": [
+   4.1,
+   74
+  ],
+  "high": [
+   5.1,
+   273
+  ],
+  "middle": [
+   8.4,
+   1017
+  ],
+  "low": [
+   11.5,
+   390
+  ]
+ }
+}

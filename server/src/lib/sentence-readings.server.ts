@@ -1,7 +1,7 @@
 import { pinyin } from "pinyin-pro";
 import { Converter } from "opencc-js/t2cn";
 import { formatPinyin, parsePinyin, syllableToZhuyin, type Syllable } from "./pinyin-zhuyin";
-import { ownReading, taiwanAt, taiwanFixes } from "./tw-reading.server";
+import { ownReading, taiwanAt, taiwanFixes, taiwanInstead } from "./tw-reading.server";
 
 /**
  * **例文の漢字すべてに読み（拼音・注音）を付ける**（2026-10-22 オーナー「例文の漢字にピンインまたは注音をすべて
@@ -52,7 +52,33 @@ const NEUTRAL_ZI = new Set(
 /** 「得」の後がこの字なら děi ではない（得到・得了・得過・得分・得獎・得病）。 */
 const DE_NOT_DEI = new Set("到了過分獎病意出知罪".split(""));
 /** 「得」の前がこの字で、後に動詞が来るなら「〜しなければならない」の děi。 */
-const DEI_BEFORE = new Set("我你他她它們也就還都".split(""));
+const DEI_BEFORE = new Set("我你他她它們也就還都那".split(""));
+/**
+ * 動詞・形容詞の後の「得」（跑得很快・看得見・說得對）は構造助詞の de（教育部 ˙ㄉㄜ）。辞書（pinyin-pro）は語を知らない
+ * 所で dé と読む（2026-12-08、Common Voice の文 12,066 の「得」dé 166 のうち約半分）。発音の合格ライン
+ * （iOS `SpeakGate`）は6音節以内の答えの声調をこの読みで確かめるので、軽く正しく言った人を止めていた。
+ * 次の時は dé のまま: 前が語の一部（取得・獲得・值得・難得・不得・所得…）、前が主語・副詞・助動詞（他得到・會得到・
+ * 才能得到・不可多得）、後が語の一部（得到・得獎・得知・得失・得福…）— ただし「看得到」「看得出來」のように前が動詞の時は de。
+ */
+const DE_WORD_BEFORE = new Set("取獲值値難心贏使免只不所既求習覓奪博搏自深".split(""));
+const DE_WORD_AFTER = new Set("到了過分獎病意出知罪福失志寵逞助票標勝救益手體當宜力以悉主".split(""));
+const DE_BEFORE_MODAL = new Set("會能可要將才已曾沒但應該".split(""));
+/** 「V得到」「V得出來」の動詞（看得到・做得到・用得到・看得出來）。 */
+const DE_POTENTIAL_VERB = new Set("看做用查收找聽買拿吃喝辦想猜等借租碰遇見感摸趕賺搶寫說讀學考打接拍認分笑哭走跑跳飛".split(""));
+/**
+ * 「〜地＋動詞」の副詞（高興地笑・認真地聽）。前の2字がこの語なら「地」は de（教育部 ˙ㄉㄜ）。辞書は dì と読む。
+ * 名詞の「地」（土地・地方・草地・一般地鐵・腳踏實地・安全地帶）と取り違えないよう、語を決めて並べる（重ねた字の
+ * 「慢慢地」は下の別の決まり）。
+ */
+const DE_ADVERB_BEFORE = new Set(
+  (
+    "高興 開心 認真 努力 仔細 小心 大聲 小聲 輕聲 低聲 安靜 冷靜 平靜 勇敢 誠懇 熱烈 熱情 沉默 不斷 不停 有效 直接 " +
+    "間接 簡單 簡要 清楚 明顯 突然 一步 一點 主動 積極 耐心 細心 專心 用心 盡情 拼命 拚命 很快 飛快 迅速 快速 順利 " +
+    "成功 正確 準確 適當 充分 逐漸 逐步 不覺 意外 驚訝 生氣 難過 興奮 緊張 激動 溫柔 輕鬆 隨意 隨便 一樣 同樣 特別 " +
+    "公開 完全 徹底 及時 盡快 微微 稍微 一再 反覆 重複 詳細 具體 客觀 主觀 合理 有意 無意 意識 堅定 堅決 果斷 傷心 " +
+    "難受 害羞 好奇 滿意 失望 熱心 痛快 準時 自動 細緻 了然 止盡 思索 拘束 經意 一昧 一味 默默 悄悄 偷偷 漸漸 緩緩"
+  ).split(" "),
+);
 /** 文の終わりの語気の字（軽声）。喔 は台湾の ㄛ。 */
 const PARTICLES: Readonly<Record<string, string>> = { 啦: "la", 嘛: "ma", 耶: "ye", 喔: "ō", 囉: "luo", 吧: "ba" };
 
@@ -74,6 +100,17 @@ function fixContext(chars: readonly string[], list: Array<Syllable | null>): voi
     if (c === "地" && i >= 2 && chars[i - 1] === chars[i - 2]) list[i] = syl("de");
     // 「我得去」: 主語・副詞の後で、後に動詞が続く「得」は děi。
     if (c === "得" && DEI_BEFORE.has(prev) && isHan(i + 1) && !DE_NOT_DEI.has(next)) list[i] = syl("děi");
+    // 「跑得很快」「看得到」: 動詞・形容詞の後の「得」は de（上の DE_WORD_BEFORE の説明）。
+    if (c === "得" && list[i]!.tone === 2 && isHan(i - 1)) {
+      const wordBefore =
+        DE_WORD_BEFORE.has(prev) || DEI_BEFORE.has(prev) || DE_BEFORE_MODAL.has(prev) || chars[i - 2] + prev === "可多";
+      const potential = (next === "到" || next === "出") && DE_POTENTIAL_VERB.has(prev);
+      if (!wordBefore && (!DE_WORD_AFTER.has(next) || potential)) list[i] = syl("de");
+    }
+    // 「高興地笑」: 副詞の後の「地」は de。
+    if (c === "地" && i >= 2 && list[i]!.tone === 4 && DE_ADVERB_BEFORE.has(chars[i - 2] + chars[i - 1])) {
+      list[i] = syl("de");
+    }
     // 「還書」「還錢」「還給」は返す（huán）。
     if (c === "還" && "書錢給".includes(next) && next !== "") list[i] = syl("huán");
     // 文の終わり（句読点の前・文末）の語気の字。
@@ -107,8 +144,10 @@ export function readSentence(
   // 辞書の読み分けで外れる所（2026-11-03 点検 S10・S5）。台湾の語の表より先（幹嘛 の 嘛 は語の読み）。
   fixContext(chars, list);
 
-  // 台湾の読み。
-  for (const [i, f] of taiwanFixes(chars)) if (HAN.test(chars[i])) list[i] = taiwanAt(list[i], f, i);
+  // 台湾の読み（大陸だけの読みを替えてから、語・字の表）。
+  chars.forEach((c, i) => (list[i] = taiwanInstead(c, list[i])));
+  const taiwan = taiwanFixes(chars);
+  for (const [i, f] of taiwan) if (HAN.test(chars[i])) list[i] = taiwanAt(list[i], f, i);
 
   // その単語のカードが持つ読み（見出し・型の札）。短い語から当てて、長い語で上書きする（長い語の読みが勝つ）。
   // 1字の見出しは、その字に読みが1つしか無い時だけ（「還 huán」のカードの例文の「還沒」を huán にしない — 点検 M35）。
@@ -125,7 +164,11 @@ export function readSentence(
     let from = text.indexOf(word);
     while (from >= 0) {
       const start = [...text.slice(0, from)].length;
-      syls.forEach((s, k) => (list[start + k] = s));
+      // A card read before the Taiwan tables knew a character (共識 gòng shí) is read the Taiwan way here too.
+      syls.forEach((s, k) => {
+        const t = taiwan.get(start + k);
+        list[start + k] = t?.word ? s : (taiwanAt(taiwanInstead(chars[start + k], s), t, start + k) ?? s);
+      });
       from = text.indexOf(word, from + word.length);
     }
   }
