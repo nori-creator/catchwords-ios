@@ -20,7 +20,28 @@ import Foundation
 /// `ChineseHuBERT10.mlmodelc` in the app or in Application Support/Pronunciation (nil when neither has it).
 nonisolated final class HubertEar: @unchecked Sendable {
     static let modelName = "ChineseHuBERT10"
+    /// Loads the 81 MB network on first use — seconds on a phone. **Never touch it on the main thread**: ask `isInstalled`
+    /// there, and let `warmUp()` load it in the background (Sentry, TestFlight 2026-12-10: 「Fatal App Hang Fully
+    /// Blocked」 — `SentenceEar.isAvailable` on the main thread loaded it and the watchdog stopped the app).
     static let shared: HubertEar? = HubertEar(url: HubertEar.modelURL())
+
+    /// The model is on this phone: a file check, never a load — safe on the main thread.
+    static let isInstalled: Bool = modelURL() != nil
+
+    /// Loads the AI ear's whole chain (this network, the sentence aligner, the sound heads, the sentence tone judge) on a
+    /// background queue, once, so the first spoken answer does not wait for it. Safe to call from anywhere, any number
+    /// of times; does nothing in builds without the model.
+    static func warmUp() { _ = warming }
+
+    private static let warming: Void = {
+        guard isInstalled else { return }
+        DispatchQueue.global(qos: .utility).async {
+            _ = HubertEar.shared
+            _ = SentenceAligner.shared
+            _ = PhoneEar.shared
+            _ = SentenceEar.tones
+        }
+    }()
 
     /// The network takes 0.4–8 s of audio (`build_hubert_coreml.py`).
     static let minSamples = 6_400
@@ -81,7 +102,7 @@ nonisolated final class PhoneEar: @unchecked Sendable {
     /// consonants and 57.9 % of the vowels the teachers marked wrong named, 3.2 % of those they marked right
     /// (`ompal_eval.py`). Japanese speakers are still to be checked with the lab's recordings. A build without the
     /// model keeps 母音 at 準備中 and 子音 on the breath's length.
-    static let forLearners: Bool = HubertEar.modelURL() != nil
+    static let forLearners: Bool = HubertEar.isInstalled
 
     nonisolated enum Part: String, Sendable, Equatable { case initial, final }
 

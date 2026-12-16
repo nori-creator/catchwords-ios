@@ -37,6 +37,16 @@ final class PhoneEarTests: XCTestCase {
     }
 
     /// Every syllable of the data is cut into (initial, final) as `phone_ai.split` cuts it.
+    /// The checks asked on the main thread are file checks, and agree with where the model is (Sentry 2026-12-10: loading
+    /// the model there stopped the app). In the test host the model is not in the app, so the sentence chain is off.
+    func testAvailabilityIsAFileCheck() {
+        XCTAssertEqual(HubertEar.isInstalled, HubertEar.modelURL() != nil)
+        XCTAssertEqual(PhoneEar.forLearners, HubertEar.isInstalled)
+        if !HubertEar.isInstalled { XCTAssertFalse(SentenceEar.isAvailable) }
+        HubertEar.warmUp()
+        HubertEar.warmUp()
+    }
+
     func testPartsMatchThePython() throws {
         let (fixture, _) = try load()
         XCTAssertGreaterThan(fixture.parts.count, 300)

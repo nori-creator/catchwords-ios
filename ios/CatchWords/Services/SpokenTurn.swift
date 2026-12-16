@@ -162,6 +162,8 @@ final class SpokenTurn {
         misses = 0
         scoredTries = 0
         clearSentence()
+        // The AI ear (test builds) loads in the background while the question is read, never on this thread.
+        HubertEar.warmUp()
         load(expected ?? "", zhuyin: zhuyin, pinyin: pinyin)
     }
 

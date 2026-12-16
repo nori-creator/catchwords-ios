@@ -20,6 +20,7 @@ import {
   type PictureKind,
   type PicturePlan,
 } from "./word-pictures";
+import { renderPicture } from "./word-picture-render";
 
 /**
  * **単語の絵（Pro）を読む・作る口**（決まりは `word-pictures.ts`）。絵は `word_pictures`（サーバーの鍵だけが読み書き
@@ -130,57 +131,6 @@ const MakeInput = z.object({
   /** 4コマで作る（単語の頁の「4コマで作り直す」、開発者だけ）。 */
   prefer: z.enum(["comic"]).optional(),
 });
-
-/**
- * 絵を描く AI を呼ぶ。返すのは絵の中身（PNG / JPEG）。`size` 2K を受けないモデル（400）は 1K で描き直す。
- */
-async function renderPicture(
-  prompt: string,
-  aspect: string,
-  config: { provider: "google" | "openai"; model: string },
-  size: "1K" | "2K" = "1K",
-): Promise<{ bytes: Uint8Array; type: string }> {
-  if (config.provider === "openai") {
-    const key = process.env.OPENAI_API_KEY;
-    if (!key) throw new Error("WORD_PICTURE_NO_KEY: OpenAI の鍵がありません");
-    const res = await fetch("https://api.openai.com/v1/images/generations", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: config.model,
-        prompt,
-        size: aspect === "1:1" ? (size === "2K" ? "2048x2048" : "1024x1024") : "1536x1024",
-        quality: "medium",
-        n: 1,
-      }),
-      signal: AbortSignal.timeout(90_000),
-    });
-    if (!res.ok) throw new Error(`WORD_PICTURE_FAILED: openai ${res.status}`);
-    const json = (await res.json()) as { data?: Array<{ b64_json?: string }> };
-    const b64 = json.data?.[0]?.b64_json;
-    if (!b64) throw new Error("WORD_PICTURE_FAILED: openai no image");
-    return { bytes: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), type: "image/png" };
-  }
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error("WORD_PICTURE_NO_KEY: Gemini の鍵がありません");
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model)}:generateContent`, {
-    method: "POST",
-    headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: aspect, imageSize: size } },
-    }),
-    signal: AbortSignal.timeout(90_000),
-  });
-  if (res.status === 400 && size !== "1K") return renderPicture(prompt, aspect, config, "1K");
-  if (!res.ok) throw new Error(`WORD_PICTURE_FAILED: google ${res.status}`);
-  const json = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { mimeType?: string; data?: string } }> } }>;
-  };
-  const part = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
-  if (!part?.data) throw new Error("WORD_PICTURE_FAILED: google no image");
-  return { bytes: Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0)), type: part.mimeType || "image/png" };
-}
 
 /**
  * 描いた絵に字が出ていないか（4コマ）。速い文の AI に絵を見せて聞く。分からなければ null（描き直さない）。

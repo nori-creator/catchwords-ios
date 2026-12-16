@@ -138,10 +138,18 @@ nonisolated enum SentenceEar {
         return ToneJudge(weights: w)
     }()
 
-    /// The whole chain is on this phone (the AI's model is in the build).
+    /// The whole chain is on this phone (the AI's model is in the build). Only file checks — it is asked on the main
+    /// thread, where loading the model stopped the app (`HubertEar.shared`). Asking it also starts loading the chain in
+    /// the background (`HubertEar.warmUp`), so the judging that follows does not wait.
     static var isAvailable: Bool {
-        HubertEar.shared != nil && SentenceAligner.shared != nil && PhoneEar.shared != nil
+        guard installed else { return false }
+        HubertEar.warmUp()
+        return true
     }
+
+    private static let installed: Bool = HubertEar.isInstalled
+        && Bundle.main.url(forResource: "SentenceAligner", withExtension: "json") != nil
+        && Bundle.main.url(forResource: "PhoneEar", withExtension: "json") != nil
 
     /// The sentence's syllables judged; nil without the AI's model, or when the syllables could not be placed (too
     /// short a recording for that many).

@@ -110,6 +110,8 @@ struct SentenceReadingView: View {
             player.stop()
         }
         .task {
+            // The AI ear (test builds) loads in the background while the first sentence is read.
+            HubertEar.warmUp()
             guard sentences.isEmpty else { return }
             if let preview {
                 sentences = preview.sentences
