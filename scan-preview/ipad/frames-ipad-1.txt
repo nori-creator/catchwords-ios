@@ -1,0 +1,1 @@
+frames 120 columns 8 width 480 height 696 fps 20.0 start 16.380000000000003
