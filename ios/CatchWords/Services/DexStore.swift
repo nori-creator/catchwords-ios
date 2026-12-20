@@ -247,14 +247,45 @@ final class DexStore {
 
     func reloadReviews() async { await loadReviews() }
 
-    func sticker(id: String) -> Sticker? { stickers.first { $0.id == id } }
+    /// The sticker with this id, looked up in `idIndex` (one hash lookup, not a walk through every sticker).
+    ///
+    /// The word page asks for its sticker hundreds of times each time it is drawn (`WordDetailView.current`). Each ask
+    /// walked the whole dex, copying every sticker with its word on the way — and a 単語帳 word, which is not in
+    /// `stickers` at all, walked all of it every time before `bookStickers` answered. With a few hundred words the
+    /// page held the main thread for seconds at a time (Sentry 2026-12-19, TestFlight: 「App Hang Non Fully Blocked」
+    /// 12.9–13.7 s in `Sequence.first` ← `DexStore.sticker` ← `DexStore.current`).
+    func sticker(id: String) -> Sticker? {
+        // Read through the tracked getter: a view that asks is drawn again when the stickers change, as before.
+        let all = stickers
+        guard let i = stickerIndex(of: id, in: all) else { return nil }
+        return all[i]
+    }
+
+    /// Sticker id → its place in `stickers` (the first one, as `first(where:)` found), for `stickers` as it was at
+    /// `version`. Rebuilt on the first lookup after `stickers` changes.
+    @ObservationIgnored private var idIndex: (version: Int, count: Int, map: [String: Int]) = (-1, 0, [:])
+
+    /// Where `id` is in `all` (= `stickers`), or nil when it is not there. Every change of `stickers` — set, changed
+    /// in place, added to or removed from — bumps `stickersVersion`, and the table is built again after it. A place the
+    /// table gives is also checked against the sticker found there, so it never answers with another word.
+    private func stickerIndex(of id: String, in all: [Sticker]) -> Int? {
+        if idIndex.version == stickersVersion, idIndex.count == all.count {
+            guard let i = idIndex.map[id] else { return nil }
+            if i < all.count, all[i].id == id { return i }
+        }
+        var map: [String: Int] = [:]
+        map.reserveCapacity(all.count)
+        for i in all.indices where map[all[i].id] == nil { map[all[i].id] = i }
+        idIndex = (stickersVersion, all.count, map)
+        return map[id]
+    }
 
     /// Provisional id → the saved sticker that took its place (`save(replacing:)`).
     private var adoptedIds: [String: String] = [:]
 
     /// The sticker now standing for `id`: a page opened on a catch still being saved keeps its provisional id, and
     /// becomes the saved word in place once the save is done (owner 2026-10-11: 「キャッチしたてのときその単語の
-    /// 詳細に進めない」 — the page now opens at once).
+    /// 詳細に進めない」 — the page now opens at once). A 単語帳 word (`bookStickers`) is found the same way, in one lookup.
     func current(_ id: String) -> Sticker? { sticker(id: adoptedIds[id] ?? id) ?? bookStickers[id] }
 
     /// When reviews come due (for おまかせ reminders).
@@ -2354,7 +2385,7 @@ extension DexStore {
                       let rows = try? await Self.decodeOffMain([Sticker].self, from: data) else { continue }
                 fetched += rows
             }
-            for s in present(fetched) where stickers.first(where: { $0.id == s.id }) == nil { bookStickers[s.id] = s }
+            for s in present(fetched) where sticker(id: s.id) == nil { bookStickers[s.id] = s }
             await signPaths(for: fetched)
         }
         return ids.compactMap { current($0) }

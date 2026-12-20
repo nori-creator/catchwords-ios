@@ -1068,6 +1068,12 @@
   頁は閉じる時に図鑑のマスへ縮んで戻る（`DetailZoomSource`）が、削除でマスが先に消えていて、戻り先が無かった）: サーバーで消した後に
   頁を閉じ、0.7 秒後（縮む動きが終わってから）に図鑑の一覧から外す（`DexStore.deleteFromServer`・`forgetDeleted`、
   `WordDetailView.closeSettleMs`）。保存待ちの語を捨てる時も同じ順。頁を開いたまま一覧からマスを消す順に戻さない。
+- **語を id で引くのは表から**（2026-12-20、オーナー「これ直して」— Sentry `App Hang Non Fully Blocked` 12.9〜13.7 秒、
+  TestFlight 1.0.8、`Sequence.first` ← `DexStore.sticker` ← `DexStore.current`）: 単語の頁は1回描くたびに自分の語を数百回引き、
+  そのたびに図鑑の全部の語を写しながら頭から探していた。単語帳の語は `stickers` に無いので、毎回最後まで探してから `bookStickers`
+  を見ていた。`DexStore.sticker(id:)` は id → 場所の表（`idIndex`、`stickersVersion` が変わった後の最初の1回だけ作り直す）で1回で
+  引く。単語帳の頁・単語帳の復習（`BookQuizView`・`StudyWord`）も同じ口なので一緒に速くなった。**`stickers.first { $0.id == id }` の
+  形に戻さない**（`DexLookupTests`）。
 - **褒める画面の下の行**（2026-11-05「単語の獲得1位なのに上位13%になってるのはなんで」— 8人中1位＝13% で計算は合っていたが、
   変に見える）: 順位を大きく出す時は「全ユーザー n 人の中で」、% を大きく出す時は今までどおり順位。同点の時の % は
   「自分と同じか多い人 ÷ 人数」（点検 B39、`server/src/lib/standing.ts`）。

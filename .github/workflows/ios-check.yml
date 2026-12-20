@@ -144,6 +144,7 @@ jobs:
             -only-testing:CatchWordsTests/ChunkReadingTests \
             -only-testing:CatchWordsTests/MeasureCountTests \
             -only-testing:CatchWordsTests/ReviewHeadwordTests \
+            -only-testing:CatchWordsTests/DexLookupTests \
             -only-testing:CatchWordsTests/AnalyticsReportTests \
             -only-testing:CatchWordsTests/AlbumDayTests \
             -only-testing:CatchWordsTests/DiaryTests \
