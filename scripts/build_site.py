@@ -33,6 +33,25 @@ SUPABASE_KEY = re.search(r'supabasePublishableKey = "([^"]+)"', APP_CONFIG).grou
 
 LANG_NAMES = {"ja": "日本語", "en": "English", "zh-TW": "繁體中文"}
 
+# AdMob: the app's IDs live in two files (docs/app-store/admob.md). app-ads.txt takes its publisher ID from the
+# app ID in Info.plist, so the site can never name a different AdMob account from the app's. The release ad unit
+# must belong to the same account; the build stops if it does not.
+ADMOB_APP_ID = re.search(
+    r"<key>GADApplicationIdentifier</key>\s*<string>(ca-app-pub-(\d{16})~\d{10})</string>",
+    (ROOT / "ios" / "CatchWords-Info.plist").read_text(),
+)
+if not ADMOB_APP_ID:
+    raise SystemExit("ios/CatchWords-Info.plist: GADApplicationIdentifier is missing or not ca-app-pub-<16 digits>~<10 digits>")
+ADMOB_PUB = ADMOB_APP_ID.group(2)
+_ads = (ROOT / "ios" / "CatchWords" / "Services" / "RewardedAds.swift").read_text()
+_release_unit = re.search(r'#else\s*static let unitID = "ca-app-pub-(\d{16})/\d{10}"', _ads)
+if not _release_unit:
+    raise SystemExit("RewardedAds.swift: the release unitID is missing or not ca-app-pub-<16 digits>/<10 digits>")
+if _release_unit.group(1) != ADMOB_PUB:
+    raise SystemExit(
+        f"AdMob IDs from two accounts: Info.plist pub-{ADMOB_PUB}, RewardedAds.swift unit pub-{_release_unit.group(1)}"
+    )
+
 # path → (source name, title per language)
 PAGES = {
     "privacy": ("privacy", {"ja": "プライバシーポリシー", "en": "Privacy Policy", "zh-TW": "隱私權政策"}),
@@ -141,9 +160,9 @@ def build() -> None:
     shutil.copy(SRC / "lang.js", OUT / "assets" / "lang.js")
     (OUT / "CNAME").write_text(DOMAIN + "\n")
     (OUT / ".nojekyll").write_text("")
-    # AdMob checks app-ads.txt at the root of the developer website listed in App Store Connect
-    # (pub- is the AdMob publisher ID, the same as monetization.adsensePublisherId; f08c47fec0942fa0 is Google's).
-    (OUT / "app-ads.txt").write_text("google.com, pub-5322226492885516, DIRECT, f08c47fec0942fa0\n")
+    # AdMob checks app-ads.txt at the root of the developer website (Marketing URL) of the version live on the
+    # App Store. pub- is the publisher ID of the app's AdMob account; f08c47fec0942fa0 is Google's own ID.
+    (OUT / "app-ads.txt").write_text(f"google.com, pub-{ADMOB_PUB}, DIRECT, f08c47fec0942fa0\n")
     # The labelled photos the admin AI test fetches (AdminAIStats.swift: webBaseURL + /ai-test/photos/…).
     shutil.copytree(ROOT / "server" / "public" / "ai-test", OUT / "ai-test")
 

@@ -2,15 +2,16 @@
 #
 # The pages are built from site/src by scripts/build_site.py and published with GitHub Pages.
 # Every push / PR builds them (so a broken page shows up here); only main publishes.
+# app-ads.txt follows the AdMob app ID in Info.plist, so a change of the ad IDs republishes it.
 # One-time setup by the owner (docs/backend/README.md): Settings → Pages → Source: GitHub Actions,
 # custom domain catchwords.app, and the DNS records at Cloudflare.
 name: Site（catchwords.app）
 
 on:
   push:
-    paths: ["site/**", "scripts/build_site.py", "ios/CatchWords/AppConfig.swift", ".github/workflows/site.yml"]
+    paths: ["site/**", "scripts/build_site.py", "ios/CatchWords/AppConfig.swift", "ios/CatchWords-Info.plist", "ios/CatchWords/Services/RewardedAds.swift", ".github/workflows/site.yml"]
   pull_request:
-    paths: ["site/**", "scripts/build_site.py", "ios/CatchWords/AppConfig.swift", ".github/workflows/site.yml"]
+    paths: ["site/**", "scripts/build_site.py", "ios/CatchWords/AppConfig.swift", "ios/CatchWords-Info.plist", "ios/CatchWords/Services/RewardedAds.swift", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 permissions:
